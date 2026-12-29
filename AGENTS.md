@@ -48,7 +48,8 @@ Read `docs/brand-and-credits.md` before work on the look, wording, images, outsi
 
 - We are unofficial. Keep the footer notice on every screen size and the About page in place.
 - No Disney logos, characters, castle likenesses, lookalike fonts, photos, maps or copied text.
-- Never put Disney's content into a prompt, search index or image generator. Link to it.
+- Never put Disney's content into the app's prompts, a search index or an image generator. Link to it.
+  Reading a public page to research the facts file is allowed, within the limits in that document.
 - Add a data source's credit in the same change that first shows its data.
 
 ## Web platform guidance
