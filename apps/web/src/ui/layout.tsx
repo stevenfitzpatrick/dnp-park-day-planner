@@ -1,9 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-export const row =
-  "flex flex-wrap items-center justify-between gap-x-3 border-line border-t py-2.5 first:border-t-0 [&>:last-child]:ml-auto";
-
 export function Stack({ children }: { children: ReactNode }) {
   return <div className="min-w-0 space-y-4 desk:space-y-6">{children}</div>;
 }
@@ -25,6 +22,23 @@ export function Section({
       </h2>
       {children}
     </section>
+  );
+}
+
+export function SplitList({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container">
+      <ul className="grid gap-x-3 @min-[15rem]:grid-cols-[1fr_fit-content(60%)]">{children}</ul>
+    </div>
+  );
+}
+
+export function SplitRow({ aside, children }: { aside: ReactNode; children: ReactNode }) {
+  return (
+    <li className="col-span-full grid grid-cols-subgrid items-start border-line border-t py-2.5 first:border-t-0">
+      <div>{children}</div>
+      <div className="@min-[15rem]:text-right">{aside}</div>
+    </li>
   );
 }
 
