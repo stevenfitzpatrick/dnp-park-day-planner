@@ -5,7 +5,6 @@ import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, SplitList, SplitRow, Stack } from "../ui/layout.tsx";
 import { StatusBadge } from "../ui/status.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
-import { QueueTimes } from "./queue-times.tsx";
 import { DayPicker } from "./trip/day-picker.tsx";
 
 export function TodayScreen() {
@@ -19,14 +18,11 @@ export function TodayScreen() {
             <DayPicker />
           </div>
         )}
-        <div className="grid items-start gap-4 desk:grid-cols-2 desk:grid-rows-[auto_1fr] desk:gap-6">
+        <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6">
           <Stack>
             <ParkTimes />
             <Bookings />
           </Stack>
-          <div className="min-w-0 desk:row-span-2">
-            <QueueTimes />
-          </div>
           <Stack>
             <ShowTimes />
             <RestaurantsNotOpen />

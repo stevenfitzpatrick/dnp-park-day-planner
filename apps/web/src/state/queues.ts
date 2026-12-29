@@ -104,15 +104,20 @@ export function waitLength(minutes: number): "short" | "medium" | "long" {
   return minutes <= MEDIUM_WAIT_UP_TO ? "medium" : "long";
 }
 
-const statusOrder: QueueStatus[] = ["open", "down", "closed", "refurbishment", "unknown"];
+export type ArrangedRide = Queue & { isFavourite: boolean };
+type ArrangedRides = Record<"open" | "down" | "closed" | "unknown", ArrangedRide[]>;
+
+const byName = (a: Queue, b: Queue) => a.name.localeCompare(b.name, "en");
 
 const shortestFirst = (a: Queue, b: Queue) =>
-  statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status) ||
   Number(a.waitMinutes === null) - Number(b.waitMinutes === null) ||
   (a.waitMinutes ?? 0) - (b.waitMinutes ?? 0) ||
-  a.name.localeCompare(b.name, "en");
+  byName(a, b);
 
-export function arrangeQueues({
+const favouritesFirst = (a: ArrangedRide, b: ArrangedRide) =>
+  Number(b.isFavourite) - Number(a.isFavourite) || byName(a, b);
+
+export function arrangeRides({
   queues,
   rides,
   favouriteIds,
@@ -122,28 +127,38 @@ export function arrangeQueues({
   rides: Ride[];
   favouriteIds: string[];
   parkId: string | null;
-}): { favourites: Queue[]; others: Queue[] } {
-  const byFeedId = new Map(queues.map((queue) => [queue.id, queue]));
-  const ourName = new Map(rides.map((ride) => [feedIdByRide[ride.id], ride.name]));
-  const favourites = rides
-    .filter(({ id }) => favouriteIds.includes(id))
-    .map((ride): Queue => {
-      const id = feedIdByRide[ride.id] ?? ride.id;
-      const reported = byFeedId.get(id);
-      return {
-        id,
+}): ArrangedRides {
+  const ours = new Map(rides.map((ride) => [feedIdByRide[ride.id] ?? ride.id, ride]));
+  const reported = new Set(queues.map(({ id }) => id));
+  const unreportedFavourites = [...ours]
+    .filter(([feedId, { id }]) => !reported.has(feedId) && favouriteIds.includes(id))
+    .map(
+      ([feedId, ride]): Queue => ({
+        id: feedId,
         name: ride.name,
         parkId: ride.parkId,
-        status: reported?.status ?? "unknown",
-        waitMinutes: reported?.waitMinutes ?? null,
-        premierAccess: reported?.premierAccess ?? null,
+        status: "unknown",
+        waitMinutes: null,
+        premierAccess: null,
+      }),
+    );
+  const all = [...queues, ...unreportedFavourites]
+    .map((queue): ArrangedRide => {
+      const ride = ours.get(queue.id);
+      return {
+        ...queue,
+        name: ride?.name ?? queue.name,
+        parkId: ride?.parkId ?? queue.parkId,
+        isFavourite: ride !== undefined && favouriteIds.includes(ride.id),
       };
-    });
-  const isFavourite = new Set(favourites.map(({ id }) => id));
-  const others = queues
-    .filter(({ id }) => !isFavourite.has(id))
-    .map((queue) => ({ ...queue, name: ourName.get(queue.id) ?? queue.name }));
-  const arrange = (list: Queue[]) =>
-    list.filter((queue) => parkId === null || queue.parkId === parkId).toSorted(shortestFirst);
-  return { favourites: arrange(favourites), others: arrange(others) };
+    })
+    .filter((ride) => parkId === null || ride.parkId === parkId);
+  const having = (...statuses: QueueStatus[]) =>
+    all.filter(({ status }) => statuses.includes(status));
+  return {
+    open: having("open").toSorted(shortestFirst),
+    down: having("down").toSorted(favouritesFirst),
+    closed: having("closed", "refurbishment").toSorted(favouritesFirst),
+    unknown: having("unknown").toSorted(favouritesFirst),
+  };
 }

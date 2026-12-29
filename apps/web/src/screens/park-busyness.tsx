@@ -1,6 +1,7 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { ChartNoAxesColumnIncreasing } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { Link } from "react-router";
 import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { parkByFeedId } from "../data/ride-feed.ts";
 import { USUAL_QUEUES_YEAR } from "../data/usual-queues.ts";
@@ -57,6 +58,13 @@ export function ParkBusyness() {
       </p>
       <p className="flex flex-wrap items-center gap-x-4 text-muted text-sm">
         <span className="tabular-nums">{describeCheck(queues)}</span>
+        <Link
+          to="/rides"
+          viewTransition
+          className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
+        >
+          See every queue
+        </Link>
         <a
           href="https://queue-times.com/"
           className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"

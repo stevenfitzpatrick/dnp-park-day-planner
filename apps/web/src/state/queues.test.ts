@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { feedIdByRide, notRideIds } from "../data/ride-feed.ts";
-import { arrangeQueues, queuesNow, waitLength } from "./queues.ts";
+import { arrangeRides, queuesNow, waitLength } from "./queues.ts";
 import { parseResort } from "./resort-live.ts";
 
 const NOW = Date.UTC(2030, 0, 5, 12);
@@ -117,7 +117,7 @@ it.each([
   expect(waitLength(minutes)).toBe(length);
 });
 
-describe("arranging the queues", () => {
+describe("arranging the rides", () => {
   const queue = (id: string, waitMinutes: number | null, changes: object = {}) => ({
     id,
     name: id,
@@ -129,8 +129,8 @@ describe("arranging the queues", () => {
   });
   const dumbo = { id: "dumbo", name: "Dumbo", parkId: "disneyland-park" };
   const crush = { id: "crush", name: "Crush's Coaster", parkId: "adventure-world" };
-  const arrange = (changes: Partial<Parameters<typeof arrangeQueues>[0]>) =>
-    arrangeQueues({
+  const arrange = (changes: Partial<Parameters<typeof arrangeRides>[0]>) =>
+    arrangeRides({
       queues: [],
       rides: [dumbo, crush],
       favouriteIds: [],
@@ -138,46 +138,65 @@ describe("arranging the queues", () => {
       ...changes,
     });
 
-  it("puts the shortest wait first, then unknown waits, then rides that are not open", () => {
-    const { others } = arrange({
+  const ids = (rides: { id: string }[]) => rides.map(({ id }) => id);
+
+  it("puts the shortest wait first, then unknown waits", () => {
+    const { open } = arrange({
+      queues: [queue("no-wait-given", null), queue("long", 60), queue("short", 5)],
+    });
+    expect(ids(open)).toEqual(["short", "long", "no-wait-given"]);
+  });
+
+  it("keeps rides that are not open out of the queues", () => {
+    const { open, down, closed, unknown } = arrange({
       queues: [
         queue("unknown", null, { status: "unknown" }),
+        queue("refurbished", null, { status: "refurbishment" }),
         queue("closed", null, { status: "closed" }),
-        queue("no-wait-given", null),
-        queue("long", 60),
         queue("down", null, { status: "down" }),
-        queue("short", 5),
+        queue("open", 5),
       ],
     });
-    expect(others.map(({ id }) => id)).toEqual([
-      "short",
-      "long",
-      "no-wait-given",
-      "down",
-      "closed",
-      "unknown",
+    expect([open, down, closed, unknown].map(ids)).toEqual([
+      ["open"],
+      ["down"],
+      ["closed", "refurbished"],
+      ["unknown"],
     ]);
   });
 
-  it("lifts favourites out of the list, keeping one the feed leaves out", () => {
-    const { favourites, others } = arrange({
+  it("marks favourites and uses our name for them, keeping one the feed leaves out", () => {
+    const { open, unknown } = arrange({
       queues: [queue("other", 5), queue(feedIdByRide.dumbo ?? "", 35)],
       favouriteIds: ["crush", "dumbo"],
     });
-    expect(favourites).toMatchObject([
-      { name: "Dumbo", waitMinutes: 35 },
-      { name: "Crush's Coaster", status: "unknown", waitMinutes: null },
+    expect(open).toMatchObject([
+      { name: "other", isFavourite: false },
+      { name: "Dumbo", isFavourite: true, waitMinutes: 35 },
     ]);
-    expect(others.map(({ id }) => id)).toEqual(["other"]);
+    expect(unknown).toMatchObject([
+      { name: "Crush's Coaster", isFavourite: true, waitMinutes: null },
+    ]);
   });
 
-  it("filters favourites and other rides by park", () => {
-    const { favourites, others } = arrange({
+  it("puts favourites first among the rides that are not open", () => {
+    const { closed } = arrange({
+      queues: [
+        queue("a-ride", null, { status: "closed" }),
+        queue(feedIdByRide.dumbo ?? "", null, { status: "closed" }),
+      ],
+      favouriteIds: ["dumbo"],
+    });
+    expect(closed.map(({ name }) => name)).toEqual(["Dumbo", "a-ride"]);
+  });
+
+  it("filters every group by park", () => {
+    const { open, unknown } = arrange({
       queues: [queue("here", 5, { parkId: "adventure-world" }), queue("there", 5)],
       favouriteIds: ["crush", "dumbo"],
       parkId: "adventure-world",
     });
-    expect(favourites.map(({ name }) => name)).toEqual(["Crush's Coaster"]);
-    expect(others.map(({ id }) => id)).toEqual(["here"]);
+    expect(ids(open)).toEqual(["here"]);
+    expect(unknown.map(({ name }) => name)).toEqual(["Crush's Coaster"]);
   });
 });

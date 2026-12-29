@@ -31,8 +31,10 @@ export function parseRideHours(body: unknown, now: number): KnownHours | Unknown
   return periods.success ? { status: "known", periods: periods.data, measuredAt: now } : UNKNOWN;
 }
 
+export const CHECKING_CLOSING_TIME = "Checking closing time";
+
 export function describeClosing(hours: RideHours, status: QueueStatus, now: Instant): string {
-  if (hours.status === "checking") return "Checking closing time";
+  if (hours.status === "checking") return CHECKING_CLOSING_TIME;
   if (hours.status === "unknown") return "Closing time unknown";
   const running = hours.periods.find(
     ({ opensAt, closesAt }) => toMs(opensAt) <= toMs(now) && toMs(now) < toMs(closesAt),

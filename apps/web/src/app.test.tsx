@@ -134,6 +134,18 @@ describe("Now", () => {
 });
 
 describe("Playground", () => {
+  it("still opens by its address, but is not in the menu", async () => {
+    open("/playground");
+    await screen.findByRole("heading", { level: 1, name: "Playground" });
+    const menu = within(screen.getByRole("navigation", { name: "Main" }));
+    expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Now",
+      "Today",
+      "Rides",
+      "Trip",
+    ]);
+  });
+
   it("changes the shared answer when a ride closes", async () => {
     const user = open("/playground");
     await choose(user, "It's a Small World status", "Closed");
@@ -387,7 +399,7 @@ describe("How busy it is now", () => {
   });
 });
 
-describe("Today", () => {
+describe("Rides", () => {
   const ride = (
     name: string,
     waitTime: number | null,
@@ -405,29 +417,34 @@ describe("Today", () => {
     ride("Shut Ride", null, "CLOSED", STUDIO),
     ride("Flying Elephants", 35, "OPERATING", undefined, DUMBO),
   ];
-  const queueCard = async () => {
-    const heading = await screen.findByRole("heading", { name: "Queue times" });
+  const cardNamed = async (name: string) => {
+    const heading = await screen.findByRole("heading", { level: 2, name });
     const card = heading.closest("section");
-    if (!card) throw new Error("The queue times card is missing");
+    if (!card) throw new Error(`The ${name} card is missing`);
     return within(card);
   };
+  const queueCard = () => cardNamed("Queue times");
   const rows = (card: Awaited<ReturnType<typeof queueCard>>) =>
     card.getAllByRole("listitem").map((row) => row.textContent);
 
-  it("lists live queues, shortest first, and filters them by park", async () => {
+  it("lists open rides by queue, with the others in their own sections, and filters by park", async () => {
     vi.stubGlobal("fetch", async () => Response.json({ liveData: feed }));
-    const user = open("/today");
+    const user = open("/rides");
     const card = await queueCard();
     await card.findByText("Quick Ride");
     expect(rows(card)).toEqual([
       "Quick RideDisneyland Park5 minHeight limit unknownClosing time unknown",
       "DumboDisneyland Park35 minNo height limitFamily friendlyClosing time unknown",
       "Slow RideDisneyland Park70 minHeight limit unknownClosing time unknown",
-      "Broken RideDisney Adventure WorldTemporarily downHeight limit unknownClosing time unknown",
-      "Shut RideDisney Adventure WorldClosedHeight limit unknownClosing time unknown",
     ]);
-    await user.click(card.getByRole("button", { name: "Disney Adventure World" }));
-    expect(rows(card)).toHaveLength(2);
+    expect(rows(await cardNamed("Temporarily down"))).toEqual([
+      "Broken RideDisney Adventure WorldHeight limit unknownClosing time unknown",
+    ]);
+    expect(rows(await cardNamed("Closed"))).toEqual([
+      "Shut RideDisney Adventure WorldHeight limit unknownClosing time unknown",
+    ]);
+    await user.click(screen.getByRole("button", { name: "Disney Adventure World" }));
+    expect(card.queryByRole("listitem")).toBeNull();
     expect(card.getByText("No rides are reported open right now.")).toBeVisible();
   });
 
@@ -436,13 +453,15 @@ describe("Today", () => {
     const preferences = { ...plan.preferences, favouriteIds: ["crush", "dumbo"] };
     saveTrip({ ...sampleTrip, plan: { ...plan, preferences } });
     vi.stubGlobal("fetch", async () => Response.json({ liveData: feed }));
-    open("/today");
+    open("/rides");
     const card = await queueCard();
     await card.findByRole("heading", { name: "Your favourites" });
-    expect(rows(card).slice(0, 3)).toEqual([
+    expect(rows(card).slice(0, 2)).toEqual([
       "DumboDisneyland Park35 minNo height limitFamily friendlyClosing time unknown",
-      "Crush's CoasterDisney Adventure WorldStatus unknownPremier Access107 cm or tallerThrill rideClosing time unknown",
       "Quick RideDisneyland Park5 minHeight limit unknownClosing time unknown",
+    ]);
+    expect(rows(await cardNamed("Status unknown"))).toEqual([
+      "Crush's CoasterDisney Adventure WorldYour favouritePremier Access107 cm or tallerThrill rideClosing time unknown",
     ]);
   });
 
@@ -463,7 +482,7 @@ describe("Today", () => {
         url.endsWith(`${BIG_THUNDER}/schedule`) ? { schedule } : { liveData: [mountain] },
       ),
     );
-    open("/today");
+    open("/rides");
     const card = await queueCard();
     expect(await card.findByText(/^Open until \d\d:\d\d$/)).toBeVisible();
     expect(card.getByText("Premier Access finished today")).toBeVisible();
@@ -471,19 +490,17 @@ describe("Today", () => {
     expect(card.getByText("Thrill ride")).toBeVisible();
   });
 
-  it("keeps a long list short until asked", async () => {
-    const many = Array.from({ length: 11 }, (_, i) => ride(`Ride ${i}`, i * 5));
+  it("shows a long list in full, with nothing to press", async () => {
+    const many = Array.from({ length: 30 }, (_, i) => ride(`Ride ${i}`, i * 5));
     vi.stubGlobal("fetch", async () => Response.json({ liveData: many }));
-    const user = open("/today");
+    open("/rides");
     const card = await queueCard();
-    await user.click(await card.findByRole("button", { name: "Show 3 more rides" }));
-    expect(rows(card)).toHaveLength(11);
-    await user.click(card.getByRole("button", { name: "Show fewer" }));
-    expect(rows(card)).toHaveLength(8);
+    await card.findByText("Ride 29");
+    expect(rows(card)).toHaveLength(30);
   });
 
   it("can be refreshed by hand after a failure, then says it is up to date", async () => {
-    const user = open("/today");
+    const user = open("/rides");
     const card = await queueCard();
     await card.findByText(/aren't available right now/);
     const refresh = card.getByRole("button", { name: "Refresh queue times" });
@@ -498,12 +515,14 @@ describe("Today", () => {
   });
 
   it("says so when the queues cannot be fetched", async () => {
-    open("/today");
+    open("/rides");
     const card = await queueCard();
     expect(await card.findByText(/aren't available right now/)).toBeVisible();
     expect(card.queryByRole("listitem")).toBeNull();
   });
+});
 
+describe("Today", () => {
   it("lists both parks, countdowns, shows and restaurants", () => {
     open("/today");
     expect(screen.getByText("Disneyland Park")).toBeVisible();

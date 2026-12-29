@@ -19,13 +19,13 @@ What we know, and how we know it. Checked by calling the services on 29 December
 
 ## Queue times
 
-The Today screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
+The Rides screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
 page is showing. Checked against the feed on 29 December 2026.
 
 - We show the ordinary (standby) queue only. The feed also has single rider waits. Its paid return time
   is Premier Access, and we show only whether that is on sale, not the price or the time slot.
-- Closing times need one request per ride, so each is fetched only once its row is shown, then every
-  30 minutes. The feed allows 300 requests a minute from one address.
+- Closing times need one request per ride, so each is fetched only as its row comes near the screen,
+  then every 30 minutes. The whole list is on the page, so fetching them all at once would be wasteful. The feed allows 300 requests a minute from one address.
 - The refresh icon asks again at once, unless the last answer is under a minute old. The
   [terms](https://www.themeparks.wiki/terms) say asking more than every 5 minutes is pointless,
   because quicker requests get a cached answer, so nothing automatic asks more often than that.
@@ -35,6 +35,7 @@ page is showing. Checked against the feed on 29 December 2026.
   wait of 0 and would fill the top of a shortest-first list.
 - `CLOSED` says nothing about why or for how long. Most rides report it after closing time, and
   Crush's Coaster had since September. So we say "Closed", not "Closed today".
+- Rides that are down, closed or of unknown status sit in their own sections below the queues.
 - Waits older than 20 minutes are hidden. So is the whole list if rides are reported open but none
   has changed for an hour, because the feed has probably stuck.
 
