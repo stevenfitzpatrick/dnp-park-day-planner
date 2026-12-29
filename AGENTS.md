@@ -25,9 +25,31 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - Use `type`, not `interface`. Biome enforces it.
 - Only `apps/web/src/ui/controls.tsx` imports UI SDK. It is in beta; its docs for the installed
   version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
+- Use the named colours in `apps/web/src/styles.css`, never raw ones such as `bg-white`, so dark mode
+  works without extra classes.
+- Treat React's `useEffect` as a last resort, only for syncing with something outside React that
+  nothing else can handle. First try working the value out during render, an event handler, or a
+  `key` that resets state.
+- Do not write code comments by default. Use clear names, types and tests instead. Never use a
+  comment to justify a shortcut: do it properly, or raise the trade-off with the owner.
 - Pin exact dependency versions. Add a dependency or package only when something uses it.
 - Changing a planning rule means a test, a new `RULE_VERSION` and, if it is a judgement call, a
   short record in `docs/decisions`.
+
+## Disney's brand and data credits
+
+Read `docs/brand-and-credits.md` before work on the look, wording, images, outside data or AI.
+
+- We are unofficial. Keep the footer notice on every screen size and the About page in place.
+- No Disney logos, characters, castle likenesses, lookalike fonts, photos, maps or copied text.
+- Never put Disney's content into a prompt, search index or image generator. Link to it.
+- Add a data source's credit in the same change that first shows its data.
+
+## Web platform guidance
+
+The `modern-web-guidance` skill runs a command-line tool from npm. Use the exact version
+`pnpm dlx modern-web-guidance@1.0.5`, not the `@latest` its instructions show. `.mwgrc` turns off
+its usage reporting to Google. The rules in this file win where the two differ.
 
 ## Accessibility
 
@@ -37,7 +59,8 @@ never colour alone. After an action replaces the content, move focus to the new 
 ## Checking your work in a browser
 
 Use the `playwright-cli` skill (`npm install -g @playwright/cli`). Start `pnpm dev`, open the page
-at phone size, and look at a snapshot, a screenshot and the console before calling a screen done.
+at phone and desktop size, and look at a snapshot, a screenshot and the console before calling a
+screen done. A desktop should feel like a website, not a stretched phone: use the `desk:` variant.
 
 In Claude Code cloud sessions, set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` and
 `PLAYWRIGHT_MCP_SANDBOX=false` first. Do not turn the sandbox off anywhere else.

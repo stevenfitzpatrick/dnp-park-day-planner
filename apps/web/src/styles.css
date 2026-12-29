@@ -1,26 +1,135 @@
 @import "tailwindcss";
+@import "@fontsource-variable/cabin";
 
+/* Screens use these names, never raw colours, so dark mode only has to change the values. */
 @theme {
-  --font-sans: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
-  --color-night: #1d2b53;
-  --color-night-soft: #33447a;
-  --color-paper: #f6f4ef;
-  --color-ink: #1b2136;
-  --color-muted: #555d75;
-  --color-line: #d8d5cb;
-  --color-field: #7d8397;
-  --color-sun: #ffcf5c;
+  --font-sans: "Cabin Variable", system-ui, sans-serif;
+  --color-night: #3a349e;
+  --color-sun: #ffd36e;
+  --color-on-sun: #231b52;
+  --color-dusk: #8450be;
+  --color-rosy: #ee8fb0;
+  --color-peach: #ffc79a;
+  --color-glow: #ffe9c2;
+  --shadow-scene: 0 20px 50px -18px rgb(20 12 70 / 0.45);
+  --color-paper: #f8f4ff;
+  --color-surface: #ffffff;
+  --color-ink: #231b52;
+  --color-muted: #5d5685;
+  --color-line: #e0d8f2;
+  --color-field: #857cab;
+  --color-title: #a02a6e;
+  --color-accent: #4326b8;
+  --color-accent-end: #7a35c9;
+  --color-on-accent: #ffffff;
+  --color-focus: #155dfc;
   --color-good: #11633f;
+  --color-good-soft: #f0fdf4;
   --color-warn: #8a4600;
+  --color-warn-soft: #fffbeb;
   --color-bad: #a3222b;
+  --color-bad-soft: #fef2f2;
+}
+
+@layer theme {
+  :root {
+    color-scheme: light dark;
+
+    @media (prefers-color-scheme: dark) {
+      --color-night: #0a0d2c;
+      --color-dusk: #1b1c5a;
+      --color-rosy: #3b2a80;
+      --color-peach: #7a3f98;
+      --color-glow: #c25f9e;
+      --color-paper: #0d1030;
+      --color-surface: #181c47;
+      --color-ink: #f3f0ff;
+      --color-muted: #b9b5e0;
+      --color-line: #343a78;
+      --color-field: #8984c0;
+      --color-title: #ff9fce;
+      --color-accent: #ffd36e;
+      --color-accent-end: #ffb86b;
+      --color-on-accent: #231b52;
+      --color-focus: #8ab4ff;
+      --color-good: #6fd6a3;
+      --color-good-soft: #12362a;
+      --color-warn: #f5b95f;
+      --color-warn-soft: #3d2a10;
+      --color-bad: #ffa3a8;
+      --color-bad-soft: #451d24;
+    }
+  }
+}
+
+/* Tall enough, at the reader's own text size, to keep the header pinned. */
+@custom-variant tall (@media (min-height: 35em));
+@custom-variant desk (@media (min-width: 48em) and (min-height: 30em));
+
+@utility gutter {
+  padding-inline: max(16px, calc((100% - 34rem) / 2));
+
+  @variant desk {
+    padding-inline: max(24px, calc((100% - 72rem) / 2));
+  }
+}
+
+@utility scene {
+  --base: calc(var(--horizon) * 0.54);
+  background-color: var(--color-dusk);
+  background-image:
+    url("./assets/scene/hills-front.svg"), url("./assets/scene/castle.svg"),
+    url("./assets/scene/hills-back.svg"), url("./assets/scene/stars.svg"),
+    linear-gradient(
+      to top,
+      var(--color-glow) calc(var(--horizon) * 0.5),
+      var(--color-peach) calc(var(--horizon) * 0.62),
+      var(--color-rosy) calc(var(--horizon) * 0.8),
+      var(--color-dusk) var(--horizon),
+      var(--color-night)
+    );
+  background-repeat: repeat-x, no-repeat, repeat-x, repeat, no-repeat;
+  background-position:
+    left 50% bottom calc(var(--base) - var(--hills) * 0.108),
+    var(--castle-x) calc(100% - var(--base) + var(--castle) * 0.057),
+    left 30% bottom calc(var(--base) - var(--hills) * 0.05),
+    left top,
+    left top;
+  background-size:
+    var(--hills) auto,
+    auto var(--castle),
+    var(--hills) auto,
+    720px auto,
+    auto;
+  clip-path: ellipse(135% 100% at 50% 0);
+
+  @variant desk {
+    clip-path: ellipse(88% 100% at 50% 0);
+  }
+  @media (forced-colors: active) {
+    background-image: none;
+  }
 }
 
 @layer base {
+  /* Keep whatever has keyboard focus clear of the pinned header and tabs. */
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+
+    @variant tall {
+      scroll-padding-top: calc(7rem + env(safe-area-inset-top, 0px));
+    }
+    @variant desk {
+      scroll-padding-top: 9rem;
+      scroll-padding-bottom: 1rem;
+    }
+  }
   body {
+    font-size-adjust: from-font;
     @apply bg-paper font-sans text-ink antialiased;
   }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-blue-600;
+    @apply outline-3 outline-offset-2 outline-focus;
   }
   button:not(:disabled) {
     cursor: pointer;

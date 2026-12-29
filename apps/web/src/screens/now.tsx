@@ -5,13 +5,27 @@ import {
   type Recommendation,
   recommend,
 } from "@planner/planning-engine";
-import { Check, Coffee, RefreshCw, SkipForward, Undo2 } from "lucide-react";
+import {
+  Check,
+  Coffee,
+  Flag,
+  Footprints,
+  Hourglass,
+  MapPin,
+  RefreshCw,
+  SkipForward,
+  Sparkles,
+  Star,
+  Undo2,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Trip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
+import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
+import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
 
 export function NowScreen() {
   const { trip, snapshot, recommendation, dispatch } = useTrip();
@@ -42,134 +56,181 @@ export function NowScreen() {
 
   return (
     <>
-      <h1 className="font-bold text-2xl">What next?</h1>
-      <section
-        aria-labelledby="answer"
-        className="space-y-4 rounded-2xl border-2 border-night bg-white p-4"
-      >
-        <h2 id="answer" ref={headingRef} tabIndex={-1} className="font-bold text-2xl">
+      <Hero size="home">
+        <h1 className="font-semibold text-lg desk:text-xl">What next?</h1>
+        <h2
+          id="answer"
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-balance font-bold text-4xl leading-tight tracking-tight focus-visible:outline-sun desk:text-6xl desk:leading-none"
+        >
           {headline}
         </h2>
-        {chosen?.timing && <TimingFacts evaluation={chosen} />}
-        <p>{body}</p>
-        <Freshness result={result} />
+      </Hero>
+      <PageBody>
+        <section
+          aria-labelledby="answer"
+          className="-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] bg-surface p-[16px] shadow-scene desk:gap-x-12 desk:p-[32px] desk:lg:grid-cols-[1fr_20rem]"
+        >
+          <div className="min-w-0 space-y-3 desk:space-y-5">
+            {chosen?.timing && <TimingTrail evaluation={chosen} />}
+            <p>{body}</p>
+            <Freshness result={result} />
+          </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          {chosen?.timing && (
-            <>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(max(7.5rem,40%),1fr))] content-center gap-2 *:first:col-span-full *:last:even:col-span-full">
+            {chosen?.timing && (
+              <>
+                <Button
+                  variant="primary"
+                  onClick={act(() =>
+                    dispatch({
+                      type: "complete-activity",
+                      id: chosen.activity.id,
+                      label: chosen.activity.name,
+                      areaId: chosen.activity.areaId,
+                      finishAt: chosen.timing?.finishAt ?? snapshot.now,
+                    }),
+                  )}
+                >
+                  <Check aria-hidden="true" size={20} /> Done
+                </Button>
+                <Button
+                  onClick={act(() =>
+                    dispatch({
+                      type: "skip-activity",
+                      id: chosen.activity.id,
+                      label: chosen.activity.name,
+                    }),
+                  )}
+                >
+                  <SkipForward aria-hidden="true" size={20} /> Skip today
+                </Button>
+              </>
+            )}
+            {decision.kind === "activity" && decision.ranked.length > 1 && (
+              <Button onClick={act(() => show({ choice: (choice + 1) % decision.ranked.length }))}>
+                <RefreshCw aria-hidden="true" size={20} /> Show another
+              </Button>
+            )}
+            {decision.kind === "head-to-booking" && (
               <Button
                 variant="primary"
                 onClick={act(() =>
                   dispatch({
-                    type: "complete-activity",
-                    id: chosen.activity.id,
-                    label: chosen.activity.name,
-                    areaId: chosen.activity.areaId,
-                    finishAt: chosen.timing?.finishAt ?? snapshot.now,
+                    type: "complete-booking",
+                    booking: decision.route.commitment,
+                    arriveAt: decision.route.arriveAt ?? snapshot.now,
                   }),
                 )}
               >
-                <Check aria-hidden="true" size={20} /> Done
+                <Check aria-hidden="true" size={20} /> Booking done
               </Button>
+            )}
+            {decision.kind === "take-a-break" ? (
               <Button
-                onClick={act(() =>
-                  dispatch({
-                    type: "skip-activity",
-                    id: chosen.activity.id,
-                    label: chosen.activity.name,
-                  }),
-                )}
+                variant="primary"
+                onClick={act(() => dispatch({ type: "finish-break", until: decision.until }))}
               >
-                <SkipForward aria-hidden="true" size={20} /> Skip today
+                <Check aria-hidden="true" size={20} /> Break over
               </Button>
-            </>
+            ) : (
+              !wantsBreak && (
+                <Button onClick={act(() => show({ wantsBreak: true }))}>
+                  <Coffee aria-hidden="true" size={20} /> Take a break
+                </Button>
+              )
+            )}
+            {wantsBreak && (
+              <Button onClick={act(() => show({ wantsBreak: false }))}>Back to ideas</Button>
+            )}
+          </div>
+          {decision.kind === "need-height" && (
+            <Link to="/trip" className="inline-block py-2 font-semibold text-accent underline">
+              Add heights on the Trip screen
+            </Link>
           )}
-          {decision.kind === "activity" && decision.ranked.length > 1 && (
-            <Button onClick={act(() => show({ choice: (choice + 1) % decision.ranked.length }))}>
-              <RefreshCw aria-hidden="true" size={20} /> Show another
-            </Button>
-          )}
-          {decision.kind === "head-to-booking" && (
-            <Button
-              variant="primary"
-              onClick={act(() =>
-                dispatch({
-                  type: "complete-booking",
-                  booking: decision.route.commitment,
-                  arriveAt: decision.route.arriveAt ?? snapshot.now,
-                }),
-              )}
-            >
-              <Check aria-hidden="true" size={20} /> Booking done
-            </Button>
-          )}
-          {decision.kind === "take-a-break" ? (
-            <Button
-              variant="primary"
-              onClick={act(() => dispatch({ type: "finish-break", until: decision.until }))}
-            >
-              <Check aria-hidden="true" size={20} /> Break over
-            </Button>
-          ) : (
-            !wantsBreak && (
-              <Button onClick={act(() => show({ wantsBreak: true }))}>
-                <Coffee aria-hidden="true" size={20} /> Take a break
-              </Button>
-            )
-          )}
-          {wantsBreak && (
-            <Button onClick={act(() => show({ wantsBreak: false }))}>Back to ideas</Button>
-          )}
-        </div>
-        {decision.kind === "need-height" && (
-          <Link to="/trip" className="inline-block py-2 font-semibold text-night underline">
-            Add heights on the Trip screen
-          </Link>
-        )}
-      </section>
+        </section>
 
-      <Section title="Where you are">
-        <SelectField
-          label="Current area"
-          value={trip.currentAreaId}
-          options={snapshot.areas}
-          onChange={(areaId) => dispatch({ type: "set-area", areaId })}
-        />
-        <SwitchField
-          label="We're tired"
-          description="Favours shorter walks"
-          checked={trip.preferences.tired}
-          onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
-        />
-      </Section>
-      <p className="px-1 text-muted text-sm">
-        This demo uses a pretend clock. Done, Booking done and Break over move it forward.
-      </p>
-      <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />
+        <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
+          <Section title="Where you are" icon={MapPin}>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
+              <SelectField
+                label="Current area"
+                value={trip.currentAreaId}
+                options={snapshot.areas}
+                onChange={(areaId) => dispatch({ type: "set-area", areaId })}
+              />
+              <SwitchField
+                label="We're tired"
+                description="Favours shorter walks"
+                checked={trip.preferences.tired}
+                onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
+              />
+            </div>
+            <p className="mt-2 text-muted text-sm">
+              This demo uses a pretend clock. Done, Booking done and Break over move it forward.
+            </p>
+          </Section>
+          <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />
+        </div>
+        <SparkleHeading>The rest of your day</SparkleHeading>
+        <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
+          <Bookings />
+          <ParkTimes />
+          <ShowTimes />
+        </div>
+      </PageBody>
     </>
   );
 }
 
-function TimingFacts({ evaluation: { timing } }: { evaluation: Evaluation }) {
+function SparkleHeading({ children }: { children: string }) {
+  return (
+    <div className="flex items-center gap-3 pt-3 before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+      <Sparkles aria-hidden="true" size={20} className="shrink-0 text-accent" />
+      <h2 className="text-center font-bold text-2xl">{children}</h2>
+      <Sparkles aria-hidden="true" size={20} className="shrink-0 text-accent" />
+    </div>
+  );
+}
+
+function TimingTrail({ evaluation: { timing } }: { evaluation: Evaluation }) {
   if (!timing) return null;
-  const facts = [
-    { label: "Walk", value: `${timing.walkMinutes} min` },
-    { label: "Wait", value: `${timing.waitMinutes} min` },
-    { label: "Ride", value: `${timing.durationMinutes} min` },
-    { label: "Finish", value: formatParisTime(timing.finishAt) },
+  const steps = [
+    { label: "Walk", value: `${timing.walkMinutes} min`, icon: Footprints },
+    { label: "Wait", value: `${timing.waitMinutes} min`, icon: Hourglass },
+    { label: "Ride", value: `${timing.durationMinutes} min`, icon: Sparkles, highlight: true },
     ...(timing.booking
       ? [
-          { label: "Then walk", value: `${timing.booking.walkMinutes} min` },
-          { label: "Spare time", value: `${timing.booking.spareMinutes} min` },
+          { label: "Then walk", value: `${timing.booking.walkMinutes} min`, icon: Footprints },
+          {
+            label: "Spare time",
+            value: `${timing.booking.spareMinutes} min`,
+            icon: Star,
+            highlight: true,
+          },
         ]
-      : []),
+      : [
+          { label: "Finish", value: formatParisTime(timing.finishAt), icon: Flag, highlight: true },
+        ]),
   ];
   return (
-    <dl className="grid grid-cols-3 gap-2">
-      {facts.map((fact) => (
-        <div key={fact.label} className="rounded-xl bg-paper p-3">
-          <dt className="text-muted text-xs">{fact.label}</dt>
-          <dd className="font-bold text-lg tabular-nums">{fact.value}</dd>
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-y-3 overflow-x-clip text-center">
+      {steps.map(({ label, value, icon: Icon, highlight }) => (
+        <div
+          key={label}
+          className="relative after:absolute after:top-[20px] after:left-[calc(50%+26px)] after:w-[calc(100%-52px)] after:border-field after:border-t-4 after:border-dotted last:after:hidden desk:after:top-[24px] desk:after:left-[calc(50%+32px)] desk:after:w-[calc(100%-64px)]"
+        >
+          <dt className="text-muted text-xs desk:text-sm">
+            <span
+              className={`mx-auto mb-1.5 grid size-[44px] place-items-center rounded-full desk:size-[52px] ${highlight ? "bg-accent bg-linear-to-br from-accent to-accent-end text-on-accent" : "bg-paper text-accent"}`}
+            >
+              <Icon aria-hidden="true" size={22} />
+            </span>
+            {label}
+          </dt>
+          <dd className="font-bold text-lg tabular-nums desk:text-xl">{value}</dd>
         </div>
       ))}
     </dl>

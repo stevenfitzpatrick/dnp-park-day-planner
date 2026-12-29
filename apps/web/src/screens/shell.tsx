@@ -1,9 +1,10 @@
 import { formatParisTime, minutesBetween } from "@planner/planning-engine";
-import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
+import { CalendarDays, Compass, FlaskConical, Sparkles, Users } from "lucide-react";
 import { useEffect } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
+import { SiteFooter } from "../ui/site-footer.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -20,67 +21,93 @@ export function Shell() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
+    <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-3"
       >
         Skip to content
       </a>
-      <NextBookingBar />
-      <main id="main" tabIndex={-1} className="flex-1 space-y-4 px-4 pt-4 pb-28 outline-none">
+      <Header />
+      <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet />
       </main>
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-white pb-[env(safe-area-inset-bottom)]"
-      >
-        <ul className="mx-auto grid max-w-xl grid-cols-4">
-          {tabs.map(({ to, label, icon: Icon }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                className="flex min-h-16 flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-night"
-              >
-                <Icon aria-hidden="true" size={22} />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <SiteFooter />
     </div>
   );
 }
 
-function NextBookingBar() {
+function Header() {
+  return (
+    <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
+      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8">
+        <Link
+          to="/app"
+          className="hidden min-h-[64px] items-center gap-2 font-bold text-lg focus-visible:outline-sun desk:flex"
+        >
+          <Sparkles aria-hidden="true" size={26} className="fill-sun text-sun" />
+          Park Day Planner
+        </Link>
+        <MainNav />
+        <span className="order-1 rounded-full bg-sun px-2.5 py-1 font-bold text-on-sun text-xs desk:order-none desk:ml-auto">
+          Sample data, not live
+        </span>
+      </div>
+      <NextBooking />
+    </header>
+  );
+}
+
+function MainNav() {
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-surface pb-[env(safe-area-inset-bottom)] desk:static desk:border-0 desk:bg-transparent desk:pb-0"
+    >
+      <ul className="mx-auto flex max-w-xl flex-wrap desk:mx-0 desk:gap-x-1">
+        {tabs.map(({ to, label, icon: Icon }) => (
+          <li key={to} className="min-w-max flex-1 desk:flex-none">
+            <NavLink
+              to={to}
+              className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:min-h-[44px] desk:rounded-full desk:border desk:border-transparent desk:px-4 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:bg-white/10 desk:aria-[current=page]:border-white/60 desk:aria-[current=page]:bg-white/15 desk:aria-[current=page]:text-white"
+            >
+              <Icon aria-hidden="true" size={22} className="desk:hidden" />
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function NextBooking() {
   const { snapshot, recommendation } = useTrip();
   const next = recommendation.nextBooking;
   const minutes = next ? minutesBetween(snapshot.now, next.commitment.startsAt) : 0;
   return (
-    <header className="sticky top-0 z-10 bg-night px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white">
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <span>
-          Paris time <strong className="tabular-nums">{formatParisTime(snapshot.now)}</strong>
-        </span>
-        <span className="rounded-full bg-sun px-2.5 py-1 font-bold text-ink">
-          Sample data, not live
-        </span>
-      </div>
-      <p className="mt-1">
+    <div className="desk:gutter contents desk:flex desk:flex-wrap desk:gap-x-8 desk:pb-2 desk:text-sm">
+      <span className="text-xs desk:text-sm">
+        Paris time <strong className="tabular-nums">{formatParisTime(snapshot.now)}</strong>
+      </span>
+      <p className="order-2 mt-1 w-full desk:order-none desk:mt-0 desk:flex desk:w-auto desk:flex-wrap desk:gap-x-8">
         {next ? (
           <>
-            Next: <strong>{next.commitment.title}</strong> at{" "}
-            {formatParisTime(next.commitment.startsAt)},{" "}
-            {minutes >= 0 ? `in ${formatDuration(minutes)}` : `${formatDuration(-minutes)} ago`}
+            <span>
+              Next: <strong>{next.commitment.title}</strong> at{" "}
+              {formatParisTime(next.commitment.startsAt)},{" "}
+              {minutes >= 0 ? `in ${formatDuration(minutes)}` : `${formatDuration(-minutes)} ago`}
+            </span>
             {next.leaveBy && (
-              <span className="block text-sm">Leave here by {formatParisTime(next.leaveBy)}</span>
+              <strong className="block text-sm text-sun">
+                Leave here by {formatParisTime(next.leaveBy)}
+              </strong>
             )}
           </>
         ) : (
           "No more bookings today"
         )}
       </p>
-    </header>
+    </div>
   );
 }

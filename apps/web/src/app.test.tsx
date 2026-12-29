@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { App } from "./app.tsx";
+import { loadTrip } from "./state/storage.ts";
 
 beforeAll(() => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -23,7 +24,15 @@ describe("Now", () => {
     open("/app");
     await answer("Try It's a Small World");
     expect(screen.getByText("Sample data, not live")).toBeVisible();
-    expect(screen.getByText("in 1 h", { exact: false })).toBeVisible();
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByText("in 1 h", { exact: false })).toBeVisible();
+    expect(screen.getByText(/Not affiliated with Disney/)).toBeVisible();
+  });
+
+  it("shows the rest of the day under the answer", async () => {
+    open("/app");
+    await answer("The rest of your day");
+    for (const name of ["Your bookings", "Park times", "Show times"]) await answer(name);
   });
 
   it("cycles alternatives and moves focus to the new answer", async () => {
@@ -59,6 +68,50 @@ describe("Playground", () => {
     expect(screen.getByLabelText("Current answer")).toHaveTextContent(
       "Wait times are unknown right now",
     );
+  });
+});
+
+describe("Trip", () => {
+  const height = () => screen.getByRole("textbox", { name: "Child 2 (cm)" });
+
+  it("rejects an impossible height and treats it as unknown", async () => {
+    const user = open("/trip");
+    await user.clear(height());
+    await user.type(height(), "1100");
+    await user.tab();
+    expect(height()).toHaveValue("1100");
+    expect(height()).toBeInvalid();
+    expect(height()).toHaveAccessibleDescription("Not used. Enter a number from 50 to 220.");
+    expect(loadTrip().party.at(-1)?.heightCm).toBeNull();
+
+    await user.clear(height());
+    await user.type(height(), "112{Enter}");
+    expect(height()).toBeValid();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(loadTrip().party.at(-1)?.heightCm).toBe(112);
+  });
+
+  it("stops stepping at the limits and starts from one when empty", async () => {
+    const user = open("/trip");
+    await user.clear(height());
+    await user.type(height(), "220{Enter}{ArrowUp}");
+    expect(height()).toHaveValue("220");
+    await user.clear(height());
+    await user.tab();
+    await user.click(screen.getByRole("button", { name: "Increase Child 2" }));
+    expect(height()).toHaveValue("50");
+    expect(loadTrip().party.at(-1)?.heightCm).toBe(50);
+  });
+
+  it("clears a rejected number on reset", async () => {
+    const user = open("/trip");
+    const queue = () => screen.getByRole("textbox", { name: "Longest queue (min)" });
+    await user.clear(queue());
+    await user.type(queue(), "999{Enter}");
+    expect(queue()).toBeInvalid();
+    await user.click(screen.getByRole("button", { name: "Reset to the sample trip" }));
+    expect(queue()).toBeValid();
+    expect(queue()).toHaveValue("30");
   });
 });
 

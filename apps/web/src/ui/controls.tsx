@@ -3,7 +3,7 @@
  * a breaking release is a change to one file.
  */
 import { Button as SdkButton } from "@ui-sdk/react/button";
-import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import {
   NumberInput,
   NumberInputControl,
@@ -14,12 +14,13 @@ import {
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Minus, Plus } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 const buttonStyles = {
-  primary: "bg-night text-white hover:bg-night-soft",
-  secondary: "border border-field bg-white text-ink hover:bg-paper",
-  quiet: "text-night underline underline-offset-4 hover:text-night-soft",
+  primary:
+    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent hover:to-accent",
+  secondary: "border border-field bg-surface text-ink hover:bg-paper",
+  quiet: "text-accent underline underline-offset-4 hover:decoration-2",
 };
 
 export function Button({
@@ -34,7 +35,7 @@ export function Button({
   return (
     <SdkButton
       onClick={onClick}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${buttonStyles[variant]}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 font-semibold ${buttonStyles[variant]}`}
     >
       {children}
     </SdkButton>
@@ -63,17 +64,25 @@ export function SwitchField({
       <Switch
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
-        className="flex h-8 w-14 shrink-0 items-center rounded-full bg-field p-1 motion-safe:transition-colors data-checked:bg-good"
+        className="flex h-[32px] w-[56px] shrink-0 items-center rounded-full bg-field p-[4px] motion-safe:transition-colors data-checked:bg-good"
       >
-        <SwitchThumb className="size-6 rounded-full bg-white motion-safe:transition-transform data-checked:translate-x-6" />
+        <SwitchThumb className="size-[24px] rounded-full bg-surface motion-safe:transition-transform data-checked:translate-x-[24px]" />
       </Switch>
     </Field>
   );
 }
 
-const stepButton =
-  "grid size-11 shrink-0 place-items-center rounded-lg border border-field bg-white disabled:opacity-40";
+/** Long labels wrap beside their control, until large text leaves no room and it drops below. */
+const fieldLabel = "flex-1 basis-20 font-medium";
 
+const stepButton =
+  "grid size-[44px] shrink-0 place-items-center rounded-lg border border-field bg-surface disabled:opacity-40";
+
+/**
+ * An impossible number is shown back with an error and reported as unknown (null). UI SDK would
+ * quietly move it to the nearest limit, so 1100 cm would become 220 cm and pass every height
+ * rule. That is why the limits are kept here and not passed to `NumberInput`.
+ */
 export function NumberField({
   label,
   hideLabel = false,
@@ -93,17 +102,43 @@ export function NumberField({
   step?: number;
   onChange: (value: number | null) => void;
 }) {
+  // What is in the box while it differs from the saved value: mid-edit, or rejected.
+  const [draft, setDraft] = useState<number | null>();
+  const [rejected, setRejected] = useState(false);
+  const shown = draft === undefined ? value : draft;
+  const isAllowed = (n: number | null) => n === null || (n >= min && n <= max);
+  const invalid = rejected && !isAllowed(shown);
+
+  const settle = (next: number | null) => {
+    const allowed = isAllowed(next);
+    setRejected(!allowed);
+    setDraft(allowed ? undefined : next);
+    onChange(allowed ? next : null);
+  };
+
   return (
-    <Field className="flex min-h-12 items-center justify-between gap-3">
-      <FieldLabel className={hideLabel ? "sr-only" : "font-medium"}>
+    <Field
+      invalid={invalid}
+      className="flex min-h-12 flex-wrap items-center justify-between gap-x-2"
+    >
+      <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>
         {label} <span className="font-normal text-muted">({unit})</span>
       </FieldLabel>
       <NumberInput
-        value={value}
-        min={min}
-        max={max}
+        value={shown}
         step={step}
-        onValueCommit={(next) => onChange(next)}
+        format={{ useGrouping: false }}
+        onValueChange={(next, details) => {
+          const typed = details.reason === "input-change" || details.reason === "input-commit";
+          if (typed || next === null || isAllowed(next) || !isAllowed(shown)) {
+            setDraft(next);
+            return;
+          }
+          // Stepping stops at a limit, and starts from one when the box is empty.
+          details.cancel();
+          settle(Math.min(max, Math.max(min, next)));
+        }}
+        onValueCommit={settle}
       >
         <NumberInputGroup className="flex items-center gap-1">
           <NumberInputDecrement aria-label={`Decrease ${label}`} className={stepButton}>
@@ -111,13 +146,18 @@ export function NumberField({
           </NumberInputDecrement>
           <NumberInputControl
             placeholder="?"
-            className="h-11 w-16 rounded-lg border border-field bg-white text-center tabular-nums"
+            className="min-h-[44px] w-16 rounded-lg border border-field bg-surface text-center tabular-nums aria-invalid:border-2 aria-invalid:border-bad"
           />
           <NumberInputIncrement aria-label={`Increase ${label}`} className={stepButton}>
             <Plus aria-hidden="true" size={18} />
           </NumberInputIncrement>
         </NumberInputGroup>
       </NumberInput>
+      {invalid && (
+        <FieldError match role="alert" className="w-full py-1 text-bad text-sm">
+          Not used. Enter a number from {min} to {max}.
+        </FieldError>
+      )}
     </Field>
   );
 }
@@ -145,7 +185,7 @@ export function ToggleList({
         <Toggle
           key={option.id}
           value={option.id}
-          className="min-h-11 rounded-full border border-field bg-white px-4 text-sm data-pressed:border-night data-pressed:bg-night data-pressed:text-white"
+          className="min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent"
         >
           {option.name}
         </Toggle>
@@ -166,8 +206,8 @@ export function TimeField({
 }) {
   const id = useId();
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3">
-      <label htmlFor={id} className="font-medium">
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2">
+      <label htmlFor={id} className={fieldLabel}>
         {label}
       </label>
       <input
@@ -175,7 +215,7 @@ export function TimeField({
         type="time"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 rounded-lg border border-field bg-white px-3 tabular-nums"
+        className="min-h-[44px] max-w-full rounded-lg border border-field bg-surface px-3 tabular-nums"
       />
     </div>
   );
@@ -196,8 +236,8 @@ export function SelectField<T extends string>({
 }) {
   const id = useId();
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "font-medium"}>
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : fieldLabel}>
         {label}
       </label>
       <select
@@ -207,7 +247,7 @@ export function SelectField<T extends string>({
           const option = options.find((o) => o.id === event.target.value);
           if (option) onChange(option.id);
         }}
-        className="h-11 min-w-0 rounded-lg border border-field bg-white px-3"
+        className="min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface px-3"
       >
         {options.map((option) => (
           <option key={option.id} value={option.id}>
