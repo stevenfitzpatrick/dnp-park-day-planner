@@ -315,6 +315,31 @@ for (const { name, code, wind, shows, hides } of [
   });
 }
 
+test("fireworks burst in front of the clouds, and stars shine behind them", async ({ page }) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: weatherNow({ code: 3, isDay: false, wind: 8 }),
+    }),
+  );
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/app");
+  await expect(page.locator(".scene-cloud")).toHaveCount(8);
+  const paintedOverClouds = (selector: string) =>
+    page.evaluate((target) => {
+      const results = [...document.querySelectorAll(target)].flatMap((element) => {
+        const box = element.getBoundingClientRect();
+        const stack = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        const depth = stack.indexOf(element);
+        const clouds = stack.findIndex((layer) => layer.matches(".cloud-layer"));
+        return depth < 0 || clouds < 0 ? [] : [depth < clouds];
+      });
+      return [...new Set(results)];
+    }, selector);
+  expect(await paintedOverClouds(".firework")).toEqual([true]);
+  expect(await paintedOverClouds(".castle-frame .sparkle")).toEqual([false]);
+});
+
 const EVENING = new Date("2030-01-05T22:30:00Z");
 const sleepingSchedule = () => ({
   parks: Object.values(PARK_IDS).map((id) => ({

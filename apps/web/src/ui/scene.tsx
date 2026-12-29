@@ -170,26 +170,25 @@ export function Scene({ visitors, mood, weather }: SceneProps & { weather?: Weat
       data-windy={known?.windy ?? false}
       className="scene absolute inset-0 -z-10"
     >
+      <div className="castle-frame">
+        <Sparkles stars={castleStars} />
+      </div>
       <div className="@container absolute inset-x-0 top-0 bottom-(--horizon)">
         <Sparkles stars={skyStars} />
         <span className="moon" />
-        {known && <WeatherBehind {...known} />}
         {shootingStars.map((style) => (
           <span key={style.left} className="shooting-star" style={style} />
         ))}
+        {known && <WeatherBehind {...known} />}
       </div>
       {mood === "opening-soon" && <span className="scene-dawn" />}
-      <div className="scene-castle">
-        {mood === "sleeping" ? (
-          <Snores />
-        ) : (
-          <>
-            <Fireworks shells={nightFireworks} />
-            <Fireworks shells={encoreFireworks} className="firework-encore" />
-          </>
-        )}
-        <Sparkles stars={castleStars} />
-      </div>
+      {mood !== "sleeping" && (
+        <div className="castle-frame">
+          <Fireworks shells={nightFireworks} />
+          <Fireworks shells={encoreFireworks} className="firework-encore" />
+        </div>
+      )}
+      <div className="castle-frame scene-castle">{mood === "sleeping" && <Snores />}</div>
       {visitors && (
         <>
           <Duel />
