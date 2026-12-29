@@ -674,11 +674,12 @@ test("changing page fades to the top and leaves the header where it was", async 
       return start(update);
     };
   });
+  await transitionsToFinish(page);
   await page.getByRole("link", { name: "Trip", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeInViewport();
   await expect(page.locator("html")).toHaveAttribute("data-faded", "yes");
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  expect((await places(page)).slice(1, -1)).toEqual(headerParts);
+  await expect.poll(async () => (await places(page)).slice(1, -1)).toEqual(headerParts);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "What next?" })).toBeAttached();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
@@ -804,15 +805,18 @@ test("playground changes reach the Now screen", async ({ page }) => {
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const expectNoAccessibilityProblems = async (page: Page) => {
-  await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
-  await expect
+const transitionsToFinish = (page: Page) =>
+  expect
     .poll(() =>
       page.evaluate(
         () => document.getAnimations().filter((motion) => motion instanceof CSSTransition).length,
       ),
     )
     .toBe(0);
+
+const expectNoAccessibilityProblems = async (page: Page) => {
+  await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
+  await transitionsToFinish(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
 };
@@ -1065,6 +1069,49 @@ test("navigation is at the bottom on a phone and in the header on a desktop", as
   const { height } = page.viewportSize() ?? { height: 0 };
   if (project.name === "phone") expect(navBox.y + navBox.height).toBe(height - 16);
   else expect(navBox.y + navBox.height).toBeLessThanOrEqual(mainBox.y);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the desktop menu marks the current page and scrolls without a jump in ${colorScheme} mode`, async ({
+    page,
+  }, { project }) => {
+    test.skip(project.name === "phone", "Phone tabs sit at the bottom");
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/rides");
+    const header = page.getByRole("banner");
+    const link = page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Rides" });
+    const layout = () =>
+      page.evaluate(() => ({
+        page: document.documentElement.scrollHeight,
+        header: document.querySelector("header")?.offsetHeight,
+        heading: (document.querySelector("h1")?.getBoundingClientRect().top ?? 0) + scrollY,
+      }));
+    const mark = () => link.evaluate((tab) => getComputedStyle(tab, "::after").backgroundImage);
+    expect(await mark()).toContain(colorScheme === "light" ? "svg" : "none");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    const atTop = await layout();
+    await page.mouse.wheel(0, 300);
+    await expect(header).toHaveAttribute("data-scrolled", "true");
+    await expectNoAccessibilityProblems(page);
+    expect(await layout()).toEqual(atTop);
+  });
+}
+
+test("the desktop menu underlines the current page in high contrast", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name === "phone", "Phone tabs sit at the bottom");
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/rides");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Rides" })).toHaveCSS(
+    "text-decoration-line",
+    "underline",
+  );
+  await expect(menu.getByRole("link", { name: "Trip" })).toHaveCSS("text-decoration-line", "none");
 });
 
 test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
