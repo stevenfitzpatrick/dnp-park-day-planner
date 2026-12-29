@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useSyncExternalStore } from "react";
 import greenFigure from "../assets/scene/duellist-green.svg";
 import greenArm from "../assets/scene/duellist-green-arm.svg";
 import redFigure from "../assets/scene/duellist-red.svg";
@@ -6,6 +6,8 @@ import redArm from "../assets/scene/duellist-red-arm.svg";
 import blueBurst from "../assets/scene/firework-blue.svg";
 import goldBurst from "../assets/scene/firework-gold.svg";
 import pinkBurst from "../assets/scene/firework-pink.svg";
+import { resortWeather, type Weather } from "../state/weather.ts";
+import { WeatherBehind, WeatherInFront } from "./scene-weather.tsx";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
 type Star = { x: number; y: number; size: number; delay: number };
@@ -103,12 +105,23 @@ function Duel() {
   );
 }
 
-export function Scene({ duel }: { duel: boolean }) {
+export function LiveScene({ duel }: { duel: boolean }) {
+  const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
+  return <Scene duel={duel} weather={weather} />;
+}
+
+export function Scene({ duel, weather }: { duel: boolean; weather?: Weather }) {
+  const known = weather?.status === "known" ? weather : null;
   return (
-    <div aria-hidden="true" className="scene absolute inset-0 -z-10">
+    <div
+      aria-hidden="true"
+      data-windy={known?.windy ?? false}
+      className="scene absolute inset-0 -z-10"
+    >
       <div className="@container absolute inset-x-0 top-0 bottom-(--horizon)">
         <Sparkles stars={skyStars} />
         <span className="moon" />
+        {known && <WeatherBehind {...known} />}
         {shootingStars.map((style) => (
           <span key={style.left} className="shooting-star" style={style} />
         ))}
@@ -120,6 +133,7 @@ export function Scene({ duel }: { duel: boolean }) {
       </div>
       {duel && <Duel />}
       <div className="scene-hills" />
+      {known && <WeatherInFront {...known} />}
     </div>
   );
 }

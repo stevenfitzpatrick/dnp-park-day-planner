@@ -1,17 +1,26 @@
 import type { ReactNode } from "react";
-import { Scene } from "./scene.tsx";
+import { LiveScene, Scene } from "./scene.tsx";
 
 const sizes = {
   home: "min-h-[284px] [--castle-x:calc(100%_-_var(--castle-width)_+_50px)] [--castle:158px] [--hills:960px] [--horizon:150px] desk:min-h-[480px] desk:[--castle-x:min(50%_-_var(--castle-width)/2_+_18rem,100%_-_var(--castle-width)_+_120px)] desk:[--castle:405px] desk:[--hills:1440px] desk:[--horizon:240px]",
   page: "mb-6 desk:mb-10 min-h-[176px] [--castle-x:calc(100%_-_var(--castle-width)_+_44px)] [--castle:128px] [--hills:760px] [--horizon:96px] desk:min-h-[256px] desk:[--castle-x:min(50%_-_var(--castle-width)/2_+_24rem,100%_-_var(--castle-width)_+_60px)] desk:[--castle:225px] desk:[--hills:1080px] desk:[--horizon:130px]",
 };
 
-export function Hero({ size, children }: { size: keyof typeof sizes; children: ReactNode }) {
+export function Hero({
+  size,
+  liveWeather = true,
+  children,
+}: {
+  size: keyof typeof sizes;
+  liveWeather?: boolean;
+  children: ReactNode;
+}) {
+  const duel = size === "home";
   return (
     <div
       className={`gutter relative pb-(--horizon) text-white [--castle-width:calc(var(--castle)*860/594)] ${sizes[size]}`}
     >
-      <Scene duel={size === "home"} />
+      {liveWeather ? <LiveScene duel={duel} /> : <Scene duel={duel} />}
       <div className="space-y-1 pt-3 desk:max-w-[36rem] desk:space-y-2 desk:pt-8">{children}</div>
     </div>
   );

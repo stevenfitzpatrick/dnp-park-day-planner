@@ -33,8 +33,9 @@ export function AboutScreen() {
           <Section title="Live time and weather">
             <div className="space-y-3">
               <p>
-                The Paris time and the weather in the header are live. The weather is for the area
-                around the resort. Neither changes the planner's suggestions yet.
+                The Paris time and the weather in the header are live, and the weather in the castle
+                picture follows it. The weather is for the area around the resort. Neither changes
+                the planner's suggestions yet.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>

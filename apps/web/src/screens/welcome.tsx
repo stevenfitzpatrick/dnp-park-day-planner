@@ -27,7 +27,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const finish = () => dispatch({ type: "finish-setup" });
   return (
     <>
-      <Hero size="page">
+      <Hero size="page" liveWeather={false}>
         <div className="setup-title space-y-1 desk:space-y-2">
           <p className="font-semibold">
             Step {index + 1} of {setupSteps.length}

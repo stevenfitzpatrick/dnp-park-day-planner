@@ -2,13 +2,22 @@ import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../src/state/trip.ts";
 
-const weatherNow = ({ code, isDay }: { code: number; isDay: boolean }) => ({
+const weatherNow = ({
+  code,
+  isDay,
+  wind = 8,
+}: {
+  code: number;
+  isDay: boolean;
+  wind?: number;
+}) => ({
   current: {
     time: Math.floor(Date.now() / 1000),
     interval: 900,
     temperature_2m: 7.4,
     weather_code: code,
     is_day: isDay ? 1 : 0,
+    wind_speed_10m: wind,
   },
 });
 
@@ -85,6 +94,27 @@ test("live weather in the header links to its source, and About credits it", asy
   await expect(about.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
   await expect(about.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
 });
+
+for (const { name, code, wind, shows, hides } of [
+  { name: "clear", code: 0, wind: 8, shows: ".scene-sun", hides: ".scene-cloud" },
+  { name: "snowy", code: 73, wind: 8, shows: ".falling-snow", hides: ".falling-rain" },
+  { name: "foggy", code: 45, wind: 8, shows: ".scene-fog", hides: ".gust" },
+  { name: "windy", code: 3, wind: 40, shows: ".gust", hides: ".scene-sun" },
+]) {
+  test(`the picture turns ${name} with the live weather`, async ({ page }) => {
+    await page.route("https://api.open-meteo.com/**", (route) =>
+      route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: weatherNow({ code, isDay: true, wind }),
+      }),
+    );
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/app");
+    await expect(page.locator(shows).first()).toBeVisible();
+    await expect(page.locator(hides)).toHaveCount(0);
+    expect(await overflow(page)).toBe(0);
+  });
+}
 
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");
