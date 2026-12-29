@@ -296,6 +296,101 @@
   }
 }
 
+@utility firework {
+  position: absolute;
+  z-index: -1;
+  width: calc(var(--castle) * var(--size) / 594);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+
+  &::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 42%;
+    border-radius: 3px;
+    background: linear-gradient(var(--spark), transparent);
+    content: "";
+    opacity: 0;
+  }
+  &::after {
+    position: absolute;
+    inset: 0;
+    background:
+      var(--burst) center / 100% 100% no-repeat,
+      radial-gradient(closest-side, rgb(255 246 216 / 0.7), transparent 30%);
+    content: "";
+    opacity: 0;
+
+    @media (prefers-color-scheme: dark) {
+      opacity: 1;
+    }
+  }
+
+  @variant stars-moving {
+    &::before {
+      animation: firework-rise 60s var(--delay) ease-out infinite backwards;
+    }
+    &::after {
+      animation: firework-burst 60s var(--delay) ease-out infinite backwards;
+    }
+  }
+}
+
+@utility firework-encore {
+  display: none;
+
+  @variant stars-moving {
+    display: block;
+  }
+}
+
+@keyframes firework-rise {
+  0% {
+    opacity: 0;
+    translate: -50% 300%;
+  }
+  0.4% {
+    opacity: 1;
+  }
+  1.6% {
+    opacity: 0.9;
+    translate: -50% 0;
+  }
+  1.8%,
+  100% {
+    opacity: 0;
+    translate: -50% 0;
+  }
+}
+
+@keyframes firework-burst {
+  0%,
+  1.6% {
+    opacity: 0;
+    scale: 0.05;
+  }
+  1.8% {
+    opacity: 1;
+  }
+  3.2% {
+    opacity: 1;
+    scale: 1;
+  }
+  5.6% {
+    opacity: 0.9;
+    scale: 1.12;
+    translate: 0 1%;
+  }
+  8.6%,
+  100% {
+    opacity: 0;
+    scale: 1.16;
+    translate: 0 8%;
+  }
+}
+
 @utility duel {
   --unit: calc(max(55px, var(--castle) * 0.22) / 100);
   display: none;
@@ -310,7 +405,7 @@
   }
   @variant stars-moving {
     display: block;
-    animation: duel-visit 90s 14s ease-in-out infinite backwards;
+    animation: duel-visit 60s 14s ease-in-out infinite backwards;
   }
 }
 
@@ -320,7 +415,7 @@
   left: 0;
   width: calc(var(--unit) * 68);
   background: var(--figure) center / 100% 100% no-repeat;
-  animation: var(--steps) 90s 14s ease-in-out infinite backwards;
+  animation: var(--steps) 60s 14s ease-in-out infinite backwards;
 }
 
 @utility duel-arm {
@@ -331,7 +426,7 @@
   height: calc(var(--unit) * 24);
   background: var(--arm) center / 100% 100% no-repeat;
   transform-origin: calc(var(--unit) * 5) calc(var(--unit) * 10);
-  animation: var(--swings) 90s 14s ease-in-out infinite backwards;
+  animation: var(--swings) 60s 14s ease-in-out infinite backwards;
 
   &::before {
     position: absolute;
@@ -357,18 +452,18 @@
   aspect-ratio: 1;
   background: radial-gradient(closest-side, #fffdf5, rgb(255 236 180 / 0.6) 30%, transparent);
   translate: -50% 0;
-  animation: duel-clash 90s 14s ease-out infinite backwards;
+  animation: duel-clash 60s 14s ease-out infinite backwards;
 }
 
 @keyframes duel-visit {
   0%,
-  10%,
+  15%,
   100% {
     translate: 0 130%;
     visibility: hidden;
   }
-  0.9%,
-  9.1% {
+  1.35%,
+  13.65% {
     translate: 0 0;
     visibility: visible;
   }
@@ -376,169 +471,169 @@
 
 @keyframes duel-green-swings {
   0%,
-  0.9%,
-  9.2%,
+  1.35%,
+  13.8%,
   100% {
     rotate: -50deg;
   }
-  1.5%,
-  2.2% {
+  2.25%,
+  3.3% {
     rotate: -68deg;
   }
-  2.7% {
+  4.05% {
     rotate: -74deg;
   }
-  3% {
+  4.5% {
     rotate: -34deg;
   }
-  3.4% {
+  5.1% {
     rotate: -66deg;
   }
-  3.8% {
+  5.7% {
     rotate: -28deg;
   }
-  4.3% {
+  6.45% {
     rotate: -74deg;
   }
-  4.7% {
+  7.05% {
     rotate: -36deg;
   }
-  5.3% {
+  7.95% {
     rotate: -10deg;
   }
-  5.7% {
+  8.55% {
     rotate: 12deg;
   }
-  6.3% {
+  9.45% {
     rotate: -76deg;
   }
-  6.7%,
-  7.1% {
+  10.05%,
+  10.65% {
     rotate: -35deg;
   }
-  7.7%,
-  8.6% {
+  11.55%,
+  12.9% {
     rotate: -68deg;
   }
 }
 
 @keyframes duel-red-swings {
   0%,
-  0.9%,
-  9.2%,
+  1.35%,
+  13.8%,
   100% {
     rotate: -50deg;
   }
-  1.6%,
-  2.3% {
+  2.4%,
+  3.45% {
     rotate: -68deg;
   }
-  2.7% {
+  4.05% {
     rotate: -58deg;
   }
-  3% {
+  4.5% {
     rotate: -36deg;
   }
-  3.4% {
+  5.1% {
     rotate: -76deg;
-  }
-  3.8% {
-    rotate: -32deg;
-  }
-  4.3% {
-    rotate: -60deg;
-  }
-  4.7% {
-    rotate: -35deg;
   }
   5.7% {
-    rotate: -70deg;
+    rotate: -32deg;
   }
-  6.3% {
-    rotate: -76deg;
+  6.45% {
+    rotate: -60deg;
   }
-  6.7%,
-  7.1% {
+  7.05% {
     rotate: -35deg;
   }
-  7.8%,
-  8.6% {
+  8.55% {
+    rotate: -70deg;
+  }
+  9.45% {
+    rotate: -76deg;
+  }
+  10.05%,
+  10.65% {
+    rotate: -35deg;
+  }
+  11.7%,
+  12.9% {
     rotate: -68deg;
   }
 }
 
 @keyframes duel-green-steps {
   0%,
-  2.5%,
-  7.4%,
+  3.75%,
+  11.1%,
   100% {
     translate: 0 0;
   }
-  3% {
+  4.5% {
     translate: 8% 0;
   }
-  3.8% {
+  5.7% {
     translate: -10% 0;
   }
-  4.7% {
+  7.05% {
     translate: 10% 0;
   }
-  5.7% {
+  8.55% {
     translate: 4% 0;
   }
-  6.7%,
-  7.1% {
+  10.05%,
+  10.65% {
     translate: 6% 0;
   }
 }
 
 @keyframes duel-red-steps {
   0%,
-  2.5%,
-  7.4%,
+  3.75%,
+  11.1%,
   100% {
     translate: 0 0;
   }
-  3% {
+  4.5% {
     translate: 6% 0;
-  }
-  3.8% {
-    translate: -14% 0;
-  }
-  4.7%,
-  5.3% {
-    translate: 8% 0;
   }
   5.7% {
+    translate: -14% 0;
+  }
+  7.05%,
+  7.95% {
+    translate: 8% 0;
+  }
+  8.55% {
     translate: 8% -34%;
   }
-  6.1% {
+  9.15% {
     translate: 6% 0;
   }
-  6.7%,
-  7.1% {
+  10.05%,
+  10.65% {
     translate: -4% 0;
   }
 }
 
 @keyframes duel-clash {
   0%,
-  2.9%,
-  3.3%,
-  3.7%,
-  4.1%,
-  4.6%,
-  5%,
-  6.6%,
-  7.1%,
+  4.35%,
+  4.95%,
+  5.55%,
+  6.15%,
+  6.9%,
+  7.5%,
+  9.9%,
+  10.65%,
   100% {
     opacity: 0;
     scale: 0.4;
   }
-  3%,
-  3.8%,
-  4.7%,
-  6.7% {
+  4.5%,
+  5.7%,
+  7.05%,
+  10.05% {
     opacity: 1;
     scale: 1;
   }

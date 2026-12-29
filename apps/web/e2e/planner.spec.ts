@@ -294,7 +294,7 @@ test("the sky moves until paused, and never for people who prefer less motion", 
   await expect.poll(moving).toBe(true);
   await page.getByRole("button", { name: "Pause the stars" }).click();
   await expect.poll(moving).toBe(false);
-  for (const visitor of [".duel", ".shooting-star"])
+  for (const visitor of [".duel", ".shooting-star", ".firework-encore"])
     await expect(page.locator(visitor).first()).toHaveCSS("display", "none");
   await page.getByRole("button", { name: "Play the stars" }).click();
   await expect.poll(moving).toBe(true);

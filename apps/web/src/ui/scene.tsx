@@ -3,6 +3,9 @@ import greenFigure from "../assets/scene/duellist-green.svg";
 import greenArm from "../assets/scene/duellist-green-arm.svg";
 import redFigure from "../assets/scene/duellist-red.svg";
 import redArm from "../assets/scene/duellist-red-arm.svg";
+import blueBurst from "../assets/scene/firework-blue.svg";
+import goldBurst from "../assets/scene/firework-gold.svg";
+import pinkBurst from "../assets/scene/firework-pink.svg";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
 type Star = { x: number; y: number; size: number; delay: number };
@@ -22,6 +25,40 @@ const shootingStars: SceneStyle[] = [
   { left: "30%", top: "6%", rotate: "14deg", "--delay": "7s" },
   { left: "82%", top: "4%", rotate: "163deg", "--delay": "37s" },
 ];
+
+const bursts = {
+  gold: { "--burst": `url("${goldBurst}")`, "--spark": "#ffd36e" },
+  pink: { "--burst": `url("${pinkBurst}")`, "--spark": "#ff9fce" },
+  blue: { "--burst": `url("${blueBurst}")`, "--spark": "#8fe3ff" },
+};
+type Firework = { x: number; y: number; size: number; delay: number; colour: keyof typeof bursts };
+
+const nightFireworks: Firework[] = [
+  { x: 25.3, y: 37, size: 176, delay: 44, colour: "gold" },
+  { x: 71, y: 30.5, size: 198, delay: 44.9, colour: "pink" },
+  { x: 86.3, y: 59.6, size: 118, delay: 45.7, colour: "blue" },
+];
+const encoreFireworks: Firework[] = [
+  { x: 5, y: 30, size: 150, delay: 46.7, colour: "blue" },
+  { x: 49, y: 24, size: 190, delay: 47.6, colour: "gold" },
+  { x: 13, y: 50, size: 140, delay: 48.6, colour: "pink" },
+  { x: 80, y: 27, size: 190, delay: 49.3, colour: "gold" },
+  { x: 33, y: 27, size: 170, delay: 49.9, colour: "pink" },
+  { x: 62, y: 36, size: 160, delay: 50.3, colour: "blue" },
+];
+
+function Fireworks({ shells, className = "" }: { shells: Firework[]; className?: string }) {
+  return shells.map(({ x, y, size, delay, colour }) => {
+    const style: SceneStyle = {
+      ...bursts[colour],
+      left: `${x}%`,
+      top: `${y}%`,
+      "--size": size,
+      "--delay": `${delay}s`,
+    };
+    return <span key={delay} className={`firework ${className}`} style={style} />;
+  });
+}
 
 function Sparkles({ stars }: { stars: Star[] }) {
   return stars.map(({ x, y, size, delay }) => {
@@ -76,6 +113,8 @@ export function Scene({ duel }: { duel: boolean }) {
         ))}
       </div>
       <div className="scene-castle">
+        <Fireworks shells={nightFireworks} />
+        <Fireworks shells={encoreFireworks} className="firework-encore" />
         <Sparkles stars={castleStars} />
       </div>
       {duel && <Duel />}
