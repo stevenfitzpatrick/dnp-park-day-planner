@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Park Day Planner</title><rect width="64" height="64" rx="14" fill="#3a349e"/><path d="M28 10Q31 31 50 34Q31 37 28 58Q25 37 8 34Q25 31 28 10Z" fill="#ffd36e"/><path d="M49 8Q50 16 57 17Q50 18 49 26Q48 18 41 17Q48 16 49 8Z" fill="#ffd36e"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Park Day Planner</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".2" stop-color="#3a349e" />
+      <stop offset=".55" stop-color="#8450be" />
+      <stop offset=".85" stop-color="#ee8fb0" />
+      <stop offset="1" stop-color="#ffc79a" />
+    </linearGradient>
+    <clipPath id="page"><rect width="64" height="64" rx="14" /></clipPath>
+  </defs>
+  <g clip-path="url(#page)">
+    <path fill="url(#sky)" d="M0 11H64V64H0Z" />
+    <path fill="#ffd36e" d="M0 0H64V12H0Z" />
+    <path stroke="#231b52" stroke-width="5" stroke-linecap="round" d="M19 -4V6M45 -4V6" />
+    <path fill="#ffd36e" d="M50 18Q50.7 22.3 55 23Q50.7 23.7 50 28Q49.3 23.7 45 23Q49.3 22.3 50 18Z" />
+    <path fill="#fff4e6" d="M32 17Q34 31 42 39H39V51H44V48H41Q47 42 49 32Q51 42 57 48H54V64H10V48H7Q13 42 15 32Q17 42 23 48H20V51H25V39H22Q30 31 32 17Z" />
+    <path fill="#e3b4d3" d="M32 17Q34 31 42 39H34Q33 31 32 17ZM35 39H39V51H35ZM15 32Q17 42 23 48H16.5Q15.5 42 15 32ZM17 48H20V64H17ZM49 32Q51 42 57 48H50.5Q49.5 42 49 32ZM51 48H54V64H51Z" />
+    <path fill="#5b3a8c" d="M27 64V58A5 5 0 0 1 37 58V64Z" />
+  </g>
+</svg>

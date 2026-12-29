@@ -1,5 +1,5 @@
 import { formatParisTime, minutesBetween } from "@planner/planning-engine";
-import { CalendarDays, Compass, FlaskConical, Sparkles, Users } from "lucide-react";
+import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
@@ -45,7 +45,7 @@ function Header() {
           to="/app"
           className="hidden min-h-[64px] items-center gap-2 font-bold text-lg focus-visible:outline-sun desk:flex"
         >
-          <Sparkles aria-hidden="true" size={26} className="fill-sun text-sun" />
+          <img src="/favicon.svg" alt="" width={32} height={32} />
           Park Day Planner
         </Link>
         <MainNav />
