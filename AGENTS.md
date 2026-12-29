@@ -27,6 +27,11 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
   version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
 - Use the named colours in `apps/web/src/styles.css`, never raw ones such as `bg-white`, so dark mode
   works without extra classes.
+- Treat React's `useEffect` as a last resort, only for syncing with something outside React that
+  nothing else can handle. First try working the value out during render, an event handler, or a
+  `key` that resets state.
+- Do not write code comments by default. Use clear names, types and tests instead. Never use a
+  comment to justify a shortcut: do it properly, or raise the trade-off with the owner.
 - Pin exact dependency versions. Add a dependency or package only when something uses it.
 - Changing a planning rule means a test, a new `RULE_VERSION` and, if it is a judgement call, a
   short record in `docs/decisions`.
