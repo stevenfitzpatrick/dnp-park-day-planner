@@ -347,6 +347,7 @@ describe("Today", () => {
     id = name,
   ) => ({ entityType: "ATTRACTION", id, name, parkId, status, queue: { STANDBY: { waitTime } } });
   const STUDIO = "ca888437-ebb4-4d50-aed2-d227f7096968";
+  const BIG_THUNDER = "852d957c-382e-4afb-bb74-70c9a79055df";
   const DUMBO = "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9";
   const feed = [
     ride("Slow Ride", 70),
@@ -370,11 +371,11 @@ describe("Today", () => {
     const card = await queueCard();
     await card.findByText("Quick Ride");
     expect(rows(card)).toEqual([
-      "Quick RideDisneyland Park5 min",
-      "DumboDisneyland Park35 min",
-      "Slow RideDisneyland Park70 min",
-      "Broken RideDisney Adventure WorldTemporarily down",
-      "Shut RideDisney Adventure WorldClosed",
+      "Quick RideDisneyland Park5 minHeight limit unknownClosing time unknown",
+      "DumboDisneyland Park35 minNo height limitFamily friendlyClosing time unknown",
+      "Slow RideDisneyland Park70 minHeight limit unknownClosing time unknown",
+      "Broken RideDisney Adventure WorldTemporarily downHeight limit unknownClosing time unknown",
+      "Shut RideDisney Adventure WorldClosedHeight limit unknownClosing time unknown",
     ]);
     await user.click(card.getByRole("button", { name: "Disney Adventure World" }));
     expect(rows(card)).toHaveLength(2);
@@ -390,10 +391,35 @@ describe("Today", () => {
     const card = await queueCard();
     await card.findByRole("heading", { name: "Your favourites" });
     expect(rows(card).slice(0, 3)).toEqual([
-      "DumboDisneyland Park35 min",
-      "Crush's CoasterDisney Adventure WorldStatus unknown",
-      "Quick RideDisneyland Park5 min",
+      "DumboDisneyland Park35 minNo height limitFamily friendlyClosing time unknown",
+      "Crush's CoasterDisney Adventure WorldStatus unknownPremier Access107 cm or tallerThrill rideClosing time unknown",
+      "Quick RideDisneyland Park5 minHeight limit unknownClosing time unknown",
     ]);
+  });
+
+  it("shows a ride's Premier Access, height limit, type and closing time", async () => {
+    const mountain = {
+      ...ride("Big Thunder Mountain", 75, "OPERATING", undefined, BIG_THUNDER),
+      queue: { STANDBY: { waitTime: 75 }, PAID_RETURN_TIME: { state: "FINISHED" } },
+    };
+    const schedule = [
+      {
+        type: "OPERATING",
+        openingTime: new Date(Date.now() - 60_000).toISOString(),
+        closingTime: new Date(Date.now() + 60_000).toISOString(),
+      },
+    ];
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(
+        url.endsWith(`${BIG_THUNDER}/schedule`) ? { schedule } : { liveData: [mountain] },
+      ),
+    );
+    open("/today");
+    const card = await queueCard();
+    expect(await card.findByText(/^Open until \d\d:\d\d$/)).toBeVisible();
+    expect(card.getByText("Premier Access finished today")).toBeVisible();
+    expect(card.getByText("102 cm or taller")).toBeVisible();
+    expect(card.getByText("Thrill ride")).toBeVisible();
   });
 
   it("keeps a long list short until asked", async () => {
