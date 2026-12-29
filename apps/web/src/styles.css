@@ -1539,7 +1539,14 @@
   }
   /* Keep whatever has keyboard focus clear of the pinned header and tabs. */
   html {
+    overflow-y: scroll;
     background: var(--color-night);
+
+    /* A dialog hides the scrollbar but keeps its space, so dim that strip like the page. */
+    &:has([data-slot$="dialog-backdrop"]) {
+      background: color-mix(in srgb, #000 60%, var(--color-paper));
+    }
+
     scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 
     @variant tall {
