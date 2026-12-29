@@ -1144,6 +1144,59 @@ test("the duel, the fireworks and the flying carpet take turns", async ({ page }
   }
 });
 
+const castleAt = (page: Page, seconds: number) =>
+  page.evaluate((time) => {
+    for (const animation of document.getAnimations()) {
+      if (animation.timeline !== document.timeline) continue;
+      animation.pause();
+      animation.currentTime = time * 1000;
+    }
+    const windows = [...document.querySelectorAll(".castle-window")];
+    const [bridge] = document.querySelectorAll(".drawbridge");
+    if (!bridge) throw new Error("The castle has no drawbridge");
+    return {
+      dark: windows.flatMap((pane, i) => (getComputedStyle(pane).opacity === "1" ? [i] : [])),
+      bridge:
+        getComputedStyle(bridge).display === "none"
+          ? "absent"
+          : getComputedStyle(bridge, "::after").scale === "1"
+            ? "up"
+            : "down",
+    };
+  }, seconds);
+
+test("at night the castle's lights go off in turn and its drawbridge rises", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
+  await page.goto("/app");
+  await expect(page.locator(".drawbridge")).toBeAttached();
+  const early = await castleAt(page, 2);
+  const later = await castleAt(page, 30);
+  expect(early.bridge).toBe("down");
+  expect(later.bridge).toBe("up");
+  expect((await castleAt(page, 70)).bridge).toBe("down");
+  for (const { dark } of [early, later]) {
+    expect(dark.length).toBeGreaterThan(0);
+    expect(dark.length).toBeLessThan(11);
+  }
+  expect(later.dark).not.toEqual(early.dark);
+
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  expect(await castleAt(page, 30)).toEqual({ dark: [], bridge: "down" });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  expect(await castleAt(page, 30)).toEqual({ dark: [], bridge: "absent" });
+});
+
+test("a sleeping castle has its night lights and drawbridge in light mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.clock.setFixedTime(EVENING);
+  await setParkHours(page, sleepingSchedule());
+  await page.goto("/app");
+  await expect(page.locator(".scene")).toHaveAttribute("data-mood", "sleeping");
+  const castle = await castleAt(page, 30);
+  expect(castle.bridge).toBe("up");
+  expect(castle.dark.length).toBeGreaterThan(0);
+});
+
 test.describe("light and dark", () => {
   const to = (page: Page, mode: "light" | "dark") =>
     page.getByRole("button", { name: `Switch to ${mode} mode` });

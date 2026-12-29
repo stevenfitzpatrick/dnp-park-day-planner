@@ -70,6 +70,15 @@
   }
 }
 
+@custom-variant night {
+  @variant dark {
+    @slot;
+  }
+  .scene:is([data-mood="sleeping"], [data-mood="closing-soon"]) & {
+    @slot;
+  }
+}
+
 @custom-variant stars-moving {
   @media (prefers-reduced-motion: no-preference) {
     [data-stars="moving"] & {
@@ -213,6 +222,107 @@
 
 @utility scene-castle {
   background: url("./assets/scene/castle.svg") center / 100% 100% no-repeat;
+}
+
+@utility castle-window {
+  --unit: calc(var(--castle) / 594);
+  position: absolute;
+  bottom: calc((var(--y) + 33) * var(--unit));
+  left: calc((var(--x) + 429) * var(--unit));
+  width: calc((var(--width) + 2) * var(--unit));
+  aspect-ratio: 10 / 17;
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  background: #3d3880;
+  opacity: 0;
+
+  @variant night {
+    @variant stars-moving {
+      animation: lights-out 90s var(--delay) ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes lights-out {
+  0%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+  1.5%,
+  43.5% {
+    opacity: 1;
+  }
+}
+
+@utility drawbridge {
+  --unit: calc(var(--castle) / 594);
+  --chain-slack: 1 1.142;
+  --deck-down: 1 -0.15;
+  display: none;
+  position: absolute;
+  bottom: calc(38 * var(--unit));
+  left: calc(407 * var(--unit));
+  width: calc(46 * var(--unit));
+  height: calc(76 * var(--unit));
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    border: solid #2a2766;
+    border-width: 0 max(1px, 2 * var(--unit));
+    content: "";
+    scale: var(--chain-slack);
+    transform-origin: top;
+  }
+  &::after {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(72 * var(--unit));
+    background:
+      linear-gradient(#3f2747, #3f2747) 0 12% / 100% 6% no-repeat,
+      linear-gradient(#3f2747, #3f2747) 0 85% / 100% 6% no-repeat,
+      repeating-linear-gradient(to right, #85566a 0 17%, #573650 17% 20.75%);
+    content: "";
+    scale: var(--deck-down);
+    transform-origin: bottom;
+  }
+
+  @variant night {
+    display: block;
+
+    @variant stars-moving {
+      &::before {
+        animation: chain-pull 90s 4s ease-in-out infinite backwards;
+      }
+      &::after {
+        animation: bridge-lift 90s 4s ease-in-out infinite backwards;
+      }
+    }
+  }
+}
+
+@keyframes chain-pull {
+  0%,
+  65%,
+  100% {
+    scale: var(--chain-slack);
+  }
+  7%,
+  58% {
+    scale: 1 0.053;
+  }
+}
+
+@keyframes bridge-lift {
+  0%,
+  65%,
+  100% {
+    scale: var(--deck-down);
+  }
+  7%,
+  58% {
+    scale: 1 1;
+  }
 }
 
 @utility scene-dawn {
