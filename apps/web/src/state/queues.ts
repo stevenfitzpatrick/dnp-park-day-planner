@@ -4,12 +4,14 @@ import { feedIdByRide, notRideIds, parkByFeedId } from "../data/ride-feed.ts";
 import type { ResortLive } from "./resort-live.ts";
 
 export type QueueStatus = Condition["status"] | "refurbishment";
+export type PremierAccessSale = "available" | "full" | "finished";
 export type Queue = {
   id: string;
   name: string;
   parkId: string | null;
   status: QueueStatus;
   waitMinutes: number | null;
+  premierAccess: PremierAccessSale | null;
 };
 export type QueueReport = { rides: Queue[]; lastChangeAt: number | null };
 type Ride = { id: string; name: string; parkId: string | null };
@@ -25,6 +27,12 @@ const statuses = new Map<string, QueueStatus>([
   ["REFURBISHMENT", "refurbishment"],
 ]);
 
+const premierAccessSales = new Map<string, PremierAccessSale>([
+  ["AVAILABLE", "available"],
+  ["TEMP_FULL", "full"],
+  ["FINISHED", "finished"],
+]);
+
 const attractionSchema = z.object({
   entityType: z.literal("ATTRACTION"),
   id: z.string().min(1),
@@ -32,7 +40,10 @@ const attractionSchema = z.object({
   parkId: z.string().nullish().catch(null),
   status: z.string().nullish().catch(null),
   queue: z
-    .object({ STANDBY: z.object({ waitTime: z.number().int().nonnegative() }) })
+    .object({
+      STANDBY: z.object({ waitTime: z.number().int().nonnegative() }).nullish().catch(null),
+      PAID_RETURN_TIME: z.object({ state: z.string() }).nullish().catch(null),
+    })
     .nullish()
     .catch(null),
   lastUpdated: z.iso.datetime({ offset: true }).nullish().catch(null),
@@ -62,7 +73,8 @@ export function readQueues(liveData: unknown[]): QueueReport {
           name: tidyName(name),
           parkId: parkByFeedId.get(parkId ?? "")?.id ?? null,
           status: known,
-          waitMinutes: known === "open" ? (queue?.STANDBY.waitTime ?? null) : null,
+          waitMinutes: known === "open" ? (queue?.STANDBY?.waitTime ?? null) : null,
+          premierAccess: premierAccessSales.get(queue?.PAID_RETURN_TIME?.state ?? "") ?? null,
         };
       }),
   };
@@ -124,6 +136,7 @@ export function arrangeQueues({
         parkId: ride.parkId,
         status: reported?.status ?? "unknown",
         waitMinutes: reported?.waitMinutes ?? null,
+        premierAccess: reported?.premierAccess ?? null,
       };
     });
   const isFavourite = new Set(favourites.map(({ id }) => id));
