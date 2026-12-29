@@ -471,10 +471,6 @@ test("the Rides screen lists live queues and closures, with a park filter and a 
   await expect(queues.getByRole("listitem")).toHaveCount(8);
   await expect(card("Closed")).toBeHidden();
   await expect(queues).not.toContainText("Disney Adventure World5 min");
-  await expect(page.getByRole("link", { name: "Powered by ThemeParks.wiki" })).toHaveAttribute(
-    "href",
-    "https://www.themeparks.wiki/",
-  );
 });
 
 const forecastFrom = (firstDay: number) => ({
@@ -737,10 +733,6 @@ test("the next parade and show reach the header, with a credit", async ({ page }
   await page.keyboard.press("Escape");
   await expect(details).toBeHidden();
   await expect(parade).toBeFocused();
-  await expect(page.getByRole("link", { name: "Powered by ThemeParks.wiki" })).toHaveAttribute(
-    "href",
-    "https://www.themeparks.wiki/",
-  );
 });
 
 test("closing times are asked for only as rides come near the screen", async ({ page }) => {

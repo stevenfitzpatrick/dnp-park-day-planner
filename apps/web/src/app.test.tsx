@@ -128,7 +128,6 @@ describe("Next parade and show", () => {
     expect(popover).toHaveTextContent("17:30Example ParadeParade, in 36 min, Disneyland Park");
     expect(popover).toHaveTextContent("18:05Example MusicalShow, in 1 h 11 min, Disneyland Park");
     vi.useRealTimers();
-    expect(screen.getByText("Powered by ThemeParks.wiki")).toBeInTheDocument();
   });
 
   it("shows fireworks as fireworks once the shows and parades are done", async () => {
@@ -595,7 +594,8 @@ describe("First visit", () => {
   it("keeps the About page open to everyone", async () => {
     open("/about");
     await step("About");
-    expect(screen.getAllByRole("link", { name: "Powered by Queue-Times.com" })).toHaveLength(2);
+    for (const name of ["Powered by Queue-Times.com", "Powered by ThemeParks.wiki"])
+      expect(screen.getByRole("link", { name })).toBeVisible();
   });
 });
 
