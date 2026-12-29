@@ -1,6 +1,11 @@
 import { Link } from "react-router";
 import { Button } from "./controls.tsx";
 
+const credits = [
+  { href: "https://www.themeparks.wiki/", text: "Powered by ThemeParks.wiki" },
+  { href: "https://queue-times.com/", text: "Powered by Queue-Times.com" },
+];
+
 export function SiteFooter({
   starsPaused,
   onToggleStars,
@@ -12,12 +17,17 @@ export function SiteFooter({
     <footer className="gutter border-line border-t pt-3 pb-28 text-muted text-sm desk:flex desk:flex-wrap desk:items-center desk:justify-between desk:gap-x-8 desk:py-4">
       <div>
         <p>Unofficial fan project. Not affiliated with Disney.</p>
-        <a
-          href="https://www.themeparks.wiki/"
-          className="inline-flex min-h-[44px] items-center underline underline-offset-4"
-        >
-          Powered by ThemeParks.wiki
-        </a>
+        <div className="flex flex-wrap gap-x-4">
+          {credits.map(({ href, text }) => (
+            <a
+              key={href}
+              href={href}
+              className="inline-flex min-h-[44px] items-center underline underline-offset-4"
+            >
+              {text}
+            </a>
+          ))}
+        </div>
       </div>
       <div className="-mx-[12px] flex flex-wrap items-center">
         <Link

@@ -27,6 +27,7 @@ import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { ParkBusyness } from "./park-busyness.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
 import { DayPicker } from "./trip/day-picker.tsx";
 import { FROM_SETUP, type ShellContext } from "./welcome.tsx";
@@ -48,6 +49,7 @@ export function NowScreen() {
   const { state: resort, now } = useResortState();
   const [practising, setPractising] = useState(false);
   const closed = resort.status === "closed" ? resort : null;
+  const ridesMayBeOpen = !closed || closed.mood === "closing-soon";
   const asleep = practising ? null : closed;
   const words = asleep && moodWords[asleep.mood];
   const MoodIcon = words?.icon;
@@ -217,6 +219,8 @@ export function NowScreen() {
             </section>
           )}
 
+          {ridesMayBeOpen && <ParkBusyness />}
+
           <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
             <Section title="Where you are" icon={MapPin}>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
@@ -236,8 +240,8 @@ export function NowScreen() {
               </div>
               <p className="mt-2 text-muted text-sm">
                 The suggestion on this page still uses made-up queues, hours and its own clock,
-                which Done, Booking done and Break over move forward. Park times and show times are
-                real, and count from the real time in Paris.
+                which Done, Booking done and Break over move forward. How busy it is, park times and
+                show times are real, and count from the real time in Paris.
               </p>
             </Section>
             <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />

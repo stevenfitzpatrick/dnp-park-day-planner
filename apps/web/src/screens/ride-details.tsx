@@ -59,7 +59,7 @@ function ClosingTime({ ride }: { ride: Queue }) {
   return describeClosing(live, ride.status, useCurrentTime());
 }
 
-function describeHeight({ minHeightCm, minHeightToDriveAloneCm }: RideFacts) {
+export function describeHeight({ minHeightCm, minHeightToDriveAloneCm }: RideFacts) {
   if (minHeightCm === "unknown") return "Height limit unknown";
   if (minHeightCm === null) return "No height limit";
   return minHeightToDriveAloneCm
