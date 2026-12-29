@@ -22,6 +22,7 @@ export function SiteFooter({
       <div className="-mx-[12px] flex flex-wrap items-center">
         <Link
           to="/about"
+          viewTransition
           className="inline-flex min-h-[44px] items-center px-[12px] text-accent underline underline-offset-4"
         >
           About this planner

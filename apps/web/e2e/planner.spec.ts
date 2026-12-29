@@ -197,6 +197,68 @@ test("live queues reach the Today screen, with a park filter and a credit", asyn
   );
 });
 
+const places = (page: Page) =>
+  page.evaluate(() =>
+    [
+      "header",
+      "header time",
+      "header nav li:last-child a",
+      "header [aria-label^=Switch]",
+      "h1",
+    ].map((selector) => {
+      const { x, y } = document.querySelector(selector)?.getBoundingClientRect() ?? {};
+      return { selector, x, y, height: document.querySelector("header")?.offsetHeight };
+    }),
+  );
+
+test("live weather and show times arrive without moving the page", async ({ page }) => {
+  const { promise: feedsMayAnswer, resolve: answerFeeds } = Promise.withResolvers<void>();
+  for (const feed of ["https://api.open-meteo.com/**", "https://api.themeparks.wiki/**"])
+    await page.route(feed, async (route) => {
+      await feedsMayAnswer;
+      await route.fallback();
+    });
+  await page.goto("/app");
+  const header = page.getByRole("banner");
+  await expect(header.getByText("Checking weather")).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await places(page);
+  answerFeeds();
+  await expect(header.getByRole("link", { name: /Open-Meteo/ })).toBeVisible();
+  await expect(header.getByRole("button", { name: /^Parade/ })).toBeVisible();
+  expect(await places(page)).toEqual(before);
+});
+
+test("focusing a header control leaves the page where it was", async ({ page }) => {
+  await page.goto("/app");
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.getByRole("button", { name: /^Parade/ }).focus();
+  await page.getByRole("button", { name: /^Switch to/ }).focus();
+  expect(await page.evaluate(() => window.scrollY)).toBe(300);
+});
+
+test("changing page fades to the top and leaves the header where it was", async ({ page }) => {
+  await page.goto("/app");
+  await expect(page.getByRole("button", { name: /^Parade/ })).toBeVisible();
+  const [, ...headerParts] = (await places(page)).slice(0, -1);
+  await page.evaluate(() => {
+    window.scrollTo(0, 300);
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (update) => {
+      document.documentElement.dataset.faded = "yes";
+      return start(update);
+    };
+  });
+  await page.getByRole("link", { name: "Trip", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeInViewport();
+  await expect(page.locator("html")).toHaveAttribute("data-faded", "yes");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect((await places(page)).slice(1, -1)).toEqual(headerParts);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "What next?" })).toBeAttached();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
+});
+
 test("the next parade and show reach the header, with a credit", async ({ page }) => {
   await page.goto("/app");
   const header = page.getByRole("banner");
@@ -237,6 +299,14 @@ test("playground changes reach the Now screen", async ({ page }) => {
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const expectNoAccessibilityProblems = async (page: Page) => {
+  await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.getAnimations().filter((motion) => motion instanceof CSSTransition).length,
+      ),
+    )
+    .toBe(0);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
 };

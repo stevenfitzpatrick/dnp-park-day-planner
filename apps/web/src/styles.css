@@ -50,6 +50,9 @@
 @custom-variant tall (@media (min-height: 35em));
 @custom-variant desk (@media (min-width: 48em) and (min-height: 30em));
 
+/* Wide enough for the whole header to share one row. */
+@custom-variant one-row (@media (min-width: 75em) and (min-height: 30em));
+
 @custom-variant dark {
   :root[data-theme="dark"] & {
     @slot;
@@ -568,6 +571,23 @@
   }
   to {
     clip-path: circle(120vmax at var(--turn-x) var(--turn-y));
+  }
+}
+
+/* Cabin's digits differ in width, so a ticking clock would nudge whatever sits beside it. */
+@utility clock-face {
+  display: inline-block;
+  min-width: 4.5ch;
+  text-align: center;
+}
+
+@utility arrives {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 200ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 }
 
@@ -1103,11 +1123,18 @@
   ::view-transition {
     pointer-events: none;
   }
-  ::view-transition-old(root),
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
+    }
+  }
+  [data-turn]::view-transition-old(root),
   ::view-transition-new(turn) {
     animation: none;
   }
-  ::view-transition-new(root) {
+  [data-turn]::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: turn-spread 1000ms 900ms cubic-bezier(0.5, 0, 0.6, 1) both;
   }
@@ -1125,6 +1152,10 @@
       scroll-padding-top: 9rem;
       scroll-padding-bottom: 1rem;
     }
+  }
+  /* The header is already in view, so focusing its controls must not scroll the page. */
+  header :is(a, button) {
+    scroll-margin-block: -11rem;
   }
   body {
     font-size-adjust: from-font;

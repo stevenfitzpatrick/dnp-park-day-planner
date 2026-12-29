@@ -16,8 +16,10 @@ const kinds: { kind: PerformanceKind; label: string; icon: LucideIcon }[] = [
   { kind: "parade", label: "Parade", icon: Flag },
 ];
 
+const tagShape = (busy: boolean) =>
+  `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full ${busy ? "px-[8px]" : "px-[11px]"}`;
+
 const emptyWords = {
-  checking: "Checking show times",
   unknown: "Show times unknown",
   known: "No more shows or parades listed today",
 };
@@ -36,12 +38,14 @@ export function ComingUp() {
     .sort((a, b) => minutesBetween(b.startsAt, a.startsAt));
   const feed = listed.some(({ next }) => next.status === "unknown") ? "unknown" : live.status;
   const missing =
-    upcoming.length === 0
-      ? emptyWords[feed]
-      : listed
-          .filter(({ next }) => next.status === "none-left")
-          .map(({ label }) => `No more ${label.toLowerCase()}s listed today`)
-          .join(". ");
+    feed === "checking"
+      ? "Checking show times"
+      : upcoming.length === 0
+        ? emptyWords[feed]
+        : listed
+            .filter(({ next }) => next.status === "none-left")
+            .map(({ label }) => `No more ${label.toLowerCase()}s listed today`)
+            .join(". ");
 
   const rows: Row[] = [
     ...upcoming.map(({ kind, label, name, park, startsAt }) => ({
@@ -80,12 +84,31 @@ export function ComingUp() {
       {upcoming.map(({ kind, label, icon, startsAt }) => (
         <Tag key={kind} rows={rows} missing={missing} busy={booking !== null} icon={icon}>
           <span>
-            {label} <strong className="tabular-nums">{formatParisTime(startsAt)}</strong>
+            {label} <strong className="clock-face">{formatParisTime(startsAt)}</strong>
           </span>
         </Tag>
       ))}
-      {upcoming.length === 0 && <p className="flex min-h-[44px] items-center">{missing}</p>}
+      {feed === "checking" && <Placeholders busy={booking !== null} />}
+      {feed !== "checking" && upcoming.length === 0 && !booking && (
+        <p className="arrives flex min-h-[44px] items-center">{missing}</p>
+      )}
     </div>
+  );
+}
+
+function Placeholders({ busy }: { busy: boolean }) {
+  return (
+    <>
+      <span className="sr-only">Checking show times</span>
+      {kinds.map(({ kind, label, icon: Icon }) => (
+        <span key={kind} aria-hidden="true" className={`${tagShape(busy)} bg-white/12`}>
+          {!busy && <Icon size={18} className="invisible shrink-0" />}
+          <span className="invisible">
+            {label} <strong className="clock-face">00:00</strong>
+          </span>
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -110,7 +133,7 @@ function Tag({
   return (
     <DetailsPopover
       title="Coming up"
-      triggerClass={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-[11px] ${busy ? "desk:px-[8px]" : ""} ${colours}`}
+      triggerClass={`arrives ${tagShape(busy)} ${colours}`}
       trigger={
         <>
           {!busy && <Icon aria-hidden="true" size={18} className="shrink-0" />}

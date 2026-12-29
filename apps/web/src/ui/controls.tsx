@@ -137,7 +137,7 @@ export function DetailsPopover({
         align="start"
         sideOffset={8}
         collisionPadding={12}
-        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-[16px] text-ink shadow-scene outline-none"
+        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-[16px] text-ink shadow-scene outline-none transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
       >
         <PopoverTitle className="mb-3 font-bold text-title">{title}</PopoverTitle>
         {children}
