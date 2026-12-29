@@ -54,7 +54,11 @@ test("playground changes reach the Now screen", async ({ page }) => {
   await expect(answer(page, "Try Dumbo")).toBeVisible();
 });
 
-for (const path of ["/app", "/today", "/trip", "/playground"]) {
+const paths = ["/app", "/today", "/trip", "/playground"];
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+for (const path of paths) {
   test(`${path} is accessible and fits a phone`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -62,9 +66,34 @@ for (const path of ["/app", "/today", "/trip", "/playground"]) {
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual(
       [],
     );
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
+    expect(await overflow(page)).toBe(0);
+  });
+
+  test(`${path} still fits with text at 200%`, async ({ page }) => {
+    await page.goto(path);
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await overflow(page)).toBe(0);
   });
 }
+
+test("keyboard focus is never hidden behind the header or tabs", async ({ page }) => {
+  await page.goto("/playground");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const hidden = () =>
+    page.evaluate(() => {
+      const focused = document.activeElement;
+      if (!focused?.closest("main") || focused.tagName === "MAIN") return null;
+      const box = focused.getBoundingClientRect();
+      const top = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+      const bottom = document.querySelector("nav")?.getBoundingClientRect().top ?? 0;
+      return box.top < top || box.bottom > bottom ? focused.outerHTML : null;
+    });
+  const stops = await page.locator("main :is(button, input, select)").count();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let i = 0; i < stops; i++) {
+      await page.keyboard.press(key);
+      expect(await hidden()).toBeNull();
+    }
+  }
+});

@@ -63,16 +63,19 @@ export function SwitchField({
       <Switch
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
-        className="flex h-8 w-14 shrink-0 items-center rounded-full bg-field p-1 motion-safe:transition-colors data-checked:bg-good"
+        className="flex h-[32px] w-[56px] shrink-0 items-center rounded-full bg-field p-[4px] motion-safe:transition-colors data-checked:bg-good"
       >
-        <SwitchThumb className="size-6 rounded-full bg-white motion-safe:transition-transform data-checked:translate-x-6" />
+        <SwitchThumb className="size-[24px] rounded-full bg-white motion-safe:transition-transform data-checked:translate-x-[24px]" />
       </Switch>
     </Field>
   );
 }
 
+/** Long labels wrap beside their control, until large text leaves no room and it drops below. */
+const fieldLabel = "flex-1 basis-20 font-medium";
+
 const stepButton =
-  "grid size-11 shrink-0 place-items-center rounded-lg border border-field bg-white disabled:opacity-40";
+  "grid size-[44px] shrink-0 place-items-center rounded-lg border border-field bg-white disabled:opacity-40";
 
 /**
  * An impossible number is shown back with an error and reported as unknown (null). UI SDK would
@@ -117,7 +120,7 @@ export function NumberField({
       invalid={invalid}
       className="flex min-h-12 flex-wrap items-center justify-between gap-x-2"
     >
-      <FieldLabel className={hideLabel ? "sr-only" : "font-medium"}>
+      <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>
         {label} <span className="font-normal text-muted">({unit})</span>
       </FieldLabel>
       <NumberInput
@@ -142,7 +145,7 @@ export function NumberField({
           </NumberInputDecrement>
           <NumberInputControl
             placeholder="?"
-            className="h-11 w-16 rounded-lg border border-field bg-white text-center tabular-nums aria-invalid:border-2 aria-invalid:border-bad"
+            className="min-h-[44px] w-16 rounded-lg border border-field bg-white text-center tabular-nums aria-invalid:border-2 aria-invalid:border-bad"
           />
           <NumberInputIncrement aria-label={`Increase ${label}`} className={stepButton}>
             <Plus aria-hidden="true" size={18} />
@@ -202,8 +205,8 @@ export function TimeField({
 }) {
   const id = useId();
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3">
-      <label htmlFor={id} className="font-medium">
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2">
+      <label htmlFor={id} className={fieldLabel}>
         {label}
       </label>
       <input
@@ -211,7 +214,7 @@ export function TimeField({
         type="time"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 rounded-lg border border-field bg-white px-3 tabular-nums"
+        className="min-h-[44px] max-w-full rounded-lg border border-field bg-white px-3 tabular-nums"
       />
     </div>
   );
@@ -232,8 +235,8 @@ export function SelectField<T extends string>({
 }) {
   const id = useId();
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "font-medium"}>
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : fieldLabel}>
         {label}
       </label>
       <select
@@ -243,7 +246,7 @@ export function SelectField<T extends string>({
           const option = options.find((o) => o.id === event.target.value);
           if (option) onChange(option.id);
         }}
-        className="h-11 min-w-0 rounded-lg border border-field bg-white px-3"
+        className="min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-white px-3"
       >
         {options.map((option) => (
           <option key={option.id} value={option.id}>

@@ -15,7 +15,18 @@
   --color-bad: #a3222b;
 }
 
+/* Tall enough, at the reader's own text size, to keep the header pinned. */
+@custom-variant tall (@media (min-height: 35em));
+
 @layer base {
+  /* Keep whatever has keyboard focus clear of the pinned header and tabs. */
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+
+    @variant tall {
+      scroll-padding-top: calc(7rem + env(safe-area-inset-top, 0px));
+    }
+  }
   body {
     @apply bg-paper font-sans text-ink antialiased;
   }
