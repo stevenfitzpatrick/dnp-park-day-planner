@@ -18,12 +18,12 @@ export function Hero({
   mood?: ClosedMood | undefined;
   children: ReactNode;
 }) {
-  const duel = size === "home" && mood !== "sleeping";
+  const visitors = size === "home" && mood !== "sleeping";
   return (
     <div
       className={`gutter relative pb-(--horizon) text-white [--castle-width:calc(var(--castle)*860/594)] ${sizes[size]}`}
     >
-      {liveWeather ? <LiveScene duel={duel} mood={mood} /> : <Scene duel={duel} />}
+      {liveWeather ? <LiveScene visitors={visitors} mood={mood} /> : <Scene visitors={visitors} />}
       <div className="space-y-1 pt-3 desk:max-w-[36rem] desk:space-y-2 desk:pt-8">{children}</div>
     </div>
   );

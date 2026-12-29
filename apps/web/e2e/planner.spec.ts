@@ -922,13 +922,46 @@ test("the sky moves until paused, and never for people who prefer less motion", 
   await expect.poll(moving).toBe(true);
   await page.getByRole("button", { name: "Pause animations" }).click();
   await expect.poll(moving).toBe(false);
-  for (const visitor of [".duel", ".shooting-star", ".firework-encore"])
+  for (const visitor of [".duel", ".carpet", ".shooting-star", ".firework-encore"])
     await expect(page.locator(visitor).first()).toHaveCSS("display", "none");
   await page.getByRole("button", { name: "Play animations" }).click();
   await expect.poll(moving).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(moving).toBe(false);
   await expect(page.getByRole("button", { name: "Pause animations" })).toBeHidden();
+});
+
+test("the duel, the fireworks and the flying carpet take turns", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/app");
+  await expect(page.locator(".carpet")).toBeAttached();
+  const showingAt = (seconds: number) =>
+    page.evaluate((time) => {
+      for (const animation of document.getAnimations()) {
+        if (animation.timeline !== document.timeline) continue;
+        animation.pause();
+        animation.currentTime = time * 1000;
+      }
+      const visible = (selector: string) =>
+        [...document.querySelectorAll(selector)].some(
+          (element) => getComputedStyle(element).visibility === "visible",
+        );
+      const bursting = [...document.querySelectorAll(".firework")].some(
+        (element) => Number(getComputedStyle(element, "::after").opacity) > 0,
+      );
+      return [
+        visible(".duel") && "duel",
+        bursting && "fireworks",
+        visible(".carpet") && "carpet",
+      ].filter(Boolean);
+    }, seconds);
+  for (const round of [0, 90]) {
+    expect(await showingAt(round + 18)).toEqual(["duel"]);
+    expect(await showingAt(round + 30)).toEqual([]);
+    expect(await showingAt(round + 48)).toEqual(["fireworks"]);
+    expect(await showingAt(round + 80)).toEqual(["carpet"]);
+    expect(await showingAt(round + 92)).toEqual([]);
+  }
 });
 
 test.describe("light and dark", () => {
