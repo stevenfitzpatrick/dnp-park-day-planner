@@ -26,6 +26,15 @@ import {
   DatePickerInput,
   DatePickerTrigger,
 } from "@ui-sdk/react/date-picker";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/react/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import {
@@ -373,6 +382,43 @@ export function ConfirmButton({
         </div>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+export function GuideDialog({
+  title,
+  description,
+  action,
+  insteadOfOpening,
+  children,
+}: {
+  title: string;
+  description: string;
+  action: ReactNode;
+  insteadOfOpening: () => boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog
+      onOpenChange={(open, details) => {
+        if (open && insteadOfOpening()) details.cancel();
+      }}
+    >
+      <DialogTrigger className={buttonClass("quiet")}>{title}</DialogTrigger>
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <DialogContent
+        initialFocus="content"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 overflow-y-auto rounded-3xl border border-line bg-surface p-[24px] text-ink outline-none"
+      >
+        <DialogTitle className="font-bold text-title text-xl">{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+        {children}
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <DialogClose className={buttonClass("secondary")}>Close</DialogClose>
+          {action}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

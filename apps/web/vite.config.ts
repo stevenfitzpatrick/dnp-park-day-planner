@@ -14,6 +14,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
+  "manifest-src 'self'",
   "connect-src 'self' https://api.open-meteo.com https://api.themeparks.wiki",
   "base-uri 'none'",
   "form-action 'none'",
