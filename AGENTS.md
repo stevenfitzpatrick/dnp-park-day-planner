@@ -31,6 +31,15 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - Changing a planning rule means a test, a new `RULE_VERSION` and, if it is a judgement call, a
   short record in `docs/decisions`.
 
+## Disney's brand and data credits
+
+Read `docs/brand-and-credits.md` before work on the look, wording, images, outside data or AI.
+
+- We are unofficial. Keep the footer notice on every screen size and the About page in place.
+- No Disney logos, characters, castle likenesses, lookalike fonts, photos, maps or copied text.
+- Never put Disney's content into a prompt, search index or image generator. Link to it.
+- Add a data source's credit in the same change that first shows its data.
+
 ## Web platform guidance
 
 The `modern-web-guidance` skill runs a command-line tool from npm. Use the exact version

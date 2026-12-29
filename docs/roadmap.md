@@ -24,7 +24,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [ ] One tool-calling agent over the same planner, with cards built from planner facts
 - [ ] Plain planner answer when the model fails or says something unsupported
 - [ ] Private tracing without family details
-- [ ] Knowledge search over menus and park guides, starting with a shortlist of restaurants
+- [ ] Knowledge search over menus and park guides, starting with a shortlist of restaurants. Owner to
+      decide the source first: Disney [bars its own content from AI tools](brand-and-credits.md)
 
 A thin chat over sample data may move ahead of milestone 2. Not yet decided.
 
