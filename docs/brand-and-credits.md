@@ -46,6 +46,11 @@ Add the credit in the same change that first shows the data.
 | [OpenStreetMap](https://osmfoundation.org/wiki/Attribution) | "© OpenStreetMap", linked to its copyright page, on or beside the map                              | A database we derive from it and share [stays under its licence](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ) |
 | [Open-Meteo](https://open-meteo.com/en/licence)             | "Weather data by Open-Meteo.com", linked, beside the weather, plus a link to the CC BY 4.0 licence | The free service is [non-commercial](https://open-meteo.com/en/terms): no adverts or subscriptions                     |
 
+**How we show the Open-Meteo credit.** The owner decided on 29 December 2026 that its name should not be
+visible in the header or footer. The weather itself links to Open-Meteo, and the About page carries
+the full credit and licence. This is quieter than the visible link beside the weather that Open-Meteo
+asks for, so revisit it before the site is promoted widely.
+
 ## Ask the owner first
 
 Stop and ask before adding adverts, payments or subscriptions, publishing to an app store, or using
