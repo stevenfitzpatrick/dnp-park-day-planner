@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
+import { SiteFooter } from "../ui/site-footer.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -31,22 +32,15 @@ export function Shell() {
       <main
         id="main"
         tabIndex={-1}
-        className="gutter flex-1 space-y-4 pt-4 pb-28 outline-none desk:space-y-6 desk:py-10"
+        className="gutter flex-1 space-y-4 pt-4 pb-8 outline-none desk:space-y-6 desk:py-10"
       >
         <Outlet />
       </main>
-      <footer className="gutter hidden border-line border-t py-6 text-muted text-sm desk:block">
-        Park Day Planner is an unofficial family planner. This demo uses made-up data, saved only in
-        this browser.
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
 
-/**
- * The same elements serve both layouts. On a phone the two rows dissolve (`contents`) into one
- * compact block and the links become tabs fixed to the bottom of the screen.
- */
 function Header() {
   return (
     <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">

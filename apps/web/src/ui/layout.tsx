@@ -9,7 +9,6 @@ export function PageTitle({ title, children }: { title: string; children?: React
   );
 }
 
-/** Cards that belong together: a stack on a phone, and one column of the page on a desktop. */
 export function Stack({ children }: { children: ReactNode }) {
   return <div className="min-w-0 space-y-4 desk:space-y-6">{children}</div>;
 }

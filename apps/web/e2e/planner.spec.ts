@@ -54,7 +54,7 @@ test("playground changes reach the Now screen", async ({ page }) => {
   await expect(answer(page, "Try Dumbo")).toBeVisible();
 });
 
-const paths = ["/app", "/today", "/trip", "/playground"];
+const paths = ["/app", "/today", "/trip", "/playground", "/about"];
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -80,6 +80,27 @@ for (const path of paths) {
   });
 }
 
+test("the unofficial notice clears the tabs and leads to the About page", async ({ page }, {
+  project,
+}) => {
+  await page.goto("/app");
+  await expect(page.getByText("Unofficial fan project. Not affiliated with Disney.")).toBeVisible();
+  const about = page.getByRole("link", { name: "About this planner" });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const [link, nav] = [
+    await about.boundingBox(),
+    await page.getByRole("navigation", { name: "Main" }).boundingBox(),
+  ];
+  if (!link || !nav) throw new Error("Missing link or navigation");
+  expect(link.height).toBeGreaterThanOrEqual(44);
+  const bottom = project.name === "phone" ? nav.y : (page.viewportSize()?.height ?? 0);
+  expect(link.y + link.height).toBeLessThanOrEqual(bottom);
+  await about.click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Not an official Disney product" }),
+  ).toBeVisible();
+});
+
 test("keyboard focus is never hidden behind the header or tabs", async ({ page }) => {
   await page.goto("/playground");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -89,7 +110,6 @@ test("keyboard focus is never hidden behind the header or tabs", async ({ page }
       if (!focused?.closest("main") || focused.tagName === "MAIN") return null;
       const box = focused.getBoundingClientRect();
       const top = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
-      // On a desktop the links are in the header, so only the window's edge is left to clear.
       const tabs = document.querySelector("nav")?.getBoundingClientRect().top ?? 0;
       const bottom = tabs > top ? tabs : window.innerHeight;
       return box.top < top || box.bottom > bottom ? focused.outerHTML : null;

@@ -51,10 +51,8 @@
 
 /* Tall enough, at the reader's own text size, to keep the header pinned. */
 @custom-variant tall (@media (min-height: 35em));
-/* The website layout. The height keeps a phone held sideways on the phone layout. */
 @custom-variant desk (@media (min-width: 48em) and (min-height: 30em));
 
-/* Backgrounds reach the window's edges while content lines up in one centred column. */
 @utility gutter {
   padding-inline: max(16px, calc((100% - 34rem) / 2));
 
