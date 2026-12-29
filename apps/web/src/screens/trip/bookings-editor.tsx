@@ -29,6 +29,7 @@ import {
 } from "../../ui/controls.tsx";
 import { focusFirstError, focusOnMount } from "../../ui/focus.ts";
 import { Badge } from "../../ui/layout.tsx";
+import { type BookingDraft, useBookingDraft } from "./booking-draft.tsx";
 
 type Kind = Booking["kind"];
 
@@ -109,18 +110,12 @@ const kindOrder = [
 
 const ELSEWHERE = "elsewhere";
 
-type Draft = Omit<Booking, "id" | "startsAt"> & {
-  id: string | null;
-  day: string;
-  time: string;
-  choice: string;
-};
-
-const newDraft = (kind: Kind, day: string, partySize: number): Draft => ({
+const newDraft = (kind: Kind, day: string, partySize: number): BookingDraft => ({
   id: null,
   kind,
   title: "",
   day,
+  startedOnDay: day,
   time: "",
   choice: kinds[kind].places.length > 0 ? "" : ELSEWHERE,
   placeId: "",
@@ -130,9 +125,10 @@ const newDraft = (kind: Kind, day: string, partySize: number): Draft => ({
   partySize: kinds[kind].forPeople ? partySize : null,
 });
 
-const toDraft = ({ startsAt, ...booking }: Booking): Draft => ({
+const toDraft = ({ startsAt, ...booking }: Booking): BookingDraft => ({
   ...booking,
   day: parisDate(startsAt),
+  startedOnDay: parisDate(startsAt),
   time: formatParisTime(startsAt),
   choice: kinds[booking.kind].places.find((p) => p.id === booking.placeId)?.id ?? ELSEWHERE,
 });
@@ -140,18 +136,27 @@ const toDraft = ({ startsAt, ...booking }: Booking): Draft => ({
 export function BookingsEditor({ children }: { children?: ReactNode }) {
   const { trip, snapshot, dispatch } = useTrip();
   const { bookings, dates } = trip.plan;
-  const [draft, setDraft] = useState<Draft>();
+  const [draft, setDraft] = useBookingDraft();
+  const [justOpened, setJustOpened] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
   const finish = (message: string) => {
-    setDraft(undefined);
+    setDraft(null);
+    setJustOpened(false);
     setAnnouncement(message);
+  };
+
+  const open = (next: BookingDraft) => {
+    setJustOpened(true);
+    setDraft(next);
   };
 
   if (draft)
     return (
       <BookingForm
-        initial={draft}
+        draft={draft}
+        setDraft={setDraft}
+        takesFocus={justOpened}
         onCancel={() => finish("Booking not changed.")}
         onSave={(booking) => {
           dispatch({ type: "save-booking", booking });
@@ -185,7 +190,7 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
               </p>
               {outsideDates(day) && <Badge tone="warn">Outside your trip dates</Badge>}
               <div className="-mx-3 flex flex-wrap">
-                <Button variant="quiet" onClick={() => setDraft(toDraft(booking))}>
+                <Button variant="quiet" onClick={() => open(toDraft(booking))}>
                   <span>Change {spoken}</span>
                 </Button>
                 <ConfirmButton
@@ -209,7 +214,7 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
           {kindOrder.map((kind) => (
             <Button
               key={kind}
-              onClick={() => setDraft(newDraft(kind, trip.day, trip.plan.party.length))}
+              onClick={() => open(newDraft(kind, trip.day, trip.plan.party.length))}
             >
               <Plus aria-hidden="true" size={18} /> {kinds[kind].add}
             </Button>
@@ -237,18 +242,21 @@ const listedPlaces = ({ areas, parks }: Snapshot, places: Place[]) =>
 type BookingErrors = { [field in "choice" | "title" | "time" | "areaId"]?: string | undefined };
 
 function BookingForm({
-  initial,
+  draft,
+  setDraft,
+  takesFocus,
   onSave,
   onCancel,
 }: {
-  initial: Draft;
+  draft: BookingDraft;
+  setDraft: (draft: BookingDraft) => void;
+  takesFocus: boolean;
   onSave: (booking: Booking) => void;
   onCancel: () => void;
 }) {
   const { trip, snapshot } = useTrip();
-  const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<BookingErrors>({});
-  const change = (part: Partial<Draft>) => {
+  const change = (part: Partial<BookingDraft>) => {
     setDraft({ ...draft, ...part });
     const cleared = Object.keys(part).map((field) => [field, undefined]);
     setErrors({ ...errors, ...Object.fromEntries(cleared) });
@@ -256,12 +264,12 @@ function BookingForm({
   const words = kinds[draft.kind];
   const { dates } = trip.plan;
   const tripDays = dates ? listDays(dates.first, dates.last) : [];
-  const days = tripDays.includes(initial.day) ? tripDays : [initial.day, ...tripDays];
+  const days = tripDays.includes(draft.startedOnDay) ? tripDays : [draft.startedOnDay, ...tripDays];
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const { day, time, choice, ...booking } = draft;
+    const { day, startedOnDay: _, time, choice, ...booking } = draft;
     const title = booking.title.trim();
     const startsAt = parisTimeToInstantOrNull(day, time);
     if (title && startsAt && booking.areaId) {
@@ -282,7 +290,7 @@ function BookingForm({
 
   return (
     <form noValidate onSubmit={submit} className="space-y-3">
-      <h3 ref={focusOnMount} tabIndex={-1} className="font-bold">
+      <h3 ref={takesFocus ? focusOnMount : undefined} tabIndex={-1} className="font-bold">
         {draft.id === null ? "Add" : "Change"} a {words.heading}
       </h3>
       {words.places.length > 0 && (

@@ -1,7 +1,7 @@
 import { hotels } from "../../data/places.ts";
 import type { Stay } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
-import { SelectField } from "../../ui/controls.tsx";
+import { SelectField, ToggleChoice } from "../../ui/controls.tsx";
 
 const NOT_STAYING = "none";
 
@@ -34,10 +34,11 @@ function YesNoField({
   onChange: (value: boolean | null) => void;
 }) {
   return (
-    <SelectField
+    <ToggleChoice
+      showLabel
       label={label}
       value={value === null ? "unknown" : value ? "yes" : "no"}
-      options={[...answers]}
+      options={answers}
       onChange={(answer) => onChange(answer === "unknown" ? null : answer === "yes")}
     />
   );
@@ -48,7 +49,7 @@ export function StayFields() {
   const { stay } = trip.plan;
   const setStay = (change: Partial<Stay>) => dispatch({ type: "set-stay", change });
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <SelectField
         label="Hotel"
         value={stay.hotelId ?? ""}
@@ -77,7 +78,8 @@ export function StayFields() {
             Early entry to the parks. We fill this in from your hotel, so check it against your
             booking.
           </p>
-          <SelectField
+          <ToggleChoice
+            showLabel
             label="Breakfast in your meal plan"
             value={stay.breakfast ?? "unknown"}
             options={breakfasts}
@@ -87,7 +89,8 @@ export function StayFields() {
           />
         </>
       )}
-      <SelectField
+      <ToggleChoice
+        showLabel
         label="Park tickets"
         value={stay.ticket ?? "unknown"}
         options={tickets}

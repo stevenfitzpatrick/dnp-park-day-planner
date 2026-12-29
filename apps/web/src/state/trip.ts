@@ -209,6 +209,7 @@ export type TripAction =
   | { type: "finish-setup" }
   | { type: "use-sample" }
   | { type: "set-visit"; dates: TripDates; arrivesAt: string | null; leavesAt: string | null }
+  | { type: "clear-visit" }
   | { type: "set-stay"; change: Partial<Stay> }
   | { type: "set-park"; day: string; parkId: string | null }
   | { type: "set-age"; memberId: string; ageYears: number | null }
@@ -265,6 +266,8 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
         ? next
         : startDay(next, inRange ? trip.day : dates.first);
     }
+    case "clear-visit":
+      return withPlan({ dates: null, arrivesAt: null, leavesAt: null });
     case "set-stay":
       return withPlan({ stay: { ...plan.stay, ...action.change } });
     case "set-park": {

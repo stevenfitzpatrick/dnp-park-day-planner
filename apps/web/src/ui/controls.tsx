@@ -120,11 +120,13 @@ export function IconButton({
 
 export function DetailsPopover({
   title,
+  align = "start",
   triggerClass,
   trigger,
   children,
 }: {
   title: string;
+  align?: "start" | "end";
   triggerClass: string;
   trigger: ReactNode;
   children: ReactNode;
@@ -133,7 +135,7 @@ export function DetailsPopover({
     <Popover>
       <PopoverTrigger className={triggerClass}>{trigger}</PopoverTrigger>
       <PopoverContent
-        align="start"
+        align={align}
         sideOffset={8}
         collisionPadding={12}
         className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-[16px] text-ink shadow-scene outline-none transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
@@ -167,9 +169,9 @@ export function SwitchField({
       <Switch
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
-        className="flex h-[32px] w-[56px] shrink-0 items-center rounded-full bg-field p-[4px] motion-safe:transition-colors data-checked:bg-good"
+        className="relative flex h-[32px] w-[56px] shrink-0 items-center rounded-full border border-transparent bg-field p-[3px] after:absolute after:-inset-[7px] motion-safe:transition-colors data-checked:bg-good forced-colors:data-checked:bg-[Highlight]"
       >
-        <SwitchThumb className="size-[24px] rounded-full bg-surface motion-safe:transition-transform data-checked:translate-x-[24px]" />
+        <SwitchThumb className="size-[24px] rounded-full bg-surface motion-safe:transition-transform data-checked:translate-x-[24px] forced-colors:bg-[ButtonText] forced-colors:data-checked:bg-[HighlightText]" />
       </Switch>
     </Field>
   );
@@ -194,6 +196,7 @@ export function NumberField({
   min,
   max,
   step = 1,
+  startAt,
   onChange,
 }: {
   label: string;
@@ -203,6 +206,7 @@ export function NumberField({
   min: number;
   max: number;
   step?: number;
+  startAt?: number;
   onChange: (value: number | null) => void;
 }) {
   // What is in the box while it differs from the saved value: mid-edit, or rejected.
@@ -233,12 +237,17 @@ export function NumberField({
         format={{ useGrouping: false }}
         onValueChange={(next, details) => {
           const typed = details.reason === "input-change" || details.reason === "input-commit";
-          if (typed || next === null || isAllowed(next) || !isAllowed(shown)) {
+          const starts = shown === null && startAt !== undefined;
+          if (typed || next === null || (isAllowed(next) && !starts) || !isAllowed(shown)) {
             setDraft(next);
             return;
           }
           // Stepping stops at a limit, and starts from one when the box is empty.
           details.cancel();
+          if (starts) {
+            settle(startAt);
+            return;
+          }
           settle(Math.min(max, Math.max(min, next)));
         }}
         onValueCommit={settle}
@@ -266,36 +275,45 @@ export function NumberField({
 }
 
 const toggleClass =
-  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent";
+  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
 
 export function ToggleChoice<T extends string>({
   label,
+  showLabel = false,
   options,
   value,
   onChange,
 }: {
   label: string;
-  options: { id: T; name: string }[];
+  showLabel?: boolean;
+  options: readonly { id: T; name: string }[];
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
-    <ToggleGroup
-      aria-label={label}
-      deselectable={false}
-      value={[value]}
-      onValueChange={([id]) => {
-        const option = options.find((o) => o.id === id);
-        if (option) onChange(option.id);
-      }}
-      className="flex flex-wrap gap-2"
-    >
-      {options.map((option) => (
-        <Toggle key={option.id} value={option.id} className={toggleClass}>
-          {option.name}
-        </Toggle>
-      ))}
-    </ToggleGroup>
+    <div className="space-y-1.5">
+      {showLabel && (
+        <p aria-hidden="true" className="font-medium">
+          {label}
+        </p>
+      )}
+      <ToggleGroup
+        aria-label={label}
+        deselectable={false}
+        value={[value]}
+        onValueChange={([id]) => {
+          const option = options.find((o) => o.id === id);
+          if (option) onChange(option.id);
+        }}
+        className="flex flex-wrap gap-2"
+      >
+        {options.map((option) => (
+          <Toggle key={option.id} value={option.id} className={toggleClass}>
+            {option.name}
+          </Toggle>
+        ))}
+      </ToggleGroup>
+    </div>
   );
 }
 
