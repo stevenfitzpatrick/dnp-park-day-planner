@@ -19,7 +19,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useOutletContext } from "react-router";
 import type { Trip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
@@ -28,11 +28,12 @@ import { Section } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
 import { DayPicker } from "./trip/day-picker.tsx";
-import { FROM_SETUP } from "./welcome.tsx";
+import { FROM_SETUP, type ShellContext } from "./welcome.tsx";
 
 export function NowScreen() {
   const { trip, snapshot, recommendation, dispatch } = useTrip();
   const location = useLocation();
+  const { isPageLoad } = useOutletContext<ShellContext>();
   // "Show another" and "Take a break" are passing thoughts about this exact situation, so they
   // are forgotten as soon as anything changes.
   const [view, setView] = useState<{ trip: Trip; choice: number; wantsBreak: boolean }>();
@@ -48,7 +49,9 @@ export function NowScreen() {
   const chosen = decision.kind === "activity" ? decision.ranked[choice] : undefined;
 
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [focusRequest, setFocusRequest] = useState(() => (location.state === FROM_SETUP ? 1 : 0));
+  const [focusRequest, setFocusRequest] = useState(() =>
+    !isPageLoad && location.state === FROM_SETUP ? 1 : 0,
+  );
   useEffect(() => {
     if (focusRequest > 0) headingRef.current?.focus();
   }, [focusRequest]);
@@ -67,7 +70,7 @@ export function NowScreen() {
           id="answer"
           ref={headingRef}
           tabIndex={-1}
-          className="text-balance font-bold text-4xl leading-tight tracking-tight focus-visible:outline-sun desk:text-6xl desk:leading-none"
+          className="text-balance font-bold text-4xl leading-tight tracking-tight desk:text-6xl desk:leading-none"
         >
           {headline}
         </h2>
