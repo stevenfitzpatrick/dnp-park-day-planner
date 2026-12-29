@@ -25,8 +25,8 @@ export function AboutScreen() {
           <Section title="Before you rely on it">
             <div className="space-y-3">
               <p>
-                The planner's queues, park hours, show times and walking times are made up for now,
-                not live. Your trip details are saved only in this browser and are never sent
+                The planner's own queues, park hours, show times and walking times are made up for
+                now, not live. Your trip details are saved only in this browser and are never sent
                 anywhere.
               </p>
               <p>
@@ -43,13 +43,15 @@ export function AboutScreen() {
                 The Paris time and the weather in the header are live, and the weather in the castle
                 picture follows it. The weather is for the area around the resort. The next parade
                 and show in the header are today's published times, and can still change. The queue
-                times on the Rides screen are live too, with each ride's planned closing time. None
-                of this changes the planner's suggestions yet.
+                times on the Rides screen are live too, with each ride's planned closing time, and
+                so are the park hours behind the sleeping, opening soon and closing soon messages.
+                None of this changes the planner's suggestions yet.
               </p>
               <p>
                 How busy each park is on the Now screen is our own estimate, not a visitor count. We
                 add up the live queues and compare them with those rides' average queues in{" "}
-                {USUAL_QUEUES_YEAR}, which we looked up on Queue-Times.com.{" "}
+                {USUAL_QUEUES_YEAR}, which we looked up on Queue-Times.com. Big rides are thrill
+                rides and those that usually have the longest queues.{" "}
                 <a href="https://queue-times.com/" className={textLink}>
                   Powered by Queue-Times.com
                 </a>
@@ -59,7 +61,7 @@ export function AboutScreen() {
                 <a href="https://www.themeparks.wiki/" className={textLink}>
                   Powered by ThemeParks.wiki
                 </a>
-                , which supplies the queue, ride closing, parade and show times. We leave out
+                , which supplies the queue, park, ride closing, parade and show times. We leave out
                 playgrounds, walk-throughs, the shooting gallery, character meets and reserved
                 viewing areas, and shorten some ride names.
               </p>
@@ -79,7 +81,7 @@ export function AboutScreen() {
                 <a href="https://open-meteo.com/en/terms" className={textLink}>
                   keeps logs for up to 90 days
                 </a>
-                . It gets the queue, ride closing, parade and show times straight from
+                . It gets the queue, park, ride closing, parade and show times straight from
                 ThemeParks.wiki, which can see your internet address too. Neither is told anything
                 about your trip.
               </p>

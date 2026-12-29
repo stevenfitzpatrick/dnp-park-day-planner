@@ -70,6 +70,18 @@ The header reads the same live feed as the queue times, fetched once for both. C
 - The live feed only had that day's times. If it has none for today, the header says the time is
   unknown.
 
+## Sleeping, opening soon and closing soon
+
+The Now screen reads both parks' hours from the schedule feed, every 30 minutes, and keeps the last
+answer for 12 hours. Checked against the feed on 29 December 2026.
+
+- "Soon" is our own choice: the last 60 minutes before opening or closing. Early entry also counts as
+  opening soon.
+- The full display needs both parks' hours and neither park fully open. If one is open, the other
+  gets a short notice. A park with no hours listed for today is unknown, never sleeping.
+- The feed starts at today, so after midnight last night's hours can be missing. Closing can be as
+  late as 1:00 (New Year's Eve). Until 4:00 we say sleeping only if every ride is reported not open.
+
 ## Places in the booking form
 
 `apps/web/src/data/places.ts` lists real places by name and area, so a booking can fill in its park.

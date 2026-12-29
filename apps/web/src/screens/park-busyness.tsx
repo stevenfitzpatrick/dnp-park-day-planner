@@ -1,10 +1,7 @@
-import { formatParisTime } from "@planner/planning-engine";
 import { ChartNoAxesColumnIncreasing } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { Link } from "react-router";
 import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { parkByFeedId } from "../data/ride-feed.ts";
-import { USUAL_QUEUES_YEAR } from "../data/usual-queues.ts";
 import {
   type BigRide,
   type BusyLevel,
@@ -14,7 +11,7 @@ import {
   shortestBigRide,
 } from "../state/busyness.ts";
 import { useCurrentTime } from "../state/clock.ts";
-import { type QueuesNow, queuesNow } from "../state/queues.ts";
+import { queuesNow } from "../state/queues.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { Section } from "../ui/layout.tsx";
 import { describeHeight } from "./ride-details.tsx";
@@ -51,35 +48,8 @@ export function ParkBusyness() {
           />
         ))}
       </div>
-      <p className="mt-1 text-muted text-sm">
-        Our own estimate, not a visitor count. It compares live queues with each ride's average for{" "}
-        {USUAL_QUEUES_YEAR}. Big rides are thrill rides and those that usually have the longest
-        queues.
-      </p>
-      <p className="flex flex-wrap items-center gap-x-4 text-muted text-sm">
-        <span className="tabular-nums">{describeCheck(queues)}</span>
-        <Link
-          to="/rides"
-          viewTransition
-          className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
-        >
-          See every queue
-        </Link>
-        <a
-          href="https://queue-times.com/"
-          className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
-        >
-          Powered by Queue-Times.com
-        </a>
-      </p>
     </Section>
   );
-}
-
-function describeCheck(queues: QueuesNow) {
-  if (queues.status === "known")
-    return `Checked at ${formatParisTime(new Date(queues.checkedAt).toISOString())}`;
-  return queues.status === "checking" ? "Checking now" : "Not checked";
 }
 
 function Park({

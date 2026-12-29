@@ -347,6 +347,7 @@ describe("First visit", () => {
   it("keeps the About page open to everyone", async () => {
     open("/about");
     await step("About");
+    expect(screen.getAllByRole("link", { name: "Powered by Queue-Times.com" })).toHaveLength(2);
   });
 });
 
@@ -367,7 +368,7 @@ describe("How busy it is now", () => {
     queue: { STANDBY: { waitTime } },
   });
 
-  it("shows each park's level and shortest big ride, and credits the averages", async () => {
+  it("shows each park's level and shortest big ride, and nothing more", async () => {
     const liveData = [
       ride("852d957c-382e-4afb-bb74-70c9a79055df", 98),
       ride("5d0ce227-7ad0-4402-a95b-6cf56f25a8ec", 40),
@@ -385,10 +386,7 @@ describe("How busy it is now", () => {
     expect(card.getByText("140 cm or taller")).toBeVisible();
     expect(card.getByText("40 min")).toBeVisible();
     expect(card.getByText("Rides closed")).toBeVisible();
-    expect(card.getByRole("link", { name: "Powered by Queue-Times.com" })).toHaveAttribute(
-      "href",
-      "https://queue-times.com/",
-    );
+    expect(card.queryByRole("link")).toBeNull();
   });
 
   it("says unknown, not quiet, when the feed cannot be reached", async () => {
