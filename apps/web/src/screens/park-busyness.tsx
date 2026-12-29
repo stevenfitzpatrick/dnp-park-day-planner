@@ -61,7 +61,10 @@ function Park({
   busyness: Busyness;
   bigRide: BigRide | null;
 }) {
-  const { headline, detail } = busynessWords(busyness);
+  const { headline, detail } =
+    busyness.status === "known"
+      ? { headline: levelWords[busyness.level], detail: compareToUsual(busyness.percentOfUsual) }
+      : otherWords[busyness.status];
   return (
     <div className="py-3">
       <h3 className="font-semibold">{name}</h3>
@@ -89,11 +92,6 @@ function Park({
     </div>
   );
 }
-
-export const busynessWords = (busyness: Busyness) =>
-  busyness.status === "known"
-    ? { headline: levelWords[busyness.level], detail: compareToUsual(busyness.percentOfUsual) }
-    : otherWords[busyness.status];
 
 function compareToUsual(percentOfUsual: number) {
   if (percentOfUsual === 100) return "Queues are as long as usual";

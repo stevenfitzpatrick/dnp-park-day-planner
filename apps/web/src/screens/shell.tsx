@@ -4,18 +4,16 @@ import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
 import { useCurrentTime } from "../state/clock.ts";
-import { hasPreview, isTryingLooks, useMenuLook, useScrolled } from "../state/menu-look.ts";
+import { isTryingLooks, useMenuLook, useScrolled } from "../state/menu-look.ts";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
-import { PreviewedLink } from "../ui/controls.tsx";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { MenuLookBar } from "./menu-look-bar.tsx";
-import { MenuPreview } from "./menu-preview.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { setupSteps } from "./setup-steps.ts";
 import { FIRST_LOAD, FROM_SETUP, type ShellContext } from "./welcome.tsx";
@@ -77,7 +75,7 @@ function Header({ still }: { still: boolean }) {
   const scrolled = useScrolled();
   return (
     <header
-      data-look={look}
+      data-look={isTryingLooks ? look : undefined}
       data-scrolled={scrolled}
       className="gutter header-edge tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0"
     >
@@ -102,12 +100,11 @@ function Header({ still }: { still: boolean }) {
 function MainNav() {
   const shrunk = useTabBarShrunk();
   const { pathname } = useLocation();
-  const previewed = hasPreview(useMenuLook());
   return (
     <nav aria-label="Main" data-shrunk={shrunk} className="tab-bar">
       <ul className="flex flex-wrap desk:gap-x-1">
-        {tabs.map(({ to, label, icon: Icon }) => {
-          const link = (
+        {tabs.map(({ to, label, icon: Icon }) => (
+          <li key={to} className="min-w-max flex-1 desk:flex-none">
             <NavLink
               to={to}
               viewTransition
@@ -126,15 +123,9 @@ function MainNav() {
                 {label}
               </span>
             </NavLink>
-          );
-          return (
-            <li key={to} className="min-w-max flex-1 desk:flex-none">
-              {previewed ? <PreviewedLink to={to} link={link} /> : link}
-            </li>
-          );
-        })}
+          </li>
+        ))}
       </ul>
-      {previewed && <MenuPreview />}
     </nav>
   );
 }
