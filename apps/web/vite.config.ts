@@ -33,6 +33,7 @@ const csp: Plugin = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), csp],
+  define: { "import.meta.env.VERCEL_ENV": JSON.stringify(process.env.VERCEL_ENV ?? "") },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
