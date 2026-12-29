@@ -458,6 +458,7 @@ describe("First visit", () => {
 
     await step("Hotel and tickets");
     await choose(user, "Hotel", "Sequoia Lodge");
+    expect(screen.getByRole("img", { name: "Drawing of Sequoia Lodge" })).toBeVisible();
     const earlyEntry = within(screen.getByRole("group", { name: "Extra Magic Time" }));
     expect(earlyEntry.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
     await press(user, "At the hotel");

@@ -19,6 +19,14 @@ research, not legal advice.
 | An invented castle, and icons we drew or have a licence for            | A recognisable Disney castle, or a font that imitates Disney's lettering                    |
 | Facts such as a height limit, in our own words, with the source noted  | Photos, park maps, menus or descriptions copied from Disney, including in tests or fixtures |
 
+**Drawings of the hotels.** The owner decided on 29 December 2026 that the seven Disney hotels
+should be drawn with their real shapes and colours, as pictures and small badges beside their names.
+This is closer to the real buildings than the rest of our artwork, so revisit it before the site is
+promoted widely. Draw them ourselves, from looking at the building. Never trace a photo or use an
+image generator, and leave out characters, logos, signs and lettering, such as the Mickey clock on
+the Disneyland Hotel. Use them only to show which hotel we mean, never as the app's icon or in its
+promotion. This does not extend to the castle or to anything inside the parks.
+
 ## Disney content and AI
 
 Disney's [terms](https://disneytermsofuse.com/english/) restrict automated copying, and its
