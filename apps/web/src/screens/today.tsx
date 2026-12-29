@@ -2,7 +2,7 @@ import { formatParisTime, minutesBetween, type Park } from "@planner/planning-en
 import { sampleRestaurants, sampleShows } from "@planner/planning-engine/fixtures";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
-import { Badge, Section } from "../ui/layout.tsx";
+import { Badge, PageTitle, Section } from "../ui/layout.tsx";
 import { StatusBadge } from "../ui/status.tsx";
 
 const row =
@@ -28,76 +28,80 @@ export function TodayScreen() {
 
   return (
     <>
-      <h1 className="font-bold text-2xl">Today</h1>
-
-      <Section title="Park times">
-        <ul>
-          {snapshot.parks.map((park) => (
-            <li key={park.id} className={row}>
-              <div>
-                <p className="font-semibold">{park.name}</p>
-                {park.earlyAccessFrom && (
-                  <p className="text-muted text-sm">
-                    Early access from {formatParisTime(park.earlyAccessFrom)}
-                  </p>
-                )}
-              </div>
-              <ParkHours park={park} now={snapshot.now} />
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section title="Your bookings">
-        <ul>
-          {bookings.map((booking) => {
-            const minutes = until(booking.startsAt);
-            const done = snapshot.completedCommitmentIds.includes(booking.id);
-            return (
-              <li key={booking.id} className={row}>
+      <PageTitle title="Today" />
+      <div className="grid gap-4 desk:grid-cols-2 desk:gap-6">
+        <Section title="Park times">
+          <ul>
+            {snapshot.parks.map((park) => (
+              <li key={park.id} className={row}>
                 <div>
-                  <p className="font-semibold first-letter:uppercase">{booking.title}</p>
-                  <p className="text-muted text-sm">
-                    {formatParisTime(booking.startsAt)}, {areaName(booking.areaId)}
-                  </p>
+                  <p className="font-semibold">{park.name}</p>
+                  {park.earlyAccessFrom && (
+                    <p className="text-muted text-sm">
+                      Early access from {formatParisTime(park.earlyAccessFrom)}
+                    </p>
+                  )}
                 </div>
-                {done ? (
-                  <Badge tone="neutral">Done</Badge>
-                ) : minutes < 0 ? (
-                  <Badge tone="bad">Started {formatDuration(-minutes)} ago</Badge>
-                ) : (
-                  <span className="font-bold tabular-nums">in {formatDuration(minutes)}</span>
-                )}
+                <ParkHours park={park} now={snapshot.now} />
               </li>
-            );
-          })}
-        </ul>
-      </Section>
+            ))}
+          </ul>
+        </Section>
 
-      <Section title="Show times">
-        <ul>
-          {shows.map((show) => (
-            <li key={show.id} className={row}>
-              <div>
-                <p className="font-semibold">{show.name}</p>
-                <p className="text-muted text-sm">{areaName(show.areaId)}</p>
-              </div>
-              <span className="text-right tabular-nums">
-                {show.upcoming.length > 0
-                  ? show.upcoming.map(formatParisTime).join(", ")
-                  : "No more today"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Section>
+        <Section title="Your bookings">
+          <ul>
+            {bookings.map((booking) => {
+              const minutes = until(booking.startsAt);
+              const done = snapshot.completedCommitmentIds.includes(booking.id);
+              return (
+                <li key={booking.id} className={row}>
+                  <div>
+                    <p className="font-semibold first-letter:uppercase">{booking.title}</p>
+                    <p className="text-muted text-sm">
+                      {formatParisTime(booking.startsAt)}, {areaName(booking.areaId)}
+                    </p>
+                  </div>
+                  {done ? (
+                    <Badge tone="neutral">Done</Badge>
+                  ) : minutes < 0 ? (
+                    <Badge tone="bad">Started {formatDuration(-minutes)} ago</Badge>
+                  ) : (
+                    <span className="font-bold tabular-nums">in {formatDuration(minutes)}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      </div>
+      <div className="grid gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
+        <Section title="Show times">
+          <ul>
+            {shows.map((show) => (
+              <li key={show.id} className={row}>
+                <div>
+                  <p className="font-semibold">{show.name}</p>
+                  <p className="text-muted text-sm">{areaName(show.areaId)}</p>
+                </div>
+                <span className="text-right tabular-nums">
+                  {show.upcoming.length > 0
+                    ? show.upcoming.map(formatParisTime).join(", ")
+                    : "No more today"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
 
-      <ClosureList title="Rides not running" places={notOpen(rides)} areaName={areaName} />
-      <ClosureList
-        title="Restaurants not open"
-        places={notOpen(sampleRestaurants)}
-        areaName={areaName}
-      />
+        <ClosureList title="Rides not running" places={notOpen(rides)} areaName={areaName} />
+        <div className="grid desk:col-span-2 desk:lg:col-span-1">
+          <ClosureList
+            title="Restaurants not open"
+            places={notOpen(sampleRestaurants)}
+            areaName={areaName}
+          />
+        </div>
+      </div>
     </>
   );
 }

@@ -59,7 +59,8 @@ never colour alone. After an action replaces the content, move focus to the new 
 ## Checking your work in a browser
 
 Use the `playwright-cli` skill (`npm install -g @playwright/cli`). Start `pnpm dev`, open the page
-at phone size, and look at a snapshot, a screenshot and the console before calling a screen done.
+at phone and desktop size, and look at a snapshot, a screenshot and the console before calling a
+screen done. A desktop should feel like a website, not a stretched phone: use the `desk:` variant.
 
 In Claude Code cloud sessions, set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` and
 `PLAYWRIGHT_MCP_SANDBOX=false` first. Do not turn the sandbox off anywhere else.

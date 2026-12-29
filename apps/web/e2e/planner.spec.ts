@@ -60,7 +60,7 @@ const overflow = (page: Page) =>
 
 for (const path of paths) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`${path} is accessible and fits a phone in ${colorScheme} mode`, async ({ page }) => {
+    test(`${path} is accessible and fits the screen in ${colorScheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -80,7 +80,9 @@ for (const path of paths) {
   });
 }
 
-test("the unofficial notice clears the tabs and leads to the About page", async ({ page }) => {
+test("the unofficial notice clears the tabs and leads to the About page", async ({ page }, {
+  project,
+}) => {
   await page.goto("/app");
   await expect(page.getByText("Unofficial fan project. Not affiliated with Disney.")).toBeVisible();
   const about = page.getByRole("link", { name: "About this planner" });
@@ -91,7 +93,8 @@ test("the unofficial notice clears the tabs and leads to the About page", async 
   ];
   if (!link || !nav) throw new Error("Missing link or navigation");
   expect(link.height).toBeGreaterThanOrEqual(44);
-  expect(link.y + link.height).toBeLessThanOrEqual(nav.y);
+  const bottom = project.name === "phone" ? nav.y : (page.viewportSize()?.height ?? 0);
+  expect(link.y + link.height).toBeLessThanOrEqual(bottom);
   await about.click();
   await expect(
     page.getByRole("heading", { level: 2, name: "Not an official Disney product" }),
@@ -107,14 +110,36 @@ test("keyboard focus is never hidden behind the header or tabs", async ({ page }
       if (!focused?.closest("main") || focused.tagName === "MAIN") return null;
       const box = focused.getBoundingClientRect();
       const top = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
-      const bottom = document.querySelector("nav")?.getBoundingClientRect().top ?? 0;
+      const tabs = document.querySelector("nav")?.getBoundingClientRect().top ?? 0;
+      const bottom = tabs > top ? tabs : window.innerHeight;
       return box.top < top || box.bottom > bottom ? focused.outerHTML : null;
     });
   const stops = await page.locator("main :is(button, input, select)").count();
+  await page.locator("main").focus();
   for (const key of ["Tab", "Shift+Tab"]) {
     for (let i = 0; i < stops; i++) {
       await page.keyboard.press(key);
       expect(await hidden()).toBeNull();
     }
   }
+});
+
+test("navigation is at the bottom on a phone and in the header on a desktop", async ({ page }, {
+  project,
+}) => {
+  await page.goto("/app");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const main = page.getByRole("main");
+  const [navBox, mainBox] = [await nav.boundingBox(), await main.boundingBox()];
+  if (!navBox || !mainBox) throw new Error("Missing navigation or content");
+  const { height } = page.viewportSize() ?? { height: 0 };
+  if (project.name === "phone") expect(navBox.y + navBox.height).toBe(height);
+  else expect(navBox.y + navBox.height).toBeLessThanOrEqual(mainBox.y);
+});
+
+test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
+  await page.setViewportSize({ width: 932, height: 430 });
+  await page.goto("/app");
+  const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
+  expect(nav && nav.y + nav.height).toBe(430);
 });

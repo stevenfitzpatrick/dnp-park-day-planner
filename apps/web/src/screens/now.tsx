@@ -11,7 +11,7 @@ import { Link } from "react-router";
 import type { Trip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
-import { Section } from "../ui/layout.tsx";
+import { PageTitle, Section, Stack } from "../ui/layout.tsx";
 
 export function NowScreen() {
   const { trip, snapshot, recommendation, dispatch } = useTrip();
@@ -42,110 +42,119 @@ export function NowScreen() {
 
   return (
     <>
-      <h1 className="font-bold text-2xl">What next?</h1>
-      <section
-        aria-labelledby="answer"
-        className="space-y-4 rounded-2xl border-2 border-accent bg-surface p-[16px]"
-      >
-        <h2 id="answer" ref={headingRef} tabIndex={-1} className="font-bold text-2xl">
-          {headline}
-        </h2>
-        {chosen?.timing && <TimingFacts evaluation={chosen} />}
-        <p>{body}</p>
-        <Freshness result={result} />
+      <PageTitle title="What next?" />
+      <div className="grid items-start gap-4 desk:gap-6 desk:lg:grid-cols-[2fr_1fr]">
+        <section
+          aria-labelledby="answer"
+          className="space-y-4 rounded-2xl border-2 border-accent bg-surface p-[16px] desk:space-y-6 desk:p-[32px]"
+        >
+          <h2
+            id="answer"
+            ref={headingRef}
+            tabIndex={-1}
+            className="font-bold text-2xl desk:text-3xl"
+          >
+            {headline}
+          </h2>
+          {chosen?.timing && <TimingFacts evaluation={chosen} />}
+          <p>{body}</p>
+          <Freshness result={result} />
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(max(7.5rem,40%),1fr))] gap-2">
-          {chosen?.timing && (
-            <>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(max(7.5rem,40%),1fr))] gap-2 desk:flex desk:flex-wrap">
+            {chosen?.timing && (
+              <>
+                <Button
+                  variant="primary"
+                  onClick={act(() =>
+                    dispatch({
+                      type: "complete-activity",
+                      id: chosen.activity.id,
+                      label: chosen.activity.name,
+                      areaId: chosen.activity.areaId,
+                      finishAt: chosen.timing?.finishAt ?? snapshot.now,
+                    }),
+                  )}
+                >
+                  <Check aria-hidden="true" size={20} /> Done
+                </Button>
+                <Button
+                  onClick={act(() =>
+                    dispatch({
+                      type: "skip-activity",
+                      id: chosen.activity.id,
+                      label: chosen.activity.name,
+                    }),
+                  )}
+                >
+                  <SkipForward aria-hidden="true" size={20} /> Skip today
+                </Button>
+              </>
+            )}
+            {decision.kind === "activity" && decision.ranked.length > 1 && (
+              <Button onClick={act(() => show({ choice: (choice + 1) % decision.ranked.length }))}>
+                <RefreshCw aria-hidden="true" size={20} /> Show another
+              </Button>
+            )}
+            {decision.kind === "head-to-booking" && (
               <Button
                 variant="primary"
                 onClick={act(() =>
                   dispatch({
-                    type: "complete-activity",
-                    id: chosen.activity.id,
-                    label: chosen.activity.name,
-                    areaId: chosen.activity.areaId,
-                    finishAt: chosen.timing?.finishAt ?? snapshot.now,
+                    type: "complete-booking",
+                    booking: decision.route.commitment,
+                    arriveAt: decision.route.arriveAt ?? snapshot.now,
                   }),
                 )}
               >
-                <Check aria-hidden="true" size={20} /> Done
+                <Check aria-hidden="true" size={20} /> Booking done
               </Button>
+            )}
+            {decision.kind === "take-a-break" ? (
               <Button
-                onClick={act(() =>
-                  dispatch({
-                    type: "skip-activity",
-                    id: chosen.activity.id,
-                    label: chosen.activity.name,
-                  }),
-                )}
+                variant="primary"
+                onClick={act(() => dispatch({ type: "finish-break", until: decision.until }))}
               >
-                <SkipForward aria-hidden="true" size={20} /> Skip today
+                <Check aria-hidden="true" size={20} /> Break over
               </Button>
-            </>
+            ) : (
+              !wantsBreak && (
+                <Button onClick={act(() => show({ wantsBreak: true }))}>
+                  <Coffee aria-hidden="true" size={20} /> Take a break
+                </Button>
+              )
+            )}
+            {wantsBreak && (
+              <Button onClick={act(() => show({ wantsBreak: false }))}>Back to ideas</Button>
+            )}
+          </div>
+          {decision.kind === "need-height" && (
+            <Link to="/trip" className="inline-block py-2 font-semibold text-accent underline">
+              Add heights on the Trip screen
+            </Link>
           )}
-          {decision.kind === "activity" && decision.ranked.length > 1 && (
-            <Button onClick={act(() => show({ choice: (choice + 1) % decision.ranked.length }))}>
-              <RefreshCw aria-hidden="true" size={20} /> Show another
-            </Button>
-          )}
-          {decision.kind === "head-to-booking" && (
-            <Button
-              variant="primary"
-              onClick={act(() =>
-                dispatch({
-                  type: "complete-booking",
-                  booking: decision.route.commitment,
-                  arriveAt: decision.route.arriveAt ?? snapshot.now,
-                }),
-              )}
-            >
-              <Check aria-hidden="true" size={20} /> Booking done
-            </Button>
-          )}
-          {decision.kind === "take-a-break" ? (
-            <Button
-              variant="primary"
-              onClick={act(() => dispatch({ type: "finish-break", until: decision.until }))}
-            >
-              <Check aria-hidden="true" size={20} /> Break over
-            </Button>
-          ) : (
-            !wantsBreak && (
-              <Button onClick={act(() => show({ wantsBreak: true }))}>
-                <Coffee aria-hidden="true" size={20} /> Take a break
-              </Button>
-            )
-          )}
-          {wantsBreak && (
-            <Button onClick={act(() => show({ wantsBreak: false }))}>Back to ideas</Button>
-          )}
-        </div>
-        {decision.kind === "need-height" && (
-          <Link to="/trip" className="inline-block py-2 font-semibold text-accent underline">
-            Add heights on the Trip screen
-          </Link>
-        )}
-      </section>
+        </section>
 
-      <Section title="Where you are">
-        <SelectField
-          label="Current area"
-          value={trip.currentAreaId}
-          options={snapshot.areas}
-          onChange={(areaId) => dispatch({ type: "set-area", areaId })}
-        />
-        <SwitchField
-          label="We're tired"
-          description="Favours shorter walks"
-          checked={trip.preferences.tired}
-          onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
-        />
-      </Section>
-      <p className="px-1 text-muted text-sm">
-        This demo uses a pretend clock. Done, Booking done and Break over move it forward.
-      </p>
-      <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />
+        <Stack>
+          <Section title="Where you are">
+            <SelectField
+              label="Current area"
+              value={trip.currentAreaId}
+              options={snapshot.areas}
+              onChange={(areaId) => dispatch({ type: "set-area", areaId })}
+            />
+            <SwitchField
+              label="We're tired"
+              description="Favours shorter walks"
+              checked={trip.preferences.tired}
+              onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
+            />
+          </Section>
+          <p className="px-1 text-muted text-sm">
+            This demo uses a pretend clock. Done, Booking done and Break over move it forward.
+          </p>
+          <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />
+        </Stack>
+      </div>
     </>
   );
 }
