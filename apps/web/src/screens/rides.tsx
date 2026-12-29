@@ -20,7 +20,6 @@ import {
   type QueuesNow,
   queuesNow,
   SHORT_WAIT_UP_TO,
-  waitLength,
 } from "../state/queues.ts";
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { useSteadyReading } from "../state/steady-reading.ts";
@@ -29,6 +28,7 @@ import { IconButton, ToggleChoice } from "../ui/controls.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
 import { RideDetails } from "./ride-details.tsx";
+import { Wait } from "./wait.tsx";
 
 const BOTH_PARKS = "both";
 
@@ -268,27 +268,4 @@ function RideRows({
 
 function GroupHeading({ children }: { children: ReactNode }) {
   return <h3 className="pt-1 font-bold text-title">{children}</h3>;
-}
-
-const waitColours = {
-  short: "bg-good-soft text-good",
-  medium: "bg-warn-soft text-warn",
-  long: "bg-bad-soft text-bad",
-};
-
-function Wait({ minutes }: { minutes: Queue["waitMinutes"] }) {
-  if (minutes === null) return <Badge tone="neutral">Open, wait unknown</Badge>;
-  return (
-    <span
-      className={`inline-block whitespace-nowrap rounded-xl px-3 py-1 font-bold text-sm ${waitColours[waitLength(minutes)]}`}
-    >
-      {minutes === 0 ? (
-        <span className="text-lg">No queue</span>
-      ) : (
-        <>
-          <span className="text-2xl tabular-nums">{minutes}</span> min
-        </>
-      )}
-    </span>
-  );
 }

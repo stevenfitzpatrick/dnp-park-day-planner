@@ -3,6 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { resortForecast } from "../state/daily-forecast.ts";
 import { forgetMonthsOfParkHours } from "../state/day-times.ts";
+import { earlyRideHours } from "../state/early-ride-hours.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { forgetRideHours } from "../state/ride-hours.ts";
@@ -51,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   parkHours.forget();
+  earlyRideHours.forget();
   forgetMonthsOfParkHours();
   showSchedules.forget();
   resortLive.forget();

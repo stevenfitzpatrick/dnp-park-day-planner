@@ -358,6 +358,80 @@ for (const { mood, headline, schedule } of [
   }
 }
 
+const MAGIC_MORNING = "2030-01-05";
+const magicMorning = async (page: Page, time: string) => {
+  await page.clock.setFixedTime(new Date(`${MAGIC_MORNING}T${time}:00+01:00`));
+  const hours = (type: string, opens: string, closes: string) => ({
+    type,
+    openingTime: `${MAGIC_MORNING}T${opens}:00+01:00`,
+    closingTime: `${MAGIC_MORNING}T${closes}:00+01:00`,
+  });
+  const schedule = [hours("EXTRA_HOURS", "08:00", "09:00"), hours("OPERATING", "09:00", "21:00")];
+  const rides = Array.from({ length: 16 }, (_, i) => ({
+    entityType: "ATTRACTION",
+    id: `ride-${i}`,
+    name: i === 0 ? "The Example Ride with an Unusually Long Name" : `Ride ${i}`,
+    parentId: Object.values(PARK_IDS)[i % 2],
+    parkId: Object.values(PARK_IDS)[i % 2],
+    status: i === 2 ? "CLOSED" : "OPERATING",
+    queue: { STANDBY: { waitTime: i * 5 } },
+  }));
+  await page.route("https://api.themeparks.wiki/**", (route) => {
+    const url = route.request().url();
+    const parks = Object.values(PARK_IDS).map((id) => ({ id, schedule }));
+    const early = !/ride-1[2-5]\//.test(url);
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: url.endsWith("/children")
+        ? { children: rides }
+        : url.endsWith("/live")
+          ? { liveData: time < "08:00" ? [] : rides.slice(0, 12) }
+          : url.includes("/ride-")
+            ? { schedule: [hours("OPERATING", early ? "08:00" : "09:00", "21:00")] }
+            : { parks },
+    });
+  });
+};
+
+for (const { phase, time, headline } of [
+  { phase: "starting soon", time: "07:35", headline: "Extra Magic Time in 25 min" },
+  { phase: "on", time: "08:20", headline: "Extra Magic Time is on" },
+]) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`Extra Magic Time ${phase} lists its rides in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await magicMorning(page, time);
+      await page.goto("/app");
+      await expect(answer(page, headline)).toBeVisible();
+      await expect(page.locator(".scene")).toHaveAttribute("data-mood", "opening-soon");
+      const main = page.getByRole("main");
+      await expect(main.getByText("Ride 11", { exact: true })).toBeVisible();
+      await expect(main.getByText("Ride 12", { exact: true })).toHaveCount(0);
+      await expect(main.getByText("Not open yet")).toHaveCount(phase === "on" ? 1 : 0);
+      await expect(main.getByText("40 min left")).toHaveCount(phase === "on" ? 1 : 0);
+      await expectNoAccessibilityProblems(page);
+      expect(await overflow(page)).toBe(0);
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      expect(await overflow(page)).toBe(0);
+    });
+  }
+}
+
+test("Extra Magic Time stays hidden for a trip without it", async ({ page }) => {
+  await magicMorning(page, "08:20");
+  const { plan } = sampleTrip;
+  const withoutIt = {
+    ...sampleTrip,
+    plan: { ...plan, stay: { ...plan.stay, extraMagicTime: false } },
+  };
+  await page.addInitScript(
+    (trip) => localStorage.setItem("park-day-planner:trip", trip),
+    JSON.stringify(withoutIt),
+  );
+  await page.goto("/app");
+  await expect(answer(page, "Disneyland is waking up")).toBeVisible();
+});
+
 test("one park closing soon is a notice, not a takeover", async ({ page }) => {
   await setParkHours(page, parkSchedule(OPEN, CLOSING));
   await page.goto("/app");

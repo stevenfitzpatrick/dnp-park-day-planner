@@ -49,7 +49,7 @@ const attractionSchema = z.object({
   lastUpdated: z.iso.datetime({ offset: true }).nullish().catch(null),
 });
 
-const tidyName = (name: string) =>
+export const tidyName = (name: string) =>
   name
     .replace(/[®™*]/g, "")
     .replace(/, presented by .+$/i, "")
@@ -107,9 +107,11 @@ export function waitLength(minutes: number): "short" | "medium" | "long" {
 export type ArrangedRide = Queue & { isFavourite: boolean };
 type ArrangedRides = Record<"open" | "down" | "closed" | "unknown", ArrangedRide[]>;
 
-const byName = (a: Queue, b: Queue) => a.name.localeCompare(b.name, "en");
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en");
 
-const shortestFirst = (a: Queue, b: Queue) =>
+type Waiting = Pick<Queue, "name" | "waitMinutes">;
+
+export const shortestFirst = (a: Waiting, b: Waiting) =>
   Number(a.waitMinutes === null) - Number(b.waitMinutes === null) ||
   (a.waitMinutes ?? 0) - (b.waitMinutes ?? 0) ||
   byName(a, b);
