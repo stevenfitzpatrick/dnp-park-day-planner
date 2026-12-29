@@ -14,6 +14,7 @@ import type { RefreshOutcome } from "../state/live-store.ts";
 import {
   type ArrangedRide,
   arrangeRides,
+  keepOrder,
   MEDIUM_WAIT_UP_TO,
   type Queue,
   type QueuesNow,
@@ -22,6 +23,7 @@ import {
   waitLength,
 } from "../state/queues.ts";
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
+import { useSteadyReading } from "../state/steady-reading.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { IconButton, ToggleChoice } from "../ui/controls.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
@@ -35,16 +37,24 @@ export function RidesScreen() {
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
   const queues = queuesNow(live, Date.parse(useCurrentTime()));
   const [park, setPark] = useState(BOTH_PARKS);
-  const rides = arrangeRides({
-    queues: queues.status === "known" ? queues.rides : [],
-    rides: snapshot.activities.map(({ id, name, areaId }) => ({
-      id,
-      name,
-      parkId: snapshot.areas.find((area) => area.id === areaId)?.parkId ?? null,
-    })),
-    favouriteIds: trip.plan.preferences.favouriteIds,
-    parkId: park === BOTH_PARKS ? null : park,
-  });
+  const [sortedBy, sortBy] = useSteadyReading(live);
+  const arrange = (reading: Queue[]) =>
+    arrangeRides({
+      queues: reading,
+      rides: snapshot.activities.map(({ id, name, areaId }) => ({
+        id,
+        name,
+        parkId: snapshot.areas.find((area) => area.id === areaId)?.parkId ?? null,
+      })),
+      favouriteIds: trip.plan.preferences.favouriteIds,
+      parkId: park === BOTH_PARKS ? null : park,
+    });
+  const rides = arrange(queues.status === "known" ? queues.rides : []);
+  const open = keepOrder(
+    rides.open,
+    arrange(sortedBy.status === "known" ? sortedBy.queues.rides : []).open,
+  );
+  const isSorted = open.every(({ id }, place) => id === rides.open[place]?.id);
   return (
     <>
       <PageTitle title="Rides" />
@@ -60,7 +70,13 @@ export function RidesScreen() {
             onChange={setPark}
           />
         )}
-        <QueueTimes live={live} queues={queues} rides={rides.open} />
+        <QueueTimes
+          live={live}
+          queues={queues}
+          rides={open}
+          isSorted={isSorted}
+          onRefreshed={sortBy}
+        />
         {queues.status === "known" && (
           <>
             <NotOpen title="Temporarily down" icon={Wrench} rides={rides.down} />
@@ -92,10 +108,14 @@ function QueueTimes({
   live,
   queues,
   rides,
+  isSorted,
+  onRefreshed,
 }: {
   live: ResortLive;
   queues: QueuesNow;
   rides: ArrangedRide[];
+  isSorted: boolean;
+  onRefreshed: (reading: ResortLive) => void;
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const [result, setResult] = useState<{ outcome: RefreshOutcome; seen: ResortLive }>();
@@ -105,6 +125,7 @@ function QueueTimes({
     setRefreshing(true);
     const outcome = await resortLive.refreshNow();
     setResult({ outcome, seen: resortLive.current() });
+    onRefreshed(resortLive.current());
     setRefreshing(false);
   };
   return (
@@ -121,7 +142,7 @@ function QueueTimes({
         </IconButton>
       }
     >
-      <p role="status" className="text-sm font-semibold">
+      <p role="status" className="min-h-5 text-sm font-semibold">
         {refreshing ? "Checking the queues again." : outcome && refreshOutcomes[outcome]}
       </p>
       {queues.status === "checking" && <p className="text-muted">Checking the queues.</p>}
@@ -130,7 +151,9 @@ function QueueTimes({
           Live queue times aren't available right now. We'll keep trying every few minutes.
         </p>
       )}
-      {queues.status === "known" && <OpenRides rides={rides} checkedAt={queues.checkedAt} />}
+      {queues.status === "known" && (
+        <OpenRides rides={rides} checkedAt={queues.checkedAt} isSorted={isSorted} />
+      )}
     </Section>
   );
 }
@@ -141,14 +164,25 @@ const refreshOutcomes: Record<RefreshOutcome, string> = {
   failed: "We couldn't refresh the queues. Please try again.",
 };
 
-function OpenRides({ rides, checkedAt }: { rides: ArrangedRide[]; checkedAt: number }) {
+function OpenRides({
+  rides,
+  checkedAt,
+  isSorted,
+}: {
+  rides: ArrangedRide[];
+  checkedAt: number;
+  isSorted: boolean;
+}) {
   const { trip } = useTrip();
   const favourites = rides.filter(({ isFavourite }) => isFavourite);
   const others = rides.filter(({ isFavourite }) => !isFavourite);
   return (
     <div className="space-y-2">
       <p className="text-muted text-sm">
-        Open rides, shortest queue first. Checked at{" "}
+        {isSorted
+          ? "Open rides, shortest queue first."
+          : "New waits are in. Refresh to sort again."}{" "}
+        Checked at{" "}
         <span className="tabular-nums">{formatParisTime(new Date(checkedAt).toISOString())}</span>.
       </p>
       <Link
