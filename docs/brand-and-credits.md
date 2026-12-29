@@ -1,0 +1,47 @@
+# Brand and credits
+
+How we stay clear of Disney's trademarks and copyright, and the credits our data sources ask for.
+Terms last read on 29 December 2026. Read the linked page again before building on it. This is
+research, not legal advice.
+
+## Looking and sounding unofficial
+
+- The product is called Park Day Planner. Never put Disney, a Disney character or a park name in the
+  product name, logo, icon, domain or app store title.
+- Write park, ride and character names as plain text, and only to say what we are referring to.
+- Keep the unofficial notice in the footer on **every** screen size, and the full wording on the
+  About page. A disclaimer helps, but it does not excuse copying or looking official.
+- Do not imitate the layout or look of an official Disney site closely enough to be mistaken for it.
+
+| Fine                                                                   | Never                                                                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Night skies, stars, fireworks, storybook styling, deep blues and golds | Disney logos, characters, mouse-ear shapes                                                  |
+| An invented castle, and icons we drew or have a licence for            | A recognisable Disney castle, or a font that imitates Disney's lettering                    |
+| Facts such as a height limit, in our own words, with the source noted  | Photos, park maps, menus or descriptions copied from Disney, including in tests or fixtures |
+
+## Disney content and AI
+
+Disney's [terms](https://disneytermsofuse.com/english/) restrict automated copying, and its
+[AI notice](https://www.disney.co.uk/ai-opt-out) bars putting its content into AI tools without a
+licence.
+
+- Do not scrape Disney's sites or apps.
+- Do not put Disney's menus, guides, pictures or text into a prompt, a search index, an evaluation
+  set or an image generator.
+- Link to the official page instead. The assistant may use facts we wrote ourselves.
+
+## Credits
+
+Add the credit in the same change that first shows the data.
+
+| Source                                                      | Credit                                                                                             | Other limits                                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [ThemeParks.wiki](https://www.themeparks.wiki/terms)        | "Powered by ThemeParks.wiki", linked and clearly visible                                           | Fetch live data at most every 5 minutes. Short caching only. Never republish the data or commit a copy of it           |
+| [Queue-Times](https://queue-times.com/pages/api)            | "Powered by Queue-Times.com", linked, somewhere prominent                                          |                                                                                                                        |
+| [OpenStreetMap](https://osmfoundation.org/wiki/Attribution) | "© OpenStreetMap", linked to its copyright page, on or beside the map                              | A database we derive from it and share [stays under its licence](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ) |
+| [Open-Meteo](https://open-meteo.com/en/licence)             | "Weather data by Open-Meteo.com", linked, beside the weather, plus a link to the CC BY 4.0 licence | The free service is [non-commercial](https://open-meteo.com/en/terms): no adverts or subscriptions                     |
+
+## Ask the owner first
+
+Stop and ask before adding adverts, payments or subscriptions, publishing to an app store, or using
+anything in the "Never" column. The first two need advice from a trademark lawyer.

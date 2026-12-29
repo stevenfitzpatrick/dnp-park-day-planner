@@ -20,5 +20,6 @@ What we know, and how we know it. Checked by calling the services on 29 December
 - **An old timestamp may not mean old data.** Operating rides had `lastUpdated` 9 to 12 minutes back
   in a fresh response. It may record the last change, so judge the feed as a whole too.
 - **"Closed" and "down" are different.** Down may reopen in minutes.
-- Disney's own map artwork and logos are copyrighted. Do not commit them.
+- Disney's own map artwork and logos are copyrighted. Do not commit them. See
+  [brand and credits](brand-and-credits.md) for this and the credit each source requires.
 - For allergies, always send people to the restaurant.

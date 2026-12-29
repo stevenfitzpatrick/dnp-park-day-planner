@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
+import { SiteFooter } from "../ui/site-footer.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -28,9 +29,10 @@ export function Shell() {
         Skip to content
       </a>
       <NextBookingBar />
-      <main id="main" tabIndex={-1} className="flex-1 space-y-4 px-[16px] pt-4 pb-28 outline-none">
+      <main id="main" tabIndex={-1} className="flex-1 space-y-4 px-[16px] pt-4 pb-8 outline-none">
         <Outlet />
       </main>
+      <SiteFooter />
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-surface pb-[env(safe-area-inset-bottom)]"
