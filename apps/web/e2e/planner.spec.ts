@@ -633,7 +633,7 @@ test("navigation is at the bottom on a phone and in the header on a desktop", as
   const [navBox, mainBox] = [await nav.boundingBox(), await main.boundingBox()];
   if (!navBox || !mainBox) throw new Error("Missing navigation or content");
   const { height } = page.viewportSize() ?? { height: 0 };
-  if (project.name === "phone") expect(navBox.y + navBox.height).toBe(height);
+  if (project.name === "phone") expect(navBox.y + navBox.height).toBe(height - 16);
   else expect(navBox.y + navBox.height).toBeLessThanOrEqual(mainBox.y);
 });
 
@@ -641,7 +641,59 @@ test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
   await page.setViewportSize({ width: 932, height: 430 });
   await page.goto("/app");
   const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
-  expect(nav && nav.y + nav.height).toBe(430);
+  expect(nav && nav.y + nav.height).toBe(430 - 16);
+});
+
+test("the phone tabs shrink to the current one on the way down and return on the way up", async ({
+  page,
+}, { project }) => {
+  test.skip(project.name !== "phone", "Desktop tabs sit in the header");
+  await page.goto("/rides");
+  await expect(page.getByText("Ride 23", { exact: true })).toBeAttached();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const width = async () => (await nav.boundingBox())?.width;
+  const scrollTo = (y: number) => page.evaluate((top) => window.scrollTo(0, top), y);
+  const full = await width();
+  const rides = nav.getByRole("link", { name: "Rides" });
+  const today = nav.getByRole("link", { name: "Today" });
+
+  await scrollTo(400);
+  await expect.poll(width).toBe(66);
+  await expect(rides).toBeInViewport();
+  await expectNoAccessibilityProblems(page);
+  await scrollTo(300);
+  await expect.poll(width).toBe(full);
+
+  await scrollTo(600);
+  await expect.poll(width).toBe(66);
+  await rides.click();
+  await expect.poll(width).toBe(full);
+  expect(await page.evaluate(() => window.scrollY)).toBe(600);
+
+  await scrollTo(800);
+  await expect.poll(width).toBe(66);
+  await rides.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(today).toBeFocused();
+  await expect.poll(width).toBe(full);
+  await today.press("Enter");
+  await expect(page).toHaveURL(/today$/);
+
+  await page.goto("/rides");
+  await scrollTo(100_000);
+  await expect.poll(width).toBe(full);
+});
+
+test("the phone tabs change size at once for people who prefer less motion", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name !== "phone", "Desktop tabs sit in the header");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/rides");
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
 });
 
 test("the sky moves until paused, and never for people who prefer less motion", async ({

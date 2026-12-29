@@ -5,6 +5,7 @@ import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
 import { useCurrentTime } from "../state/clock.ts";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
+import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { SiteFooter } from "../ui/site-footer.tsx";
@@ -77,17 +78,21 @@ function Header({ still }: { still: boolean }) {
 }
 
 function MainNav() {
+  const shrunk = useTabBarShrunk();
+  const { pathname } = useLocation();
   return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-surface pb-[env(safe-area-inset-bottom)] desk:static desk:border-0 desk:bg-transparent desk:pb-0"
-    >
-      <ul className="mx-auto flex max-w-xl flex-wrap desk:mx-0 desk:gap-x-1">
+    <nav aria-label="Main" data-shrunk={shrunk} className="tab-bar">
+      <ul className="flex flex-wrap desk:gap-x-1">
         {tabs.map(({ to, label, icon: Icon }) => (
           <li key={to} className="min-w-max flex-1 desk:flex-none">
             <NavLink
               to={to}
-              className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:min-h-[44px] desk:rounded-full desk:border desk:border-transparent desk:px-4 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:bg-white/10 desk:aria-[current=page]:border-white/60 desk:aria-[current=page]:bg-white/15 desk:aria-[current=page]:text-white"
+              onClick={(event) => {
+                if (!shrunk || to !== pathname) return;
+                event.preventDefault();
+                openTabBar();
+              }}
+              className="flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-full text-ink text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:min-h-[44px] desk:border desk:border-transparent desk:px-4 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:bg-white/10 desk:aria-[current=page]:border-white/60 desk:aria-[current=page]:bg-white/15 desk:aria-[current=page]:text-white"
             >
               <Icon aria-hidden="true" size={22} className="desk:hidden" />
               {label}
