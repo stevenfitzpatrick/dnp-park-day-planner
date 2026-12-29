@@ -106,6 +106,30 @@ function Duel() {
   );
 }
 
+const carpetDust: SceneStyle[] = [
+  { left: "0%", top: "62%", "--size": 14, "--delay": "0s" },
+  { left: "8%", top: "84%", "--size": 10, "--delay": "0.5s" },
+  { left: "-4%", top: "74%", "--size": 11, "--delay": "1s" },
+];
+
+function FlyingCarpet() {
+  return (
+    <div className="@container absolute inset-0">
+      <div className="carpet">
+        <div className="carpet-swoop">
+          {carpetDust.map((style) => (
+            <span key={style.left} className="carpet-dust" style={style} />
+          ))}
+          <span className="carpet-rug" />
+          <div className="carpet-boy">
+            <span className="carpet-arm" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const snores: SceneStyle[] = [
   { left: "57%", top: "31%", "--size": 54, "--delay": "0s" },
   { left: "62.5%", top: "19%", "--size": 74, "--delay": "0.7s" },
@@ -120,11 +144,11 @@ function Snores() {
   ));
 }
 
-type SceneProps = { duel: boolean; mood?: ClosedMood | undefined };
+type SceneProps = { visitors: boolean; mood?: ClosedMood | undefined };
 
-export function LiveScene({ duel, mood }: SceneProps) {
+export function LiveScene({ visitors, mood }: SceneProps) {
   const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
-  return <Scene duel={duel} mood={mood} weather={weather} />;
+  return <Scene visitors={visitors} mood={mood} weather={weather} />;
 }
 
 function restWhenOffScreen(scene: HTMLElement | null) {
@@ -136,7 +160,7 @@ function restWhenOffScreen(scene: HTMLElement | null) {
   return () => observer.disconnect();
 }
 
-export function Scene({ duel, mood, weather }: SceneProps & { weather?: Weather }) {
+export function Scene({ visitors, mood, weather }: SceneProps & { weather?: Weather }) {
   const known = weather?.status === "known" ? weather : null;
   return (
     <div
@@ -166,7 +190,12 @@ export function Scene({ duel, mood, weather }: SceneProps & { weather?: Weather 
         )}
         <Sparkles stars={castleStars} />
       </div>
-      {duel && <Duel />}
+      {visitors && (
+        <>
+          <Duel />
+          <FlyingCarpet />
+        </>
+      )}
       <div className="scene-hills" />
       {known && <WeatherInFront {...known} />}
     </div>
