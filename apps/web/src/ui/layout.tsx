@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-white p-[16px]">
+    <section className="rounded-2xl border border-line bg-surface p-[16px]">
       <h2 className="mb-2 font-bold text-lg">{title}</h2>
       {children}
     </section>
@@ -10,9 +10,9 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 const tones = {
-  good: "bg-green-50 text-good",
-  warn: "bg-amber-50 text-warn",
-  bad: "bg-red-50 text-bad",
+  good: "bg-good-soft text-good",
+  warn: "bg-warn-soft text-warn",
+  bad: "bg-bad-soft text-bad",
   neutral: "bg-paper text-muted",
 };
 

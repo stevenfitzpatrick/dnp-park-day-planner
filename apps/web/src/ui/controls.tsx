@@ -17,9 +17,9 @@ import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
 const buttonStyles = {
-  primary: "bg-night text-white hover:bg-night-soft",
-  secondary: "border border-field bg-white text-ink hover:bg-paper",
-  quiet: "text-night underline underline-offset-4 hover:text-night-soft",
+  primary: "bg-accent text-on-accent hover:bg-accent-soft",
+  secondary: "border border-field bg-surface text-ink hover:bg-paper",
+  quiet: "text-accent underline underline-offset-4 hover:text-accent-soft",
 };
 
 export function Button({
@@ -65,7 +65,7 @@ export function SwitchField({
         onCheckedChange={(next) => onChange(next)}
         className="flex h-[32px] w-[56px] shrink-0 items-center rounded-full bg-field p-[4px] motion-safe:transition-colors data-checked:bg-good"
       >
-        <SwitchThumb className="size-[24px] rounded-full bg-white motion-safe:transition-transform data-checked:translate-x-[24px]" />
+        <SwitchThumb className="size-[24px] rounded-full bg-surface motion-safe:transition-transform data-checked:translate-x-[24px]" />
       </Switch>
     </Field>
   );
@@ -75,7 +75,7 @@ export function SwitchField({
 const fieldLabel = "flex-1 basis-20 font-medium";
 
 const stepButton =
-  "grid size-[44px] shrink-0 place-items-center rounded-lg border border-field bg-white disabled:opacity-40";
+  "grid size-[44px] shrink-0 place-items-center rounded-lg border border-field bg-surface disabled:opacity-40";
 
 /**
  * An impossible number is shown back with an error and reported as unknown (null). UI SDK would
@@ -145,7 +145,7 @@ export function NumberField({
           </NumberInputDecrement>
           <NumberInputControl
             placeholder="?"
-            className="min-h-[44px] w-16 rounded-lg border border-field bg-white text-center tabular-nums aria-invalid:border-2 aria-invalid:border-bad"
+            className="min-h-[44px] w-16 rounded-lg border border-field bg-surface text-center tabular-nums aria-invalid:border-2 aria-invalid:border-bad"
           />
           <NumberInputIncrement aria-label={`Increase ${label}`} className={stepButton}>
             <Plus aria-hidden="true" size={18} />
@@ -184,7 +184,7 @@ export function ToggleList({
         <Toggle
           key={option.id}
           value={option.id}
-          className="min-h-11 rounded-full border border-field bg-white px-4 text-sm data-pressed:border-night data-pressed:bg-night data-pressed:text-white"
+          className="min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent"
         >
           {option.name}
         </Toggle>
@@ -214,7 +214,7 @@ export function TimeField({
         type="time"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-[44px] max-w-full rounded-lg border border-field bg-white px-3 tabular-nums"
+        className="min-h-[44px] max-w-full rounded-lg border border-field bg-surface px-3 tabular-nums"
       />
     </div>
   );
@@ -246,7 +246,7 @@ export function SelectField<T extends string>({
           const option = options.find((o) => o.id === event.target.value);
           if (option) onChange(option.id);
         }}
-        className="min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-white px-3"
+        className="min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface px-3"
       >
         {options.map((option) => (
           <option key={option.id} value={option.id}>

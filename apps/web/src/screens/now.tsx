@@ -45,7 +45,7 @@ export function NowScreen() {
       <h1 className="font-bold text-2xl">What next?</h1>
       <section
         aria-labelledby="answer"
-        className="space-y-4 rounded-2xl border-2 border-night bg-white p-[16px]"
+        className="space-y-4 rounded-2xl border-2 border-accent bg-surface p-[16px]"
       >
         <h2 id="answer" ref={headingRef} tabIndex={-1} className="font-bold text-2xl">
           {headline}
@@ -122,7 +122,7 @@ export function NowScreen() {
           )}
         </div>
         {decision.kind === "need-height" && (
-          <Link to="/trip" className="inline-block py-2 font-semibold text-night underline">
+          <Link to="/trip" className="inline-block py-2 font-semibold text-accent underline">
             Add heights on the Trip screen
           </Link>
         )}

@@ -23,7 +23,7 @@ export function Shell() {
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-3"
       >
         Skip to content
       </a>
@@ -33,14 +33,14 @@ export function Shell() {
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-white pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-surface pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="mx-auto flex max-w-xl flex-wrap">
           {tabs.map(({ to, label, icon: Icon }) => (
             <li key={to} className="min-w-max flex-1">
               <NavLink
                 to={to}
-                className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-night"
+                className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent"
               >
                 <Icon aria-hidden="true" size={22} />
                 {label}
@@ -63,7 +63,7 @@ function NextBookingBar() {
         <span>
           Paris time <strong className="tabular-nums">{formatParisTime(snapshot.now)}</strong>
         </span>
-        <span className="rounded-full bg-sun px-2.5 py-1 font-bold text-ink">
+        <span className="rounded-full bg-sun px-2.5 py-1 font-bold text-night">
           Sample data, not live
         </span>
       </div>
