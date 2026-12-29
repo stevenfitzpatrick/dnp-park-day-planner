@@ -338,6 +338,55 @@ describe("First visit", () => {
   });
 });
 
+describe("How busy it is now", () => {
+  const PARK = "dae968d5-630d-4719-8b06-3d107e944401";
+  const busyCard = async () => {
+    const heading = await screen.findByRole("heading", { name: "How busy it is now" });
+    const card = heading.closest("section");
+    if (!card) throw new Error("The busyness card is missing");
+    return within(card);
+  };
+  const ride = (id: string, waitTime: number, status = "OPERATING", parkId = PARK) => ({
+    entityType: "ATTRACTION",
+    id,
+    name: id,
+    parkId,
+    status,
+    queue: { STANDBY: { waitTime } },
+  });
+
+  it("shows each park's level and shortest big ride, and credits the averages", async () => {
+    const liveData = [
+      ride("852d957c-382e-4afb-bb74-70c9a79055df", 98),
+      ride("5d0ce227-7ad0-4402-a95b-6cf56f25a8ec", 40),
+      ride("7c5b2c2d-1082-4e5c-b155-dc492db16e6e", 110),
+      ride("46406e4a-4a02-4d30-89bc-ef1ed63c1ff9", 56),
+      ride("bcc5567f-f00b-4a7d-8ee6-526cc8d3d5de", 16),
+      ride("a ride next door", 0, "CLOSED", "ca888437-ebb4-4d50-aed2-d227f7096968"),
+    ];
+    vi.stubGlobal("fetch", async () => Response.json({ liveData }));
+    open("/app");
+    const card = await busyCard();
+    expect(await card.findByText("Very busy")).toBeVisible();
+    expect(card.getByText("Queues are 100% longer than usual")).toBeVisible();
+    expect(card.getByText("Indiana Jones and the Temple of Peril")).toBeVisible();
+    expect(card.getByText("140 cm or taller")).toBeVisible();
+    expect(card.getByText("40 min")).toBeVisible();
+    expect(card.getByText("Rides closed")).toBeVisible();
+    expect(card.getByRole("link", { name: "Powered by Queue-Times.com" })).toHaveAttribute(
+      "href",
+      "https://queue-times.com/",
+    );
+  });
+
+  it("says unknown, not quiet, when the feed cannot be reached", async () => {
+    open("/app");
+    const card = await busyCard();
+    expect(await card.findAllByText("Unknown")).toHaveLength(2);
+    expect(card.queryByText("Quiet")).toBeNull();
+  });
+});
+
 describe("Today", () => {
   const ride = (
     name: string,

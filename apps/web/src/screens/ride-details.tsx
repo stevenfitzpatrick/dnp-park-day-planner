@@ -37,7 +37,7 @@ export function RideDetails({ ride }: { ride: Queue }) {
   );
 }
 
-function describeHeight({ minHeightCm, minHeightToDriveAloneCm }: RideFacts) {
+export function describeHeight({ minHeightCm, minHeightToDriveAloneCm }: RideFacts) {
   if (minHeightCm === "unknown") return "Height limit unknown";
   if (minHeightCm === null) return "No height limit";
   return minHeightToDriveAloneCm

@@ -1,3 +1,4 @@
+import { USUAL_QUEUES_YEAR } from "../data/usual-queues.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 
@@ -44,6 +45,15 @@ export function AboutScreen() {
                 and show in the header are today's published times, and can still change. The queue
                 times on the Today screen are live too, with each ride's planned closing time. None
                 of this changes the planner's suggestions yet.
+              </p>
+              <p>
+                How busy each park is on the Now screen is our own estimate, not a visitor count. We
+                add up the live queues and compare them with those rides' average queues in{" "}
+                {USUAL_QUEUES_YEAR}, which we looked up on Queue-Times.com.{" "}
+                <a href="https://queue-times.com/" className={textLink}>
+                  Powered by Queue-Times.com
+                </a>
+                .
               </p>
               <p>
                 <a href="https://www.themeparks.wiki/" className={textLink}>

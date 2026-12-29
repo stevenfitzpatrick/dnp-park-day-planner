@@ -197,6 +197,45 @@ test("live queues reach the Today screen, with a park filter and a credit", asyn
   );
 });
 
+test("how busy the parks are arrives without moving what is below it", async ({ page }) => {
+  const { promise: feedMayAnswer, resolve: answerFeed } = Promise.withResolvers<void>();
+  const usualRides = [
+    ["5d0ce227-7ad0-4402-a95b-6cf56f25a8ec", 30],
+    ["852d957c-382e-4afb-bb74-70c9a79055df", 65],
+    ["7c5b2c2d-1082-4e5c-b155-dc492db16e6e", 70],
+    ["46406e4a-4a02-4d30-89bc-ef1ed63c1ff9", 35],
+    ["bcc5567f-f00b-4a7d-8ee6-526cc8d3d5de", 10],
+  ];
+  await page.route("https://api.themeparks.wiki/**/live", async (route) => {
+    await feedMayAnswer;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        liveData: usualRides.map(([id, waitTime]) => ({
+          entityType: "ATTRACTION",
+          id,
+          name: "Example Ride",
+          parkId: "dae968d5-630d-4719-8b06-3d107e944401",
+          status: "OPERATING",
+          queue: { STANDBY: { waitTime } },
+          lastUpdated: new Date().toISOString(),
+        })),
+      },
+    });
+  });
+  await page.goto("/app");
+  const card = page.locator("section", {
+    has: page.getByRole("heading", { name: "How busy it is now" }),
+  });
+  await expect(card.getByText("Checking now")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = (await card.boundingBox())?.height;
+  answerFeed();
+  await expect(card.getByText("Busy", { exact: true })).toBeVisible();
+  await expect(card.getByText("Indiana Jones and the Temple of Peril")).toBeVisible();
+  expect((await card.boundingBox())?.height).toBe(before);
+});
+
 test("the next parade and show reach the header, with a credit", async ({ page }) => {
   await page.goto("/app");
   const header = page.getByRole("banner");
