@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
+import { lastsTheNight } from "./overnight.ts";
+import { parkHours } from "./park-hours.ts";
 import { type Performance, readPerformances } from "./performances.ts";
 import { type QueueReport, readQueues } from "./queues.ts";
 
@@ -29,6 +31,15 @@ export function parseResort(body: unknown, now: number): KnownResort | Unknown {
 }
 
 export const createResortLiveStore = () =>
-  createLiveStore({ url: RESORT_LIVE_URL, refreshEveryMinutes: 5, parse: parseResort });
+  createLiveStore({
+    url: RESORT_LIVE_URL,
+    refreshEveryMinutes: 5,
+    parse: parseResort,
+    pause: {
+      canWait: (reading, now) =>
+        lastsTheNight(parkHours.current(), reading, new Date(now).toISOString()),
+      watch: parkHours.subscribe,
+    },
+  });
 
 export const resortLive = createResortLiveStore();

@@ -9,11 +9,11 @@ import {
 import { z } from "zod";
 import { parkByFeedId } from "../data/ride-feed.ts";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
-import { queuesNow } from "./queues.ts";
 import type { ResortLive } from "./resort-live.ts";
 
 export const SOON_MINUTES = 60;
 const LAST_NIGHT_MAY_RUN_UNTIL = "04:00";
+const CLOSED_RIDES_STAY_CLOSED_FOR = 4 * 60 * 60_000;
 export const PARK_HOURS_URL =
   "https://api.themeparks.wiki/v1/entity/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule";
 
@@ -104,18 +104,19 @@ function parkState(
   return { park, mood: "sleeping", opensAt };
 }
 
+function anyRideRunning(live: ResortLive, parkId: string, now: Instant): boolean | null {
+  if (live.status !== "known" || toMs(now) - live.measuredAt > CLOSED_RIDES_STAY_CLOSED_FOR)
+    return null;
+  const rides = live.queues.rides.filter((ride) => ride.parkId === parkId);
+  return rides.length === 0 ? null : rides.some(({ waitMinutes }) => waitMinutes !== null);
+}
+
 export function resortState(hours: ParkHours, live: ResortLive, now: Instant): ResortState {
   if (hours.status === "checking") return { status: "checking" };
   if (hours.status === "unknown") return { status: "normal", notices: [] };
-  const queues = queuesNow(live, toMs(now));
-  const parks = hours.parks.map((schedule) => {
-    const rides =
-      queues.status === "known"
-        ? queues.rides.filter(({ parkId }) => parkId === schedule.park.id)
-        : [];
-    const ridesOpen = rides.length === 0 ? null : rides.some(({ status }) => status === "open");
-    return parkState(schedule, now, ridesOpen);
-  });
+  const parks = hours.parks.map((schedule) =>
+    parkState(schedule, now, anyRideRunning(live, schedule.park.id, now)),
+  );
   const has = (mood: ParkState["mood"]) => parks.some((park) => park.mood === mood);
   if (has("open") || has("unknown")) {
     const known = parks.filter(({ mood }) => mood !== "unknown");

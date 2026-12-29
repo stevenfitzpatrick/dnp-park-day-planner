@@ -760,6 +760,32 @@ describe("Rides", () => {
     expect(await card.findByText(/Already up to date/)).toBeVisible();
   });
 
+  it("says when live queues return once the parks have closed", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 5, 22), toFake: ["Date"] });
+    const day = (date: string) => [
+      {
+        type: "EXTRA_HOURS",
+        openingTime: `${date}T08:00:00+01:00`,
+        closingTime: `${date}T09:00:00+01:00`,
+      },
+      {
+        type: "OPERATING",
+        openingTime: `${date}T09:00:00+01:00`,
+        closingTime: `${date}T22:00:00+01:00`,
+      },
+    ];
+    const schedule = [...day("2030-01-05"), ...day("2030-01-06")];
+    const parks = ["dae968d5-630d-4719-8b06-3d107e944401", STUDIO].map((id) => ({ id, schedule }));
+    const liveData = [ride("Shut Ride", null, "CLOSED"), ride("Forgotten Ride", null)];
+    vi.stubGlobal("fetch", async () => Response.json({ parks, liveData, schedule }));
+    open("/rides");
+    const card = await queueCard();
+    expect(await card.findByText("The parks are closed.")).toBeVisible();
+    expect(card.getByText(/start again at 07:30\. Checked at 23:00\./)).toBeVisible();
+    expect(rows(await cardNamed("Closed"))).toHaveLength(2);
+    vi.useRealTimers();
+  });
+
   it("says so when the queues cannot be fetched", async () => {
     open("/rides");
     const card = await queueCard();

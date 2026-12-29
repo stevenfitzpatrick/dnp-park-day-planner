@@ -95,10 +95,10 @@ const parkSchedule = (disneyland: Hours, adventureWorld: Hours = disneyland) => 
 const OPEN: Hours = [{ opensIn: -300, closesIn: 300 }];
 const WAKING: Hours = [{ opensIn: 35, closesIn: 600 }];
 const CLOSING: Hours = [{ opensIn: -600, closesIn: 25 }];
+const RESORT_ID = "e8d0207f-da8a-4048-bec8-117aa946b2c2";
 const setParkHours = (page: Page, schedule: ReturnType<typeof parkSchedule>) =>
-  page.route(
-    "https://api.themeparks.wiki/**/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule",
-    (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: schedule }),
+  page.route(`https://api.themeparks.wiki/**/${RESORT_ID}/schedule`, (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: schedule }),
   );
 
 /**
@@ -771,7 +771,8 @@ test("the next parade and show reach the header, with a credit", async ({ page }
 test("closing times are asked for only as rides come near the screen", async ({ page }) => {
   const asked = new Set<string>();
   page.on("request", (request) => {
-    if (request.url().endsWith("/schedule")) asked.add(request.url());
+    const url = request.url();
+    if (url.endsWith("/schedule") && !url.includes(RESORT_ID)) asked.add(url);
   });
   await page.setViewportSize({ width: 412, height: 700 });
   await page.goto("/rides");
