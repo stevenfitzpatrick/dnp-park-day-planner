@@ -17,6 +17,7 @@ import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { IconButton, ToggleChoice } from "../ui/controls.tsx";
 import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
+import { RideDetails } from "./ride-details.tsx";
 
 const BOTH_PARKS = "both";
 
@@ -86,7 +87,11 @@ function KnownQueues({ rides, checkedAt }: { rides: Queue[]; checkedAt: number }
   const list = (queues: Queue[]) => (
     <SplitList>
       {queues.map((queue) => (
-        <SplitRow key={queue.id} aside={<Wait queue={queue} />}>
+        <SplitRow
+          key={queue.id}
+          aside={<Wait queue={queue} />}
+          below={<RideDetails ride={queue} />}
+        >
           <p className="font-semibold">{queue.name}</p>
           <p className="text-muted text-sm">{parkName(queue.parkId)}</p>
         </SplitRow>
@@ -142,6 +147,11 @@ function KnownQueues({ rides, checkedAt }: { rides: Queue[]; checkedAt: number }
         {favourites.length > 0 && <GroupHeading>Other rides</GroupHeading>}
         {rows(others)}
       </div>
+      <p className="text-muted text-sm">
+        Premier Access is a paid pass for a shorter queue, sold in the resort's own app. We last
+        checked height limits and ride types on 29 December 2026. The sign at the ride has the final
+        say.
+      </p>
     </div>
   );
 }

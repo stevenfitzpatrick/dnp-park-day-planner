@@ -1,0 +1,87 @@
+import { Clock, FastForward, type LucideIcon, RollerCoaster, Ruler, Users } from "lucide-react";
+import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
+import { type RideFacts, rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
+import { useCurrentTime } from "../state/clock.ts";
+import type { PremierAccessSale, Queue } from "../state/queues.ts";
+import { CHECKING_CLOSING_TIME, describeClosing, rideHours } from "../state/ride-hours.ts";
+
+const premierAccessLabels: Record<PremierAccessSale, string> = {
+  available: "Premier Access",
+  full: "Premier Access full for now",
+  finished: "Premier Access finished today",
+};
+
+const kindLabels = { family: "Family friendly", thrill: "Thrill ride" };
+
+export function RideDetails({ ride }: { ride: Queue }) {
+  const facts = rideFacts.get(ride.id) ?? UNCHECKED_RIDE;
+  const [nearScreen, setNearScreen] = useState(false);
+  const watchPosition = useCallback((element: Element | null) => {
+    if (!element) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+        setNearScreen(true);
+        observer.disconnect();
+      },
+      { rootMargin: "300px 0px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const premierAccess = ride.premierAccess ?? (facts.hasPremierAccess ? "available" : null);
+  return (
+    <div
+      ref={watchPosition}
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted text-sm"
+    >
+      {premierAccess && (
+        <Detail icon={FastForward} highlighted={premierAccess === "available"}>
+          {premierAccessLabels[premierAccess]}
+        </Detail>
+      )}
+      <Detail icon={Ruler}>{describeHeight(facts)}</Detail>
+      {facts.kind !== "unknown" && (
+        <Detail icon={facts.kind === "thrill" ? RollerCoaster : Users}>
+          {kindLabels[facts.kind]}
+        </Detail>
+      )}
+      <Detail icon={Clock}>
+        {nearScreen ? <ClosingTime ride={ride} /> : CHECKING_CLOSING_TIME}
+      </Detail>
+    </div>
+  );
+}
+
+function ClosingTime({ ride }: { ride: Queue }) {
+  const hours = rideHours(ride.id);
+  const live = useSyncExternalStore(hours.subscribe, hours.current);
+  return describeClosing(live, ride.status, useCurrentTime());
+}
+
+function describeHeight({ minHeightCm, minHeightToDriveAloneCm }: RideFacts) {
+  if (minHeightCm === "unknown") return "Height limit unknown";
+  if (minHeightCm === null) return "No height limit";
+  return minHeightToDriveAloneCm
+    ? `${minHeightCm} cm or taller, ${minHeightToDriveAloneCm} cm to drive alone`
+    : `${minHeightCm} cm or taller`;
+}
+
+function Detail({
+  icon: Icon,
+  highlighted = false,
+  children,
+}: {
+  icon: LucideIcon;
+  highlighted?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <p
+      className={`flex items-center gap-1.5 tabular-nums ${highlighted ? "font-semibold text-accent" : ""}`}
+    >
+      <Icon aria-hidden="true" size={16} className="shrink-0" />
+      {children}
+    </p>
+  );
+}

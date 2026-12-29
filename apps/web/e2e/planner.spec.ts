@@ -29,7 +29,7 @@ const ridesToday = () => {
       const status = statuses[i % statuses.length];
       return {
         entityType: "ATTRACTION",
-        id: `ride-${i}`,
+        id: REAL_RIDE_IDS[i] ?? `ride-${i}`,
         name: i % 5 === 0 ? `The Example Ride with an Unusually Long Name ${i}` : `Ride ${i}`,
         parkId: parks[i % 2],
         status,
@@ -39,6 +39,21 @@ const ridesToday = () => {
     }),
   };
 };
+
+const REAL_RIDE_IDS = [
+  "852d957c-382e-4afb-bb74-70c9a79055df",
+  "3a1cd3f7-9c42-4f9b-90fa-dab7ba113862",
+];
+
+const hoursToday = () => ({
+  schedule: [
+    {
+      type: "OPERATING",
+      openingTime: new Date(Date.now() - 60_000).toISOString(),
+      closingTime: new Date(Date.now() + 60 * 60_000).toISOString(),
+    },
+  ],
+});
 
 const showsToday = () => {
   const soon = new Date(Date.now() + 60_000).toISOString();
@@ -79,7 +94,9 @@ const test = base.extend<{ page: Page; firstVisit: boolean }>({
     await page.route("https://api.themeparks.wiki/**", (route) =>
       route.fulfill({
         headers: { "access-control-allow-origin": "*" },
-        json: { liveData: [...showsToday().liveData, ...ridesToday().liveData] },
+        json: route.request().url().endsWith("/schedule")
+          ? hoursToday()
+          : { liveData: [...showsToday().liveData, ...ridesToday().liveData] },
       }),
     );
     const problems: string[] = [];
@@ -164,6 +181,10 @@ test("live queues reach the Today screen, with a park filter and a credit", asyn
   const queues = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Queue times" }),
   });
+  await expect(queues).toContainText("81 cm or taller, 132 cm to drive alone");
+  await expect(queues).toContainText("Premier Access");
+  await queues.getByRole("listitem").first().scrollIntoViewIfNeeded();
+  await expect(queues.getByText(/^Open until/).first()).toBeVisible();
   await expect(queues.getByRole("listitem")).toHaveCount(24);
   await expectNoAccessibilityProblems(page);
   await queues.getByRole("button", { name: "Disneyland Park" }).click();
@@ -194,6 +215,22 @@ test("the next parade and show reach the header, with a credit", async ({ page }
     "href",
     "https://www.themeparks.wiki/",
   );
+});
+
+test("closing times are asked for only as rides come near the screen", async ({ page }) => {
+  const asked = new Set<string>();
+  page.on("request", (request) => {
+    if (request.url().endsWith("/schedule")) asked.add(request.url());
+  });
+  await page.setViewportSize({ width: 412, height: 700 });
+  await page.goto("/today");
+  await expect(page.getByText("Ride 23", { exact: true })).toBeAttached();
+  await page.getByRole("heading", { name: "Queue times" }).scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.size).toBeGreaterThan(0);
+  expect(asked.size).toBeLessThan(16);
+  for (const ride of await page.getByRole("main").getByRole("listitem").all())
+    await ride.scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.size).toBe(24);
 });
 
 test("playground changes reach the Now screen", async ({ page }) => {
