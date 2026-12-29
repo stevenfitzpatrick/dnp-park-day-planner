@@ -168,6 +168,7 @@ describe("First visit", () => {
     expect(await screen.findByText("Saved Bistrot Chez Rémy.")).toHaveFocus();
     await press(user, "See my plan");
 
+    expect(await screen.findByText("10 days until you arrive")).toBeVisible();
     expect(screen.getAllByText("Bistrot Chez Rémy").length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("link", { name: "Trip" }));
@@ -191,6 +192,7 @@ describe("First visit", () => {
     await step("When are you going?");
     await press(user, "Try a sample trip");
     expect(await answer("Try It's a Small World")).toHaveFocus();
+    expect(screen.queryByText(/until you arrive/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Trip" }));
     await press(user, "Set up your trip");
     await step("When are you going?");
@@ -202,6 +204,7 @@ describe("First visit", () => {
     await press(user, "Next");
     await step("Who's going?");
     await press(user, "Skip the rest for now");
+    expect(await screen.findByText("1 day until you arrive")).toBeVisible();
     expect(screen.getByText("Nothing booked for this day.")).toBeVisible();
   });
 

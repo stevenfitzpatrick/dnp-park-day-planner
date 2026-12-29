@@ -136,6 +136,7 @@ test.describe("first visit", () => {
       await button(page, "Save booking").click();
       await check();
       await button(page, "See my plan").click();
+      await expect(page.getByText("20 days until you arrive")).toBeVisible();
       await expect(page.getByRole("banner")).toContainText("Next: Example Bistro at 12:30");
       await check();
     });

@@ -25,6 +25,7 @@ import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
+import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
 import { DayPicker } from "./trip/day-picker.tsx";
 import { FROM_SETUP } from "./welcome.tsx";
@@ -60,6 +61,7 @@ export function NowScreen() {
   return (
     <>
       <Hero size="home">
+        <Countdown />
         <h1 className="font-semibold text-lg desk:text-xl">What next?</h1>
         <h2
           id="answer"
