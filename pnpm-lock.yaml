@@ -200,6 +200,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/cabin':
+        specifier: 6.0.1
+        version: 6.0.1
       '@planner/planning-engine':
         specifier: workspace:*
         version: link:../../packages/planning-engine
@@ -378,6 +381,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/cabin@6.0.1':
+    resolution: {integrity: sha512-NWnKQ8l0JvpYa18BmkIO8C2v4oba4Q+thGWvUfLJK6B6373Zx+RlvJmbpANrflvFwHQbn2McnO6Nvzppz5/1Ig==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1536,6 +1542,8 @@ snapshots:
     optional: true
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource-variable/cabin@6.0.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

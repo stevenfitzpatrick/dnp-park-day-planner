@@ -8,7 +8,8 @@ import { Fragment, useState } from "react";
 import type { Trip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, NumberField, SelectField, SwitchField, TimeField } from "../ui/controls.tsx";
-import { Badge, PageTitle, Section } from "../ui/layout.tsx";
+import { PageBody, PageTitle } from "../ui/hero.tsx";
+import { Badge, Section } from "../ui/layout.tsx";
 
 const statusOptions = [
   { id: "open", name: "Open" },
@@ -31,101 +32,102 @@ export function PlaygroundScreen() {
         Change the conditions and see why the answer changes. The Now screen uses the same planner
         and the same sample trip.
       </PageTitle>
+      <PageBody>
+        <section
+          aria-label="Current answer"
+          aria-live="polite"
+          className="rounded-3xl border border-field bg-night p-4 text-white desk:p-[24px]"
+        >
+          <p className="font-bold text-lg">{answer.headline}</p>
+          <p className="mt-1">{answer.body}</p>
+        </section>
+        <Button
+          onClick={() => {
+            dispatch({ type: "reset" });
+            setResets((n) => n + 1);
+          }}
+        >
+          Reset scenario
+        </Button>
 
-      <section
-        aria-label="Current answer"
-        aria-live="polite"
-        className="rounded-2xl bg-night p-4 text-white desk:p-[24px]"
-      >
-        <p className="font-bold text-lg">{answer.headline}</p>
-        <p className="mt-1">{answer.body}</p>
-      </section>
-      <Button
-        onClick={() => {
-          dispatch({ type: "reset" });
-          setResets((n) => n + 1);
-        }}
-      >
-        Reset scenario
-      </Button>
-
-      <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:xl:grid-cols-3">
-        <Fragment key={resets}>
-          <Section title="Conditions">
-            <TimeField
-              label="Time now"
-              value={formatParisTime(trip.now)}
-              onChange={(time) => dispatch({ type: "set-time", time })}
-            />
-            {trip.commitments.map((booking) => (
+        <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:xl:grid-cols-3">
+          <Fragment key={resets}>
+            <Section title="Conditions">
               <TimeField
-                key={booking.id}
-                label={`Start of ${booking.title}`}
-                value={formatParisTime(booking.startsAt)}
-                onChange={(time) => dispatch({ type: "set-booking-time", id: booking.id, time })}
+                label="Time now"
+                value={formatParisTime(trip.now)}
+                onChange={(time) => dispatch({ type: "set-time", time })}
               />
-            ))}
-            <FeedControls trip={trip} />
-          </Section>
-
-          <Section title="Rides">
-            <ul>
-              {snapshot.activities.map((activity) => {
-                const condition = trip.conditions[activity.id];
-                return (
-                  <li key={activity.id} className="border-line border-t py-3 first:border-t-0">
-                    <p className="font-semibold">{activity.name}</p>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <SelectField
-                        label={`${activity.name} status`}
-                        hideLabel
-                        value={condition?.status ?? "unknown"}
-                        options={[...statusOptions]}
-                        onChange={(status) =>
-                          dispatch({ type: "set-condition", id: activity.id, change: { status } })
-                        }
-                      />
-                      <NumberField
-                        label={`${activity.name} wait`}
-                        hideLabel
-                        unit="min"
-                        value={condition?.waitMinutes ?? null}
-                        min={0}
-                        max={240}
-                        onChange={(waitMinutes) =>
-                          dispatch({
-                            type: "set-condition",
-                            id: activity.id,
-                            change: { waitMinutes },
-                          })
-                        }
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </Section>
-        </Fragment>
-
-        <div className="desk:col-span-2 desk:xl:col-span-1">
-          <Section title="Why">
-            <p className="mb-2 text-muted text-sm">
-              Scores are in minutes: a favourite worth +30 is worth 30 more minutes of queueing.
-              Rules {recommendation.ruleVersion}.
-            </p>
-            <ul>
-              {evaluations.map((evaluation) => (
-                <EvaluationRow
-                  key={evaluation.activity.id}
-                  evaluation={evaluation}
-                  now={trip.now}
+              {trip.commitments.map((booking) => (
+                <TimeField
+                  key={booking.id}
+                  label={`Start of ${booking.title}`}
+                  value={formatParisTime(booking.startsAt)}
+                  onChange={(time) => dispatch({ type: "set-booking-time", id: booking.id, time })}
                 />
               ))}
-            </ul>
-          </Section>
+              <FeedControls trip={trip} />
+            </Section>
+
+            <Section title="Rides">
+              <ul>
+                {snapshot.activities.map((activity) => {
+                  const condition = trip.conditions[activity.id];
+                  return (
+                    <li key={activity.id} className="border-line border-t py-3 first:border-t-0">
+                      <p className="font-semibold">{activity.name}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <SelectField
+                          label={`${activity.name} status`}
+                          hideLabel
+                          value={condition?.status ?? "unknown"}
+                          options={[...statusOptions]}
+                          onChange={(status) =>
+                            dispatch({ type: "set-condition", id: activity.id, change: { status } })
+                          }
+                        />
+                        <NumberField
+                          label={`${activity.name} wait`}
+                          hideLabel
+                          unit="min"
+                          value={condition?.waitMinutes ?? null}
+                          min={0}
+                          max={240}
+                          onChange={(waitMinutes) =>
+                            dispatch({
+                              type: "set-condition",
+                              id: activity.id,
+                              change: { waitMinutes },
+                            })
+                          }
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          </Fragment>
+
+          <div className="desk:col-span-2 desk:xl:col-span-1">
+            <Section title="Why">
+              <p className="mb-2 text-muted text-sm">
+                Scores are in minutes: a favourite worth +30 is worth 30 more minutes of queueing.
+                Rules {recommendation.ruleVersion}.
+              </p>
+              <ul>
+                {evaluations.map((evaluation) => (
+                  <EvaluationRow
+                    key={evaluation.activity.id}
+                    evaluation={evaluation}
+                    now={trip.now}
+                  />
+                ))}
+              </ul>
+            </Section>
+          </div>
         </div>
-      </div>
+      </PageBody>{" "}
     </>
   );
 }

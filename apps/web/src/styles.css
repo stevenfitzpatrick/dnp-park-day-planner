@@ -1,19 +1,26 @@
 @import "tailwindcss";
+@import "@fontsource-variable/cabin";
 
 /* Screens use these names, never raw colours, so dark mode only has to change the values. */
 @theme {
-  --font-sans: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
-  /* The same in both modes: the header, and the highlight on it. */
-  --color-night: #1d2b53;
-  --color-sun: #ffcf5c;
-  --color-paper: #f6f4ef;
+  --font-sans: "Cabin Variable", system-ui, sans-serif;
+  --color-night: #3a349e;
+  --color-sun: #ffd36e;
+  --color-on-sun: #231b52;
+  --color-dusk: #8450be;
+  --color-rosy: #ee8fb0;
+  --color-peach: #ffc79a;
+  --color-glow: #ffe9c2;
+  --shadow-scene: 0 20px 50px -18px rgb(20 12 70 / 0.45);
+  --color-paper: #f8f4ff;
   --color-surface: #ffffff;
-  --color-ink: #1b2136;
-  --color-muted: #555d75;
-  --color-line: #d8d5cb;
-  --color-field: #7d8397;
-  --color-accent: #1d2b53;
-  --color-accent-soft: #33447a;
+  --color-ink: #231b52;
+  --color-muted: #5d5685;
+  --color-line: #e0d8f2;
+  --color-field: #857cab;
+  --color-title: #a02a6e;
+  --color-accent: #4326b8;
+  --color-accent-end: #7a35c9;
   --color-on-accent: #ffffff;
   --color-focus: #155dfc;
   --color-good: #11633f;
@@ -29,15 +36,21 @@
     color-scheme: light dark;
 
     @media (prefers-color-scheme: dark) {
-      --color-paper: #10141f;
-      --color-surface: #1a2030;
-      --color-ink: #eceef5;
-      --color-muted: #a9b0c3;
-      --color-line: #323a4f;
-      --color-field: #8a91a6;
-      --color-accent: #b8c7ff;
-      --color-accent-soft: #d3dcff;
-      --color-on-accent: #141b33;
+      --color-night: #0a0d2c;
+      --color-dusk: #1b1c5a;
+      --color-rosy: #3b2a80;
+      --color-peach: #7a3f98;
+      --color-glow: #c25f9e;
+      --color-paper: #0d1030;
+      --color-surface: #181c47;
+      --color-ink: #f3f0ff;
+      --color-muted: #b9b5e0;
+      --color-line: #343a78;
+      --color-field: #8984c0;
+      --color-title: #ff9fce;
+      --color-accent: #ffd36e;
+      --color-accent-end: #ffb86b;
+      --color-on-accent: #231b52;
       --color-focus: #8ab4ff;
       --color-good: #6fd6a3;
       --color-good-soft: #12362a;
@@ -63,6 +76,43 @@
   }
 }
 
+@utility scene {
+  --base: calc(var(--horizon) * 0.54);
+  background-color: var(--color-dusk);
+  background-image:
+    url("./assets/scene/hills-front.svg"), url("./assets/scene/castle.svg"),
+    url("./assets/scene/hills-back.svg"), url("./assets/scene/stars.svg"),
+    linear-gradient(
+      to top,
+      var(--color-glow) calc(var(--horizon) * 0.5),
+      var(--color-peach) calc(var(--horizon) * 0.62),
+      var(--color-rosy) calc(var(--horizon) * 0.8),
+      var(--color-dusk) var(--horizon),
+      var(--color-night)
+    );
+  background-repeat: repeat-x, no-repeat, repeat-x, repeat, no-repeat;
+  background-position:
+    left 50% bottom calc(var(--base) - var(--hills) * 0.108),
+    var(--castle-x) calc(100% - var(--base) + var(--castle) * 0.057),
+    left 30% bottom calc(var(--base) - var(--hills) * 0.05),
+    left top,
+    left top;
+  background-size:
+    var(--hills) auto,
+    auto var(--castle),
+    var(--hills) auto,
+    720px auto,
+    auto;
+  clip-path: ellipse(135% 100% at 50% 0);
+
+  @variant desk {
+    clip-path: ellipse(88% 100% at 50% 0);
+  }
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+}
+
 @layer base {
   /* Keep whatever has keyboard focus clear of the pinned header and tabs. */
   html {
@@ -77,6 +127,7 @@
     }
   }
   body {
+    font-size-adjust: from-font;
     @apply bg-paper font-sans text-ink antialiased;
   }
   :focus-visible {

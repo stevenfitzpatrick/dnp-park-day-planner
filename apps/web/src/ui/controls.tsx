@@ -17,9 +17,10 @@ import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
 const buttonStyles = {
-  primary: "bg-accent text-on-accent hover:bg-accent-soft",
+  primary:
+    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent hover:to-accent",
   secondary: "border border-field bg-surface text-ink hover:bg-paper",
-  quiet: "text-accent underline underline-offset-4 hover:text-accent-soft",
+  quiet: "text-accent underline underline-offset-4 hover:decoration-2",
 };
 
 export function Button({
@@ -34,7 +35,7 @@ export function Button({
   return (
     <SdkButton
       onClick={onClick}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${buttonStyles[variant]}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 font-semibold ${buttonStyles[variant]}`}
     >
       {children}
     </SdkButton>
