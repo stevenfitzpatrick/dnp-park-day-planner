@@ -47,7 +47,7 @@ closed at 22:00 and the last ride changed to closed at 22:16.
 
 - Opening the app at night still asks once, because the feed also carries that day's shows. It asks
   once more after midnight for the new day's shows, then every hour only if they are not listed yet.
-- Each ride's own hours are asked for once a night too. The refresh icon always asks.
+- Each ride's own hours are not asked for at all, and its closing time is left out. The refresh icon always asks for the queues.
 - If the park hours are unknown, or either park's are, nothing is paused.
 - Mickey's PhilharMagic still said open more than an hour after closing, with no wait. So at night we
   show every ride as closed, and only a ride with a wait counts as proof that a park is still open.

@@ -7,10 +7,7 @@ import {
 } from "@planner/planning-engine";
 import { z } from "zod";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
-import { nightNow } from "./overnight.ts";
-import { parkHours } from "./park-hours.ts";
 import type { QueueStatus } from "./queues.ts";
-import { resortLive } from "./resort-live.ts";
 
 export type OpenPeriod = { opensAt: Instant; closesAt: Instant };
 type KnownHours = { status: "known"; periods: OpenPeriod[]; measuredAt: number };
@@ -55,19 +52,11 @@ export function describeClosing(hours: RideHours, status: QueueStatus, now: Inst
     : `Planned hours ended at ${closing}`;
 }
 
-const KEEP_OVERNIGHT_FOR = 12 * 60 * 60_000;
-
 const createRideHoursStore = (id: string) =>
   createLiveStore({
     url: `https://api.themeparks.wiki/v1/entity/${encodeURIComponent(id)}/schedule`,
     refreshEveryMinutes: 30,
     parse: parseRideHours,
-    pause: {
-      canWait: ({ measuredAt }, now) =>
-        now - measuredAt < KEEP_OVERNIGHT_FOR &&
-        nightNow(parkHours.current(), resortLive.current(), new Date(now).toISOString()) !== null,
-      watch: parkHours.subscribe,
-    },
   });
 
 const stores = new Map<string, ReturnType<typeof createRideHoursStore>>();

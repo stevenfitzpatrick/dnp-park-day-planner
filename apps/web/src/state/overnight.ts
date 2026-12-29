@@ -15,7 +15,7 @@ export type Night = { quietSince: Instant | null; checksResumeAt: Instant | null
 
 const byTime = (a: Instant, b: Instant) => toMs(a) - toMs(b);
 
-export function nightNow(hours: ParkHours, live: ResortLive, now: Instant): Night | null {
+function nightNow(hours: ParkHours, live: ResortLive, now: Instant): Night | null {
   const state = resortState(hours, live, now);
   if (hours.status !== "known" || state.status !== "closed") return null;
   if (state.parks.some(({ mood }) => mood !== "sleeping")) return null;

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parkHours } from "./park-hours.ts";
 import { resortLive } from "./resort-live.ts";
-import { rideHours } from "./ride-hours.ts";
 
 const PARKS = ["dae968d5-630d-4719-8b06-3d107e944401", "ca888437-ebb4-4d50-aed2-d227f7096968"];
 const MINUTE = 60_000;
@@ -64,7 +63,6 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string) => {
     asked.push(url);
     if (url.endsWith("/live")) return Response.json(liveNow());
-    if (url.endsWith("a-ride/schedule")) return Response.json({ schedule });
     return Response.json({ parks: PARKS.map((id) => ({ id, schedule })) });
   });
 });
@@ -143,15 +141,5 @@ describe("live checks while the parks are closed", () => {
     await pass(10);
     expect(await resortLive.refreshNow()).toBe("updated");
     expect(count("/live")).toBe(2);
-  });
-
-  it("pauses each ride's own hours too, and picks them up in the morning", async () => {
-    await watchFrom(paris("23:00"));
-    stopAll.push(rideHours("a-ride").subscribe(() => {}));
-    await pass(8 * 60);
-    expect(count("a-ride/schedule")).toBe(1);
-    expect(rideHours("a-ride").current().status).toBe("known");
-    await pass(40);
-    expect(count("a-ride/schedule")).toBe(2);
   });
 });
