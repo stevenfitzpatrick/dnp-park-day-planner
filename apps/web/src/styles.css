@@ -66,6 +66,14 @@
 @custom-variant tall (@media (min-height: 35em));
 @custom-variant desk (@media (min-width: 48em) and (min-height: 30em));
 
+@custom-variant stars-moving {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-stars="moving"] & {
+      @slot;
+    }
+  }
+}
+
 @utility gutter {
   padding-inline: max(16px, calc((100% - 34rem) / 2));
 
@@ -144,31 +152,23 @@
     opacity: 0;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    [data-stars="moving"] & {
-      animation:
-        glimmer var(--every) var(--delay) ease-in-out infinite,
-        drift calc(var(--every) * 1.7) var(--delay) ease-in-out infinite alternate;
+  @variant stars-moving {
+    animation: glimmer 40s var(--delay) ease-in-out infinite;
 
-      &::after {
-        animation: halo var(--every) var(--delay) ease-in-out infinite;
-      }
+    &::after {
+      animation: halo 40s var(--delay) ease-in-out infinite;
     }
   }
 }
 
 @keyframes glimmer {
   0%,
-  60%,
+  7%,
   100% {
     opacity: 0.8;
     scale: 1;
   }
-  30% {
-    opacity: 0.4;
-    scale: 0.75;
-  }
-  78% {
+  3.5% {
     opacity: 1;
     rotate: 20deg;
     scale: 2;
@@ -177,21 +177,308 @@
 
 @keyframes halo {
   0%,
-  62%,
+  7%,
   100% {
     opacity: 0;
   }
-  78% {
+  3.5% {
     opacity: 1;
   }
 }
 
-@keyframes drift {
-  from {
-    translate: calc(-50% - 5px) calc(-50% + 2px);
+@utility shooting-star {
+  display: none;
+  position: absolute;
+  width: clamp(70px, 11cqw, 150px);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, transparent, rgb(255 246 216 / 0.9));
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    right: -2px;
+    width: 5px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgb(255 250 232);
+    box-shadow: 0 0 10px 3px rgb(255 236 180 / 0.7);
+    content: "";
+    translate: 0 -50%;
   }
-  to {
-    translate: calc(-50% + 5px) calc(-50% - 3px);
+
+  @variant stars-moving {
+    display: block;
+    animation: shoot 60s var(--delay) linear infinite backwards;
+  }
+}
+
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  0.4%,
+  1.4% {
+    opacity: 1;
+  }
+  2.2%,
+  100% {
+    opacity: 0;
+    transform: translateX(38cqw);
+  }
+}
+
+@utility duel {
+  --unit: calc(max(50px, var(--castle) * 0.2) / 100);
+  --ink: #231b52;
+  display: none;
+  position: absolute;
+  bottom: calc(var(--base) - var(--unit) * 6);
+  left: 14%;
+  width: calc(var(--unit) * 143);
+  height: calc(var(--unit) * 100);
+
+  @media (prefers-color-scheme: dark) {
+    --ink: #8d86d8;
+  }
+  @variant desk {
+    left: max(24px, calc(50% - 30rem));
+  }
+  @variant stars-moving {
+    display: block;
+    animation: duel-visit 90s 14s ease-in-out infinite backwards;
+  }
+}
+
+@utility duellist {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(var(--unit) * 60);
+  background: var(--figure) center / 100% 100% no-repeat;
+  animation: var(--steps) 90s 14s ease-in-out infinite backwards;
+}
+
+@utility duel-arm {
+  position: absolute;
+  top: 31%;
+  left: 52%;
+  width: calc(var(--unit) * 20);
+  height: calc(var(--unit) * 6);
+  border-radius: calc(var(--unit) * 3);
+  background: var(--ink);
+  transform-origin: calc(var(--unit) * 3) 50%;
+  animation: var(--swings) 90s 14s ease-in-out infinite backwards;
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    left: 90%;
+    width: calc(var(--unit) * 46);
+    height: max(2px, var(--unit) * 4);
+    border-radius: 9px;
+    background: #fffdf5;
+    box-shadow:
+      0 0 calc(var(--unit) * 4) calc(var(--unit) * 1.5) var(--blade),
+      0 0 calc(var(--unit) * 16) calc(var(--unit) * 3) var(--blade);
+    content: "";
+    translate: 0 -50%;
+  }
+}
+
+@utility duel-spark {
+  position: absolute;
+  top: -8%;
+  left: 50%;
+  width: calc(var(--unit) * 44);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #fffdf5, rgb(255 236 180 / 0.6) 30%, transparent);
+  translate: -50% 0;
+  animation: duel-clash 90s 14s ease-out infinite backwards;
+}
+
+@keyframes duel-visit {
+  0%,
+  10%,
+  100% {
+    translate: 0 130%;
+    visibility: hidden;
+  }
+  0.9%,
+  9.1% {
+    translate: 0 0;
+    visibility: visible;
+  }
+}
+
+@keyframes duel-hat-swings {
+  0%,
+  0.9%,
+  9.2%,
+  100% {
+    rotate: -60deg;
+  }
+  1.5%,
+  2.2% {
+    rotate: -88deg;
+  }
+  2.7% {
+    rotate: -110deg;
+  }
+  3% {
+    rotate: -38deg;
+  }
+  3.4% {
+    rotate: -85deg;
+  }
+  3.8% {
+    rotate: -34deg;
+  }
+  4.3% {
+    rotate: -105deg;
+  }
+  4.7% {
+    rotate: -42deg;
+  }
+  5.3% {
+    rotate: -20deg;
+  }
+  5.7% {
+    rotate: 22deg;
+  }
+  6.3% {
+    rotate: -115deg;
+  }
+  6.7%,
+  7.1% {
+    rotate: -40deg;
+  }
+  7.7%,
+  8.6% {
+    rotate: -88deg;
+  }
+}
+
+@keyframes duel-scarf-swings {
+  0%,
+  0.9%,
+  9.2%,
+  100% {
+    rotate: -60deg;
+  }
+  1.6%,
+  2.3% {
+    rotate: -88deg;
+  }
+  2.7% {
+    rotate: -70deg;
+  }
+  3% {
+    rotate: -40deg;
+  }
+  3.4% {
+    rotate: -110deg;
+  }
+  3.8% {
+    rotate: -36deg;
+  }
+  4.3% {
+    rotate: -75deg;
+  }
+  4.7% {
+    rotate: -40deg;
+  }
+  5.7% {
+    rotate: -95deg;
+  }
+  6.3% {
+    rotate: -110deg;
+  }
+  6.7%,
+  7.1% {
+    rotate: -40deg;
+  }
+  7.8%,
+  8.6% {
+    rotate: -88deg;
+  }
+}
+
+@keyframes duel-hat-steps {
+  0%,
+  2.5%,
+  7.4%,
+  100% {
+    translate: 0 0;
+  }
+  3% {
+    translate: 8% 0;
+  }
+  3.8% {
+    translate: -10% 0;
+  }
+  4.7% {
+    translate: 10% 0;
+  }
+  5.7% {
+    translate: 4% 0;
+  }
+  6.7%,
+  7.1% {
+    translate: 6% 0;
+  }
+}
+
+@keyframes duel-scarf-steps {
+  0%,
+  2.5%,
+  7.4%,
+  100% {
+    translate: 0 0;
+  }
+  3% {
+    translate: 6% 0;
+  }
+  3.8% {
+    translate: -14% 0;
+  }
+  4.7%,
+  5.3% {
+    translate: 8% 0;
+  }
+  5.7% {
+    translate: 8% -26%;
+  }
+  6.1% {
+    translate: 6% 0;
+  }
+  6.7%,
+  7.1% {
+    translate: -4% 0;
+  }
+}
+
+@keyframes duel-clash {
+  0%,
+  2.9%,
+  3.3%,
+  3.7%,
+  4.1%,
+  4.6%,
+  5%,
+  6.6%,
+  7.1%,
+  100% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  3%,
+  3.8%,
+  4.7%,
+  6.7% {
+    opacity: 1;
+    scale: 1;
   }
 }
 

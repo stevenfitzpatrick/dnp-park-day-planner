@@ -144,7 +144,7 @@ test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
   expect(nav && nav.y + nav.height).toBe(430);
 });
 
-test("the stars move until paused, and never for people who prefer less motion", async ({
+test("the sky moves until paused, and never for people who prefer less motion", async ({
   page,
 }) => {
   const moving = () =>
@@ -156,6 +156,8 @@ test("the stars move until paused, and never for people who prefer less motion",
   await expect.poll(moving).toBe(true);
   await page.getByRole("button", { name: "Pause the stars" }).click();
   await expect.poll(moving).toBe(false);
+  for (const visitor of [".duel", ".shooting-star"])
+    await expect(page.locator(visitor).first()).toHaveCSS("display", "none");
   await page.getByRole("button", { name: "Play the stars" }).click();
   await expect.poll(moving).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });

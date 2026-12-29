@@ -11,7 +11,7 @@ export function Hero({ size, children }: { size: keyof typeof sizes; children: R
     <div
       className={`gutter relative pb-(--horizon) text-white [--castle-width:calc(var(--castle)*860/594)] ${sizes[size]}`}
     >
-      <Scene />
+      <Scene duel={size === "home"} />
       <div className="space-y-1 pt-3 desk:max-w-[36rem] desk:space-y-2 desk:pt-8">{children}</div>
     </div>
   );
