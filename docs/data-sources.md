@@ -39,6 +39,26 @@ page is showing. Checked against the feed on 29 December 2026.
 - Waits older than 20 minutes are hidden. So is the whole list if rides are reported open but none
   has changed for an hour, because the feed has probably stuck.
 
+## How busy a park is
+
+Nobody publishes a live visitor count that we found, so the Now screen shows our own estimate from the
+standby queues in the shared live feed.
+
+- For each park we add up the waits of open rides, add up the same rides' usual waits, and compare the
+  two. Comparing like with like means a popular ride closing does not make the park look quiet.
+- Usual waits are the 2026 averages on Queue-Times for
+  [Disneyland Park](https://queue-times.com/parks/4/stats/2026) and
+  [Disney Adventure World](https://queue-times.com/parks/28/stats/2026), read on 29 December 2026 and
+  typed into `apps/web/src/data/usual-queues.ts`. They cover whole days, so early mornings and late
+  evenings will tend to look quieter. Refresh them once a year.
+- The result is rounded to 5%. Up to 80% of usual is "Quiet", 85 to 115% "About usual", 120 to 145%
+  "Busy" and 150% or more "Very busy". These limits are our judgement. On the evening of 29 December
+  2026, in the Christmas holidays, the parks came out at 145% and 120%.
+- Fewer than five comparable queues gives no level, and no open rides says "Rides closed".
+- The railway, riverboat and street vehicles are left out, because their waits follow a timetable.
+  Mickey's PhilharMagic is left out because it had no 2026 average.
+- A "big ride" is one we class as a thrill ride, or one whose usual queue is 40 minutes or more.
+
 ## Next parade and show
 
 The header reads the same live feed as the queue times, fetched once for both. Checked against the feed on 29 December 2026.

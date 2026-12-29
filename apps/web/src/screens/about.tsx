@@ -1,3 +1,4 @@
+import { USUAL_QUEUES_YEAR } from "../data/usual-queues.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 
@@ -45,6 +46,16 @@ export function AboutScreen() {
                 times on the Rides screen are live too, with each ride's planned closing time, and
                 so are the park hours, show times and countdowns on the Now and Today screens. None
                 of this changes the planner's suggestions yet.
+              </p>
+              <p>
+                How busy each park is on the Now screen is our own estimate, not a visitor count. We
+                add up the live queues and compare them with those rides' average queues in{" "}
+                {USUAL_QUEUES_YEAR}, which we looked up on Queue-Times.com. Big rides are thrill
+                rides and those that usually have the longest queues.{" "}
+                <a href="https://queue-times.com/" className={textLink}>
+                  Powered by Queue-Times.com
+                </a>
+                .
               </p>
               <p>
                 <a href="https://www.themeparks.wiki/" className={textLink}>
