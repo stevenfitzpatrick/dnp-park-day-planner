@@ -297,18 +297,14 @@
 }
 
 @utility duel {
-  --unit: calc(max(50px, var(--castle) * 0.2) / 100);
-  --ink: #231b52;
+  --unit: calc(max(55px, var(--castle) * 0.22) / 100);
   display: none;
   position: absolute;
   bottom: calc(var(--base) - var(--unit) * 6);
   left: 14%;
-  width: calc(var(--unit) * 143);
+  width: calc(var(--unit) * 190);
   height: calc(var(--unit) * 100);
 
-  @media (prefers-color-scheme: dark) {
-    --ink: #8d86d8;
-  }
   @variant desk {
     left: max(24px, calc(50% - 30rem));
   }
@@ -322,33 +318,32 @@
   position: absolute;
   inset-block: 0;
   left: 0;
-  width: calc(var(--unit) * 60);
+  width: calc(var(--unit) * 68);
   background: var(--figure) center / 100% 100% no-repeat;
   animation: var(--steps) 90s 14s ease-in-out infinite backwards;
 }
 
 @utility duel-arm {
   position: absolute;
-  top: 31%;
-  left: 52%;
-  width: calc(var(--unit) * 20);
-  height: calc(var(--unit) * 6);
-  border-radius: calc(var(--unit) * 3);
-  background: var(--ink);
-  transform-origin: calc(var(--unit) * 3) 50%;
+  top: 51%;
+  left: calc(var(--unit) * 38);
+  width: calc(var(--unit) * 42);
+  height: calc(var(--unit) * 24);
+  background: var(--arm) center / 100% 100% no-repeat;
+  transform-origin: calc(var(--unit) * 5) calc(var(--unit) * 10);
   animation: var(--swings) 90s 14s ease-in-out infinite backwards;
 
-  &::after {
+  &::before {
     position: absolute;
-    top: 50%;
-    left: 90%;
-    width: calc(var(--unit) * 46);
+    top: calc(var(--unit) * 10.5);
+    left: calc(var(--unit) * 41);
+    width: calc(var(--unit) * 44);
     height: max(2px, var(--unit) * 4);
     border-radius: 9px;
-    background: #fffdf5;
+    background: #ffffff;
     box-shadow:
-      0 0 calc(var(--unit) * 4) calc(var(--unit) * 1.5) var(--blade),
-      0 0 calc(var(--unit) * 16) calc(var(--unit) * 3) var(--blade);
+      0 0 calc(var(--unit) * 2) calc(var(--unit) * 1.5) var(--blade),
+      0 0 calc(var(--unit) * 14) calc(var(--unit) * 3) var(--blade);
     content: "";
     translate: 0 -50%;
   }
@@ -356,7 +351,7 @@
 
 @utility duel-spark {
   position: absolute;
-  top: -8%;
+  top: 6%;
   left: 50%;
   width: calc(var(--unit) * 44);
   aspect-ratio: 1;
@@ -379,100 +374,100 @@
   }
 }
 
-@keyframes duel-hat-swings {
+@keyframes duel-green-swings {
   0%,
   0.9%,
   9.2%,
   100% {
-    rotate: -60deg;
+    rotate: -50deg;
   }
   1.5%,
   2.2% {
-    rotate: -88deg;
+    rotate: -68deg;
   }
   2.7% {
-    rotate: -110deg;
+    rotate: -74deg;
   }
   3% {
-    rotate: -38deg;
-  }
-  3.4% {
-    rotate: -85deg;
-  }
-  3.8% {
     rotate: -34deg;
   }
+  3.4% {
+    rotate: -66deg;
+  }
+  3.8% {
+    rotate: -28deg;
+  }
   4.3% {
-    rotate: -105deg;
+    rotate: -74deg;
   }
   4.7% {
-    rotate: -42deg;
+    rotate: -36deg;
   }
   5.3% {
-    rotate: -20deg;
+    rotate: -10deg;
   }
   5.7% {
-    rotate: 22deg;
+    rotate: 12deg;
   }
   6.3% {
-    rotate: -115deg;
+    rotate: -76deg;
   }
   6.7%,
   7.1% {
-    rotate: -40deg;
+    rotate: -35deg;
   }
   7.7%,
   8.6% {
-    rotate: -88deg;
+    rotate: -68deg;
   }
 }
 
-@keyframes duel-scarf-swings {
+@keyframes duel-red-swings {
   0%,
   0.9%,
   9.2%,
   100% {
-    rotate: -60deg;
+    rotate: -50deg;
   }
   1.6%,
   2.3% {
-    rotate: -88deg;
+    rotate: -68deg;
   }
   2.7% {
-    rotate: -70deg;
+    rotate: -58deg;
   }
   3% {
-    rotate: -40deg;
-  }
-  3.4% {
-    rotate: -110deg;
-  }
-  3.8% {
     rotate: -36deg;
   }
+  3.4% {
+    rotate: -76deg;
+  }
+  3.8% {
+    rotate: -32deg;
+  }
   4.3% {
-    rotate: -75deg;
+    rotate: -60deg;
   }
   4.7% {
-    rotate: -40deg;
+    rotate: -35deg;
   }
   5.7% {
-    rotate: -95deg;
+    rotate: -70deg;
   }
   6.3% {
-    rotate: -110deg;
+    rotate: -76deg;
   }
   6.7%,
   7.1% {
-    rotate: -40deg;
+    rotate: -35deg;
   }
   7.8%,
   8.6% {
-    rotate: -88deg;
+    rotate: -68deg;
   }
 }
 
-@keyframes duel-hat-steps {
+@keyframes duel-green-steps {
   0%,
   2.5%,
   7.4%,
@@ -497,7 +492,7 @@
   }
 }
 
-@keyframes duel-scarf-steps {
+@keyframes duel-red-steps {
   0%,
   2.5%,
   7.4%,
@@ -515,7 +510,7 @@
     translate: 8% 0;
   }
   5.7% {
-    translate: 8% -26%;
+    translate: 8% -34%;
   }
   6.1% {
     translate: 6% 0;

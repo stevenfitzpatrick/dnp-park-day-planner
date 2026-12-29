@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
-import hatFigure from "../assets/scene/duellist-hat.svg";
-import scarfFigure from "../assets/scene/duellist-scarf.svg";
+import greenFigure from "../assets/scene/duellist-green.svg";
+import greenArm from "../assets/scene/duellist-green-arm.svg";
+import redFigure from "../assets/scene/duellist-red.svg";
+import redArm from "../assets/scene/duellist-red-arm.svg";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
 type Star = { x: number; y: number; size: number; delay: number };
@@ -33,27 +35,29 @@ function Sparkles({ stars }: { stars: Star[] }) {
   });
 }
 
-const hatStyle: SceneStyle = {
-  "--figure": `url("${hatFigure}")`,
-  "--steps": "duel-hat-steps",
-  "--swings": "duel-hat-swings",
-  "--blade": "#ffc93c",
+const greenStyle: SceneStyle = {
+  "--figure": `url("${greenFigure}")`,
+  "--arm": `url("${greenArm}")`,
+  "--steps": "duel-green-steps",
+  "--swings": "duel-green-swings",
+  "--blade": "#3fdc6a",
 };
-const scarfStyle: SceneStyle = {
-  "--figure": `url("${scarfFigure}")`,
-  "--steps": "duel-scarf-steps",
-  "--swings": "duel-scarf-swings",
-  "--blade": "#4fe3d0",
+const redStyle: SceneStyle = {
+  "--figure": `url("${redFigure}")`,
+  "--arm": `url("${redArm}")`,
+  "--steps": "duel-red-steps",
+  "--swings": "duel-red-swings",
+  "--blade": "#ff4040",
 };
 
 function Duel() {
   return (
     <div className="duel">
-      <div className="duellist" style={hatStyle}>
+      <div className="duellist" style={greenStyle}>
         <span className="duel-arm" />
       </div>
       <div className="-scale-x-100 absolute inset-0">
-        <div className="duellist" style={scarfStyle}>
+        <div className="duellist" style={redStyle}>
           <span className="duel-arm" />
         </div>
       </div>
