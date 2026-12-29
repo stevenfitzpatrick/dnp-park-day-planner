@@ -1,29 +1,24 @@
-/* The desktop menu: a gold thread and star in light mode, a spotlight in dark mode. */
+/*
+ * The desktop menu: a gold thread and star in light mode, a spotlight in dark mode.
+ * The scrolled bar only looks slimmer, so the page never has to lay itself out again.
+ */
 @utility menu-header {
   @variant desk {
-    --bar: 64px;
-    --resting: --alpha(var(--color-white) / 87%);
     --ease: 260ms cubic-bezier(0.3, 0.9, 0.4, 1);
+    --resting: --alpha(var(--color-white) / 87%);
 
-    @variant light {
-      &[data-scrolled="true"] {
-        --bar: 52px;
-        margin-bottom: 12px;
-      }
-    }
-    & a:has(> .brand-name) {
-      min-height: var(--bar);
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      :root:not([data-turn]) & {
-        transition: margin-bottom var(--ease);
+    @variant one-row {
+      @variant light {
+        clip-path: inset(-4rem 0 -1px);
 
-        & a:has(> .brand-name) {
-          transition: min-height var(--ease);
-        }
-        & .brand-name,
-        & nav + div {
-          transition: opacity var(--ease);
+        &[data-scrolled="true"] {
+          clip-path: inset(-4rem 0 12px);
+
+          & a:has(> .brand-name),
+          & nav,
+          & nav + div {
+            translate: 0 -6px;
+          }
         }
       }
     }
@@ -34,6 +29,20 @@
         opacity: 0.75;
       }
     }
+    @media (prefers-reduced-motion: no-preference) {
+      :root:not([data-turn]) & {
+        transition: clip-path var(--ease);
+
+        & a:has(> .brand-name),
+        & .brand-name,
+        & nav,
+        & nav + div {
+          transition:
+            translate var(--ease),
+            opacity var(--ease);
+        }
+      }
+    }
   }
 }
 
@@ -41,7 +50,7 @@
   @variant desk {
     position: relative;
     isolation: isolate;
-    min-height: var(--bar);
+    min-height: 64px;
     padding-inline: 16px;
     color: var(--resting);
     white-space: nowrap;
@@ -88,6 +97,12 @@
         content: "";
         filter: drop-shadow(0 0 5px --alpha(var(--color-sun) / 75%));
       }
+      @variant one-row {
+        [data-scrolled="true"] &::before,
+        [data-scrolled="true"] &::after {
+          translate: 0 -6px;
+        }
+      }
     }
     @variant dark {
       &[aria-current="page"]::before {
@@ -132,15 +147,14 @@
     }
     @media (prefers-reduced-motion: no-preference) {
       :root:not([data-turn]) & {
-        transition:
-          min-height var(--ease),
-          color var(--ease);
+        transition: color var(--ease);
 
         &::before,
         &::after {
           transition:
             opacity var(--ease),
             scale var(--ease),
+            translate var(--ease),
             right var(--ease),
             left var(--ease);
         }

@@ -672,6 +672,7 @@ test("changing page fades to the top and leaves the header where it was", async 
       return start(update);
     };
   });
+  await transitionsToFinish(page);
   await page.getByRole("link", { name: "Trip", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeInViewport();
   await expect(page.locator("html")).toHaveAttribute("data-faded", "yes");
@@ -803,15 +804,18 @@ test("playground changes reach the Now screen", async ({ page }) => {
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const expectNoAccessibilityProblems = async (page: Page) => {
-  await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
-  await expect
+const transitionsToFinish = (page: Page) =>
+  expect
     .poll(() =>
       page.evaluate(
         () => document.getAnimations().filter((motion) => motion instanceof CSSTransition).length,
       ),
     )
     .toBe(0);
+
+const expectNoAccessibilityProblems = async (page: Page) => {
+  await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
+  await transitionsToFinish(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
 };
@@ -1081,6 +1085,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     const layout = () =>
       page.evaluate(() => ({
         page: document.documentElement.scrollHeight,
+        header: document.querySelector("header")?.offsetHeight,
         heading: (document.querySelector("h1")?.getBoundingClientRect().top ?? 0) + scrollY,
       }));
     const mark = () => link.evaluate((tab) => getComputedStyle(tab, "::after").backgroundImage);
@@ -1091,7 +1096,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.mouse.wheel(0, 300);
     await expect(header).toHaveAttribute("data-scrolled", "true");
     await expectNoAccessibilityProblems(page);
-    expect((await link.boundingBox())?.height).toBe(colorScheme === "light" ? 52 : 64);
     expect(await layout()).toEqual(atTop);
   });
 }
