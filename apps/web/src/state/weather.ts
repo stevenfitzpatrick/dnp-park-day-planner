@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createLiveStore, type Live, UNKNOWN, type Unknown, withoutOldNews } from "./live-store.ts";
 
 export type Sky =
   | "clear"
@@ -11,23 +12,16 @@ export type Sky =
   | "snow"
   | "thunder";
 
-export type Weather =
-  | { status: "checking" }
-  | { status: "unknown" }
-  | {
-      status: "known";
-      sky: Sky;
-      isDay: boolean;
-      windy: boolean | null;
-      temperatureC: number;
-      measuredAt: number;
-    };
+type KnownWeather = {
+  status: "known";
+  sky: Sky;
+  isDay: boolean;
+  windy: boolean | null;
+  temperatureC: number;
+  measuredAt: number;
+};
+export type Weather = Live<KnownWeather>;
 
-const MINUTE = 60_000;
-const REFRESH_EVERY = 15 * MINUTE;
-const RETRY_AFTER = 5 * MINUTE;
-const TOO_OLD = 60 * MINUTE;
-const GIVE_UP_AFTER = 10_000;
 const FRESH_BREEZE_KMH = 29;
 
 const RESORT_WEATHER_URL = `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
@@ -79,10 +73,7 @@ const responseSchema = z.object({
   }),
 });
 
-const CHECKING: Weather = { status: "checking" };
-const UNKNOWN: Weather = { status: "unknown" };
-
-export function parseWeather(body: unknown, now: number): Weather {
+export function parseWeather(body: unknown, now: number): KnownWeather | Unknown {
   const parsed = responseSchema.safeParse(body);
   if (!parsed.success) return UNKNOWN;
   const { time, temperature_2m, weather_code, is_day, wind_speed_10m } = parsed.data.current;
@@ -101,77 +92,7 @@ export function parseWeather(body: unknown, now: number): Weather {
   );
 }
 
-function withoutOldNews(weather: Weather, now: number): Weather {
-  return weather.status === "known" && now - weather.measuredAt > TOO_OLD ? UNKNOWN : weather;
-}
-
-async function fetchWeather(signal: AbortSignal): Promise<Weather> {
-  try {
-    const response = await fetch(RESORT_WEATHER_URL, {
-      credentials: "omit",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(GIVE_UP_AFTER)]),
-    });
-    return response.ok ? parseWeather(await response.json(), Date.now()) : UNKNOWN;
-  } catch {
-    return UNKNOWN;
-  }
-}
-
-export function createWeatherStore() {
-  const listeners = new Set<() => void>();
-  let weather = CHECKING;
-  let refreshDueAt = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let session: AbortController | undefined;
-
-  const show = (next: Weather) => {
-    if (next === weather) return;
-    weather = next;
-    for (const listener of listeners) listener();
-  };
-
-  const refresh = async ({ signal }: AbortController) => {
-    clearTimeout(timer);
-    refreshDueAt = Number.POSITIVE_INFINITY;
-    const latest = await fetchWeather(signal);
-    if (signal.aborted) return;
-    const arrived = latest.status === "known";
-    show(arrived || weather.status !== "known" ? latest : withoutOldNews(weather, Date.now()));
-    const wait = arrived ? REFRESH_EVERY : RETRY_AFTER;
-    refreshDueAt = Date.now() + wait;
-    timer = setTimeout(refreshIfDue, wait);
-  };
-
-  const refreshIfDue = () => {
-    if (!session || document.visibilityState === "hidden") return;
-    show(withoutOldNews(weather, Date.now()));
-    if (Date.now() >= refreshDueAt) void refresh(session);
-  };
-
-  const start = () => {
-    session = new AbortController();
-    document.addEventListener("visibilitychange", refreshIfDue, { signal: session.signal });
-    void refresh(session);
-  };
-
-  const stop = () => {
-    session?.abort();
-    session = undefined;
-    clearTimeout(timer);
-    weather = CHECKING;
-  };
-
-  return {
-    current: () => weather,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      if (listeners.size === 1) start();
-      return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0) stop();
-      };
-    },
-  };
-}
+export const createWeatherStore = () =>
+  createLiveStore({ url: RESORT_WEATHER_URL, parse: parseWeather });
 
 export const resortWeather = createWeatherStore();
