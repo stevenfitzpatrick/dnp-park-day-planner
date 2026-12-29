@@ -1,0 +1,155 @@
+/* The desktop menu: a gold thread and star in light mode, a spotlight in dark mode. */
+@utility menu-header {
+  @variant desk {
+    --bar: 64px;
+    --resting: --alpha(var(--color-white) / 87%);
+    --ease: 260ms cubic-bezier(0.3, 0.9, 0.4, 1);
+
+    @variant light {
+      &[data-scrolled="true"] {
+        --bar: 52px;
+        margin-bottom: 12px;
+      }
+    }
+    & a:has(> .brand-name) {
+      min-height: var(--bar);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      :root:not([data-turn]) & {
+        transition: margin-bottom var(--ease);
+
+        & a:has(> .brand-name) {
+          transition: min-height var(--ease);
+        }
+        & .brand-name,
+        & nav + div {
+          transition: opacity var(--ease);
+        }
+      }
+    }
+    @variant dark {
+      --resting: var(--color-muted);
+
+      &[data-scrolled="true"]:not(:hover, :focus-within) :is(.brand-name, nav + div) {
+        opacity: 0.75;
+      }
+    }
+  }
+}
+
+@utility menu-link {
+  @variant desk {
+    position: relative;
+    isolation: isolate;
+    min-height: var(--bar);
+    padding-inline: 16px;
+    color: var(--resting);
+    white-space: nowrap;
+    outline-offset: -4px;
+
+    &::before,
+    &::after {
+      position: absolute;
+      pointer-events: none;
+    }
+    @variant light {
+      &::before {
+        right: 4px;
+        bottom: 6px;
+        left: 4px;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--color-sun) 30% 70%, transparent);
+        content: "";
+        opacity: 0;
+        scale: 0.2 1;
+      }
+      &:hover::before {
+        opacity: 0.6;
+        scale: 0.8 1;
+      }
+      &[aria-current="page"]::before {
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--color-sun) 32% calc(50% - 9px),
+          transparent calc(50% - 9px) calc(50% + 9px),
+          var(--color-sun) calc(50% + 9px) 68%,
+          transparent
+        );
+        opacity: 1;
+        scale: 1;
+      }
+      &[aria-current="page"]::after {
+        bottom: 0;
+        left: calc(50% - 7px);
+        width: 14px;
+        height: 14px;
+        background: url("./assets/scene/sparkle-gold.svg") center / contain no-repeat;
+        content: "";
+        filter: drop-shadow(0 0 5px --alpha(var(--color-sun) / 75%));
+      }
+    }
+    @variant dark {
+      &[aria-current="page"]::before {
+        z-index: -1;
+        inset: 0 -8px;
+        background: linear-gradient(
+          --alpha(var(--color-white) / 50%),
+          --alpha(var(--color-white) / 3%)
+        );
+        clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+        content: "";
+        filter: blur(3px);
+      }
+      &[aria-current="page"]::after {
+        top: 0;
+        right: 26%;
+        left: 26%;
+        height: 3px;
+        border-radius: 0 0 3px 3px;
+        background: var(--color-white);
+        box-shadow: 0 0 12px 2px --alpha(var(--color-white) / 75%);
+        content: "";
+      }
+      [data-scrolled="true"] &[aria-current="page"]::before {
+        opacity: 0;
+      }
+      [data-scrolled="true"] &[aria-current="page"]::after {
+        right: 16%;
+        left: 16%;
+      }
+    }
+    &:is(:hover, [aria-current="page"]) {
+      color: var(--color-white);
+    }
+    :root:not([data-turn]) &[aria-current="page"] {
+      &::before {
+        view-transition-name: menu-mark;
+      }
+      &::after {
+        view-transition-name: menu-mark-detail;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      :root:not([data-turn]) & {
+        transition:
+          min-height var(--ease),
+          color var(--ease);
+
+        &::before,
+        &::after {
+          transition:
+            opacity var(--ease),
+            scale var(--ease),
+            right var(--ease),
+            left var(--ease);
+        }
+      }
+    }
+    @media (forced-colors: active) {
+      &[aria-current="page"] {
+        text-decoration: underline;
+      }
+    }
+  }
+}

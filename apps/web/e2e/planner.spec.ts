@@ -676,7 +676,7 @@ test("changing page fades to the top and leaves the header where it was", async 
   await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeInViewport();
   await expect(page.locator("html")).toHaveAttribute("data-faded", "yes");
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  expect((await places(page)).slice(1, -1)).toEqual(headerParts);
+  await expect.poll(async () => (await places(page)).slice(1, -1)).toEqual(headerParts);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "What next?" })).toBeAttached();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
@@ -1066,6 +1066,35 @@ test("navigation is at the bottom on a phone and in the header on a desktop", as
   if (project.name === "phone") expect(navBox.y + navBox.height).toBe(height - 16);
   else expect(navBox.y + navBox.height).toBeLessThanOrEqual(mainBox.y);
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the desktop menu marks the current page and scrolls without a jump in ${colorScheme} mode`, async ({
+    page,
+  }, { project }) => {
+    test.skip(project.name === "phone", "Phone tabs sit at the bottom");
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/rides");
+    const header = page.getByRole("banner");
+    const link = page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Rides" });
+    const layout = () =>
+      page.evaluate(() => ({
+        page: document.documentElement.scrollHeight,
+        heading: (document.querySelector("h1")?.getBoundingClientRect().top ?? 0) + scrollY,
+      }));
+    const mark = () => link.evaluate((tab) => getComputedStyle(tab, "::after").backgroundImage);
+    expect(await mark()).toContain(colorScheme === "light" ? "svg" : "none");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    const atTop = await layout();
+    await page.mouse.wheel(0, 300);
+    await expect(header).toHaveAttribute("data-scrolled", "true");
+    await expectNoAccessibilityProblems(page);
+    expect((await link.boundingBox())?.height).toBe(colorScheme === "light" ? 52 : 64);
+    expect(await layout()).toEqual(atTop);
+  });
+}
 
 test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
   await page.setViewportSize({ width: 932, height: 430 });

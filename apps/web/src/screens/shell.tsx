@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
 import { useCurrentTime } from "../state/clock.ts";
-import { isTryingLooks, useMenuLook, useScrolled } from "../state/menu-look.ts";
+import { useScrolled } from "../state/scrolled.ts";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
 import { useTrip } from "../state/trip-context.tsx";
@@ -13,7 +13,6 @@ import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
-import { MenuLookBar } from "./menu-look-bar.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { setupSteps } from "./setup-steps.ts";
 import { FIRST_LOAD, FROM_SETUP, type ShellContext } from "./welcome.tsx";
@@ -64,20 +63,17 @@ export function Shell() {
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
       </main>
-      {isTryingLooks && !settingUp && <MenuLookBar />}
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
     </div>
   );
 }
 
 function Header({ still }: { still: boolean }) {
-  const look = useMenuLook();
   const scrolled = useScrolled();
   return (
     <header
-      data-look={isTryingLooks ? look : undefined}
       data-scrolled={scrolled}
-      className="gutter header-edge tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0"
+      className="gutter header-edge menu-header tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0"
     >
       <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-5">
         <div className="hidden desk:block">
@@ -102,7 +98,7 @@ function MainNav() {
   const { pathname } = useLocation();
   return (
     <nav aria-label="Main" data-shrunk={shrunk} className="tab-bar">
-      <ul className="flex flex-wrap desk:gap-x-1">
+      <ul className="flex flex-wrap">
         {tabs.map(({ to, label, icon: Icon }) => (
           <li key={to} className="min-w-max flex-1 desk:flex-none">
             <NavLink
@@ -113,7 +109,7 @@ function MainNav() {
                 event.preventDefault();
                 openTabBar();
               }}
-              className="flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-full text-ink text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:min-h-[44px] desk:border desk:border-transparent desk:px-3 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:bg-white/10 desk:aria-[current=page]:border-white/60 desk:aria-[current=page]:bg-white/15 desk:aria-[current=page]:text-white"
+              className="menu-link flex flex-col items-center justify-center gap-0.5 phone:min-h-[54px] phone:rounded-full text-xs phone:text-ink aria-[current=page]:font-bold phone:aria-[current=page]:text-accent desk:text-base desk:focus-visible:outline-sun"
             >
               <Icon aria-hidden="true" size={22} className="desk:hidden" />
               <span
