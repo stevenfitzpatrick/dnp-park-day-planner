@@ -9,7 +9,7 @@ export function SiteFooter({
   onToggleStars: () => void;
 }) {
   return (
-    <footer className="gutter border-line border-t pt-3 pb-28 text-muted text-sm desk:flex desk:flex-wrap desk:items-center desk:justify-between desk:gap-x-8 desk:py-4">
+    <footer className="gutter border-line border-t pt-3 pb-56 text-muted text-sm desk:flex desk:flex-wrap desk:items-center desk:justify-between desk:gap-x-8 desk:pt-4 desk:pb-24">
       <div>
         <p>Unofficial fan project. Not affiliated with Disney.</p>
         <a

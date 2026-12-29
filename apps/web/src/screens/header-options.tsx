@@ -119,11 +119,10 @@ const night = "bg-white/12 hover:bg-white/20 focus-visible:outline-sun";
 const sunny = "bg-sun text-on-sun focus-visible:outline-white";
 
 function Tags({ performances, booking, items }: Parts & { items: Item[] }) {
-  const tag =
-    "inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-[11px] text-sm";
+  const tag = `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-[11px] text-sm ${booking ? "desk:px-[8px]" : ""}`;
   const icon = `shrink-0 ${booking ? "hidden" : ""}`;
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1.5 desk:gap-1">
       {booking?.leaveBy && (
         <DetailsPopover
           title="Coming up"

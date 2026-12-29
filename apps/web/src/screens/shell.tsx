@@ -82,7 +82,7 @@ function Header({ still, preview }: { still: boolean; preview: HeaderPreview }) 
           <Brand />
         </div>
         <MainNav />
-        <div className="contents desk:ml-auto desk:flex desk:flex-wrap desk:items-center desk:gap-x-6">
+        <div className="contents desk:ml-auto desk:flex desk:flex-wrap desk:items-center desk:gap-x-4">
           {compact && (
             <div className="order-3 w-full pt-1 desk:order-none desk:w-auto desk:pt-0">
               <HeaderOption preview={preview} />
