@@ -1100,6 +1100,20 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("the desktop menu underlines the current page in high contrast", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name === "phone", "Phone tabs sit at the bottom");
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/rides");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Rides" })).toHaveCSS(
+    "text-decoration-line",
+    "underline",
+  );
+  await expect(menu.getByRole("link", { name: "Trip" })).toHaveCSS("text-decoration-line", "none");
+});
+
 test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
   await page.setViewportSize({ width: 932, height: 430 });
   await page.goto("/app");
