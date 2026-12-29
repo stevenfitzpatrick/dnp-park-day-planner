@@ -25,6 +25,18 @@ export function AboutScreen() {
                 Queues, park hours, show times and walking times are made up for now, not live. Your
                 trip details are saved only in this browser and are never sent anywhere.
               </p>
+              <p>
+                The weather in the header is live, for the area around the resort. It does not
+                change the planner's suggestions yet. Your browser gets it straight from Open-Meteo,
+                which can see your internet address and{" "}
+                <a
+                  href="https://open-meteo.com/en/terms"
+                  className="text-accent underline underline-offset-4"
+                >
+                  keeps logs for up to 90 days
+                </a>
+                .
+              </p>
               <p>Always check times and safety rules with the park.</p>
             </div>
           </Section>

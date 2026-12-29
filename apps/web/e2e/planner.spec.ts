@@ -2,6 +2,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../src/state/trip.ts";
 
+const weatherNow = ({ code, isDay }: { code: number; isDay: boolean }) => ({
+  current: {
+    time: Math.floor(Date.now() / 1000),
+    interval: 900,
+    temperature_2m: 7.4,
+    weather_code: code,
+    is_day: isDay ? 1 : 0,
+  },
+});
+
 /**
  * Every test fails on a console error, which includes content security policy violations.
  * Tests start on the sample trip unless they turn `firstVisit` on.
@@ -14,6 +24,12 @@ const test = base.extend<{ page: Page; firstVisit: boolean }>({
         if (!localStorage.getItem("park-day-planner:trip"))
           localStorage.setItem("park-day-planner:trip", trip);
       }, JSON.stringify(sampleTrip));
+    await page.route("https://api.open-meteo.com/**", (route) =>
+      route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: weatherNow({ code: 61, isDay: true }),
+      }),
+    );
     const problems: string[] = [];
     page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
     page.on("pageerror", (e) => problems.push(e.message));
@@ -54,6 +70,16 @@ test("the worked example, done, replanned, undone and reset", async ({ page }) =
   await page.getByRole("button", { name: "Reset to the sample trip" }).click();
   await page.getByRole("link", { name: "Now" }).click();
   await expect(answer(page, "Try It's a Small World")).toBeVisible();
+});
+
+test("live weather sits in the header with its credit, on every trip", async ({ page }) => {
+  await page.goto("/app");
+  const weather = page.getByRole("banner").getByRole("link", { name: /Open-Meteo/ });
+  await expect(weather).toHaveAccessibleName(
+    "Live: resort weather 7°C rain Weather data by Open-Meteo.com",
+  );
+  await expect(weather).toHaveAttribute("href", "https://open-meteo.com/");
+  expect((await weather.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
 test("playground changes reach the Now screen", async ({ page }) => {
