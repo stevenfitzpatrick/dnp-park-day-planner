@@ -25,11 +25,6 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const index = setupSteps.findIndex(({ id }) => id === step);
   const { title, intro } = setupSteps[index] ?? {};
   const finish = () => dispatch({ type: "finish-setup" });
-  const skipRest = (
-    <Button variant="quiet" onClick={finish}>
-      Skip the rest for now
-    </Button>
-  );
   return (
     <>
       <Hero size="page">
@@ -62,8 +57,10 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
                 </VisitForm>
               </Section>
               <Section title="No trip booked?">
-                <p className="mb-3">Look around with a made-up day. You can add your trip later.</p>
-                <Button onClick={() => dispatch({ type: "use-sample" })}>Try a sample trip</Button>
+                <p>
+                  Press Skip to look around with a made-up day. You can add your trip later from the
+                  Trip screen.
+                </p>
               </Section>
               <p className="text-muted text-sm">
                 Your answers stay in this browser. They are never sent anywhere.
@@ -79,7 +76,6 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
                   Next
                 </Button>
               </Actions>
-              {skipRest}
             </Section>
           )}
           {step === "stay" && (
@@ -91,7 +87,6 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
                   Next
                 </Button>
               </Actions>
-              {skipRest}
             </Section>
           )}
           {step === "bookings" && (

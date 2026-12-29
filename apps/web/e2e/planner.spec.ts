@@ -206,7 +206,7 @@ test.describe("first visit", () => {
     await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
     await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
     await button(page, "Next").click();
-    await button(page, "Skip the rest for now").click();
+    await button(page, "Skip").click();
     await page.getByRole("link", { name: "Trip", exact: true }).click();
     await button(page, "Delete this trip").click();
     await expectNoAccessibilityProblems(page);

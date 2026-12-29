@@ -199,7 +199,7 @@ describe("First visit", () => {
   it("lets someone with no trip look around, then set one up later", async () => {
     const user = open("/app");
     await step("When are you going?");
-    await press(user, "Try a sample trip");
+    await press(user, "Skip");
     expect(await answer("Try It's a Small World")).toHaveFocus();
     expect(screen.queryByText(/until you arrive/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Trip" }));
@@ -207,12 +207,12 @@ describe("First visit", () => {
     await step("When are you going?");
   });
 
-  it("skips the rest once the dates are in", async () => {
+  it("keeps the dates when the rest is skipped", async () => {
     const user = open("/app");
     enterDates(day(1), day(1));
     await press(user, "Next");
     await step("Who's going?");
-    await press(user, "Skip the rest for now");
+    await press(user, "Skip");
     expect(await screen.findByText("1 day until you arrive")).toBeVisible();
     expect(screen.getByText("Nothing booked for this day.")).toBeVisible();
   });

@@ -1,8 +1,11 @@
 import { useLocation } from "react-router";
+import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
+import { Button } from "../ui/controls.tsx";
 import { setupSteps } from "./setup-steps.ts";
 
 export function SetupHeader() {
+  const { trip, dispatch } = useTrip();
   const { pathname } = useLocation();
   const current = setupSteps.findIndex((step) => step.path === pathname);
   const step = setupSteps[current];
@@ -10,18 +13,28 @@ export function SetupHeader() {
     <header
       className={`gutter top-0 z-10 bg-night pt-[env(safe-area-inset-top)] text-white ${step ? "setup-bar tall:sticky" : ""}`}
     >
-      <div className="grid items-center *:[grid-area:1/1]">
-        <Brand />
+      <div className="flex items-center gap-3">
+        <div className="grid min-w-0 flex-1 items-center *:[grid-area:1/1]">
+          <Brand />
+          {step && (
+            <p
+              aria-hidden="true"
+              className="setup-bar-step pointer-events-none min-w-0 py-2 pl-[40px] leading-tight"
+            >
+              <span className="block text-sm">
+                Step {current + 1} of {setupSteps.length}
+              </span>
+              <span className="block truncate font-bold text-lg">{step.title}</span>
+            </p>
+          )}
+        </div>
         {step && (
-          <p
-            aria-hidden="true"
-            className="setup-bar-step pointer-events-none min-w-0 py-2 pl-[40px] leading-tight"
+          <Button
+            variant="onNight"
+            onClick={() => dispatch({ type: trip.plan.dates ? "finish-setup" : "use-sample" })}
           >
-            <span className="block text-sm">
-              Step {current + 1} of {setupSteps.length}
-            </span>
-            <span className="block truncate font-bold text-lg">{step.title}</span>
-          </p>
+            <span className="px-[8px]">Skip</span>
+          </Button>
         )}
       </div>
       {step && (
