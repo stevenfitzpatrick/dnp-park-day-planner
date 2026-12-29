@@ -4,8 +4,9 @@ import { parkByFeedId } from "../data/ride-feed.ts";
 import { UNKNOWN } from "./live-store.ts";
 import type { ResortLive } from "./resort-live.ts";
 
-export type PerformanceKind = "parade" | "show";
+export type PerformanceKind = "parade" | "show" | "fireworks";
 export type Performance = {
+  code: string;
   kind: PerformanceKind;
   name: string;
   park: string | null;
@@ -15,8 +16,14 @@ export type NextPerformance =
   | { status: "checking" | "unknown" | "none-left" }
   | { status: "known"; performance: Performance; startsInMinutes: number };
 
+const nightShowsWithFireworks = {
+  "Disney Tales of Magic": "P1GS99",
+  "Disney Cascade of Lights": "P2DS00",
+};
+const FIREWORKS_CODES: ReadonlySet<string> = new Set(Object.values(nightShowsWithFireworks));
+const FIREWORKS_NAME = /firework/i;
 const PARADE_NAME = /parade|cavalcade/i;
-const MEET_OR_VIEWING_AREA_CODE = /^P\d(M|RV)/;
+export const MEET_OR_VIEWING_AREA_CODE = /^P\d(M|RV)/;
 
 const showSchema = z.object({
   name: z.string().min(1),
@@ -28,6 +35,29 @@ const showSchema = z.object({
     .nullish(),
 });
 
+function kindOf(code: string, name: string): PerformanceKind {
+  if (FIREWORKS_CODES.has(code) || FIREWORKS_NAME.test(name)) return "fireworks";
+  return PARADE_NAME.test(name) ? "parade" : "show";
+}
+
+export const performanceOf = ({
+  code,
+  name,
+  parkId,
+  startsAt,
+}: {
+  code: string;
+  name: string;
+  parkId: string | null | undefined;
+  startsAt: Instant;
+}): Performance => ({
+  code,
+  kind: kindOf(code, name),
+  name,
+  park: parkByFeedId.get(parkId ?? "")?.name ?? null,
+  startsAt,
+});
+
 export function readPerformances(liveData: { entityType: string }[]): Performance[] | null {
   const shows = z
     .array(showSchema)
@@ -36,18 +66,11 @@ export function readPerformances(liveData: { entityType: string }[]): Performanc
   return shows.data
     .filter((show) => show.status === "OPERATING")
     .filter((show) => !MEET_OR_VIEWING_AREA_CODE.test(show.externalId))
-    .flatMap(({ name, parkId, showtimes }) =>
+    .flatMap(({ externalId: code, name, parkId, showtimes }) =>
       (showtimes ?? []).flatMap(({ startTime }): Performance[] =>
         startTime === null
           ? []
-          : [
-              {
-                kind: PARADE_NAME.test(name) ? "parade" : "show",
-                name,
-                park: parkByFeedId.get(parkId ?? "")?.name ?? null,
-                startsAt: new Date(startTime).toISOString(),
-              },
-            ],
+          : [performanceOf({ code, name, parkId, startsAt: new Date(startTime).toISOString() })],
       ),
     )
     .sort((a, b) => toMs(a.startsAt) - toMs(b.startsAt));
@@ -71,4 +94,12 @@ export function nextPerformance(
         startsInMinutes: minutesBetween(now, performance.startsAt),
       }
     : { status: "none-left" };
+}
+
+export function fireworksLeftToday(live: ResortLive, now: Instant): Performance[] {
+  if (live.status !== "known") return [];
+  return (live.performances ?? []).filter(
+    ({ kind, startsAt }) =>
+      kind === "fireworks" && parisDate(startsAt) === parisDate(now) && toMs(startsAt) > toMs(now),
+  );
 }

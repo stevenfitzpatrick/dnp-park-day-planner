@@ -1,9 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { forgetMonthsOfParkHours } from "../state/day-times.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { forgetRideHours } from "../state/ride-hours.ts";
+import { showSchedules } from "../state/show-schedules.ts";
 import { resortWeather } from "../state/weather.ts";
 
 class EverythingOnScreen implements IntersectionObserver {
@@ -48,6 +50,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   parkHours.forget();
+  forgetMonthsOfParkHours();
+  showSchedules.forget();
   resortLive.forget();
   resortWeather.forget();
   forgetRideHours();

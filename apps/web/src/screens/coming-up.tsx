@@ -2,16 +2,25 @@ import { formatParisTime, type Instant, minutesBetween } from "@planner/planning
 import { Drama, Flag, type LucideIcon, Utensils } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useCurrentTime } from "../state/clock.ts";
-import { nextPerformance, type PerformanceKind } from "../state/performances.ts";
+import {
+  fireworksLeftToday,
+  nextPerformance,
+  type PerformanceKind,
+} from "../state/performances.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { nextBookingToday } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { DetailsPopover } from "../ui/controls.tsx";
+import { FireworkIcon } from "../ui/firework-icon.ts";
 import { formatDuration } from "../ui/format.ts";
+import { ShowName } from "../ui/show-name.tsx";
 
-type Row = { id: string; name: string; startsAt: Instant; detail: string };
+type Row = { id: string; name: ReactNode; startsAt: Instant; detail: string };
 
-const kinds: { kind: PerformanceKind; label: string; icon: LucideIcon }[] = [
+type Kind = { kind: PerformanceKind; label: string; icon: LucideIcon };
+
+const fireworks: Kind = { kind: "fireworks", label: "Fireworks", icon: FireworkIcon };
+const kinds: Kind[] = [
   { kind: "show", label: "Show", icon: Drama },
   { kind: "parade", label: "Parade", icon: Flag },
 ];
@@ -29,14 +38,19 @@ export function ComingUp() {
   const booking = nextBookingToday(trip, now);
 
   const listed = kinds.map((kind) => ({ ...kind, next: nextPerformance(live, kind.kind, now) }));
-  const upcoming = listed
+  const daytime = listed
     .flatMap(({ next, ...kind }) =>
       next.status === "known" ? [{ ...kind, ...next.performance }] : [],
     )
     .sort((a, b) => minutesBetween(b.startsAt, a.startsAt));
+  const upcoming =
+    daytime.length > 0
+      ? daytime
+      : fireworksLeftToday(live, now).map((performance) => ({ ...fireworks, ...performance }));
+  const tags = daytime.length > 0 ? daytime : upcoming.slice(0, 1);
   const feed = listed.some(({ next }) => next.status === "unknown") ? "unknown" : live.status;
   const missing =
-    upcoming.length === 0
+    daytime.length === 0
       ? emptyWords[feed]
       : listed
           .filter(({ next }) => next.status === "none-left")
@@ -44,9 +58,9 @@ export function ComingUp() {
           .join(". ");
 
   const rows: Row[] = [
-    ...upcoming.map(({ kind, label, name, park, startsAt }) => ({
-      id: kind,
-      name,
+    ...upcoming.map(({ kind, label, code, name, park, startsAt }) => ({
+      id: `${kind} ${code}`,
+      name: <ShowName code={code} name={name} />,
       startsAt,
       detail: [label, `in ${formatDuration(minutesBetween(now, startsAt))}`, park]
         .filter(Boolean)
@@ -77,7 +91,7 @@ export function ComingUp() {
           </strong>
         </Tag>
       )}
-      {upcoming.map(({ kind, label, icon, startsAt }) => (
+      {tags.map(({ kind, label, icon, startsAt }) => (
         <Tag key={kind} rows={rows} missing={missing} busy={booking !== null} icon={icon}>
           <span>
             {label} <strong className="tabular-nums">{formatParisTime(startsAt)}</strong>

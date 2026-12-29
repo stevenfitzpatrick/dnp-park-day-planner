@@ -44,8 +44,8 @@ export function AboutScreen() {
                 picture follows it. The weather is for the area around the resort. The next parade
                 and show in the header are today's published times, and can still change. The queue
                 times on the Rides screen are live too, with each ride's planned closing time, and
-                so are the park hours behind the sleeping, opening soon and closing soon messages.
-                None of this changes the planner's suggestions yet.
+                so are the park hours, show times and countdowns on the Now and Today screens. None
+                of this changes the planner's suggestions yet.
               </p>
               <p>
                 How busy each park is on the Now screen is our own estimate, not a visitor count. We
@@ -63,7 +63,8 @@ export function AboutScreen() {
                 </a>
                 , which supplies the queue, park, ride closing, parade and show times. We leave out
                 playgrounds, walk-throughs, the shooting gallery, character meets and reserved
-                viewing areas, and shorten some ride names.
+                viewing areas, and shorten some ride names. Show names link to their official pages
+                where we found one.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>

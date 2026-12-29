@@ -21,7 +21,6 @@ import {
   at,
   SAMPLE_DATE,
   samplePreferences,
-  sampleShows,
   sampleSnapshot,
 } from "@planner/planning-engine/fixtures";
 import { z } from "zod";
@@ -139,11 +138,14 @@ const RAIN_DURATION_MINUTES = 85;
 const sameTimeOn = (day: string, instant: string) =>
   parisTimeToInstant(day, formatParisTime(instant));
 
-export const showsOn = (day: string) =>
-  sampleShows.map((show) => ({
-    ...show,
-    startTimes: show.startTimes.map((time) => sameTimeOn(day, time)),
-  }));
+export const bookingsOn = (trip: Trip, day: string): Booking[] =>
+  trip.stage === "own"
+    ? trip.plan.bookings.filter(({ startsAt }) => parisDate(startsAt) === day)
+    : trip.plan.bookings.map((booking) => ({
+        ...booking,
+        startsAt:
+          parisTimeToInstantOrNull(day, formatParisTime(booking.startsAt)) ?? booking.startsAt,
+      }));
 
 function parkIdsOn(plan: Plan, day: string): string[] {
   const chosen = plan.stay.ticket === "one-park" ? plan.parkByDay[day] : undefined;

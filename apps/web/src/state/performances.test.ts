@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextPerformance } from "./performances.ts";
+import { fireworksLeftToday, nextPerformance } from "./performances.ts";
 import { parseResort } from "./resort-live.ts";
 
 const NOW = "2030-01-05T12:00:00.000Z";
@@ -28,6 +28,7 @@ describe("the next parade and show", () => {
       status: "known",
       startsInMinutes: 30,
       performance: {
+        code: "P1GS01",
         kind: "parade",
         name: "Example Parade",
         park: "Disneyland Park",
@@ -48,6 +49,19 @@ describe("the next parade and show", () => {
 
   it("says when none are left today", () => {
     expect(next("show", day, "2030-01-05T14:00:00.000Z")).toEqual({ status: "none-left" });
+  });
+
+  it("keeps fireworks apart from shows, whichever park they are in", () => {
+    const nights = [
+      show("Night Spectacular", ["22:00"], { externalId: "P1GS99" }),
+      show("Lake Spectacular", ["21:50"], { externalId: "P2DS00" }),
+      show("New Year Fireworks", ["23:59"], { externalId: "P1GS00" }),
+    ];
+    const live = parseResort({ liveData: [...day, ...nights] }, NOW_MS);
+    const names = (now: string) => fireworksLeftToday(live, now).map(({ name }) => name);
+    expect(names(NOW)).toEqual(["Lake Spectacular", "Night Spectacular", "New Year Fireworks"]);
+    expect(names("2030-01-05T20:50:00.000Z")).toEqual(["Night Spectacular", "New Year Fireworks"]);
+    expect(next("show", nights)).toEqual({ status: "none-left" });
   });
 
   it("does not offer meets, viewing areas or anything that is not running", () => {

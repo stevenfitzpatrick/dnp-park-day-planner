@@ -24,8 +24,8 @@ export function TodayScreen() {
             <Bookings />
           </Stack>
           <Stack>
-            <ShowTimes />
             <RestaurantsNotOpen />
+            <ShowTimes />
           </Stack>
         </div>
       </PageBody>{" "}
