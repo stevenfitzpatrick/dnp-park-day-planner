@@ -3,6 +3,7 @@ import { useTrip } from "../state/trip-context.tsx";
 import { Button, ConfirmButton, NumberField, SwitchField, ToggleList } from "../ui/controls.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, Stack } from "../ui/layout.tsx";
+import { useBookingDraft } from "./trip/booking-draft.tsx";
 import { BookingsEditor } from "./trip/bookings-editor.tsx";
 import { PartyFields } from "./trip/party-fields.tsx";
 import { StayFields } from "./trip/stay-fields.tsx";
@@ -11,8 +12,8 @@ import { VisitForm } from "./trip/visit-form.tsx";
 export function TripScreen() {
   const { trip, snapshot, dispatch } = useTrip();
   const { preferences } = trip.plan;
+  const [, setBookingDraft] = useBookingDraft();
   const isOwnTrip = trip.stage === "own";
-  const [visitSaves, setVisitSaves] = useState(0);
   // Changing the key gives every field a fresh start, including any showing an error.
   const [resets, setResets] = useState(0);
   const setPreferences = (change: Partial<typeof preferences>) =>
@@ -35,14 +36,7 @@ export function TripScreen() {
           <Stack>
             {isOwnTrip && (
               <Section title="Dates">
-                <VisitForm key={visitSaves} onSaved={() => setVisitSaves((n) => n + 1)}>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button type="submit">Save dates</Button>
-                    <p role="status" className="text-good">
-                      {visitSaves > 0 && "Saved"}
-                    </p>
-                  </div>
-                </VisitForm>
+                <VisitForm />
               </Section>
             )}
 
@@ -108,17 +102,23 @@ export function TripScreen() {
             title="Delete this trip?"
             description="Your dates, party, bookings and preferences are removed from this browser. This can't be undone."
             confirmLabel="Delete"
-            onConfirm={() => dispatch({ type: "start-setup" })}
+            onConfirm={() => {
+              setBookingDraft(null);
+              dispatch({ type: "start-setup" });
+            }}
           />
         ) : (
-          <Button
-            onClick={() => {
+          <ConfirmButton
+            label="Reset to the sample trip"
+            title="Reset to the sample trip?"
+            description="Everything you changed in the sample trip goes back to how it started. This can't be undone."
+            confirmLabel="Reset"
+            onConfirm={() => {
               dispatch({ type: "reset" });
+              setBookingDraft(null);
               setResets((n) => n + 1);
             }}
-          >
-            Reset to the sample trip
-          </Button>
+          />
         )}
       </PageBody>{" "}
     </>

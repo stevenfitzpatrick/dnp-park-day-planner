@@ -3,6 +3,8 @@ import type { Member } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { NumberField } from "../../ui/controls.tsx";
 
+const TYPICAL_HEIGHT_CM = { adult: 170, child: 110 };
+
 const groups: { kind: Member["kind"]; label: string; min: number }[] = [
   { kind: "adult", label: "Adults", min: 1 },
   { kind: "child", label: "Children", min: 0 },
@@ -48,6 +50,7 @@ export function PartyFields() {
             value={member.heightCm}
             min={50}
             max={220}
+            startAt={TYPICAL_HEIGHT_CM[member.kind]}
             onChange={(heightCm) => dispatch({ type: "set-height", memberId: member.id, heightCm })}
           />
         </Fragment>

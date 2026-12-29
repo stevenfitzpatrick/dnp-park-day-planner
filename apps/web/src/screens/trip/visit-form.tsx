@@ -11,6 +11,7 @@ import { useTrip } from "../../state/trip-context.tsx";
 import { DateField, TimeField } from "../../ui/controls.tsx";
 import { focusFirstError } from "../../ui/focus.ts";
 
+const saveMessages = { unchanged: "", saved: "Saved", unsaved: "Not saved yet." };
 const LONGEST_TRIP_DAYS = 30;
 
 type Draft = TripDates & { arrivalTime: string; departureTime: string };
@@ -38,35 +39,52 @@ function findErrors({ first, last }: TripDates, today: string): VisitErrors {
   return {};
 }
 
-export function VisitForm({ onSaved, children }: { onSaved: () => void; children: ReactNode }) {
+export function VisitForm({
+  onSubmitted,
+  children,
+}: {
+  onSubmitted?: () => void;
+  children?: ReactNode;
+}) {
   const { trip, dispatch } = useTrip();
   const [draft, setDraft] = useState(() => toDraft(trip.plan));
   const [errors, setErrors] = useState<VisitErrors>({});
   const today = parisDate(new Date().toISOString());
   const savedFirst = trip.plan.dates?.first ?? today;
+  const [saveState, setSaveState] = useState<"unchanged" | "saved" | "unsaved">("unchanged");
   const change = (part: Partial<Draft>) => {
-    setDraft({ ...draft, ...part });
-    setErrors({});
+    const next = { ...draft, ...part };
+    const found = next.first && next.last ? findErrors(next, today) : {};
+    const isValid = Boolean(next.first && next.last && !found.first && !found.last);
+    setDraft(next);
+    setErrors(found);
+    setSaveState(isValid ? "saved" : "unsaved");
+    if (!isValid) {
+      if (onSubmitted && trip.plan.dates) dispatch({ type: "clear-visit" });
+      return;
+    }
+    dispatch({
+      type: "set-visit",
+      dates: { first: next.first, last: next.last },
+      arrivesAt: parisTimeToInstantOrNull(next.first, next.arrivalTime),
+      leavesAt: parisTimeToInstantOrNull(next.last, next.departureTime),
+    });
   };
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const { first, last, arrivalTime, departureTime } = draft;
     const found = findErrors(draft, today);
     if (found.first || found.last) {
       flushSync(() => setErrors(found));
       focusFirstError(form);
       return;
     }
-    if (!form.reportValidity()) return;
-    dispatch({
-      type: "set-visit",
-      dates: { first, last },
-      arrivesAt: parisTimeToInstantOrNull(first, arrivalTime),
-      leavesAt: parisTimeToInstantOrNull(last, departureTime),
-    });
-    onSaved();
+    if (!form.reportValidity()) {
+      dispatch({ type: "clear-visit" });
+      return;
+    }
+    onSubmitted?.();
   };
 
   return (
@@ -95,7 +113,13 @@ export function VisitForm({ onSaved, children }: { onSaved: () => void; children
         value={draft.departureTime}
         onChange={(departureTime) => change({ departureTime })}
       />
-      {children}
+      {onSubmitted ? (
+        children
+      ) : (
+        <p role="status" className={`min-h-6 ${saveState === "saved" ? "text-good" : "text-warn"}`}>
+          {saveMessages[saveState]}
+        </p>
+      )}
     </form>
   );
 }

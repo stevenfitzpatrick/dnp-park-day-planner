@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext } from "react-router";
-import type { Trip } from "../state/trip.ts";
+import type { Trip, TripAction } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
 import { Hero, PageBody } from "../ui/hero.tsx";
@@ -69,11 +69,22 @@ export function NowScreen() {
   useEffect(() => {
     if (focusRequest > 0) headingRef.current?.focus();
   }, [focusRequest]);
+  const [eventsBeforeAction, setEventsBeforeAction] = useState<number>();
+  const justRecorded =
+    eventsBeforeAction !== undefined && trip.events.length > eventsBeforeAction
+      ? trip.events.at(-1)
+      : undefined;
   /** After an action the buttons change, so move focus to the new answer and have it read out. */
   const act = (action: () => void) => () => {
     action();
     setFocusRequest((n) => n + 1);
   };
+  const record = (action: TripAction) =>
+    act(() => {
+      setEventsBeforeAction(trip.events.length);
+      dispatch(action);
+    });
+  const undo = act(() => dispatch({ type: "undo" }));
 
   return (
     <>
@@ -82,7 +93,7 @@ export function NowScreen() {
           className={`space-y-1 desk:space-y-2 ${resort.status === "checking" ? "settling" : ""}`}
         >
           <Countdown />
-          <h1 className="flex items-center gap-2 font-semibold text-lg desk:text-xl">
+          <h1 tabIndex={-1} className="flex items-center gap-2 font-semibold text-lg desk:text-xl">
             {MoodIcon && <MoodIcon aria-hidden="true" size={22} className="shrink-0" />}
             {words?.label ?? "What next?"}
           </h1>
@@ -113,6 +124,14 @@ export function NowScreen() {
             </section>
           ) : (
             <section aria-labelledby="answer" className={answerCard}>
+              {justRecorded && (
+                <div className="flex items-center justify-between gap-x-3 border-line border-b pb-2 desk:lg:col-span-2">
+                  <p className="wrap-anywhere min-w-0 text-sm">{describeEvent(justRecorded)}</p>
+                  <Button variant="quiet" onClick={undo}>
+                    <Undo2 aria-hidden="true" size={18} /> Undo
+                  </Button>
+                </div>
+              )}
               {notices.length > 0 && (
                 <div className="border-line border-b pb-2 desk:lg:col-span-2">
                   <ParkMoodList parks={notices} now={now} />
@@ -143,26 +162,22 @@ export function NowScreen() {
                   <>
                     <Button
                       variant="primary"
-                      onClick={act(() =>
-                        dispatch({
-                          type: "complete-activity",
-                          id: chosen.activity.id,
-                          label: chosen.activity.name,
-                          areaId: chosen.activity.areaId,
-                          finishAt: chosen.timing?.finishAt ?? snapshot.now,
-                        }),
-                      )}
+                      onClick={record({
+                        type: "complete-activity",
+                        id: chosen.activity.id,
+                        label: chosen.activity.name,
+                        areaId: chosen.activity.areaId,
+                        finishAt: chosen.timing?.finishAt ?? snapshot.now,
+                      })}
                     >
                       <Check aria-hidden="true" size={20} /> Done
                     </Button>
                     <Button
-                      onClick={act(() =>
-                        dispatch({
-                          type: "skip-activity",
-                          id: chosen.activity.id,
-                          label: chosen.activity.name,
-                        }),
-                      )}
+                      onClick={record({
+                        type: "skip-activity",
+                        id: chosen.activity.id,
+                        label: chosen.activity.name,
+                      })}
                     >
                       <SkipForward aria-hidden="true" size={20} /> Skip today
                     </Button>
@@ -178,13 +193,11 @@ export function NowScreen() {
                 {decision.kind === "head-to-booking" && (
                   <Button
                     variant="primary"
-                    onClick={act(() =>
-                      dispatch({
-                        type: "complete-booking",
-                        booking: decision.route.commitment,
-                        arriveAt: decision.route.arriveAt ?? snapshot.now,
-                      }),
-                    )}
+                    onClick={record({
+                      type: "complete-booking",
+                      booking: decision.route.commitment,
+                      arriveAt: decision.route.arriveAt ?? snapshot.now,
+                    })}
                   >
                     <Check aria-hidden="true" size={20} /> Booking done
                   </Button>
@@ -192,7 +205,7 @@ export function NowScreen() {
                 {decision.kind === "take-a-break" ? (
                   <Button
                     variant="primary"
-                    onClick={act(() => dispatch({ type: "finish-break", until: decision.until }))}
+                    onClick={record({ type: "finish-break", until: decision.until })}
                   >
                     <Check aria-hidden="true" size={20} /> Break over
                   </Button>
@@ -244,7 +257,7 @@ export function NowScreen() {
                 show times are real, and count from the real time in Paris.
               </p>
             </Section>
-            <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />
+            <History trip={trip} onUndo={undo} />
           </div>
           <SparkleHeading>The rest of your day</SparkleHeading>
           <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
@@ -351,6 +364,9 @@ const eventLabels = {
   break: "Rested",
 };
 
+const describeEvent = ({ type, label }: Trip["events"][number]) =>
+  type === "break" ? "Took a break" : `${eventLabels[type]}: ${label}`;
+
 function History({ trip, onUndo }: { trip: Trip; onUndo: () => void }) {
   if (trip.events.length === 0) return null;
   return (
@@ -359,7 +375,7 @@ function History({ trip, onUndo }: { trip: Trip; onUndo: () => void }) {
         {trip.events.map((event) => (
           <li key={`${event.at}-${event.type}-${event.subjectId}`} className="flex gap-3">
             <span className="text-muted tabular-nums">{formatParisTime(event.at)}</span>
-            {event.type === "break" ? "Took a break" : `${eventLabels[event.type]}: ${event.label}`}
+            {describeEvent(event)}
           </li>
         ))}
       </ul>

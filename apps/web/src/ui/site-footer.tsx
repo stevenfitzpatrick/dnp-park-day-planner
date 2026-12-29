@@ -41,7 +41,7 @@ export function SiteFooter({
         <HomeScreenButton />
         <div className="motion-reduce:hidden">
           <Button variant="quiet" onClick={onToggleStars}>
-            {starsPaused ? "Play the stars" : "Pause the stars"}
+            {starsPaused ? "Play animations" : "Pause animations"}
           </Button>
         </div>
       </div>

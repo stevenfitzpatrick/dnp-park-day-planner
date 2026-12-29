@@ -143,6 +143,73 @@ const typeTime = async (page: Page, field: string, time: string) => {
   await page.getByRole("group", { name: field }).getByRole("spinbutton").first().click();
   await page.keyboard.type(time);
 };
+
+test("the ride list holds its order until it is refreshed", async ({ page }) => {
+  let waits = [10, 20];
+  await page.route("https://api.themeparks.wiki/v1/entity/*/live", (route) =>
+    route.fulfill({
+      json: {
+        liveData: waits.map((waitTime, i) => ({
+          entityType: "ATTRACTION",
+          id: `ride-${i}`,
+          name: `Ride ${i}`,
+          parkId: "dae968d5-630d-4719-8b06-3d107e944401",
+          status: "OPERATING",
+          queue: { STANDBY: { waitTime } },
+          lastUpdated: new Date().toISOString(),
+        })),
+      },
+    }),
+  );
+  await page.clock.install();
+  await page.goto("/rides");
+  const names = page.getByRole("main").getByText(/^Ride \d$/);
+  await expect(names).toHaveText(["Ride 0", "Ride 1"]);
+  const top = async () => (await names.first().boundingBox())?.y;
+  const before = await top();
+  waits = [40, 20];
+  await page.clock.fastForward("05:10");
+  await expect(page.getByText("40 min")).toBeVisible();
+  await expect(names).toHaveText(["Ride 0", "Ride 1"]);
+  await page.getByRole("button", { name: "Refresh queue times" }).click();
+  await expect(names).toHaveText(["Ride 1", "Ride 0"]);
+  expect(await top()).toBe(before);
+});
+
+test("the castle picture rests while it is scrolled away", async ({ page }) => {
+  await page.goto("/rides");
+  const running = () =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            ({ effect, playState }) =>
+              playState === "running" &&
+              effect instanceof KeyframeEffect &&
+              effect.target?.closest(".scene"),
+          ).length,
+    );
+  await expect(page.getByText("Open rides, shortest queue first.")).toBeVisible();
+  await expect.poll(running).toBeGreaterThan(0);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(running).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(running).toBeGreaterThan(0);
+});
+
+test("a button changes while it is pressed", async ({ page }) => {
+  await page.goto("/app");
+  const done = page.getByRole("button", { name: "Done", exact: true });
+  await expect(done).toHaveCSS("opacity", "1");
+  await done.hover();
+  await page.mouse.down();
+  await expect(done).toHaveCSS("opacity", "0.7");
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  await expect(done).toHaveCSS("opacity", "1");
+});
+
 const answer = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
 
 test("the worked example, done, replanned, undone and reset", async ({ page }) => {
@@ -154,7 +221,14 @@ test("the worked example, done, replanned, undone and reset", async ({ page }) =
 
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(answer(page, "Head to lunch now")).toBeFocused();
-  await expect(page.getByText("Done: It's a Small World")).toBeVisible();
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await expect(page.getByText("Done: It's a Small World").first()).toBeInViewport();
+  await expect(undo).toBeInViewport();
+  await undo.click();
+  await expect(answer(page, "Try It's a Small World")).toBeFocused();
+  await expect(undo).toHaveCount(0);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(answer(page, "Head to lunch now")).toBeFocused();
 
   await page.reload();
   await expect(answer(page, "Head to lunch now")).toBeVisible();
@@ -166,6 +240,7 @@ test("the worked example, done, replanned, undone and reset", async ({ page }) =
   await expect(answer(page, "Try Dumbo")).toBeVisible();
   await page.getByRole("link", { name: "Trip" }).click();
   await page.getByRole("button", { name: "Reset to the sample trip" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Reset" }).click();
   await page.getByRole("link", { name: "Now" }).click();
   await expect(answer(page, "Try It's a Small World")).toBeVisible();
 });
@@ -198,14 +273,21 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("live weather in the header links to its source, and About credits it", async ({ page }) => {
+test("live weather in the header opens its details and source, and About credits it", async ({
+  page,
+}) => {
   await page.goto("/app");
-  const weather = page.getByRole("banner").getByRole("link", { name: /Open-Meteo/ });
-  await expect(weather).toHaveAccessibleName(
-    /^Live resort weather: 7°C rain ?\. Weather data by Open-Meteo\.com$/,
-  );
-  await expect(weather).toHaveAttribute("href", "https://open-meteo.com/");
+  const weather = page.getByRole("button", { name: /^Live resort weather: 7°C rain$/ });
   expect((await weather.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await weather.click();
+  const details = page.getByRole("dialog", { name: "Weather at the resort" });
+  await expect(details.getByText("7°C, rain")).toBeInViewport();
+  await expect(
+    details.getByRole("link", { name: "Weather data by Open-Meteo.com" }),
+  ).toHaveAttribute("href", "https://open-meteo.com/");
+  await expect(page).toHaveURL(/\/app$/);
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
   await page.getByRole("link", { name: "About this planner" }).click();
   const about = page.getByRole("main");
   await expect(about.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
@@ -348,7 +430,7 @@ test("live weather and show times arrive without moving the page", async ({ page
   await page.evaluate(() => document.fonts.ready);
   const before = await places(page);
   answerFeeds();
-  await expect(header.getByRole("link", { name: /Open-Meteo/ })).toBeVisible();
+  await expect(header.getByRole("button", { name: /^Live resort weather/ })).toBeVisible();
   await expect(header.getByRole("button", { name: /^Parade/ })).toBeVisible();
   expect(await places(page)).toEqual(before);
 });
@@ -838,15 +920,15 @@ test("the sky moves until paused, and never for people who prefer less motion", 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/app");
   await expect.poll(moving).toBe(true);
-  await page.getByRole("button", { name: "Pause the stars" }).click();
+  await page.getByRole("button", { name: "Pause animations" }).click();
   await expect.poll(moving).toBe(false);
   for (const visitor of [".duel", ".shooting-star", ".firework-encore"])
     await expect(page.locator(visitor).first()).toHaveCSS("display", "none");
-  await page.getByRole("button", { name: "Play the stars" }).click();
+  await page.getByRole("button", { name: "Play animations" }).click();
   await expect.poll(moving).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(moving).toBe(false);
-  await expect(page.getByRole("button", { name: "Pause the stars" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Pause animations" })).toBeHidden();
 });
 
 test.describe("light and dark", () => {
@@ -903,7 +985,7 @@ test.describe("light and dark", () => {
   test("pausing the stars also skips the transition", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await page.goto("/app");
-    await page.getByRole("button", { name: "Pause the stars" }).click();
+    await page.getByRole("button", { name: "Pause animations" }).click();
     await to(page, "dark").click();
     expect(await background(page)).toBe(night);
     await expect(page.locator(".turn")).toHaveCount(0);

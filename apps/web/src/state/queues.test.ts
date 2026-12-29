@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { feedIdByRide, notRideIds } from "../data/ride-feed.ts";
-import { arrangeRides, queuesNow, waitLength } from "./queues.ts";
+import { arrangeRides, keepOrder, queuesNow, waitLength } from "./queues.ts";
 import { parseResort } from "./resort-live.ts";
 
 const NOW = Date.UTC(2030, 0, 5, 12);
@@ -198,5 +198,13 @@ describe("arranging the rides", () => {
     });
     expect(ids(open)).toEqual(["here"]);
     expect(unknown.map(({ name }) => name)).toEqual(["Crush's Coaster"]);
+  });
+});
+
+describe("keepOrder", () => {
+  it("keeps rides where the reader last saw them, with new ones at the end", () => {
+    const rides = [{ id: "new" }, { id: "b" }, { id: "a" }];
+    const shown = [{ id: "a" }, { id: "gone" }, { id: "b" }];
+    expect(keepOrder(rides, shown).map(({ id }) => id)).toEqual(["a", "b", "new"]);
   });
 });

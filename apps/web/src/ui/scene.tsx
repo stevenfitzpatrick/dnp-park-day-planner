@@ -127,10 +127,20 @@ export function LiveScene({ duel, mood }: SceneProps) {
   return <Scene duel={duel} mood={mood} weather={weather} />;
 }
 
+function restWhenOffScreen(scene: HTMLElement | null) {
+  if (!scene) return;
+  const observer = new IntersectionObserver((entries) => {
+    scene.toggleAttribute("data-off-screen", entries.at(-1)?.isIntersecting === false);
+  });
+  observer.observe(scene);
+  return () => observer.disconnect();
+}
+
 export function Scene({ duel, mood, weather }: SceneProps & { weather?: Weather }) {
   const known = weather?.status === "known" ? weather : null;
   return (
     <div
+      ref={restWhenOffScreen}
       aria-hidden="true"
       data-mood={mood}
       data-windy={known?.windy ?? false}

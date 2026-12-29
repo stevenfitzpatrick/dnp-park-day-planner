@@ -52,8 +52,8 @@ estimate's card short, so the credit is in the footer of every screen and on the
 explanation is on the About page only.
 
 **How we show the Open-Meteo credit.** The owner decided on 29 December 2026 that its name should not be
-visible in the header or footer. The weather itself links to Open-Meteo, and the About page carries
-the full credit and licence. This is quieter than the visible link beside the weather that Open-Meteo
+visible in the header or footer. Tapping the weather opens its details, which link to Open-Meteo,
+and the About page carries the full credit and licence. This is quieter than the visible link beside the weather that Open-Meteo
 asks for, so revisit it before the site is promoted widely.
 
 **How we show the ThemeParks.wiki credit.** Its terms ask for a clear, visible credit where the data
