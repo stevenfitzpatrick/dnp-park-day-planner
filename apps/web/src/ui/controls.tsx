@@ -12,7 +12,22 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import { Button as SdkButton } from "@ui-sdk/react/button";
+import {
+  CalendarDay,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarWeeks,
+  DatePicker,
+  DatePickerContent,
+  DatePickerInput,
+  DatePickerTrigger,
+} from "@ui-sdk/react/date-picker";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
 import {
   NumberInput,
   NumberInputControl,
@@ -20,10 +35,30 @@ import {
   NumberInputGroup,
   NumberInputIncrement,
 } from "@ui-sdk/react/number-input";
+import {
+  type ListData,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectItemIndicator,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { TimeInput } from "@ui-sdk/react/time-input";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
-import { Minus, Plus } from "lucide-react";
-import { Fragment, type MouseEvent, type ReactNode, useId, useState } from "react";
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+} from "lucide-react";
+import { Fragment, type ReactNode, useState } from "react";
 
 const buttonStyles = {
   primary:
@@ -236,110 +271,167 @@ export function ConfirmButton({
   );
 }
 
-const nativeInput =
-  "min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface px-3 aria-invalid:border-2 aria-invalid:border-bad";
+const inputBox =
+  "min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface group-data-invalid/field:border-2 group-data-invalid/field:border-bad";
 
-function NativeField({
-  label,
-  hideLabel = false,
-  error,
-  children,
-}: {
-  label: string;
-  hideLabel?: boolean;
-  error?: string | undefined;
-  children: (field: {
-    id: string;
-    "aria-invalid": boolean;
-    "aria-describedby": string | undefined;
-  }) => ReactNode;
-}) {
-  const id = useId();
-  const errorId = `${id}-error`;
-  return (
-    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : fieldLabel}>
-        {label}
-      </label>
-      {children({
-        id,
-        "aria-invalid": error !== undefined,
-        "aria-describedby": error === undefined ? undefined : errorId,
-      })}
-      {error !== undefined && (
-        <p id={errorId} className="w-full py-1 text-bad text-sm">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
+const popupBox =
+  "z-50 border border-line bg-surface text-ink shadow-scene outline-none [--sheet-backdrop:rgb(0_0_0/0.6)] data-[presentation=popover]:rounded-3xl data-[presentation=sheet]:rounded-t-3xl data-[presentation=sheet]:pb-[max(24px,env(safe-area-inset-bottom))]";
 
-const openPicker = ({ currentTarget }: MouseEvent<HTMLInputElement>) => currentTarget.showPicker();
-
-type NativeInputProps = {
+type InputProps = {
   label: string;
   value: string;
   error?: string | undefined;
   onChange: (value: string) => void;
 };
 
-export function TimeField({ label, value, error, onChange }: NativeInputProps) {
-  return (
-    <NativeField label={label} error={error}>
-      {(field) => (
-        <input
-          {...field}
-          type="time"
-          onClick={openPicker}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className={`${nativeInput} tabular-nums`}
-        />
-      )}
-    </NativeField>
-  );
-}
+const segmentedBox = `${inputBox} flex items-center tabular-nums focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-2`;
 
-export function DateField({
+function LabelledField({
   label,
-  value,
-  min,
+  hideLabel = false,
   error,
-  onChange,
-}: NativeInputProps & { min: string }) {
+  problem,
+  children,
+}: {
+  label: string;
+  hideLabel?: boolean;
+  error: string | undefined;
+  problem?: string;
+  children: ReactNode;
+}) {
   return (
-    <NativeField label={label} error={error}>
-      {(field) => (
-        <input
-          {...field}
-          type="date"
-          onClick={openPicker}
-          value={value}
-          min={min}
-          onChange={(event) => onChange(event.target.value)}
-          className={`${nativeInput} tabular-nums`}
-        />
-      )}
-    </NativeField>
+    <Field
+      {...(error !== undefined && { invalid: true })}
+      className="group/field flex min-h-12 flex-wrap items-center justify-between gap-x-2"
+    >
+      <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>{label}</FieldLabel>
+      {children}
+      <FieldError
+        {...(error !== undefined && { match: true })}
+        className="w-full py-1 text-bad text-sm"
+      >
+        {error ?? problem}
+      </FieldError>
+    </Field>
   );
 }
 
-export function TextField({ label, value, error, onChange }: NativeInputProps) {
+export function TimeField({ label, value, error, onChange }: InputProps) {
   return (
-    <NativeField label={label} error={error}>
-      {(field) => (
-        <input
-          {...field}
-          type="text"
-          value={value}
-          maxLength={60}
-          autoComplete="off"
-          onChange={(event) => onChange(event.target.value)}
-          className={`${nativeInput} w-56`}
-        />
-      )}
-    </NativeField>
+    <LabelledField label={label} error={error} problem="Finish the time, or clear it.">
+      <TimeInput
+        hourCycle={24}
+        value={value || null}
+        onValueChange={(next) => onChange(next ?? "")}
+        className={`${segmentedBox} px-2 [&_input]:min-h-[36px] [&_input]:w-9 [&_input]:rounded-md [&_input]:bg-transparent [&_input]:text-center [&_input]:outline-none [&_input]:placeholder:text-muted [&_input]:selection:bg-accent [&_input]:selection:text-on-accent [&_input]:focus:bg-accent [&_input]:focus:text-on-accent [&_input]:focus:placeholder:text-on-accent`}
+      />
+    </LabelledField>
+  );
+}
+
+const monthButton =
+  "grid size-[44px] place-items-center rounded-full text-accent hover:bg-paper data-disabled:opacity-40";
+
+export function DateField({ label, value, min, error, onChange }: InputProps & { min: string }) {
+  const [open, setOpen] = useState(false);
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  return (
+    <LabelledField label={label} error={error} problem="Choose a date from the calendar.">
+      <DatePicker
+        locale="en-GB"
+        timeZone="Europe/Paris"
+        presentation="auto"
+        value={value || null}
+        min={min}
+        open={open}
+        onOpenChange={setOpen}
+        onValueChange={(next) => onChange(typeof next === "string" ? next : "")}
+      >
+        <div ref={setBox} className={segmentedBox}>
+          <DatePickerInput
+            inputMode="none"
+            placeholder="dd/mm/yyyy"
+            onClick={() => setOpen(true)}
+            className="min-h-[42px] w-28 min-w-0 rounded-lg bg-transparent pl-3 outline-none placeholder:text-muted"
+          />
+          <DatePickerTrigger
+            aria-label={`Open the calendar for ${label}`}
+            className="grid size-[42px] place-items-center rounded-lg text-accent"
+          >
+            <CalendarDays aria-hidden="true" size={20} />
+          </DatePickerTrigger>
+        </div>
+        <DatePickerContent
+          anchor={box}
+          align="end"
+          sideOffset={8}
+          collisionPadding={12}
+          className={`${popupBox} p-[12px]`}
+        >
+          <div className="mx-auto w-[308px] max-w-full">
+            <div className="flex items-center justify-between">
+              <CalendarPrevious className={monthButton}>
+                <ChevronLeft aria-hidden="true" size={22} />
+              </CalendarPrevious>
+              <CalendarHeading className="font-bold text-title" />
+              <CalendarNext className={monthButton}>
+                <ChevronRight aria-hidden="true" size={22} />
+              </CalendarNext>
+            </div>
+            <CalendarGrid className="w-full table-fixed border-collapse">
+              <CalendarWeekdays>
+                {(index) => (
+                  <CalendarWeekday
+                    index={index}
+                    className="h-[32px] font-medium text-[14px] text-muted"
+                  />
+                )}
+              </CalendarWeekdays>
+              <CalendarWeeks>
+                {(cell) => (
+                  <CalendarDay
+                    value={cell.date}
+                    className="h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-selected:bg-accent data-today:font-bold data-selected:text-on-accent data-disabled:opacity-40 data-today:underline data-today:underline-offset-4"
+                  />
+                )}
+              </CalendarWeeks>
+            </CalendarGrid>
+          </div>
+        </DatePickerContent>
+      </DatePicker>
+    </LabelledField>
+  );
+}
+
+export function TextField({ label, value, error, onChange }: InputProps) {
+  return (
+    <LabelledField label={label} error={error}>
+      <Input
+        value={value}
+        maxLength={60}
+        autoComplete="off"
+        onValueChange={(next) => onChange(next)}
+        className={`${inputBox} w-56 px-3`}
+      />
+    </LabelledField>
+  );
+}
+
+type Option<T extends string> = { id: T; name: string; group?: string };
+
+const toItem = ({ id, name }: Option<string>) => ({ value: id, label: name });
+
+function SelectOption({ id, name }: Option<string>) {
+  return (
+    <SelectItem
+      value={id}
+      className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl px-3 outline-none data-highlighted:bg-paper data-selected:font-bold data-highlighted:outline-2 data-highlighted:outline-focus data-highlighted:-outline-offset-2"
+    >
+      {name}
+      <SelectItemIndicator className="text-accent">
+        <Check aria-hidden="true" size={18} />
+      </SelectItemIndicator>
+    </SelectItem>
   );
 }
 
@@ -354,40 +446,62 @@ export function SelectField<T extends string>({
   label: string;
   hideLabel?: boolean;
   value: T;
-  options: { id: T; name: string; group?: string }[];
+  options: Option<T>[];
   error?: string | undefined;
   onChange: (value: T) => void;
 }) {
+  const groups = [...new Set(options.map((option) => option.group))].map((name) => ({
+    name,
+    options: options.filter((option) => option.group === name),
+  }));
+  const items = groups.flatMap((group): ListData[number][] =>
+    group.name
+      ? [{ type: "group", label: group.name, items: group.options.map(toItem) }]
+      : group.options.map(toItem),
+  );
   return (
-    <NativeField label={label} hideLabel={hideLabel} error={error}>
-      {(field) => (
-        <select
-          {...field}
-          value={value}
-          onChange={(event) => {
-            const option = options.find((o) => o.id === event.target.value);
-            if (option) onChange(option.id);
-          }}
-          className={nativeInput}
+    <LabelledField label={label} hideLabel={hideLabel} error={error}>
+      <Select
+        presentation="auto"
+        items={items}
+        value={value}
+        onValueChange={(next) => {
+          const option = options.find((o) => o.id === next);
+          if (option) onChange(option.id);
+        }}
+      >
+        <SelectTrigger
+          className={`${inputBox} inline-flex items-center justify-between gap-2 py-1 pr-2 pl-3 text-left`}
         >
-          {[...new Set(options.map((option) => option.group))].map((group) => {
-            const items = options
-              .filter((option) => option.group === group)
-              .map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ));
-            return group ? (
-              <optgroup key={group} label={group}>
-                {items}
-              </optgroup>
+          <SelectValue />
+          <ChevronDown aria-hidden="true" size={18} className="shrink-0 text-accent" />
+        </SelectTrigger>
+        <SelectContent
+          align="end"
+          sideOffset={8}
+          collisionPadding={12}
+          className={`${popupBox} max-h-[min(26rem,var(--available-height))] min-w-(--anchor-width) max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain p-[8px] data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:max-w-none`}
+        >
+          {groups.map((group) =>
+            group.name ? (
+              <SelectGroup key={group.name}>
+                <SelectGroupLabel className="px-3 pt-3 pb-1 font-bold text-sm text-title">
+                  {group.name}
+                </SelectGroupLabel>
+                {group.options.map((option) => (
+                  <SelectOption key={option.id} {...option} />
+                ))}
+              </SelectGroup>
             ) : (
-              <Fragment key="ungrouped">{items}</Fragment>
-            );
-          })}
-        </select>
-      )}
-    </NativeField>
+              <Fragment key="ungrouped">
+                {group.options.map((option) => (
+                  <SelectOption key={option.id} {...option} />
+                ))}
+              </Fragment>
+            ),
+          )}
+        </SelectContent>
+      </Select>
+    </LabelledField>
   );
 }

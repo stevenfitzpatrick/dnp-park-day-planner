@@ -23,11 +23,13 @@ const toDraft = ({ dates, arrivesAt, leavesAt }: Plan): Draft => ({
   departureTime: leavesAt ? formatParisTime(leavesAt) : "",
 });
 
+const earlierOf = (a: string, b: string) => (daysBetween(a, b) > 0 ? a : b);
+
 function findErrors({ first, last }: TripDates, today: string): VisitErrors {
   if (!first || !last)
     return {
-      first: first ? undefined : "Choose the day you arrive.",
-      last: last ? undefined : "Choose the day you leave.",
+      first: first ? undefined : "Choose the day you arrive, today or later.",
+      last: last ? undefined : "Choose the day you leave, on or after your arrival day.",
     };
   if (last < first) return { last: "Choose your arrival day or a later one." };
   if (last < today) return { last: "This day has already passed." };
@@ -41,6 +43,7 @@ export function VisitForm({ onSaved, children }: { onSaved: () => void; children
   const [draft, setDraft] = useState(() => toDraft(trip.plan));
   const [errors, setErrors] = useState<VisitErrors>({});
   const today = parisDate(new Date().toISOString());
+  const savedFirst = trip.plan.dates?.first ?? today;
   const change = (part: Partial<Draft>) => {
     setDraft({ ...draft, ...part });
     setErrors({});
@@ -56,6 +59,7 @@ export function VisitForm({ onSaved, children }: { onSaved: () => void; children
       focusFirstError(form);
       return;
     }
+    if (!form.reportValidity()) return;
     dispatch({
       type: "set-visit",
       dates: { first, last },
@@ -70,7 +74,7 @@ export function VisitForm({ onSaved, children }: { onSaved: () => void; children
       <DateField
         label="Arrive"
         value={draft.first}
-        min={today}
+        min={earlierOf(savedFirst, today)}
         error={errors.first}
         onChange={(first) => change({ first })}
       />

@@ -21,6 +21,14 @@ const test = base.extend<{ page: Page; firstVisit: boolean }>({
     expect(problems).toEqual([]);
   },
 });
+const choose = async (page: Page, field: string, option: string) => {
+  await page.getByRole("combobox", { name: field }).click();
+  await page.getByRole("option", { name: option }).click();
+};
+const typeTime = async (page: Page, field: string, time: string) => {
+  await page.getByRole("group", { name: field }).getByRole("spinbutton").first().click();
+  await page.keyboard.type(time);
+};
 const answer = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
 
 test("the worked example, done, replanned, undone and reset", async ({ page }) => {
@@ -51,9 +59,9 @@ test("the worked example, done, replanned, undone and reset", async ({ page }) =
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");
   const current = page.getByLabel("Current answer");
-  await page.getByLabel("Start of lunch").fill("11:45");
+  await typeTime(page, "Start of lunch", "11:45");
   await expect(current).toContainText("Head to lunch now");
-  await page.getByLabel("Start of lunch").fill("12:15");
+  await typeTime(page, "Start of lunch", "12:15");
 
   const wait = page.getByRole("textbox", { name: "It's a Small World wait" });
   await wait.fill("31");
@@ -113,7 +121,7 @@ test.describe("first visit", () => {
       await page.goto("/app");
       await expect(step(page, "When are you going?")).toBeVisible();
       await button(page, "Next").click();
-      await expect(page.getByText("Choose the day you arrive.")).toBeVisible();
+      await expect(page.getByText("Choose the day you arrive, today or later.")).toBeVisible();
       await check();
       await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(20));
       await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(22));
@@ -128,11 +136,11 @@ test.describe("first visit", () => {
       await expect(step(page, "Anything booked?")).toBeFocused();
       await check();
       await button(page, "Table").click();
-      await page.getByLabel("Restaurant").selectOption("Somewhere else");
+      await choose(page, "Restaurant", "Somewhere else");
       await check();
       await page.getByLabel("Name").fill("Example Bistro");
-      await page.getByLabel("Where").selectOption("Fantasyland");
-      await page.getByLabel("Starts at").fill("12:30");
+      await choose(page, "Where", "Fantasyland");
+      await typeTime(page, "Starts at", "12:30");
       await button(page, "Save booking").click();
       await check();
       await button(page, "See my plan").click();
@@ -153,19 +161,33 @@ test.describe("first visit", () => {
     await expect(pinned).toBeInViewport();
   });
 
-  test("clicking anywhere in a date or time opens its picker", async ({ page }) => {
-    await page.addInitScript(() => {
-      HTMLInputElement.prototype.showPicker = function () {
-        this.dataset.opened = "yes";
-      };
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`clicking a date or list opens an accessible picker in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/app");
+      const arrive = page.getByLabel("Arrive", { exact: true });
+      await arrive.click();
+      const calendar = page.getByRole("dialog");
+      await expect(calendar).toBeVisible();
+      await expectNoAccessibilityProblems(page);
+      expect(await overflow(page)).toBe(0);
+      await calendar.locator('[aria-current="date"]').click();
+      await expect(calendar).toBeHidden();
+      await expect(arrive).toHaveValue(/^\d\d\/\d\d\/\d{4}$/);
+
+      await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
+      await button(page, "Next").click();
+      await button(page, "Next").click();
+      await page.getByRole("combobox", { name: "Hotel" }).click();
+      await expect(page.getByRole("listbox")).toBeVisible();
+      await expectNoAccessibilityProblems(page);
+      expect(await overflow(page)).toBe(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("combobox", { name: "Hotel" })).toBeFocused();
     });
-    await page.goto("/app");
-    for (const label of ["Arrive", "Arrival time (optional)"]) {
-      const field = page.getByLabel(label, { exact: true });
-      await field.click({ position: { x: 15, y: 20 } });
-      await expect(field).toHaveAttribute("data-opened", "yes");
-    }
-  });
+  }
 
   test("the browser's back button returns to the previous question", async ({ page }) => {
     await page.goto("/app");
@@ -174,7 +196,9 @@ test.describe("first visit", () => {
     await button(page, "Next").click();
     await expect(step(page, "Who's going?")).toBeVisible();
     await page.goBack();
-    await expect(page.getByLabel("Arrive", { exact: true })).toHaveValue(dayFromNow(1));
+    await expect(page.getByLabel("Arrive", { exact: true })).toHaveValue(
+      dayFromNow(1).split("-").reverse().join("/"),
+    );
   });
 
   test("deleting a trip asks first, then starts again", async ({ page }) => {

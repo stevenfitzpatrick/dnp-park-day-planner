@@ -23,6 +23,9 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 
 - TypeScript strict. No `any`, no unchecked casts. Parse outside data with Zod at the boundary.
 - Use `type`, not `interface`. Biome enforces it.
+- Build every control (button, field, picker, dropdown, dialog, popup) from UI SDK. Load the `ui-sdk`
+  skill before adding or changing one. Never use a bare `<button>`, `<input>`, `<select>` or
+  `<dialog>`. If UI SDK has no part for the job, ask the owner first.
 - Only `apps/web/src/ui/controls.tsx` imports UI SDK. It is in beta; its docs for the installed
   version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
 - Use the named colours in `apps/web/src/styles.css`, never raw ones such as `bg-white`, so dark mode

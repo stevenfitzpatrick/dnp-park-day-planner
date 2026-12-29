@@ -20,6 +20,15 @@ const open = (path: string) => {
   );
   return userEvent.setup();
 };
+type User = ReturnType<typeof userEvent.setup>;
+const choose = async (user: User, field: string, option: string) => {
+  await user.click(screen.getByRole("combobox", { name: field }));
+  await user.click(await screen.findByRole("option", { name: option, hidden: true }));
+};
+const typeTime = async (user: User, field: string, time: string) => {
+  const [hour] = within(screen.getByRole("group", { name: field })).getAllByRole("spinbutton");
+  if (hour) await user.type(hour, time.replace(":", ""));
+};
 const answer = (name: string | RegExp) => screen.findByRole("heading", { level: 2, name });
 
 describe("Stars", () => {
@@ -67,10 +76,7 @@ describe("Now", () => {
 describe("Playground", () => {
   it("changes the shared answer when a ride closes", async () => {
     const user = open("/playground");
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "It's a Small World status" }),
-      "Closed",
-    );
+    await choose(user, "It's a Small World status", "Closed");
     expect(within(screen.getByLabelText("Current answer")).getByText("Try Dumbo")).toBeVisible();
     await user.click(screen.getByRole("link", { name: "Now" }));
     await answer("Try Dumbo");
@@ -133,11 +139,14 @@ describe("First visit", () => {
   const day = (fromToday: number) =>
     new Date(Date.now() + fromToday * 86_400_000).toISOString().slice(0, 10);
   const step = (name: string) => screen.findByRole("heading", { level: 1, name });
-  const press = (user: ReturnType<typeof userEvent.setup>, name: string) =>
-    user.click(screen.getByRole("button", { name }));
+  const press = (user: User, name: string) => user.click(screen.getByRole("button", { name }));
+  const enterDate = (field: string, date: string) => {
+    fireEvent.change(screen.getByLabelText(field), { target: { value: date } });
+    fireEvent.blur(screen.getByLabelText(field));
+  };
   const enterDates = (first: string, last: string) => {
-    fireEvent.change(screen.getByLabelText("Arrive"), { target: { value: first } });
-    fireEvent.change(screen.getByLabelText("Leave"), { target: { value: last } });
+    enterDate("Arrive", first);
+    enterDate("Leave", last);
   };
   beforeEach(() => localStorage.clear());
 
@@ -153,17 +162,17 @@ describe("First visit", () => {
     await press(user, "Next");
 
     await step("Hotel and tickets");
-    await user.selectOptions(screen.getByLabelText("Hotel"), "Sequoia Lodge");
-    expect(screen.getByLabelText("Extra Magic Time")).toHaveDisplayValue("Yes");
-    await user.selectOptions(screen.getByLabelText("Breakfast in your meal plan"), "At the hotel");
+    await choose(user, "Hotel", "Sequoia Lodge");
+    expect(screen.getByRole("combobox", { name: "Extra Magic Time" })).toHaveTextContent("Yes");
+    await choose(user, "Breakfast in your meal plan", "At the hotel");
     await press(user, "Next");
 
     await step("Anything booked?");
     await press(user, "Table");
-    await user.selectOptions(screen.getByLabelText("Restaurant"), "Bistrot Chez Rémy");
+    await choose(user, "Restaurant", "Bistrot Chez Rémy");
     expect(screen.getByText("In Worlds of Pixar, Disney Adventure World")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "People" })).toHaveValue("3");
-    fireEvent.change(screen.getByLabelText("Starts at"), { target: { value: "18:30" } });
+    await typeTime(user, "Starts at", "18:30");
     await press(user, "Save booking");
     expect(await screen.findByText("Saved Bistrot Chez Rémy.")).toHaveFocus();
     await press(user, "See my plan");
@@ -177,8 +186,8 @@ describe("First visit", () => {
     expect(await screen.findByText("Removed Bistrot Chez Rémy.")).toBeVisible();
     await press(user, "Character meet");
     await user.type(screen.getByLabelText("Character"), "Example character");
-    await user.selectOptions(screen.getByLabelText("Where"), "Fantasyland");
-    fireEvent.change(screen.getByLabelText("Starts at"), { target: { value: "11:00" } });
+    await choose(user, "Where", "Fantasyland");
+    await typeTime(user, "Starts at", "11:00");
     await press(user, "Save booking");
     expect(loadTrip().plan).toMatchObject({
       stay: { hotelId: "sequoia-lodge", extraMagicTime: true, breakfast: "hotel" },
@@ -208,18 +217,40 @@ describe("First visit", () => {
     expect(screen.getByText("Nothing booked for this day.")).toBeVisible();
   });
 
+  it("asks for the rest of a half-typed time instead of dropping it", async () => {
+    const user = open("/welcome");
+    enterDates(day(1), day(2));
+    await typeTime(user, "Arrival time (optional)", "14");
+    await press(user, "Next");
+    expect(screen.getByText("Finish the time, or clear it.")).toBeVisible();
+    await typeTime(user, "Arrival time (optional)", "14:30");
+    await press(user, "Next");
+    await step("Who's going?");
+  });
+
+  it("does not save the old date when the new one makes no sense", async () => {
+    const user = open("/welcome");
+    enterDates(day(1), day(2));
+    enterDate("Arrive", "someday");
+    await press(user, "Next");
+    expect(screen.getByLabelText("Arrive")).toHaveAccessibleDescription(
+      "Choose a date from the calendar.",
+    );
+    expect(loadTrip().plan.dates).toBeNull();
+  });
+
   it("explains missing and impossible dates, and goes to the first one", async () => {
     const user = open("/welcome");
     await press(user, "Next");
     expect(screen.getByLabelText("Arrive")).toHaveFocus();
     expect(screen.getByLabelText("Arrive")).toHaveAccessibleDescription(
-      "Choose the day you arrive.",
+      "Choose the day you arrive, today or later.",
     );
     enterDates(day(5), day(4));
     await press(user, "Next");
     expect(screen.getByLabelText("Leave")).toHaveFocus();
     expect(screen.getByLabelText("Leave")).toHaveAccessibleDescription(
-      "Choose your arrival day or a later one.",
+      "Choose the day you leave, on or after your arrival day.",
     );
   });
 
