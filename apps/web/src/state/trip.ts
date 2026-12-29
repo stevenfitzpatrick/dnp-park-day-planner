@@ -5,6 +5,7 @@ import {
   commitmentSchema,
   conditionSchema,
   formatParisTime,
+  type Instant,
   minutesBetween,
   type Preferences,
   parisDate,
@@ -12,6 +13,8 @@ import {
   parisTimeToInstantOrNull,
   partyMemberSchema,
   preferencesSchema,
+  type Recommendation,
+  recommend,
   type Snapshot,
 } from "@planner/planning-engine";
 import {
@@ -189,6 +192,13 @@ export function toSnapshot(trip: Trip): Snapshot {
     skippedActivityIds: subjects("skipped"),
     completedCommitmentIds: subjects("booking-done"),
   };
+}
+
+/** The next booking by the real clock, which can differ from the day and time being planned. */
+export function nextBookingToday(trip: Trip, now: Instant): Recommendation["nextBooking"] {
+  if (trip.stage !== "own") return null;
+  const today = toSnapshot({ ...trip, day: parisDate(now), now });
+  return recommend(today, trip.plan.preferences).nextBooking;
 }
 
 export type TripAction =

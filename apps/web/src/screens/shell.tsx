@@ -1,4 +1,4 @@
-import { formatParisTime, minutesBetween } from "@planner/planning-engine";
+import { formatParisTime } from "@planner/planning-engine";
 import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
@@ -7,11 +7,10 @@ import { useCurrentTime } from "../state/clock.ts";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
-import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
+import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
-import { NextPerformances } from "./next-performances.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { FIRST_LOAD, type ShellContext } from "./welcome.tsx";
 
@@ -64,18 +63,14 @@ function Header({ still }: { still: boolean }) {
           <Brand />
         </div>
         <MainNav />
-        <div className="contents desk:ml-auto desk:flex desk:flex-wrap desk:items-center desk:gap-x-6">
+        <div className="contents desk:ml-auto desk:flex desk:flex-wrap desk:items-center desk:gap-x-4">
+          <ComingUp />
           <ParisTime />
           <div className="-mr-[11px] flex items-center gap-1 desk:gap-3">
             <LiveWeather />
             <ThemeToggle still={still} />
           </div>
         </div>
-      </div>
-      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8 desk:pb-2 desk:text-sm">
-        <span aria-hidden="true" className="order-1 h-1 w-full desk:hidden" />
-        <NextBooking />
-        <NextPerformances />
       </div>
     </header>
   );
@@ -122,35 +117,5 @@ function ParisTime() {
         </time>
       </span>
     </span>
-  );
-}
-
-function NextBooking() {
-  const { snapshot, recommendation } = useTrip();
-  const next = recommendation.nextBooking;
-  const minutes = next ? minutesBetween(snapshot.now, next.commitment.startsAt) : 0;
-  return (
-    <p className="order-2 min-w-0 flex-1 basis-32 desk:order-none desk:flex desk:flex-none desk:basis-auto desk:flex-wrap desk:gap-x-8">
-      {next ? (
-        <>
-          <span>
-            Next: <strong>{next.commitment.title}</strong> at{" "}
-            {formatParisTime(next.commitment.startsAt)},{" "}
-            <span className="whitespace-nowrap">
-              {minutes >= 0 ? `in ${formatDuration(minutes)}` : `${formatDuration(-minutes)} ago`}
-            </span>
-          </span>
-          {next.leaveBy && (
-            <strong className="block text-sm text-sun">
-              Leave here by {formatParisTime(next.leaveBy)}
-            </strong>
-          )}
-        </>
-      ) : snapshot.commitments.length > 0 ? (
-        "No more bookings today"
-      ) : (
-        "Nothing booked for this day"
-      )}
-    </p>
   );
 }

@@ -87,21 +87,20 @@ describe("Next parade and show", () => {
     ];
     vi.stubGlobal("fetch", async () => Response.json({ liveData }));
     open("/app");
-    await within(header()).findByText("Example Parade");
+    const parade = await within(header()).findByRole("button", { name: "Parade 17:30" });
+    expect(within(header()).getByRole("button", { name: "Show 18:05" })).toBeVisible();
+    expect(header()).not.toHaveTextContent("lunch");
+    fireEvent.click(parade);
+    const popover = await screen.findByRole("dialog", { hidden: true });
+    expect(popover).toHaveTextContent("17:30Example ParadeParade, in 36 min, Disneyland Park");
+    expect(popover).toHaveTextContent("18:05Example MusicalShow, in 1 h 11 min, Disneyland Park");
     vi.useRealTimers();
-    expect(header()).toHaveTextContent(
-      "Next Parade: Example Parade at 17:30, in 36 min, Disneyland Park",
-    );
-    expect(header()).toHaveTextContent(
-      "Next Show: Example Musical at 18:05, in 1 h 11 min, Disneyland Park",
-    );
-    expect(screen.getByRole("link", { name: "Powered by ThemeParks.wiki" })).toBeVisible();
+    expect(screen.getByText("Powered by ThemeParks.wiki")).toBeInTheDocument();
   });
 
   it("says so when the times cannot be fetched", async () => {
     open("/app");
-    expect(await within(header()).findByText("Next Parade: time unknown")).toBeVisible();
-    expect(within(header()).getByText("Next Show: time unknown")).toBeVisible();
+    expect(await within(header()).findByText("Show times unknown")).toBeVisible();
   });
 });
 
@@ -110,8 +109,6 @@ describe("Now", () => {
     open("/app");
     await answer("Try It's a Small World");
     expect(screen.getByText(/show times on this page are made up/)).toBeVisible();
-    const header = within(screen.getByRole("banner"));
-    expect(header.getByText("in 1 h", { exact: false })).toBeVisible();
     expect(screen.getByText(/Not affiliated with Disney/)).toBeVisible();
   });
 

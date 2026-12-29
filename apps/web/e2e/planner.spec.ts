@@ -143,8 +143,18 @@ for (const { name, code, wind, shows, hides } of [
 test("the next parade and show reach the header, with a credit", async ({ page }) => {
   await page.goto("/app");
   const header = page.getByRole("banner");
-  await expect(header).toContainText("Next Parade: Example Winter Lights Street Parade at");
-  await expect(header).toContainText("Next Show: Example Musical: a Long Adventure at");
+  await expect(header.getByRole("button", { name: /^Show \d\d:\d\d$/ })).toBeVisible();
+  const parade = header.getByRole("button", { name: /^Parade \d\d:\d\d$/ });
+  expect((await parade.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await parade.click();
+  const details = page.getByRole("dialog", { name: "Coming up" });
+  await expect(details).toContainText("Example Winter Lights Street Parade");
+  await expect(details).toContainText("Example Musical: a Long Adventure");
+  await expect(details).toHaveCSS("opacity", "1");
+  await expectNoAccessibilityProblems(page);
+  await page.keyboard.press("Escape");
+  await expect(details).toBeHidden();
+  await expect(parade).toBeFocused();
   await expect(page.getByRole("link", { name: "Powered by ThemeParks.wiki" })).toHaveAttribute(
     "href",
     "https://www.themeparks.wiki/",
@@ -240,7 +250,7 @@ test.describe("first visit", () => {
       await check();
       await button(page, "See my plan").click();
       await expect(page.getByText("20 days until you arrive")).toBeVisible();
-      await expect(page.getByRole("banner")).toContainText("Next: Example Bistro at 12:30");
+      await expect(page.getByText("Example Bistro").first()).toBeVisible();
       await check();
     });
   }

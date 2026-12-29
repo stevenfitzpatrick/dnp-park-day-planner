@@ -1119,10 +1119,10 @@
     scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
 
     @variant tall {
-      scroll-padding-top: calc(13rem + env(safe-area-inset-top, 0px));
+      scroll-padding-top: calc(11rem + env(safe-area-inset-top, 0px));
     }
     @variant desk {
-      scroll-padding-top: 12rem;
+      scroll-padding-top: 9rem;
       scroll-padding-bottom: 1rem;
     }
   }
