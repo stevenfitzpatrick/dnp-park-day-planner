@@ -25,7 +25,7 @@ export function createLiveStore<Known extends Reading>({
   keepForMinutes,
   parse,
 }: {
-  url: string;
+  url: string | ((ask: (url: string) => Promise<unknown>) => Promise<unknown>);
   refreshEveryMinutes: number;
   keepForMinutes?: number;
   parse: (body: unknown, now: number) => Known | Unknown;
@@ -49,12 +49,16 @@ export function createLiveStore<Known extends Reading>({
   };
 
   const load = async (signal: AbortSignal): Promise<Known | Unknown> => {
-    try {
-      const response = await fetch(url, {
+    const read = async (address: string): Promise<unknown> => {
+      const response = await fetch(address, {
         credentials: "omit",
         signal: AbortSignal.any([signal, AbortSignal.timeout(GIVE_UP_AFTER)]),
       });
-      return response.ok ? parse(await response.json(), Date.now()) : UNKNOWN;
+      if (!response.ok) throw new Error(`Answered ${response.status}`);
+      return response.json();
+    };
+    try {
+      return parse(await (typeof url === "string" ? read(url) : url(read)), Date.now());
     } catch {
       return UNKNOWN;
     }

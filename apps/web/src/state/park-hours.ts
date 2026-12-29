@@ -14,12 +14,12 @@ import type { ResortLive } from "./resort-live.ts";
 
 export const SOON_MINUTES = 60;
 const LAST_NIGHT_MAY_RUN_UNTIL = "04:00";
-const PARK_HOURS_URL =
+export const PARK_HOURS_URL =
   "https://api.themeparks.wiki/v1/entity/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule";
 
 type Period = { opensAt: Instant; closesAt: Instant };
 type Park = { id: string; name: string };
-type ParkSchedule = { park: Park; days: Period[]; earlyEntry: Period[] };
+export type ParkSchedule = { park: Park; days: Period[]; earlyEntry: Period[] };
 type KnownHours = { status: "known"; parks: ParkSchedule[]; measuredAt: number };
 export type ParkHours = Live<KnownHours>;
 
@@ -67,9 +67,9 @@ export function parseParkHours(body: unknown, now: number): KnownHours | Unknown
   return { status: "known", parks, measuredAt: now };
 }
 
-export const createParkHoursStore = () =>
+export const createParkHoursStore = (url = PARK_HOURS_URL) =>
   createLiveStore({
-    url: PARK_HOURS_URL,
+    url,
     refreshEveryMinutes: 30,
     keepForMinutes: 12 * 60,
     parse: parseParkHours,

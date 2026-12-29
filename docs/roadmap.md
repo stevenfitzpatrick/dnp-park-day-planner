@@ -16,7 +16,9 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] Live queue times and ride closures on the Rides screen
 - [x] Sleeping, opening soon and closing soon displays on the Now screen, from real park hours
 - [x] Premier Access, height limit, type and closing time for each ride on the Rides screen
-- [ ] Live waits in the planner, live hours and show times; cached weather
+- [x] Real park hours, show times and countdowns on the Now and Today screens, for the day shown
+- [x] Link from each show and parade to its official page
+- [ ] Live waits, hours and clock in the planner's suggestions; cached weather
 - [x] First-visit setup and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
 - [ ] Move the saved trip from the browser to the database

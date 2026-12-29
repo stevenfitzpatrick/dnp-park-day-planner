@@ -159,28 +159,6 @@ export const sampleSnapshot: Snapshot = {
 
 export const samplePreferences: Preferences = referencePreferences;
 
-/** Shown on the Today screen. The planner does not schedule shows yet. */
-export const sampleShows = [
-  {
-    id: "parade",
-    name: "Afternoon parade",
-    areaId: "main-street",
-    startTimes: [at("17:30")],
-  },
-  {
-    id: "stage-show",
-    name: "Stage show",
-    areaId: "worlds-of-pixar",
-    startTimes: [at("10:45"), at("13:30"), at("16:00")],
-  },
-  {
-    id: "night-show",
-    name: "Night-time spectacular",
-    areaId: "main-street",
-    startTimes: [at("22:00")],
-  },
-];
-
 export const sampleRestaurants: {
   id: string;
   name: string;
