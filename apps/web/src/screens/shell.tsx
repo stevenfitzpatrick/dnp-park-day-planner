@@ -1,5 +1,5 @@
 import { formatParisTime } from "@planner/planning-engine";
-import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
+import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
@@ -17,8 +17,8 @@ import { FIRST_LOAD, type ShellContext } from "./welcome.tsx";
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
   { to: "/today", label: "Today", icon: CalendarDays },
+  { to: "/rides", label: "Rides", icon: FerrisWheel },
   { to: "/trip", label: "Trip", icon: Users },
-  { to: "/playground", label: "Playground", icon: FlaskConical },
 ];
 
 export function Shell() {
