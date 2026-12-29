@@ -57,8 +57,8 @@ Add the credit in the same change that first shows the data.
 
 **How we use Queue-Times.** We typed in each ride's 2026 average from its public statistics pages, for
 the busyness estimate. The app never contacts the site. The owner decided on 29 December 2026 to keep the
-estimate's card short, so the credit is in the footer of every screen and on the About page, and the
-explanation is on the About page only.
+estimate's card short, so the credit and the explanation are on the About page only. Its
+credit rule is written for its live API, which we do not use.
 
 **How we show the Open-Meteo credit.** The owner decided on 29 December 2026 that its name should not be
 visible in the header or footer. Tapping the weather opens its details, which link to Open-Meteo,
@@ -66,8 +66,10 @@ and the About page carries the full credit and licence. On the Trip screen, the 
 button does the same for Open-Meteo and Météo-France. This is quieter than the visible link beside the weather that Open-Meteo
 asks for, so revisit it before the site is promoted widely.
 
-**How we show the ThemeParks.wiki credit.** Its terms ask for a clear, visible credit where the data
-is shown, so the linked words are in the footer of every screen and on the About page.
+**How we show the ThemeParks.wiki credit.** The owner asked on 29 December 2026 for the credits to leave
+the footer, so the linked words are on the About page only. This falls short of its terms, which ask
+for a clear, visible credit wherever the data is shown, and accept an About page only where a link is
+not possible. Revisit it before the site is promoted widely.
 
 ## Ask the owner first
 

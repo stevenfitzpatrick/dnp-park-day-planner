@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -128,7 +128,6 @@ describe("Next parade and show", () => {
     expect(popover).toHaveTextContent("17:30Example ParadeParade, in 36 min, Disneyland Park");
     expect(popover).toHaveTextContent("18:05Example MusicalShow, in 1 h 11 min, Disneyland Park");
     vi.useRealTimers();
-    expect(screen.getByText("Powered by ThemeParks.wiki")).toBeInTheDocument();
   });
 
   it("shows fireworks as fireworks once the shows and parades are done", async () => {
@@ -530,11 +529,15 @@ describe("First visit", () => {
     expect(screen.getByText("Saved")).toBeVisible();
     expect(loadTrip().plan.dates).toEqual({ first: day(1), last: day(2) });
     enterDate("Arrive", day(5));
-    expect(screen.getByText("Not saved yet.")).toBeVisible();
-    expect(screen.getByLabelText("Leave")).toHaveAccessibleDescription(
-      "Choose your arrival day or a later one.",
+    expect(screen.getByLabelText("Arrive")).toBeInvalid();
+    expect(screen.getByLabelText("Arrive")).toHaveAccessibleDescription(
+      "Choose the day you arrive, then the day you leave, up to 30 days in all.",
     );
     expect(loadTrip().plan.dates).toEqual({ first: day(1), last: day(2) });
+    enterDate("Leave", day(7));
+    await waitFor(() => expect(screen.getByLabelText("Arrive")).toBeValid());
+    expect(loadTrip().plan.dates).toEqual({ first: day(5), last: day(7) });
+    expect(screen.getByText("3 days, 2 nights")).toBeVisible();
   });
 
   it("asks for the rest of a half-typed time instead of dropping it", async () => {
@@ -554,7 +557,7 @@ describe("First visit", () => {
     enterDate("Arrive", "someday");
     await press(user, "Next");
     expect(screen.getByLabelText("Arrive")).toHaveAccessibleDescription(
-      "Choose a date from the calendar.",
+      "Choose the day you arrive, then the day you leave, up to 30 days in all.",
     );
     expect(loadTrip().plan.dates).toBeNull();
   });
@@ -564,14 +567,19 @@ describe("First visit", () => {
     await press(user, "Next");
     expect(screen.getByLabelText("Arrive")).toHaveFocus();
     expect(screen.getByLabelText("Arrive")).toHaveAccessibleDescription(
-      "Choose the day you arrive, today or later.",
+      "Choose the days you arrive and leave.",
     );
-    enterDates(day(5), day(4));
-    await press(user, "Next");
-    expect(screen.getByLabelText("Leave")).toHaveFocus();
-    expect(screen.getByLabelText("Leave")).toHaveAccessibleDescription(
-      "Choose the day you leave, on or after your arrival day.",
-    );
+    for (const [first, last] of [
+      [day(5), day(4)],
+      [day(5), day(35)],
+    ] as const) {
+      enterDates(first, last);
+      await press(user, "Next");
+      expect(screen.getByLabelText("Arrive")).toHaveFocus();
+      expect(screen.getByLabelText("Arrive")).toHaveAccessibleDescription(
+        "Choose the day you arrive, then the day you leave, up to 30 days in all.",
+      );
+    }
   });
 
   it("asks what is missing from a booking", async () => {
@@ -595,7 +603,8 @@ describe("First visit", () => {
   it("keeps the About page open to everyone", async () => {
     open("/about");
     await step("About");
-    expect(screen.getAllByRole("link", { name: "Powered by Queue-Times.com" })).toHaveLength(2);
+    for (const name of ["Powered by Queue-Times.com", "Powered by ThemeParks.wiki"])
+      expect(screen.getByRole("link", { name })).toBeVisible();
   });
 });
 

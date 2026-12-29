@@ -3,6 +3,7 @@ import {
   daysBetween,
   formatDay,
   formatParisTime,
+  formatTripLength,
   listDays,
   minutesBetween,
   parisDate,
@@ -38,6 +39,14 @@ describe("calendar days", () => {
   it("counts whole days across a clock change", () => {
     expect(daysBetween("2027-03-27", "2027-03-29")).toBe(2);
     expect(daysBetween("2027-03-29", "2027-03-27")).toBe(-2);
+  });
+
+  it.each([
+    ["2027-03-27", "1 day"],
+    ["2027-03-28", "2 days, 1 night"],
+    ["2027-03-30", "4 days, 3 nights"],
+  ])("describes a trip from 27 March to %s as %s", (last, length) => {
+    expect(formatTripLength("2027-03-27", last)).toBe(length);
   });
 
   it("lists every day, both ends included", () => {

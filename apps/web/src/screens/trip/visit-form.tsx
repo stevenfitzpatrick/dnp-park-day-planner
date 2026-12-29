@@ -1,6 +1,7 @@
 import {
   daysBetween,
   formatParisTime,
+  formatTripLength,
   parisDate,
   parisTimeToInstantOrNull,
 } from "@planner/planning-engine";
@@ -8,36 +9,26 @@ import { type ReactNode, type SubmitEvent, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Plan, TripDates } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
-import { DateField, TimeField } from "../../ui/controls.tsx";
+import { DateRangeField, TimeField } from "../../ui/controls.tsx";
 import { focusFirstError } from "../../ui/focus.ts";
 
 const saveMessages = { unchanged: "", saved: "Saved", unsaved: "Not saved yet." };
 const LONGEST_TRIP_DAYS = 30;
 
-type Draft = TripDates & { arrivalTime: string; departureTime: string };
-type VisitErrors = { [field in "first" | "last"]?: string | undefined };
+type Draft = { dates: TripDates | null; arrivalTime: string; departureTime: string };
 
 const toDraft = ({ dates, arrivesAt, leavesAt }: Plan): Draft => ({
-  first: dates?.first ?? "",
-  last: dates?.last ?? "",
+  dates,
   arrivalTime: arrivesAt ? formatParisTime(arrivesAt) : "",
   departureTime: leavesAt ? formatParisTime(leavesAt) : "",
 });
 
 const earlierOf = (a: string, b: string) => (daysBetween(a, b) > 0 ? a : b);
 
-function findErrors({ first, last }: TripDates, today: string): VisitErrors {
-  if (!first || !last)
-    return {
-      first: first ? undefined : "Choose the day you arrive, today or later.",
-      last: last ? undefined : "Choose the day you leave, on or after your arrival day.",
-    };
-  if (last < first) return { last: "Choose your arrival day or a later one." };
-  if (last < today) return { last: "This day has already passed." };
-  if (daysBetween(first, last) >= LONGEST_TRIP_DAYS)
-    return { last: `Trips can be up to ${LONGEST_TRIP_DAYS} days long.` };
-  return {};
-}
+const findError = (dates: TripDates | null, today: string) => {
+  if (!dates) return "Choose the days you arrive and leave.";
+  return dates.last < today ? "This trip has already finished. Choose new dates." : undefined;
+};
 
 export function VisitForm({
   onSubmitted,
@@ -48,65 +39,72 @@ export function VisitForm({
 }) {
   const { trip, dispatch } = useTrip();
   const [draft, setDraft] = useState(() => toDraft(trip.plan));
-  const [errors, setErrors] = useState<VisitErrors>({});
+  const [error, setError] = useState<string>();
   const today = parisDate(new Date().toISOString());
   const savedFirst = trip.plan.dates?.first ?? today;
   const [saveState, setSaveState] = useState<"unchanged" | "saved" | "unsaved">("unchanged");
   const change = (part: Partial<Draft>) => {
     const next = { ...draft, ...part };
-    const found = next.first && next.last ? findErrors(next, today) : {};
-    const isValid = Boolean(next.first && next.last && !found.first && !found.last);
+    const { dates } = next;
+    const found = findError(dates, today);
     setDraft(next);
-    setErrors(found);
-    setSaveState(isValid ? "saved" : "unsaved");
-    if (!isValid) {
+    setError(dates ? found : undefined);
+    setSaveState(found ? "unsaved" : "saved");
+    if (!dates || found) {
       if (onSubmitted && trip.plan.dates) dispatch({ type: "clear-visit" });
       return;
     }
     dispatch({
       type: "set-visit",
-      dates: { first: next.first, last: next.last },
-      arrivesAt: parisTimeToInstantOrNull(next.first, next.arrivalTime),
-      leavesAt: parisTimeToInstantOrNull(next.last, next.departureTime),
+      dates,
+      arrivesAt: parisTimeToInstantOrNull(dates.first, next.arrivalTime),
+      leavesAt: parisTimeToInstantOrNull(dates.last, next.departureTime),
     });
   };
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const found = findErrors(draft, today);
-    if (found.first || found.last) {
-      flushSync(() => setErrors(found));
-      focusFirstError(form);
-      return;
-    }
     if (!form.reportValidity()) {
       dispatch({ type: "clear-visit" });
+      return;
+    }
+    const found = findError(draft.dates, today);
+    if (found) {
+      flushSync(() => setError(found));
+      focusFirstError(form);
       return;
     }
     onSubmitted?.();
   };
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-2">
-      <DateField
-        label="Arrive"
-        value={draft.first}
+    <form
+      noValidate
+      onSubmit={submit}
+      onChange={() => {
+        if (!draft.dates) setError(undefined);
+      }}
+      className="space-y-2"
+    >
+      <DateRangeField
+        label="Trip dates"
+        startLabel="Arrive"
+        endLabel="Leave"
+        hint="Choose the day you arrive, then the day you leave."
+        endHint="Now choose the day you leave."
+        summarise={({ first, last }) => formatTripLength(first, last)}
+        problem={`Choose the day you arrive, then the day you leave, up to ${LONGEST_TRIP_DAYS} days in all.`}
+        value={draft.dates}
         min={earlierOf(savedFirst, today)}
-        error={errors.first}
-        onChange={(first) => change({ first })}
+        maxDays={LONGEST_TRIP_DAYS}
+        error={error}
+        onChange={(dates) => change({ dates })}
       />
       <TimeField
         label="Arrival time (optional)"
         value={draft.arrivalTime}
         onChange={(arrivalTime) => change({ arrivalTime })}
-      />
-      <DateField
-        label="Leave"
-        value={draft.last}
-        min={draft.first || today}
-        error={errors.last}
-        onChange={(last) => change({ last })}
       />
       <TimeField
         label="Leaving time (optional)"
