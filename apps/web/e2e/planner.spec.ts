@@ -925,6 +925,33 @@ test.describe("first visit", () => {
     });
   }
 
+  test("the calendar counts days and nights while choosing dates", async ({ page }) => {
+    await page.goto("/app");
+    const arrive = page.getByLabel("Arrive", { exact: true });
+    await arrive.click();
+    const calendar = page.getByRole("dialog");
+    await button(page, "Next month").click();
+    const days = calendar.locator("[data-value]:not([data-outside])");
+    await days.nth(5).click();
+    await expect(calendar.getByText("Now choose the day you leave.")).toBeVisible();
+    await days.nth(8).hover();
+    await expect(calendar.getByText("4 days, 3 nights")).toBeVisible();
+    await days.nth(8).click();
+    await expect(calendar).toBeHidden();
+    await expect(page.getByText("4 days, 3 nights")).toBeVisible();
+
+    await arrive.click();
+    await expect(calendar.getByText("4 days, 3 nights")).toBeVisible();
+    await days.nth(5).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowRight");
+    await expect(calendar.getByText("2 days, 1 night")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(calendar.getByText("4 days, 3 nights")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(calendar).toBeHidden();
+  });
+
   test("the browser's back button returns to the previous question", async ({ page }) => {
     await page.goto("/app");
     await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));

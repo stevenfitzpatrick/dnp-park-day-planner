@@ -78,6 +78,14 @@ export function daysBetween(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / DAY_MS;
 }
 
+const countOf = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"}`;
+
+export function formatTripLength(first: string, last: string): string {
+  const nights = daysBetween(first, last);
+  const days = countOf(nights + 1, "day");
+  return nights === 0 ? days : `${days}, ${countOf(nights, "night")}`;
+}
+
 export function listDays(first: string, last: string): string[] {
   return Array.from({ length: Math.max(0, daysBetween(first, last) + 1) }, (_, i) =>
     new Date(Date.parse(first) + i * DAY_MS).toISOString().slice(0, 10),

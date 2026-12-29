@@ -1,6 +1,7 @@
 import {
   daysBetween,
   formatParisTime,
+  formatTripLength,
   parisDate,
   parisTimeToInstantOrNull,
 } from "@planner/planning-engine";
@@ -91,6 +92,8 @@ export function VisitForm({
         startLabel="Arrive"
         endLabel="Leave"
         hint="Choose the day you arrive, then the day you leave."
+        endHint="Now choose the day you leave."
+        summarise={({ first, last }) => formatTripLength(first, last)}
         problem={`Choose the day you arrive, then the day you leave, up to ${LONGEST_TRIP_DAYS} days in all.`}
         value={draft.dates}
         min={earlierOf(savedFirst, today)}

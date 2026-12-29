@@ -537,6 +537,7 @@ describe("First visit", () => {
     enterDate("Leave", day(7));
     await waitFor(() => expect(screen.getByLabelText("Arrive")).toBeValid());
     expect(loadTrip().plan.dates).toEqual({ first: day(5), last: day(7) });
+    expect(screen.getByText("3 days, 2 nights")).toBeVisible();
   });
 
   it("asks for the rest of a half-typed time instead of dropping it", async () => {

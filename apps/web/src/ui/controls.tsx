@@ -70,7 +70,14 @@ import {
   Minus,
   Plus,
 } from "lucide-react";
-import { type FocusEvent, Fragment, type ReactNode, useMemo, useState } from "react";
+import {
+  type FocusEvent,
+  Fragment,
+  type ReactNode,
+  type SyntheticEvent,
+  useMemo,
+  useState,
+} from "react";
 
 const buttonStyles = {
   primary:
@@ -442,6 +449,7 @@ const segmentedBox = `${inputBox} flex items-center tabular-nums focus-within:ou
 function LabelledField({
   label,
   hideLabel = false,
+  note,
   error,
   problem,
   onBlur,
@@ -449,6 +457,7 @@ function LabelledField({
 }: {
   label: string;
   hideLabel?: boolean;
+  note?: string | undefined;
   error: string | undefined;
   problem?: string;
   onBlur?: (event: FocusEvent) => void;
@@ -460,7 +469,16 @@ function LabelledField({
       {...(onBlur && { onBlur })}
       className="group/field flex min-h-12 flex-wrap items-center justify-between gap-x-2"
     >
-      <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>{label}</FieldLabel>
+      <div
+        className={
+          hideLabel
+            ? "contents"
+            : "flex flex-1 basis-20 flex-wrap items-baseline justify-between gap-x-2 desk:block"
+        }
+      >
+        <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>{label}</FieldLabel>
+        {note && <p className="text-muted text-sm">{note}</p>}
+      </div>
       {children}
       <FieldError
         {...(error !== undefined && { match: true })}
@@ -497,11 +515,82 @@ const showProblem = ({ target }: FocusEvent) => {
 
 type DateRange = { first: string; last: string };
 
+const dayAt = ({ target }: SyntheticEvent) =>
+  target instanceof Element
+    ? target.closest<HTMLElement>("[data-value]:not([data-disabled])")?.dataset.value
+    : undefined;
+
+const toRange = (a: string, b: string): DateRange =>
+  a < b ? { first: a, last: b } : { first: b, last: a };
+
+function RangeDays({
+  value,
+  hint,
+  endHint,
+  summarise,
+}: {
+  value: DateRange | null;
+  hint: string;
+  endHint: string;
+  summarise: (range: DateRange) => string;
+}) {
+  const [start, setStart] = useState<string>();
+  const [focused, setFocused] = useState<string>();
+  const [hovered, setHovered] = useState<string>();
+  const end = hovered ?? focused;
+  const picking = start && end && start !== end ? toRange(start, end) : null;
+  const range = start ? picking : value;
+  const pick = (event: SyntheticEvent) => {
+    const day = dayAt(event);
+    if (day) setStart(start ? undefined : day);
+  };
+  return (
+    <>
+      <CalendarGrid
+        onClick={pick}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") pick(event);
+          if (event.key === "Escape") setStart(undefined);
+        }}
+        onFocus={(event) => setFocused(dayAt(event))}
+        onPointerOver={(event) => setHovered(dayAt(event))}
+        onPointerLeave={() => setHovered(undefined)}
+        className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-[2px]"
+      >
+        <CalendarWeekdays>
+          {(index) => (
+            <CalendarWeekday
+              index={index}
+              className="h-[32px] font-medium text-[14px] text-muted"
+            />
+          )}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {(cell) => (
+            <CalendarDay
+              value={cell.date}
+              className="h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-range-middle:rounded-none data-range-middle:bg-accent/15 data-range-end:bg-accent data-range-start:bg-accent data-today:font-bold data-range-end:text-on-accent data-range-start:text-on-accent data-disabled:opacity-40 data-today:underline data-today:underline-offset-4 forced-colors:data-range-end:bg-[Highlight] forced-colors:data-range-start:bg-[Highlight]"
+            />
+          )}
+        </CalendarWeeks>
+      </CalendarGrid>
+      <p
+        aria-live="polite"
+        className={`grid min-h-12 place-items-center pt-2 text-center ${range ? "font-bold" : "text-muted text-sm"}`}
+      >
+        {range ? summarise(range) : start ? endHint : hint}
+      </p>
+    </>
+  );
+}
+
 export function DateRangeField({
   label,
   startLabel,
   endLabel,
   hint,
+  endHint,
+  summarise,
   problem,
   value,
   min,
@@ -513,6 +602,8 @@ export function DateRangeField({
   startLabel: string;
   endLabel: string;
   hint: string;
+  endHint: string;
+  summarise: (range: DateRange) => string;
   problem: string;
   value: DateRange | null;
   min: string;
@@ -528,7 +619,13 @@ export function DateRangeField({
     [first, last],
   );
   return (
-    <LabelledField label={label} error={error} problem={problem} onBlur={showProblem}>
+    <LabelledField
+      label={label}
+      note={value ? summarise(value) : undefined}
+      error={error}
+      problem={problem}
+      onBlur={showProblem}
+    >
       <DatePicker
         mode="range"
         className="min-w-0 max-w-full phone:w-full"
@@ -588,25 +685,7 @@ export function DateRangeField({
                 <ChevronRight aria-hidden="true" size={22} />
               </CalendarNext>
             </div>
-            <CalendarGrid className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-[2px]">
-              <CalendarWeekdays>
-                {(index) => (
-                  <CalendarWeekday
-                    index={index}
-                    className="h-[32px] font-medium text-[14px] text-muted"
-                  />
-                )}
-              </CalendarWeekdays>
-              <CalendarWeeks>
-                {(cell) => (
-                  <CalendarDay
-                    value={cell.date}
-                    className="h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-range-middle:rounded-none data-range-middle:bg-accent/15 data-range-end:bg-accent data-range-start:bg-accent data-today:font-bold data-range-end:text-on-accent data-range-start:text-on-accent data-disabled:opacity-40 data-today:underline data-today:underline-offset-4 forced-colors:data-range-end:bg-[Highlight] forced-colors:data-range-start:bg-[Highlight]"
-                  />
-                )}
-              </CalendarWeeks>
-            </CalendarGrid>
-            <p className="pt-2 text-center text-muted text-sm">{hint}</p>
+            <RangeDays value={value} hint={hint} endHint={endHint} summarise={summarise} />
           </div>
         </DatePickerContent>
       </DatePicker>
