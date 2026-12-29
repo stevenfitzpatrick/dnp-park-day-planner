@@ -8,18 +8,23 @@ export function Stack({ children }: { children: ReactNode }) {
 export function Section({
   title,
   icon: Icon,
+  action,
   children,
 }: {
   title: string;
   icon?: LucideIcon;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="min-w-0 rounded-3xl border border-line bg-surface p-[16px] desk:p-[24px]">
-      <h2 className="mb-2 flex items-center gap-2 font-bold text-title text-xl">
-        {Icon && <Icon aria-hidden="true" size={22} className="shrink-0" />}
-        {title}
-      </h2>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-bold text-title text-xl">
+          {Icon && <Icon aria-hidden="true" size={22} className="shrink-0" />}
+          {title}
+        </h2>
+        {action && <div className="-my-2 -mr-2 shrink-0">{action}</div>}
+      </div>
       {children}
     </section>
   );

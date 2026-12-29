@@ -91,12 +91,19 @@ export function Button({
   );
 }
 
+const iconButtonStyles = {
+  onNight: "text-white hover:bg-white/15 focus-visible:outline-sun",
+  onCard: "text-accent hover:bg-paper",
+};
+
 export function IconButton({
   label,
+  variant = "onNight",
   onPress,
   children,
 }: {
   label: string;
+  variant?: keyof typeof iconButtonStyles;
   onPress: (button: Element) => void;
   children: ReactNode;
 }) {
@@ -105,7 +112,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       onClick={(event) => onPress(event.currentTarget)}
-      className="grid size-[44px] shrink-0 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-sun"
+      className={`grid size-[44px] shrink-0 place-items-center rounded-full ${iconButtonStyles[variant]}`}
     >
       {children}
     </SdkButton>

@@ -1,9 +1,11 @@
 export type Unknown = { status: "unknown" };
 export type Live<Known> = { status: "checking" } | Unknown | Known;
+export type RefreshOutcome = "updated" | "already-recent" | "failed";
 type Reading = { status: "known"; measuredAt: number };
 
 const MINUTE = 60_000;
 const RETRY_AFTER = 5 * MINUTE;
+const RECENT_FOR = MINUTE;
 const TOO_OLD = 60 * MINUTE;
 const GIVE_UP_AFTER = 10_000;
 
@@ -28,6 +30,8 @@ export function createLiveStore<Known extends Reading>({
   const listeners = new Set<() => void>();
   let latest: Live<Known> = { status: "checking" };
   let refreshDueAt = 0;
+  let answeredAt = Number.NEGATIVE_INFINITY;
+  let inFlight: Promise<RefreshOutcome> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let session: AbortController | undefined;
 
@@ -53,17 +57,34 @@ export function createLiveStore<Known extends Reading>({
     }
   };
 
-  const refresh = async ({ signal }: AbortController) => {
+  const ask = async ({ signal }: AbortController): Promise<RefreshOutcome> => {
     clearTimeout(timer);
     refreshDueAt = Number.POSITIVE_INFINITY;
     const answer = await load(signal);
-    if (signal.aborted) return;
+    if (signal.aborted) return "failed";
     const arrived = answer.status === "known";
+    if (arrived) answeredAt = Date.now();
     if (arrived || latest.status !== "known") show(answer);
     else dropOldNews();
     const wait = arrived ? refreshEveryMinutes * MINUTE : RETRY_AFTER;
     refreshDueAt = Date.now() + wait;
     timer = setTimeout(refreshIfDue, wait);
+    return arrived ? "updated" : "failed";
+  };
+
+  const refresh = (current: AbortController) => {
+    const asking = ask(current).finally(() => {
+      if (inFlight === asking) inFlight = undefined;
+    });
+    inFlight = asking;
+    return asking;
+  };
+
+  const refreshNow = async (): Promise<RefreshOutcome> => {
+    if (!session) return "failed";
+    if (inFlight) return inFlight;
+    if (latest.status === "known" && Date.now() - answeredAt < RECENT_FOR) return "already-recent";
+    return refresh(session);
   };
 
   const refreshIfDue = () => {
@@ -84,6 +105,7 @@ export function createLiveStore<Known extends Reading>({
   const stop = () => {
     session?.abort();
     session = undefined;
+    inFlight = undefined;
     clearTimeout(timer);
     if (refreshDueAt === Number.POSITIVE_INFINITY) refreshDueAt = 0;
   };
@@ -91,11 +113,13 @@ export function createLiveStore<Known extends Reading>({
   const forget = () => {
     latest = { status: "checking" };
     refreshDueAt = 0;
+    answeredAt = Number.NEGATIVE_INFINITY;
   };
 
   return {
     current: () => latest,
     forget,
+    refreshNow,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       if (listeners.size === 1) start();

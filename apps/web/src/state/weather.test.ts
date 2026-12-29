@@ -142,6 +142,40 @@ describe("keeping the weather current", () => {
     expect(network).toHaveBeenCalledTimes(2);
   });
 
+  it("asks at once when told to, unless the answer is under a minute old", async () => {
+    works();
+    const store = watch();
+    await pass(0);
+    expect(await store.refreshNow()).toBe("already-recent");
+    expect(network).toHaveBeenCalledTimes(1);
+    await pass(1);
+    expect(await store.refreshNow()).toBe("updated");
+    expect(network).toHaveBeenCalledTimes(2);
+    await pass(14);
+    expect(network).toHaveBeenCalledTimes(2);
+    await pass(1);
+    expect(network).toHaveBeenCalledTimes(3);
+  });
+
+  it("shares one request between an automatic refresh and a manual one", async () => {
+    works();
+    const store = watch();
+    expect(await store.refreshNow()).toBe("updated");
+    expect(network).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the last answer when a manual refresh fails, and can be tried again", async () => {
+    works();
+    const store = watch();
+    await pass(1);
+    fails();
+    expect(await store.refreshNow()).toBe("failed");
+    expect(store.current().status).toBe("known");
+    works();
+    await pass(1);
+    expect(await store.refreshNow()).toBe("updated");
+  });
+
   it("asks again when the first screen closed before an answer came", async () => {
     works();
     const store = watch();
