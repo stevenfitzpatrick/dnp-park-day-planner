@@ -230,7 +230,7 @@ function TimingTrail({ evaluation: { timing } }: { evaluation: Evaluation }) {
             key={label}
             className="relative after:absolute after:top-[18px] after:left-[calc(50%+24px)] after:w-[calc(100%-48px)] after:border-field after:border-t-4 after:border-dotted last:after:hidden desk:after:top-[24px] desk:after:left-[calc(50%+32px)] desk:after:w-[calc(100%-64px)]"
           >
-            <dt className="text-muted text-xs desk:text-sm">
+            <dt className="whitespace-nowrap text-muted text-xs desk:text-sm">
               <span
                 className={`mx-auto mb-1.5 grid size-[40px] place-items-center rounded-full desk:size-[52px] ${highlight ? "bg-accent bg-linear-to-br from-accent to-accent-end text-on-accent" : "bg-paper text-accent"}`}
               >
