@@ -72,14 +72,18 @@ test("the worked example, done, replanned, undone and reset", async ({ page }) =
   await expect(answer(page, "Try It's a Small World")).toBeVisible();
 });
 
-test("live weather sits in the header with its credit, on every trip", async ({ page }) => {
+test("live weather in the header links to its source, and About credits it", async ({ page }) => {
   await page.goto("/app");
   const weather = page.getByRole("banner").getByRole("link", { name: /Open-Meteo/ });
   await expect(weather).toHaveAccessibleName(
-    "Live: resort weather 7°C rain Weather data by Open-Meteo.com",
+    /^Live resort weather: 7°C rain ?\. Weather data by Open-Meteo\.com$/,
   );
   await expect(weather).toHaveAttribute("href", "https://open-meteo.com/");
   expect((await weather.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await page.getByRole("link", { name: "About this planner" }).click();
+  const about = page.getByRole("main");
+  await expect(about.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
+  await expect(about.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
 });
 
 test("playground changes reach the Now screen", async ({ page }) => {

@@ -42,6 +42,17 @@ describe("Stars", () => {
   });
 });
 
+describe("Paris time", () => {
+  it("shows the real time in Paris, apart from the sample day's own time", () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 54), toFake: ["Date"] });
+    open("/app");
+    vi.useRealTimers();
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByText("16:54")).toBeVisible();
+    expect(header.getByText("Sample day, 11:15")).toBeVisible();
+  });
+});
+
 describe("Live weather", () => {
   const header = () => within(screen.getByRole("banner"));
 

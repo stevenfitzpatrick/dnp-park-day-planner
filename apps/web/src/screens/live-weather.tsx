@@ -19,7 +19,7 @@ export function LiveWeather() {
   const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
   if (weather.status !== "known")
     return (
-      <span className="flex min-h-[44px] items-center gap-1.5 text-xs desk:-my-1 desk:text-sm">
+      <span className="flex min-h-[44px] items-center gap-1.5 text-sm">
         <CloudOff aria-hidden="true" size={20} />
         {weather.status === "checking" ? "Checking weather" : "Weather unknown"}
       </span>
@@ -28,19 +28,15 @@ export function LiveWeather() {
   return (
     <a
       href="https://open-meteo.com/"
-      className="flex min-h-[44px] items-center gap-1.5 text-xs focus-visible:outline-sun desk:-my-1 desk:text-sm"
+      className="flex min-h-[44px] items-center gap-1.5 text-sm focus-visible:outline-sun"
     >
       <WeatherIcon sky={sky} isDay={isDay} />
-      <span className="desk:flex desk:flex-wrap desk:gap-x-2">
-        <span className="block">
-          Live: <span className="sr-only">resort weather </span>
-          <strong className="tabular-nums">
-            {Math.round(temperatureC)}°C {sky === "clear" && isDay ? "sunny" : skyWords[sky]}
-          </strong>
-        </span>{" "}
-        <span className="block underline underline-offset-2">
-          <span className="sr-only">Weather data by </span>Open-Meteo.com
-        </span>
+      <span>
+        <span className="sr-only">Live resort weather: </span>
+        <strong className="tabular-nums">
+          {Math.round(temperatureC)}°C {sky === "clear" && isDay ? "sunny" : skyWords[sky]}
+        </strong>
+        <span className="sr-only">. Weather data by Open-Meteo.com</span>
       </span>
     </a>
   );

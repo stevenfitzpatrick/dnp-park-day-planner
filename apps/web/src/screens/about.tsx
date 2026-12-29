@@ -1,6 +1,8 @@
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 
+const textLink = "text-accent underline underline-offset-4";
+
 export function AboutScreen() {
   return (
     <>
@@ -25,19 +27,33 @@ export function AboutScreen() {
                 Queues, park hours, show times and walking times are made up for now, not live. Your
                 trip details are saved only in this browser and are never sent anywhere.
               </p>
+              <p>Always check times and safety rules with the park.</p>
+            </div>
+          </Section>
+          <Section title="Live time and weather">
+            <div className="space-y-3">
               <p>
-                The weather in the header is live, for the area around the resort. It does not
-                change the planner's suggestions yet. Your browser gets it straight from Open-Meteo,
-                which can see your internet address and{" "}
-                <a
-                  href="https://open-meteo.com/en/terms"
-                  className="text-accent underline underline-offset-4"
-                >
+                The Paris time and the weather in the header are live. The weather is for the area
+                around the resort. Neither changes the planner's suggestions yet.
+              </p>
+              <p>
+                <a href="https://open-meteo.com/" className={textLink}>
+                  Weather data by Open-Meteo.com
+                </a>
+                , used under{" "}
+                <a href="https://creativecommons.org/licenses/by/4.0/" className={textLink}>
+                  CC BY 4.0
+                </a>
+                . We round the temperature and put the conditions in our own words.
+              </p>
+              <p>
+                Your browser gets the weather straight from Open-Meteo, which can see your internet
+                address and{" "}
+                <a href="https://open-meteo.com/en/terms" className={textLink}>
                   keeps logs for up to 90 days
                 </a>
                 .
               </p>
-              <p>Always check times and safety rules with the park.</p>
             </div>
           </Section>
           <Section title="What we count">
