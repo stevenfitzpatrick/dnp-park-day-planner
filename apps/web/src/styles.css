@@ -366,6 +366,9 @@
   :focus-visible {
     @apply outline-3 outline-offset-2 outline-focus;
   }
+  :is(h1, h2, h3, p)[tabindex="-1"] {
+    outline: none;
+  }
   button:not(:disabled) {
     cursor: pointer;
   }

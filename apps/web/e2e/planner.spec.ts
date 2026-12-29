@@ -231,6 +231,26 @@ test.describe("first visit", () => {
     );
   });
 
+  test("refreshing the page leaves the title alone", async ({ page }) => {
+    await page.goto("/app");
+    await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
+    await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
+    await button(page, "Next").press("Enter");
+    await expect(step(page, "Who's going?")).toBeFocused();
+    await expect(step(page, "Who's going?")).toHaveCSS("outline-style", "none");
+    await page.reload();
+    await expect(step(page, "Who's going?")).toBeVisible();
+    await expect(step(page, "Who's going?")).not.toBeFocused({ timeout: 1000 });
+
+    await button(page, "Skip").press("Enter");
+    const title = page.locator("#answer");
+    await expect(title).toBeFocused();
+    await expect(title).toHaveCSS("outline-style", "none");
+    await page.reload();
+    await expect(title).toBeVisible();
+    await expect(title).not.toBeFocused({ timeout: 1000 });
+  });
+
   test("deleting a trip asks first, then starts again", async ({ page }) => {
     await page.goto("/app");
     await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));

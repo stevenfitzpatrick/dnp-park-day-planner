@@ -11,7 +11,7 @@ import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
-import { FIRST_LOAD } from "./welcome.tsx";
+import { FIRST_LOAD, type ShellContext } from "./welcome.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -22,6 +22,7 @@ const tabs = [
 
 export function Shell() {
   const { pathname, key } = useLocation();
+  const [loadedKey] = useState(key);
   const [starsPaused, setStarsPaused] = useState(loadStarsPaused);
   const toggleStars = () => {
     setStarsPaused(!starsPaused);
@@ -46,7 +47,7 @@ export function Shell() {
       </a>
       {settingUp ? <SetupHeader /> : <Header />}
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
-        <Outlet />
+        <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
       </main>
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
     </div>
