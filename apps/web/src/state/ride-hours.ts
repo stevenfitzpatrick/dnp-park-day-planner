@@ -9,7 +9,7 @@ import { z } from "zod";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
 import type { QueueStatus } from "./queues.ts";
 
-type OpenPeriod = { opensAt: Instant; closesAt: Instant };
+export type OpenPeriod = { opensAt: Instant; closesAt: Instant };
 type KnownHours = { status: "known"; periods: OpenPeriod[]; measuredAt: number };
 export type RideHours = Live<KnownHours>;
 

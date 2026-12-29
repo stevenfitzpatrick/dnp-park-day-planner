@@ -3,6 +3,7 @@ import { type LucideIcon, MoonStar, Sunrise, Sunset } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { useCurrentTime } from "../state/clock.ts";
+import { type ExtraMagicTime, extraMagicTime } from "../state/extra-magic-time.ts";
 import {
   type ClosedMood,
   describeOpening,
@@ -39,11 +40,19 @@ export const moodWords: Record<
   },
 };
 
-export function useResortState(): { state: ResortState; now: Instant } {
+export function useResortState(): {
+  state: ResortState;
+  earlyEntry: ExtraMagicTime | null;
+  now: Instant;
+} {
   const hours = useSyncExternalStore(parkHours.subscribe, parkHours.current);
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
   const now = useCurrentTime();
-  return { state: resortState(hours, live, now), now };
+  return {
+    state: resortState(hours, live, now),
+    earlyEntry: extraMagicTime(hours, now),
+    now,
+  };
 }
 
 function describe(state: ParkState, now: Instant): { status: string; time: string } {

@@ -27,6 +27,7 @@ import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
 import { ParkBusyness } from "./park-busyness.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
 import { DayPicker } from "./trip/day-picker.tsx";
@@ -46,12 +47,13 @@ export function NowScreen() {
   const show = (change: { choice?: number; wantsBreak?: boolean }) =>
     setView({ trip, choice, wantsBreak, ...change });
 
-  const { state: resort, now } = useResortState();
+  const { state: resort, earlyEntry, now } = useResortState();
   const [practising, setPractising] = useState(false);
   const closed = resort.status === "closed" ? resort : null;
   const ridesMayBeOpen = !closed || closed.mood === "closing-soon";
   const asleep = practising ? null : closed;
-  const words = asleep && moodWords[asleep.mood];
+  const magicTime = asleep && trip.plan.stay.extraMagicTime !== false ? earlyEntry : null;
+  const words = magicTime ? extraMagicWords(magicTime, now) : asleep && moodWords[asleep.mood];
   const MoodIcon = words?.icon;
   const notices = resort.status === "normal" ? resort.notices : [];
 
@@ -88,7 +90,7 @@ export function NowScreen() {
 
   return (
     <>
-      <Hero size="home" mood={asleep?.mood}>
+      <Hero size="home" mood={magicTime ? "opening-soon" : asleep?.mood}>
         <div
           className={`space-y-1 desk:space-y-2 ${resort.status === "checking" ? "settling" : ""}`}
         >
@@ -109,10 +111,16 @@ export function NowScreen() {
       </Hero>
       <div className={resort.status === "checking" ? "settling" : undefined}>
         <PageBody>
-          {asleep && words ? (
+          {magicTime ? (
+            <section aria-labelledby="answer" className={answerCard}>
+              <div className="min-w-0 desk:lg:col-span-2">
+                <ExtraMagicCard magicTime={magicTime} now={now} />
+              </div>
+            </section>
+          ) : asleep ? (
             <section aria-labelledby="answer" className={answerCard}>
               <div className="min-w-0 space-y-3">
-                <p>{words.body}</p>
+                <p>{moodWords[asleep.mood].body}</p>
                 <ParkMoodList parks={asleep.parks} now={now} />
               </div>
               <div className="grid content-center gap-2">

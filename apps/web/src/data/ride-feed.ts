@@ -25,6 +25,8 @@ const placesWithoutARideQueue = {
   "Rustler Roundup Shootin' Gallery": "bcbd2214-0f75-4cae-8cff-087adf621330",
 };
 
+export const MAIN_STREET_VEHICLES_ID = "d6c61231-8f9b-40fa-943a-fe1454e185e7";
+
 export const notRideIds: ReadonlySet<string> = new Set(Object.values(placesWithoutARideQueue));
 
 export const parkByFeedId: ReadonlyMap<string, { id: string; name: string }> = new Map([

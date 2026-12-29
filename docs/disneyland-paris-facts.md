@@ -121,6 +121,8 @@ Reported:
   matter. That advice must come from `recommend()`, not from a model's own time sums.
 - Take early entry for each park and date from the live feed, never from this page. A missing entry is
   unknown, not a yes.
+- Only some rides open early. The feed listed 13 for 30 December 2026. Take them from each ride's own
+  hours, never from a fixed list.
 
 ## Tickets
 
