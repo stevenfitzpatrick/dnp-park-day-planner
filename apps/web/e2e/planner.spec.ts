@@ -630,6 +630,12 @@ test("a second tap on the menu works while the page is still fading", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeVisible();
 });
 
+test("every page keeps the scrollbar's space, however short it is", async ({ page }) => {
+  await page.goto("/rides");
+  await expect(page.getByRole("heading", { level: 1, name: "Rides" })).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "scroll");
+});
+
 test("nothing pale can show behind the edges of the header", async ({ page }) => {
   await page.goto("/app");
   const [behindPage, header] = await page.evaluate(() =>
