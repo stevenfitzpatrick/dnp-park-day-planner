@@ -36,6 +36,13 @@ import {
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
+import {
+  createHoverCardController,
+  HoverCard,
+  HoverCardArrow,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@ui-sdk/react/hover-card";
 import { Input } from "@ui-sdk/react/input";
 import {
   NumberInput,
@@ -73,6 +80,7 @@ import {
 import {
   type FocusEvent,
   Fragment,
+  type ReactElement,
   type ReactNode,
   type SyntheticEvent,
   useMemo,
@@ -162,6 +170,32 @@ export function DetailsPopover({
         {children}
       </PopoverContent>
     </Popover>
+  );
+}
+
+const linkPreview = createHoverCardController<string>();
+
+export function PreviewedLink({ to, link }: { to: string; link: ReactElement }) {
+  return <HoverCardTrigger controller={linkPreview} payload={to} href={to} render={link} />;
+}
+
+export function LinkPreview({ children }: { children: (to: string) => ReactNode }) {
+  return (
+    <HoverCard controller={linkPreview} delay={80} closeDelay={150}>
+      <HoverCardContent<string>
+        align="center"
+        sideOffset={4}
+        collisionPadding={12}
+        className="link-preview z-50 w-[22rem] rounded-3xl border border-line bg-surface p-[10px] text-ink shadow-scene outline-none"
+      >
+        {({ payload }) => (
+          <>
+            <HoverCardArrow className="link-preview-arrow" />
+            {payload && children(payload)}
+          </>
+        )}
+      </HoverCardContent>
+    </HoverCard>
   );
 }
 

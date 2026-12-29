@@ -1,6 +1,7 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@fontsource-variable/cabin";
+@import "./menu-looks.css";
 
 /* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
