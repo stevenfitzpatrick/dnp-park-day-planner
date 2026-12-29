@@ -35,6 +35,8 @@ import {
   NumberInputGroup,
   NumberInputIncrement,
 } from "@ui-sdk/react/number-input";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import {
   type ListData,
   Select,
@@ -107,6 +109,64 @@ export function IconButton({
     >
       {children}
     </SdkButton>
+  );
+}
+
+export function DetailsPopover({
+  title,
+  triggerClass,
+  trigger,
+  children,
+}: {
+  title: string;
+  triggerClass: string;
+  trigger: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger className={triggerClass}>{trigger}</PopoverTrigger>
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        collisionPadding={12}
+        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-[16px] text-ink shadow-scene outline-none"
+      >
+        <PopoverTitle className="mb-3 font-bold text-title">{title}</PopoverTitle>
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function Segments({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { id: string; name: string }[];
+  onChange: (id: string) => void;
+}) {
+  return (
+    <SegmentedControl
+      aria-label={label}
+      value={value}
+      onValueChange={(next) => next && onChange(next)}
+      className="flex"
+    >
+      {options.map(({ id, name }) => (
+        <SegmentedControlItem
+          key={id}
+          value={id}
+          className="grid min-h-[44px] min-w-[44px] cursor-pointer place-items-center rounded-full px-2 font-semibold hover:bg-paper data-checked:bg-accent data-checked:text-on-accent"
+        >
+          {name}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 }
 

@@ -5,6 +5,7 @@ import { Button } from "../ui/controls.tsx";
 import { focusOnMount } from "../ui/focus.ts";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
+import type { HeaderPreview } from "./header-options.tsx";
 import { type SetupStep, setupSteps } from "./setup-steps.ts";
 import { BookingsEditor } from "./trip/bookings-editor.tsx";
 import { PartyFields } from "./trip/party-fields.tsx";
@@ -13,7 +14,7 @@ import { VisitForm } from "./trip/visit-form.tsx";
 
 export const FROM_SETUP = "from-setup";
 export const FIRST_LOAD = "first-load";
-export type ShellContext = { isPageLoad: boolean };
+export type ShellContext = { isPageLoad: boolean; preview: HeaderPreview };
 
 export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const { trip, dispatch } = useTrip();

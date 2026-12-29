@@ -10,6 +10,13 @@ import { Brand } from "../ui/brand.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
+import {
+  HeaderOption,
+  type HeaderPreview,
+  loadHeaderPreview,
+  PreviewSwitcher,
+  saveHeaderPreview,
+} from "./header-options.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { NextPerformances } from "./next-performances.tsx";
 import { SetupHeader } from "./setup-header.tsx";
@@ -30,6 +37,11 @@ export function Shell() {
     setStarsPaused(!starsPaused);
     saveStarsPaused(!starsPaused);
   };
+  const [preview, setPreview] = useState(loadHeaderPreview);
+  const changePreview = (next: HeaderPreview) => {
+    setPreview(next);
+    saveHeaderPreview(next);
+  };
   const { trip } = useTrip();
   const settingUp = trip.stage === "setup";
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at the top
@@ -47,16 +59,22 @@ export function Shell() {
       >
         Skip to content
       </a>
-      {settingUp ? <SetupHeader still={starsPaused} /> : <Header still={starsPaused} />}
+      {settingUp ? (
+        <SetupHeader still={starsPaused} />
+      ) : (
+        <Header still={starsPaused} preview={preview} />
+      )}
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
-        <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
+        <Outlet context={{ isPageLoad: key === loadedKey, preview } satisfies ShellContext} />
       </main>
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
+      {!settingUp && <PreviewSwitcher preview={preview} onChange={changePreview} />}
     </div>
   );
 }
 
-function Header({ still }: { still: boolean }) {
+function Header({ still, preview }: { still: boolean; preview: HeaderPreview }) {
+  const compact = preview.option === "1" || preview.option === "3";
   return (
     <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
       <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8">
@@ -65,6 +83,11 @@ function Header({ still }: { still: boolean }) {
         </div>
         <MainNav />
         <div className="contents desk:ml-auto desk:flex desk:flex-wrap desk:items-center desk:gap-x-6">
+          {compact && (
+            <div className="order-3 w-full pt-1 desk:order-none desk:w-auto desk:pt-0">
+              <HeaderOption preview={preview} />
+            </div>
+          )}
           <ParisTime />
           <div className="-mr-[11px] flex items-center gap-1 desk:gap-3">
             <LiveWeather />
@@ -72,11 +95,18 @@ function Header({ still }: { still: boolean }) {
           </div>
         </div>
       </div>
-      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8 desk:pb-2 desk:text-sm">
-        <span aria-hidden="true" className="order-1 h-1 w-full desk:hidden" />
-        <NextBooking />
-        <NextPerformances />
-      </div>
+      {preview.option === "now" && (
+        <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8 desk:pb-2 desk:text-sm">
+          <span aria-hidden="true" className="order-1 h-1 w-full desk:hidden" />
+          <NextBooking />
+          <NextPerformances />
+        </div>
+      )}
+      {(preview.option === "4" || preview.option === "5") && (
+        <div className="desk:gutter order-3 w-full pt-2 desk:pt-0 desk:pb-3">
+          <HeaderOption preview={preview} />
+        </div>
+      )}
     </header>
   );
 }

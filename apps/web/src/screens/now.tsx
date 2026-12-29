@@ -27,13 +27,14 @@ import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { HeaderOption } from "./header-options.tsx";
 import { DayPicker } from "./trip/day-picker.tsx";
 import { FROM_SETUP, type ShellContext } from "./welcome.tsx";
 
 export function NowScreen() {
   const { trip, snapshot, recommendation, dispatch } = useTrip();
   const location = useLocation();
-  const { isPageLoad } = useOutletContext<ShellContext>();
+  const { isPageLoad, preview } = useOutletContext<ShellContext>();
   // "Show another" and "Take a break" are passing thoughts about this exact situation, so they
   // are forgotten as soon as anything changes.
   const [view, setView] = useState<{ trip: Trip; choice: number; wantsBreak: boolean }>();
@@ -74,6 +75,7 @@ export function NowScreen() {
         >
           {headline}
         </h2>
+        {preview.option === "2" && <HeaderOption preview={preview} />}
       </Hero>
       <PageBody>
         <section
