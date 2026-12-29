@@ -36,6 +36,12 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - Changing a planning rule means a test, a new `RULE_VERSION` and, if it is a judgement call, a
   short record in `docs/decisions`.
 
+## How the resort works
+
+`docs/disneyland-paris-facts.md` records how meal plans, tickets, early entry and bookings are
+structured. Read it before building on any of them. Whenever you look up how the resort works, add
+what you learned there in the same change, in your own words, with the source and the date checked.
+
 ## Disney's brand and data credits
 
 Read `docs/brand-and-credits.md` before work on the look, wording, images, outside data or AI.
