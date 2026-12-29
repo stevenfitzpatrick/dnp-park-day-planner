@@ -1,21 +1,9 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { CloudOff } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { resortWeather, type Sky, type Weather } from "../state/weather.ts";
+import { describeSky, resortWeather, type Weather } from "../state/weather.ts";
 import { DetailsPopover } from "../ui/controls.tsx";
 import { WeatherIcon } from "../ui/weather-icon.tsx";
-
-const skyWords: Record<Sky, string> = {
-  clear: "clear",
-  "partly-cloudy": "partly cloudy",
-  cloudy: "cloudy",
-  fog: "foggy",
-  drizzle: "drizzle",
-  rain: "rain",
-  "icy-rain": "icy rain",
-  snow: "snow",
-  thunder: "thunder",
-};
 
 export function LiveWeather() {
   const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
@@ -25,7 +13,7 @@ export function LiveWeather() {
         aria-hidden="true"
         className="invisible hidden pl-[38px] whitespace-nowrap font-bold desk:block"
       >
-        {skyWords["partly-cloudy"]}
+        {describeSky("partly-cloudy", true)}
       </span>
       <div className="flex justify-end desk:w-0 desk:min-w-full">
         <Reading weather={weather} />
@@ -50,7 +38,7 @@ function Reading({ weather }: { weather: Weather }) {
       </span>
     );
   const { sky, isDay, temperatureC, measuredAt } = weather;
-  const words = sky === "clear" && isDay ? "sunny" : skyWords[sky];
+  const words = describeSky(sky, isDay);
   return (
     <DetailsPopover
       title="Weather at the resort"

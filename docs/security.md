@@ -24,7 +24,8 @@ matters too.
 - Production builds carry a content security policy: our own scripts only, our own origin,
   `api.open-meteo.com` and `api.themeparks.wiki` only.
 - The browser asks Open-Meteo for the weather at one fixed point by the resort. Open-Meteo sees the
-  visitor's IP address, and nothing about their trip.
+  visitor's IP address, and nothing about their trip. The forecast on the Trip screen always asks for
+  the same 16 days, never the trip's own dates.
 - The browser asks ThemeParks.wiki for the whole resort's live feed. It too sees the visitor's IP
   address, and nothing about their trip.
 - Data read back from storage is validated and discarded if it does not match.

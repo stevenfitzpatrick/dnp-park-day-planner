@@ -12,6 +12,21 @@ export type Sky =
   | "snow"
   | "thunder";
 
+const skyWords: Record<Sky, string> = {
+  clear: "clear",
+  "partly-cloudy": "partly cloudy",
+  cloudy: "cloudy",
+  fog: "foggy",
+  drizzle: "drizzle",
+  rain: "rain",
+  "icy-rain": "icy rain",
+  snow: "snow",
+  thunder: "thunder",
+};
+
+export const describeSky = (sky: Sky, isDay: boolean) =>
+  sky === "clear" && isDay ? "sunny" : skyWords[sky];
+
 type KnownWeather = {
   status: "known";
   sky: Sky;
@@ -24,14 +39,19 @@ export type Weather = Live<KnownWeather>;
 
 const FRESH_BREEZE_KMH = 29;
 
-const RESORT_WEATHER_URL = `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
-  latitude: "48.87",
-  longitude: "2.78",
+export const resortForecastUrl = (questions: Record<string, string>) =>
+  `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
+    latitude: "48.87",
+    longitude: "2.78",
+    ...questions,
+  })}`;
+
+const RESORT_WEATHER_URL = resortForecastUrl({
   current: "temperature_2m,weather_code,is_day,wind_speed_10m",
   timeformat: "unixtime",
-})}`;
+});
 
-const skyByCode = new Map<number, Sky>([
+export const skyByCode = new Map<number, Sky>([
   [0, "clear"],
   [1, "clear"],
   [2, "partly-cloudy"],

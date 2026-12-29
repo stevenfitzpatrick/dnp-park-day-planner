@@ -19,6 +19,7 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] Premier Access, height limit, type and closing time for each ride on the Rides screen
 - [x] Real park hours, show times and countdowns on the Now and Today screens, for the day shown
 - [x] Link from each show and parade to its official page
+- [x] Weather for each day of the trip, with the usual weather where no forecast reaches
 - [ ] Live waits, hours and clock in the planner's suggestions; cached weather
 - [x] First-visit setup and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
