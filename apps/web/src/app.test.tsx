@@ -1,8 +1,7 @@
-import { parisDate } from "@planner/planning-engine";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app.tsx";
 import { homeScreen } from "./state/home-screen.ts";
 import { PARK_HOURS_URL } from "./state/park-hours.ts";
@@ -432,8 +431,10 @@ describe("Moving between screens", () => {
 });
 
 describe("First visit", () => {
+  const TODAY = "2030-01-06";
+  const JUST_AFTER_MIDNIGHT_IN_PARIS = Date.parse(`${TODAY}T00:30:00+01:00`);
   const day = (fromToday: number) =>
-    parisDate(new Date(Date.now() + fromToday * 86_400_000).toISOString());
+    new Date(Date.parse(TODAY) + fromToday * 86_400_000).toISOString().slice(0, 10);
   const step = (name: string) => screen.findByRole("heading", { level: 1, name });
   const press = (user: User, name: string) => user.click(screen.getByRole("button", { name }));
   const enterDate = (field: string, date: string) => {
@@ -444,7 +445,13 @@ describe("First visit", () => {
     enterDate("Arrive", first);
     enterDate("Leave", last);
   };
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    vi.useFakeTimers({ now: JUST_AFTER_MIDNIGHT_IN_PARIS, toFake: ["Date"] });
+    localStorage.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("goes from the questions to a plan, which the Trip screen can then change", async () => {
     const user = open("/today");
