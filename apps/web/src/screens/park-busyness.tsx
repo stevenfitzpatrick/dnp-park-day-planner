@@ -101,7 +101,7 @@ function Park({
       <p className="font-bold text-2xl">{headline}</p>
       <Meter level={busyness.status === "known" ? busyness.level : null} />
       <p className="text-muted text-sm">{detail}</p>
-      <div className="mt-3 min-h-[6rem] desk:min-h-[4.5rem]">
+      <div className="mt-3 min-h-[6rem] min-[25.5rem]:min-h-[4.5rem]">
         <h4 className="text-muted text-sm">Shortest big-ride queue</h4>
         {bigRide ? (
           <div className="flex items-start justify-between gap-3">
