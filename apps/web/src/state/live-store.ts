@@ -24,11 +24,16 @@ export function createLiveStore<Known extends Reading>({
   refreshEveryMinutes,
   keepForMinutes,
   parse,
+  pause,
 }: {
   url: string | ((ask: (url: string) => Promise<unknown>) => Promise<unknown>);
   refreshEveryMinutes: number;
   keepForMinutes?: number;
   parse: (body: unknown, now: number) => Known | Unknown;
+  pause?: {
+    canWait: (reading: Known, now: number) => boolean;
+    watch: (listener: () => void) => () => void;
+  };
 }) {
   const listeners = new Set<() => void>();
   let latest: Live<Known> = { status: "checking" };
@@ -37,6 +42,7 @@ export function createLiveStore<Known extends Reading>({
   let inFlight: Promise<RefreshOutcome> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let session: AbortController | undefined;
+  let stopWatching: (() => void) | undefined;
 
   const show = (next: Live<Known>) => {
     if (next === latest) return;
@@ -44,8 +50,12 @@ export function createLiveStore<Known extends Reading>({
     for (const listener of listeners) listener();
   };
 
+  const isPaused = () =>
+    latest.status === "known" && pause !== undefined && pause.canWait(latest, Date.now());
+
   const dropOldNews = () => {
-    if (latest.status === "known") show(withoutOldNews(latest, Date.now(), keepForMinutes));
+    if (latest.status === "known" && !isPaused())
+      show(withoutOldNews(latest, Date.now(), keepForMinutes));
   };
 
   const load = async (signal: AbortSignal): Promise<Known | Unknown> => {
@@ -97,7 +107,11 @@ export function createLiveStore<Known extends Reading>({
   const refreshIfDue = () => {
     if (!session || document.visibilityState === "hidden") return;
     dropOldNews();
-    if (Date.now() >= refreshDueAt) void refresh(session);
+    if (Date.now() < refreshDueAt) return;
+    if (isPaused()) {
+      clearTimeout(timer);
+      timer = setTimeout(refreshIfDue, RETRY_AFTER);
+    } else void refresh(session);
   };
 
   const start = () => {
@@ -105,14 +119,17 @@ export function createLiveStore<Known extends Reading>({
     document.addEventListener("visibilitychange", refreshIfDue, { signal: session.signal });
     dropOldNews();
     const wait = refreshDueAt - Date.now();
-    if (wait <= 0) void refresh(session);
+    if (wait <= 0 && !isPaused()) void refresh(session);
     else timer = setTimeout(refreshIfDue, wait);
+    stopWatching = pause?.watch(refreshIfDue);
   };
 
   const stop = () => {
     session?.abort();
     session = undefined;
     inFlight = undefined;
+    stopWatching?.();
+    stopWatching = undefined;
     clearTimeout(timer);
     if (refreshDueAt === Number.POSITIVE_INFINITY) refreshDueAt = 0;
   };

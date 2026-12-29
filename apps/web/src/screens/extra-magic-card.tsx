@@ -8,8 +8,8 @@ import {
   type RideNow,
   ridesNow,
 } from "../state/extra-magic-time.ts";
-import { type QueueStatus, type QueuesNow, queuesNow } from "../state/queues.ts";
-import { resortLive } from "../state/resort-live.ts";
+import { useLiveQueues } from "../state/live-queues.ts";
+import type { QueueStatus, QueuesNow } from "../state/queues.ts";
 import { formatDuration } from "../ui/format.ts";
 import { Badge, SplitList, SplitRow } from "../ui/layout.tsx";
 import { QueueTimesLink } from "./park-mood.tsx";
@@ -31,8 +31,7 @@ export function extraMagicWords({ phase, startsAt, endsAt }: ExtraMagicTime, now
 
 export function ExtraMagicCard({ magicTime, now }: { magicTime: ExtraMagicTime; now: Instant }) {
   const hours = useSyncExternalStore(earlyRideHours.subscribe, earlyRideHours.current);
-  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
-  const queues = queuesNow(live, toMs(now));
+  const { queues } = useLiveQueues();
   const isOn = magicTime.phase === "on";
   return (
     <div className="space-y-4">

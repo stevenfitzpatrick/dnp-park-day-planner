@@ -20,7 +20,7 @@ What we know, and how we know it. Checked by calling the services on 29 December
 ## Queue times
 
 The Rides screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
-page is showing. Checked against the feed on 29 December 2026.
+page is showing and the parks are open. Checked against the feed on 29 December 2026.
 
 - We show the ordinary (standby) queue only. The feed also has single rider waits. Its paid return time
   is Premier Access, and we show only whether that is on sale, not the price or the time slot.
@@ -38,6 +38,20 @@ page is showing. Checked against the feed on 29 December 2026.
 - Rides that are down, closed or of unknown status sit in their own sections below the queues.
 - Waits older than 20 minutes are hidden. So is the whole list if rides are reported open but none
   has changed for an hour, because the feed has probably stuck.
+
+## Overnight, while the parks are closed
+
+Live checks stop from 30 minutes after the last park closes until 30 minutes before the first opening,
+counting Extra Magic Time as open. The margins are our own choice. On 29 December 2026 the parks
+closed at 22:00 and the last ride changed to closed at 22:16.
+
+- Opening the app at night still asks once, because the feed also carries that day's shows. It asks
+  once more after midnight for the new day's shows, then every hour only if they are not listed yet.
+- Each ride's own hours are not asked for at all, and its closing time is left out. The refresh icon always asks for the queues.
+- If the park hours are unknown, or either park's are, nothing is paused.
+- Mickey's PhilharMagic still said open more than an hour after closing, with no wait. So at night we
+  show every ride as closed, and only a ride with a wait counts as proof that a park is still open.
+- Park hours and weather carry on, because the pause depends on the first and the header shows the second.
 
 ## How busy a park is
 
@@ -125,7 +139,7 @@ answer for 12 hours. Checked against the feed on 29 December 2026.
 - The full display needs both parks' hours and neither park fully open. If one is open, the other
   gets a short notice. A park with no hours listed for today is unknown, never sleeping.
 - The feed starts at today, so after midnight last night's hours can be missing. Closing can be as
-  late as 1:00 (New Year's Eve). Until 4:00 we say sleeping only if every ride is reported not open.
+  late as 1:00 (New Year's Eve). Until 4:00 we say sleeping only if no ride reports a wait.
 
 ## Extra Magic Time
 

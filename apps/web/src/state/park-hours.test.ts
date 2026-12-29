@@ -23,10 +23,12 @@ const stateAt = (
     disneyland = usual,
     adventure = usual,
     rideStatus = "",
+    waitTime = 10,
   }: Partial<{
     disneyland: object[];
     adventure: object[];
     rideStatus: string;
+    waitTime: number | null;
   }> = {},
 ) => {
   const ms = Date.parse(now);
@@ -45,6 +47,7 @@ const stateAt = (
     name: "Example Ride",
     parkId,
     status: rideStatus,
+    queue: { STANDBY: { waitTime: rideStatus === "OPERATING" ? waitTime : null } },
   }));
   const live = rideStatus ? parseResort({ liveData: rides }, ms) : ({ status: "unknown" } as const);
   return resortState(hours, live, now);
@@ -109,6 +112,9 @@ describe("whether the parks are sleeping", () => {
     const night = at("00:30", "2030-01-06");
     expect(stateAt(night, { ...today, rideStatus: "OPERATING" })).toEqual(NORMAL);
     expect(stateAt(night, today)).toEqual(NORMAL);
+    expect(stateAt(night, { ...today, rideStatus: "OPERATING", waitTime: null })).toMatchObject({
+      mood: "sleeping",
+    });
     expect(stateAt(night, { ...today, rideStatus: "CLOSED" })).toMatchObject({ mood: "sleeping" });
     expect(stateAt(at("04:00", "2030-01-06"), today)).toMatchObject({ mood: "sleeping" });
   });

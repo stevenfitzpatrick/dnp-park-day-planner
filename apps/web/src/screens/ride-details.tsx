@@ -2,6 +2,7 @@ import { Clock, FastForward, type LucideIcon, RollerCoaster, Ruler, Users } from
 import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
 import { type RideFacts, rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { useCurrentTime } from "../state/clock.ts";
+import { useNight } from "../state/live-queues.ts";
 import type { PremierAccessSale, Queue } from "../state/queues.ts";
 import { CHECKING_CLOSING_TIME, describeClosing, rideHours } from "../state/ride-hours.ts";
 
@@ -15,6 +16,7 @@ const kindLabels = { family: "Family friendly", thrill: "Thrill ride" };
 
 export function RideDetails({ ride }: { ride: Queue }) {
   const facts = rideFacts.get(ride.id) ?? UNCHECKED_RIDE;
+  const { night, isCheckingHours } = useNight();
   const [nearScreen, setNearScreen] = useState(false);
   const watchPosition = useCallback((element: Element | null) => {
     if (!element) return;
@@ -46,9 +48,11 @@ export function RideDetails({ ride }: { ride: Queue }) {
           {kindLabels[facts.kind]}
         </Detail>
       )}
-      <Detail icon={Clock}>
-        {nearScreen ? <ClosingTime ride={ride} /> : CHECKING_CLOSING_TIME}
-      </Detail>
+      {!night && (
+        <Detail icon={Clock}>
+          {nearScreen && !isCheckingHours ? <ClosingTime ride={ride} /> : CHECKING_CLOSING_TIME}
+        </Detail>
+      )}
     </div>
   );
 }

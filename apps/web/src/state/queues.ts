@@ -96,6 +96,17 @@ export function queuesNow(live: ResortLive, now: number): QueuesNow {
     : { status: "known", rides, checkedAt: live.measuredAt };
 }
 
+export function queuesOvernight(live: ResortLive): QueuesNow {
+  if (live.status !== "known") return live;
+  const rides = live.queues.rides.map(
+    (ride): Queue =>
+      ride.status === "open" ? { ...ride, status: "closed", waitMinutes: null } : ride,
+  );
+  return rides.length === 0
+    ? { status: "unknown" }
+    : { status: "known", rides, checkedAt: live.measuredAt };
+}
+
 export const SHORT_WAIT_UP_TO = 20;
 export const MEDIUM_WAIT_UP_TO = 45;
 

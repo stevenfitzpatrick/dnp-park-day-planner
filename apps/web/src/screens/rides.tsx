@@ -7,10 +7,11 @@ import {
   RefreshCw,
   Wrench,
 } from "lucide-react";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
-import { useCurrentTime } from "../state/clock.ts";
+import { useLiveQueues } from "../state/live-queues.ts";
 import type { RefreshOutcome } from "../state/live-store.ts";
+import type { Night } from "../state/overnight.ts";
 import {
   type ArrangedRide,
   arrangeRides,
@@ -18,7 +19,6 @@ import {
   MEDIUM_WAIT_UP_TO,
   type Queue,
   type QueuesNow,
-  queuesNow,
   SHORT_WAIT_UP_TO,
 } from "../state/queues.ts";
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
@@ -34,8 +34,7 @@ const BOTH_PARKS = "both";
 
 export function RidesScreen() {
   const { trip, snapshot } = useTrip();
-  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
-  const queues = queuesNow(live, Date.parse(useCurrentTime()));
+  const { live, queues, night } = useLiveQueues();
   const [park, setPark] = useState(BOTH_PARKS);
   const [sortedBy, sortBy] = useSteadyReading(live);
   const arrange = (reading: Queue[]) =>
@@ -73,6 +72,7 @@ export function RidesScreen() {
         <QueueTimes
           live={live}
           queues={queues}
+          night={night}
           rides={open}
           isSorted={isSorted}
           onRefreshed={sortBy}
@@ -107,12 +107,14 @@ export function RidesScreen() {
 function QueueTimes({
   live,
   queues,
+  night,
   rides,
   isSorted,
   onRefreshed,
 }: {
   live: ResortLive;
   queues: QueuesNow;
+  night: Night | null;
   rides: ArrangedRide[];
   isSorted: boolean;
   onRefreshed: (reading: ResortLive) => void;
@@ -143,7 +145,9 @@ function QueueTimes({
       }
     >
       <p role="status" className="min-h-5 text-sm font-semibold">
-        {refreshing ? "Checking the queues again." : outcome && refreshOutcomes[outcome]}
+        {refreshing
+          ? "Checking the queues again."
+          : outcome && describeOutcome(outcome, night !== null)}
       </p>
       {queues.status === "checking" && <p className="text-muted">Checking the queues.</p>}
       {queues.status === "unknown" && (
@@ -151,9 +155,12 @@ function QueueTimes({
           Live queue times aren't available right now. We'll keep trying every few minutes.
         </p>
       )}
-      {queues.status === "known" && (
-        <OpenRides rides={rides} checkedAt={queues.checkedAt} isSorted={isSorted} />
-      )}
+      {queues.status === "known" &&
+        (night ? (
+          <ClosedForTheNight night={night} checkedAt={queues.checkedAt} />
+        ) : (
+          <OpenRides rides={rides} checkedAt={queues.checkedAt} isSorted={isSorted} />
+        ))}
     </Section>
   );
 }
@@ -164,6 +171,45 @@ const refreshOutcomes: Record<RefreshOutcome, string> = {
   failed: "We couldn't refresh the queues. Please try again.",
 };
 
+const describeOutcome = (outcome: RefreshOutcome, atNight: boolean) =>
+  atNight && outcome === "already-recent" ? "Already up to date." : refreshOutcomes[outcome];
+
+function ClosedForTheNight({
+  night: { checksResumeAt },
+  checkedAt,
+}: {
+  night: Night;
+  checkedAt: number;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="font-semibold">The parks are closed.</p>
+      <p className="text-muted text-sm">
+        {checksResumeAt
+          ? `Live queue times start again at ${formatParisTime(checksResumeAt)}.`
+          : "Live queue times start again before the parks open."}{" "}
+        Checked at {formatParisTime(new Date(checkedAt).toISOString())}.
+      </p>
+      <FavouritesLink />
+    </div>
+  );
+}
+
+function FavouritesLink() {
+  const { trip } = useTrip();
+  return (
+    <Link
+      viewTransition
+      to="/trip"
+      className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
+    >
+      {trip.plan.preferences.favouriteIds.length > 0
+        ? "Change your favourites"
+        : "Choose favourites to see them first"}
+    </Link>
+  );
+}
+
 function OpenRides({
   rides,
   checkedAt,
@@ -173,7 +219,6 @@ function OpenRides({
   checkedAt: number;
   isSorted: boolean;
 }) {
-  const { trip } = useTrip();
   const favourites = rides.filter(({ isFavourite }) => isFavourite);
   const others = rides.filter(({ isFavourite }) => !isFavourite);
   return (
@@ -185,15 +230,7 @@ function OpenRides({
         Checked at{" "}
         <span className="tabular-nums">{formatParisTime(new Date(checkedAt).toISOString())}</span>.
       </p>
-      <Link
-        viewTransition
-        to="/trip"
-        className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
-      >
-        {trip.plan.preferences.favouriteIds.length > 0
-          ? "Change your favourites"
-          : "Choose favourites to see them first"}
-      </Link>
+      <FavouritesLink />
       {rides.length === 0 && <p className="font-semibold">No rides are reported open right now.</p>}
       {favourites.length > 0 && (
         <div>
