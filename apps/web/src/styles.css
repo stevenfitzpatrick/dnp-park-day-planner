@@ -2,64 +2,46 @@
 @import "tailwindcss";
 @import "@fontsource-variable/cabin";
 
-/* Screens use these names, never raw colours, so dark mode only has to change the values. */
+/* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
   --font-sans: "Cabin Variable", system-ui, sans-serif;
-  --color-night: #3a349e;
+  --color-night: light-dark(#3a349e, #0a0d2c);
   --color-sun: #ffd36e;
   --color-on-sun: #231b52;
   --color-rain: #9fd4ff;
-  --color-dusk: #8450be;
-  --color-rosy: #ee8fb0;
-  --color-peach: #ffc79a;
-  --color-glow: #ffe9c2;
+  --color-dusk: light-dark(#8450be, #1b1c5a);
+  --color-rosy: light-dark(#ee8fb0, #3b2a80);
+  --color-peach: light-dark(#ffc79a, #7a3f98);
+  --color-glow: light-dark(#ffe9c2, #c25f9e);
   --shadow-scene: 0 20px 50px -18px rgb(20 12 70 / 0.45);
-  --color-paper: #f8f4ff;
-  --color-surface: #ffffff;
-  --color-ink: #231b52;
-  --color-muted: #5d5685;
-  --color-line: #e0d8f2;
-  --color-field: #857cab;
-  --color-title: #a02a6e;
-  --color-accent: #4326b8;
-  --color-accent-end: #7a35c9;
-  --color-on-accent: #ffffff;
-  --color-focus: #155dfc;
-  --color-good: #11633f;
-  --color-good-soft: #f0fdf4;
-  --color-warn: #8a4600;
-  --color-warn-soft: #fffbeb;
-  --color-bad: #a3222b;
-  --color-bad-soft: #fef2f2;
+  --color-paper: light-dark(#f8f4ff, #0d1030);
+  --color-surface: light-dark(#ffffff, #181c47);
+  --color-ink: light-dark(#231b52, #f3f0ff);
+  --color-muted: light-dark(#5d5685, #b9b5e0);
+  --color-line: light-dark(#e0d8f2, #343a78);
+  --color-field: light-dark(#857cab, #8984c0);
+  --color-title: light-dark(#a02a6e, #ff9fce);
+  --color-accent: light-dark(#4326b8, #ffd36e);
+  --color-accent-end: light-dark(#7a35c9, #ffb86b);
+  --color-on-accent: light-dark(#ffffff, #231b52);
+  --color-focus: light-dark(#155dfc, #8ab4ff);
+  --color-good: light-dark(#11633f, #6fd6a3);
+  --color-good-soft: light-dark(#f0fdf4, #12362a);
+  --color-warn: light-dark(#8a4600, #f5b95f);
+  --color-warn-soft: light-dark(#fffbeb, #3d2a10);
+  --color-bad: light-dark(#a3222b, #ffa3a8);
+  --color-bad-soft: light-dark(#fef2f2, #451d24);
 }
 
 @layer theme {
   :root {
     color-scheme: light dark;
 
-    @media (prefers-color-scheme: dark) {
-      --color-night: #0a0d2c;
-      --color-dusk: #1b1c5a;
-      --color-rosy: #3b2a80;
-      --color-peach: #7a3f98;
-      --color-glow: #c25f9e;
-      --color-paper: #0d1030;
-      --color-surface: #181c47;
-      --color-ink: #f3f0ff;
-      --color-muted: #b9b5e0;
-      --color-line: #343a78;
-      --color-field: #8984c0;
-      --color-title: #ff9fce;
-      --color-accent: #ffd36e;
-      --color-accent-end: #ffb86b;
-      --color-on-accent: #231b52;
-      --color-focus: #8ab4ff;
-      --color-good: #6fd6a3;
-      --color-good-soft: #12362a;
-      --color-warn: #f5b95f;
-      --color-warn-soft: #3d2a10;
-      --color-bad: #ffa3a8;
-      --color-bad-soft: #451d24;
+    &[data-theme="light"] {
+      color-scheme: light;
+    }
+    &[data-theme="dark"] {
+      color-scheme: dark;
     }
   }
 }
@@ -67,6 +49,17 @@
 /* Tall enough, at the reader's own text size, to keep the header pinned. */
 @custom-variant tall (@media (min-height: 35em));
 @custom-variant desk (@media (min-width: 48em) and (min-height: 30em));
+
+@custom-variant dark {
+  :root[data-theme="dark"] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) & {
+      @slot;
+    }
+  }
+}
 
 @custom-variant stars-moving {
   @media (prefers-reduced-motion: no-preference) {
@@ -193,6 +186,141 @@
         animation: weather-glow 4s ease-in-out infinite;
       }
     }
+  }
+}
+
+@utility moon {
+  position: absolute;
+  top: clamp(34px, 17%, 64px);
+  left: 91%;
+  width: clamp(34px, 4.6cqw, 62px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url("./assets/scene/moon.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 12px rgb(255 226 150 / 0.5));
+  opacity: 0;
+  translate: -50% -50%;
+
+  @variant dark {
+    opacity: 1;
+  }
+}
+
+@utility turn {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: clip;
+  pointer-events: none;
+  view-transition-name: turn;
+}
+
+@utility turn-star {
+  position: absolute;
+  top: var(--turn-y);
+  left: var(--turn-x);
+  aspect-ratio: 1;
+  background:
+    url("./assets/scene/sparkle.svg") center / 60% 60% no-repeat,
+    radial-gradient(closest-side, rgb(255 236 180 / 0.55), transparent);
+  margin: -18px;
+  animation: turn-gather 800ms var(--late) cubic-bezier(0.5, 0, 0.8, 0.6) both;
+
+  [data-turn="light"] & {
+    animation: turn-scatter 900ms calc(120ms + var(--late) / 3) cubic-bezier(0.15, 0.6, 0.4, 1) both;
+  }
+}
+
+@utility turn-moon {
+  position: absolute;
+  top: var(--turn-y);
+  left: var(--turn-x);
+  width: clamp(34px, 4.6vw, 62px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url("./assets/scene/moon.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 16px rgb(255 236 180 / 0.9));
+  translate: -50% -50%;
+  animation: turn-moon-in 1900ms ease-out both;
+
+  [data-turn="light"] & {
+    animation: turn-moon-out 600ms ease-in both;
+  }
+}
+
+@keyframes turn-gather {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--angle) + 75deg)) translateX(var(--distance)) scale(0.8);
+  }
+  12%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(0) scale(0.6);
+  }
+}
+
+@keyframes turn-scatter {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(0) scale(0.6);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--angle) + 60deg)) translateX(var(--distance)) scale(0.3);
+  }
+}
+
+@keyframes turn-moon-in {
+  0%,
+  30% {
+    opacity: 0;
+    scale: 0;
+  }
+  34% {
+    opacity: 1;
+  }
+  56% {
+    opacity: 1;
+    scale: 1.5;
+  }
+  72% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+@keyframes turn-moon-out {
+  0% {
+    opacity: 1;
+    scale: 1;
+  }
+  40% {
+    opacity: 1;
+    scale: 1.4;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+@keyframes turn-spread {
+  from {
+    clip-path: circle(0 at var(--turn-x) var(--turn-y));
+  }
+  to {
+    clip-path: circle(120vmax at var(--turn-x) var(--turn-y));
   }
 }
 
@@ -406,8 +534,9 @@
       radial-gradient(closest-side, rgb(255 246 216 / 0.7), transparent 30%);
     content: "";
     opacity: 0;
-
-    @media (prefers-color-scheme: dark) {
+  }
+  @variant dark {
+    &::after {
       opacity: 1;
     }
   }
@@ -724,6 +853,20 @@
 }
 
 @layer base {
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(turn) {
+    animation: none;
+  }
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: turn-spread 1000ms 900ms cubic-bezier(0.5, 0, 0.6, 1) both;
+  }
+  [data-turn="light"]::view-transition-new(root) {
+    animation: turn-spread 1100ms 200ms cubic-bezier(0.4, 0, 0.6, 1) both;
+  }
   /* Keep whatever has keyboard focus clear of the pinned header and tabs. */
   html {
     scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));

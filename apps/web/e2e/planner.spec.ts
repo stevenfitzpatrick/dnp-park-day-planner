@@ -333,6 +333,67 @@ test("the sky moves until paused, and never for people who prefer less motion", 
   await expect(page.getByRole("button", { name: "Pause the stars" })).toBeHidden();
 });
 
+test.describe("light and dark", () => {
+  const to = (page: Page, mode: "light" | "dark") =>
+    page.getByRole("button", { name: `Switch to ${mode} mode` });
+  const background = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const [paper, night] = ["rgb(248, 244, 255)", "rgb(13, 16, 48)"];
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`the switch is remembered, with motion set to ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "light", reducedMotion });
+      await page.goto("/app");
+      expect(await background(page)).toBe(paper);
+      await to(page, "dark").focus();
+      await page.keyboard.press("Enter");
+      await expect(to(page, "light")).toBeFocused();
+      await expect(page.locator(".turn")).toHaveCount(reducedMotion === "reduce" ? 0 : 1);
+      expect(await background(page)).toBe(night);
+      await expect(page.locator(".moon")).toHaveCSS("opacity", "1");
+      await expect(page.locator(".turn")).toHaveCount(0);
+      await expectNoAccessibilityProblems(page);
+      await page.reload();
+      await expect(to(page, "light")).toBeVisible();
+      expect(await background(page)).toBe(night);
+      await to(page, "light").click();
+      await expect(to(page, "dark")).toBeVisible();
+      await page.emulateMedia({ colorScheme: "dark" });
+      await expect(to(page, "light")).toBeVisible();
+      expect(await background(page)).toBe(night);
+    });
+  }
+
+  test("light can be chosen on a dark device", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto("/today");
+    await to(page, "light").click();
+    expect(await background(page)).toBe(paper);
+    await expect(page.locator(".moon")).toHaveCSS("opacity", "0");
+    await expectNoAccessibilityProblems(page);
+  });
+
+  test("quick repeat presses settle on the last choice", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/app");
+    await to(page, "dark").click();
+    await to(page, "light").click();
+    await to(page, "dark").click();
+    await expect(page.locator(".turn")).toHaveCount(0);
+    await expect(to(page, "light")).toBeVisible();
+    expect(await background(page)).toBe(night);
+  });
+
+  test("pausing the stars also skips the transition", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/app");
+    await page.getByRole("button", { name: "Pause the stars" }).click();
+    await to(page, "dark").click();
+    expect(await background(page)).toBe(night);
+    await expect(page.locator(".turn")).toHaveCount(0);
+  });
+});
+
 for (const width of [320, 360, 412]) {
   test(`times and badges stay level with their names at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });

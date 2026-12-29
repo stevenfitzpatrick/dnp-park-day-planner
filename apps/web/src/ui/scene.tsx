@@ -18,7 +18,7 @@ const castleStars: Star[] = [
 
 const skyStars: Star[] = [
   { x: 66, y: 18, size: 13, delay: 27 },
-  { x: 88, y: 16, size: 12, delay: 11 },
+  { x: 76, y: 30, size: 12, delay: 11 },
 ];
 
 const shootingStars: SceneStyle[] = [
@@ -108,6 +108,7 @@ export function Scene({ duel }: { duel: boolean }) {
     <div aria-hidden="true" className="scene absolute inset-0 -z-10">
       <div className="@container absolute inset-x-0 top-0 bottom-(--horizon)">
         <Sparkles stars={skyStars} />
+        <span className="moon" />
         {shootingStars.map((style) => (
           <span key={style.left} className="shooting-star" style={style} />
         ))}

@@ -89,6 +89,27 @@ export function Button({
   );
 }
 
+export function IconButton({
+  label,
+  onPress,
+  children,
+}: {
+  label: string;
+  onPress: (button: Element) => void;
+  children: ReactNode;
+}) {
+  return (
+    <SdkButton
+      aria-label={label}
+      title={label}
+      onClick={(event) => onPress(event.currentTarget)}
+      className="grid size-[44px] shrink-0 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-sun"
+    >
+      {children}
+    </SdkButton>
+  );
+}
+
 export function SwitchField({
   label,
   description,

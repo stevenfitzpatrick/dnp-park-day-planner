@@ -2,9 +2,10 @@ import { useLocation } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { Button } from "../ui/controls.tsx";
+import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { setupSteps } from "./setup-steps.ts";
 
-export function SetupHeader() {
+export function SetupHeader({ still }: { still: boolean }) {
   const { trip, dispatch } = useTrip();
   const { pathname } = useLocation();
   const current = setupSteps.findIndex((step) => step.path === pathname);
@@ -28,6 +29,7 @@ export function SetupHeader() {
             </p>
           )}
         </div>
+        <ThemeToggle still={still} />
         {step && (
           <Button
             variant="onNight"
