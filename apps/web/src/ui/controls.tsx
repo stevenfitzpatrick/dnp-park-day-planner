@@ -12,7 +12,6 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import { Button as SdkButton } from "@ui-sdk/react/button";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import {
   CalendarDay,
   CalendarGrid,
@@ -297,18 +296,6 @@ export function ToggleChoice<T extends string>({
         </Toggle>
       ))}
     </ToggleGroup>
-  );
-}
-
-export function ShowMore({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Collapsible open={open} onOpenChange={(next) => setOpen(next)}>
-      <CollapsibleTrigger className={`${buttonClass("quiet")} -ml-3`}>
-        {open ? "Show fewer" : label}
-      </CollapsibleTrigger>
-      <CollapsiblePanel>{children}</CollapsiblePanel>
-    </Collapsible>
   );
 }
 

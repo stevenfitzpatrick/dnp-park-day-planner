@@ -581,6 +581,13 @@
   text-align: center;
 }
 
+/* Covers the hairline a phone can show round a pinned header as its address bar slides in. */
+@utility header-edge {
+  box-shadow:
+    0 1px 0 var(--color-night),
+    0 -4rem 0 var(--color-night);
+}
+
 @utility arrives {
   @media (prefers-reduced-motion: no-preference) {
     transition: opacity 200ms ease-out;
@@ -1143,6 +1150,7 @@
   }
   /* Keep whatever has keyboard focus clear of the pinned header and tabs. */
   html {
+    background: var(--color-night);
     scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
 
     @variant tall {

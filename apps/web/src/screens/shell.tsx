@@ -1,5 +1,5 @@
 import { formatParisTime } from "@planner/planning-engine";
-import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
+import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
 import { useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
@@ -17,8 +17,8 @@ import { FIRST_LOAD, type ShellContext } from "./welcome.tsx";
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
   { to: "/today", label: "Today", icon: CalendarDays },
+  { to: "/rides", label: "Rides", icon: FerrisWheel },
   { to: "/trip", label: "Trip", icon: Users },
-  { to: "/playground", label: "Playground", icon: FlaskConical },
 ];
 
 export function Shell() {
@@ -52,7 +52,7 @@ export function Shell() {
 
 function Header({ still }: { still: boolean }) {
   return (
-    <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
+    <header className="gutter header-edge tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
       <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-5">
         <div className="hidden desk:block">
           <Brand />

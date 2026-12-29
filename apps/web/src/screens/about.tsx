@@ -42,7 +42,7 @@ export function AboutScreen() {
                 The Paris time and the weather in the header are live, and the weather in the castle
                 picture follows it. The weather is for the area around the resort. The next parade
                 and show in the header are today's published times, and can still change. The queue
-                times on the Today screen are live too, with each ride's planned closing time. None
+                times on the Rides screen are live too, with each ride's planned closing time. None
                 of this changes the planner's suggestions yet.
               </p>
               <p>

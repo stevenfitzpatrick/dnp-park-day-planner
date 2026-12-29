@@ -8,7 +8,7 @@ This is a personal project and an AI engineering learning exercise. It is not af
 endorsed by Disney.
 
 **Status:** milestone 1, a local demo. The planner runs on sample data. The Paris
-time, weather, next parade and show in the header, and queue times on Today are live.
+time, weather, next parade and show in the header, and queue times on Rides are live.
 
 ## Run it
 
@@ -37,7 +37,7 @@ you already have a Chromium, set `PLAYWRIGHT_CHROMIUM_PATH` to it instead.
 
 ## Replay the worked example
 
-1. Open **Playground** and press **Reset scenario**. It is 11:15 in Fantasyland, lunch is at 12:15
+1. Open http://localhost:5173/playground, which is not in the menu, and press **Reset scenario**. It is 11:15 in Fantasyland, lunch is at 12:15
    and rain is due at 11:35. The answer is It's a Small World.
 2. Change one thing, then reset before trying the next:
 
