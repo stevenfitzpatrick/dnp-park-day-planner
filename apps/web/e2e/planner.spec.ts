@@ -143,3 +143,22 @@ test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
   const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
   expect(nav && nav.y + nav.height).toBe(430);
 });
+
+test("the stars move until paused, and never for people who prefer less motion", async ({
+  page,
+}) => {
+  const moving = () =>
+    page.evaluate(
+      () => document.getAnimations().filter((a) => a.playState === "running").length > 0,
+    );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/app");
+  await expect.poll(moving).toBe(true);
+  await page.getByRole("button", { name: "Pause the stars" }).click();
+  await expect.poll(moving).toBe(false);
+  await page.getByRole("button", { name: "Play the stars" }).click();
+  await expect.poll(moving).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(moving).toBe(false);
+  await expect(page.getByRole("button", { name: "Pause the stars" })).toBeHidden();
+});

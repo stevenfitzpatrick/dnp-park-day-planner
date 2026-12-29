@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -18,6 +18,17 @@ const open = (path: string) => {
   return userEvent.setup();
 };
 const answer = (name: string | RegExp) => screen.findByRole("heading", { level: 2, name });
+
+describe("Stars", () => {
+  it("can be paused, and stay paused on the next visit", async () => {
+    const user = open("/app");
+    await user.click(await screen.findByRole("button", { name: "Pause the stars" }));
+    expect(screen.getByRole("button", { name: "Play the stars" })).toBeVisible();
+    cleanup();
+    open("/today");
+    expect(await screen.findByRole("button", { name: "Play the stars" })).toBeVisible();
+  });
+});
 
 describe("Now", () => {
   it("shows the worked example and says the data is a sample", async () => {

@@ -1,7 +1,8 @@
 import { formatParisTime, minutesBetween } from "@planner/planning-engine";
 import { CalendarDays, Compass, FlaskConical, Sparkles, Users } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
@@ -15,13 +16,18 @@ const tabs = [
 
 export function Shell() {
   const { pathname } = useLocation();
+  const [starsPaused, setStarsPaused] = useState(loadStarsPaused);
+  const toggleStars = () => {
+    setStarsPaused(!starsPaused);
+    saveStarsPaused(!starsPaused);
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at the top
   useEffect(() => {
     // Braces matter: newer browsers return a promise here, which React would call as a cleanup.
     window.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div data-stars={starsPaused ? "paused" : "moving"} className="flex min-h-dvh flex-col">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-3"
@@ -32,7 +38,7 @@ export function Shell() {
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet />
       </main>
-      <SiteFooter />
+      <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
     </div>
   );
 }
