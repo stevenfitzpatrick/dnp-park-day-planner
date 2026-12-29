@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
+/* Screens use these names, never raw colours, so dark mode only has to change the values. */
 @theme {
   --font-sans: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  /* The same in both modes: the header, and the highlight on it. */
   --color-night: #1d2b53;
-  --color-night-soft: #33447a;
+  --color-sun: #ffcf5c;
   --color-paper: #f6f4ef;
+  --color-surface: #ffffff;
   --color-ink: #1b2136;
   --color-muted: #555d75;
   --color-line: #d8d5cb;
   --color-field: #7d8397;
-  --color-sun: #ffcf5c;
+  --color-accent: #1d2b53;
+  --color-accent-soft: #33447a;
+  --color-on-accent: #ffffff;
+  --color-focus: #155dfc;
   --color-good: #11633f;
+  --color-good-soft: #f0fdf4;
   --color-warn: #8a4600;
+  --color-warn-soft: #fffbeb;
   --color-bad: #a3222b;
+  --color-bad-soft: #fef2f2;
 }
 
+@layer theme {
+  :root {
+    color-scheme: light dark;
+
+    @media (prefers-color-scheme: dark) {
+      --color-paper: #10141f;
+      --color-surface: #1a2030;
+      --color-ink: #eceef5;
+      --color-muted: #a9b0c3;
+      --color-line: #323a4f;
+      --color-field: #8a91a6;
+      --color-accent: #b8c7ff;
+      --color-accent-soft: #d3dcff;
+      --color-on-accent: #141b33;
+      --color-focus: #8ab4ff;
+      --color-good: #6fd6a3;
+      --color-good-soft: #12362a;
+      --color-warn: #f5b95f;
+      --color-warn-soft: #3d2a10;
+      --color-bad: #ffa3a8;
+      --color-bad-soft: #451d24;
+    }
+  }
+}
+
+/* Tall enough, at the reader's own text size, to keep the header pinned. */
+@custom-variant tall (@media (min-height: 35em));
+
 @layer base {
+  /* Keep whatever has keyboard focus clear of the pinned header and tabs. */
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+
+    @variant tall {
+      scroll-padding-top: calc(7rem + env(safe-area-inset-top, 0px));
+    }
+  }
   body {
     @apply bg-paper font-sans text-ink antialiased;
   }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-blue-600;
+    @apply outline-3 outline-offset-2 outline-focus;
   }
   button:not(:disabled) {
     cursor: pointer;

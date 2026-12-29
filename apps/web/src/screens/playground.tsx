@@ -4,6 +4,7 @@ import {
   explain,
   formatParisTime,
 } from "@planner/planning-engine";
+import { Fragment, useState } from "react";
 import type { Trip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, NumberField, SelectField, SwitchField, TimeField } from "../ui/controls.tsx";
@@ -18,6 +19,8 @@ const statusOptions = [
 
 export function PlaygroundScreen() {
   const { trip, snapshot, recommendation, dispatch } = useTrip();
+  // Changing the key gives every field a fresh start, including any showing an error.
+  const [resets, setResets] = useState(0);
   const answer = explain(recommendation, snapshot);
   const evaluations = recommendation.evaluations.toSorted(
     (a, b) => Number(b.feasible) - Number(a.feasible) || compareEvaluations(a, b),
@@ -38,59 +41,72 @@ export function PlaygroundScreen() {
         <p className="font-bold text-lg">{answer.headline}</p>
         <p className="mt-1">{answer.body}</p>
       </section>
-      <Button onClick={() => dispatch({ type: "reset" })}>Reset scenario</Button>
+      <Button
+        onClick={() => {
+          dispatch({ type: "reset" });
+          setResets((n) => n + 1);
+        }}
+      >
+        Reset scenario
+      </Button>
 
-      <Section title="Conditions">
-        <TimeField
-          label="Time now"
-          value={formatParisTime(trip.now)}
-          onChange={(time) => dispatch({ type: "set-time", time })}
-        />
-        {trip.commitments.map((booking) => (
+      <Fragment key={resets}>
+        <Section title="Conditions">
           <TimeField
-            key={booking.id}
-            label={`Start of ${booking.title}`}
-            value={formatParisTime(booking.startsAt)}
-            onChange={(time) => dispatch({ type: "set-booking-time", id: booking.id, time })}
+            label="Time now"
+            value={formatParisTime(trip.now)}
+            onChange={(time) => dispatch({ type: "set-time", time })}
           />
-        ))}
-        <FeedControls trip={trip} />
-      </Section>
+          {trip.commitments.map((booking) => (
+            <TimeField
+              key={booking.id}
+              label={`Start of ${booking.title}`}
+              value={formatParisTime(booking.startsAt)}
+              onChange={(time) => dispatch({ type: "set-booking-time", id: booking.id, time })}
+            />
+          ))}
+          <FeedControls trip={trip} />
+        </Section>
 
-      <Section title="Rides">
-        <ul>
-          {snapshot.activities.map((activity) => {
-            const condition = trip.conditions[activity.id];
-            return (
-              <li key={activity.id} className="border-line border-t py-3 first:border-t-0">
-                <p className="font-semibold">{activity.name}</p>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <SelectField
-                    label={`${activity.name} status`}
-                    hideLabel
-                    value={condition?.status ?? "unknown"}
-                    options={[...statusOptions]}
-                    onChange={(status) =>
-                      dispatch({ type: "set-condition", id: activity.id, change: { status } })
-                    }
-                  />
-                  <NumberField
-                    label={`${activity.name} wait`}
-                    hideLabel
-                    unit="min"
-                    value={condition?.waitMinutes ?? null}
-                    min={0}
-                    max={240}
-                    onChange={(waitMinutes) =>
-                      dispatch({ type: "set-condition", id: activity.id, change: { waitMinutes } })
-                    }
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </Section>
+        <Section title="Rides">
+          <ul>
+            {snapshot.activities.map((activity) => {
+              const condition = trip.conditions[activity.id];
+              return (
+                <li key={activity.id} className="border-line border-t py-3 first:border-t-0">
+                  <p className="font-semibold">{activity.name}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <SelectField
+                      label={`${activity.name} status`}
+                      hideLabel
+                      value={condition?.status ?? "unknown"}
+                      options={[...statusOptions]}
+                      onChange={(status) =>
+                        dispatch({ type: "set-condition", id: activity.id, change: { status } })
+                      }
+                    />
+                    <NumberField
+                      label={`${activity.name} wait`}
+                      hideLabel
+                      unit="min"
+                      value={condition?.waitMinutes ?? null}
+                      min={0}
+                      max={240}
+                      onChange={(waitMinutes) =>
+                        dispatch({
+                          type: "set-condition",
+                          id: activity.id,
+                          change: { waitMinutes },
+                        })
+                      }
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      </Fragment>
 
       <Section title="Why">
         <p className="mb-2 text-muted text-sm">
@@ -159,7 +175,7 @@ function EvaluationRow({ evaluation, now }: { evaluation: Evaluation; now: strin
       : ({ tone: "warn", label: "Can't tell" } as const);
   return (
     <li className="space-y-1 border-line border-t py-3 first:border-t-0">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
         <p className="font-semibold">{activity.name}</p>
         <Badge tone={verdict.tone}>{verdict.label}</Badge>
       </div>

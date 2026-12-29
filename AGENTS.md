@@ -25,6 +25,8 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - Use `type`, not `interface`. Biome enforces it.
 - Only `apps/web/src/ui/controls.tsx` imports UI SDK. It is in beta; its docs for the installed
   version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
+- Use the named colours in `apps/web/src/styles.css`, never raw ones such as `bg-white`, so dark mode
+  works without extra classes.
 - Pin exact dependency versions. Add a dependency or package only when something uses it.
 - Changing a planning rule means a test, a new `RULE_VERSION` and, if it is a judgement call, a
   short record in `docs/decisions`.

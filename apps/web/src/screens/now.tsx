@@ -45,7 +45,7 @@ export function NowScreen() {
       <h1 className="font-bold text-2xl">What next?</h1>
       <section
         aria-labelledby="answer"
-        className="space-y-4 rounded-2xl border-2 border-night bg-white p-4"
+        className="space-y-4 rounded-2xl border-2 border-accent bg-surface p-[16px]"
       >
         <h2 id="answer" ref={headingRef} tabIndex={-1} className="font-bold text-2xl">
           {headline}
@@ -54,7 +54,7 @@ export function NowScreen() {
         <p>{body}</p>
         <Freshness result={result} />
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(max(7.5rem,40%),1fr))] gap-2">
           {chosen?.timing && (
             <>
               <Button
@@ -122,7 +122,7 @@ export function NowScreen() {
           )}
         </div>
         {decision.kind === "need-height" && (
-          <Link to="/trip" className="inline-block py-2 font-semibold text-night underline">
+          <Link to="/trip" className="inline-block py-2 font-semibold text-accent underline">
             Add heights on the Trip screen
           </Link>
         )}
@@ -165,7 +165,7 @@ function TimingFacts({ evaluation: { timing } }: { evaluation: Evaluation }) {
       : []),
   ];
   return (
-    <dl className="grid grid-cols-3 gap-2">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(max(5.5rem,30%),1fr))] gap-2">
       {facts.map((fact) => (
         <div key={fact.label} className="rounded-xl bg-paper p-3">
           <dt className="text-muted text-xs">{fact.label}</dt>

@@ -5,7 +5,8 @@ import { formatDuration } from "../ui/format.ts";
 import { Badge, Section } from "../ui/layout.tsx";
 import { StatusBadge } from "../ui/status.tsx";
 
-const row = "flex items-center justify-between gap-3 border-line border-t py-2.5 first:border-t-0";
+const row =
+  "flex flex-wrap items-center justify-between gap-x-3 border-line border-t py-2.5 first:border-t-0 [&>:last-child]:ml-auto";
 
 export function TodayScreen() {
   const { snapshot } = useTrip();

@@ -23,24 +23,24 @@ export function Shell() {
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-3"
       >
         Skip to content
       </a>
       <NextBookingBar />
-      <main id="main" tabIndex={-1} className="flex-1 space-y-4 px-4 pt-4 pb-28 outline-none">
+      <main id="main" tabIndex={-1} className="flex-1 space-y-4 px-[16px] pt-4 pb-28 outline-none">
         <Outlet />
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-white pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-surface pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="mx-auto grid max-w-xl grid-cols-4">
+        <ul className="mx-auto flex max-w-xl flex-wrap">
           {tabs.map(({ to, label, icon: Icon }) => (
-            <li key={to}>
+            <li key={to} className="min-w-max flex-1">
               <NavLink
                 to={to}
-                className="flex min-h-16 flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-night"
+                className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent"
               >
                 <Icon aria-hidden="true" size={22} />
                 {label}
@@ -58,12 +58,12 @@ function NextBookingBar() {
   const next = recommendation.nextBooking;
   const minutes = next ? minutesBetween(snapshot.now, next.commitment.startsAt) : 0;
   return (
-    <header className="sticky top-0 z-10 bg-night px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white">
+    <header className="tall:sticky top-0 z-10 bg-night px-[16px] pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white">
       <div className="flex items-center justify-between gap-3 text-xs">
         <span>
           Paris time <strong className="tabular-nums">{formatParisTime(snapshot.now)}</strong>
         </span>
-        <span className="rounded-full bg-sun px-2.5 py-1 font-bold text-ink">
+        <span className="rounded-full bg-sun px-2.5 py-1 font-bold text-night">
           Sample data, not live
         </span>
       </div>
