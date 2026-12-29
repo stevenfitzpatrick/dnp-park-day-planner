@@ -3,6 +3,7 @@ import { Link } from "react-router";
 export function Brand() {
   return (
     <Link
+      viewTransition
       to="/app"
       className="inline-flex min-h-[64px] items-center gap-2 font-bold text-lg focus-visible:outline-sun"
     >

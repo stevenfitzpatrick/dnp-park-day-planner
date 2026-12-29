@@ -3,20 +3,32 @@ import "./zod-config.ts";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router";
+import { createBrowserRouter, ScrollRestoration } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { countVisits } from "./analytics.ts";
 import { App } from "./app.tsx";
 import { theme } from "./state/theme.ts";
+import { letTapsThroughTransitions } from "./ui/tap-through.ts";
 import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root");
 theme.restore();
+letTapsThroughTransitions();
+const router = createBrowserRouter([
+  {
+    path: "*",
+    element: (
+      <>
+        <App />
+        <ScrollRestoration />
+      </>
+    ),
+  },
+]);
 createRoot(root).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <RouterProvider router={router} />
   </StrictMode>,
 );
 countVisits(import.meta.env.VERCEL_ENV);

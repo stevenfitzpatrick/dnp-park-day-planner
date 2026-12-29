@@ -52,7 +52,10 @@ export function ThemeToggle({ still }: { still: boolean }) {
       }),
     );
     transition.ready.catch(() => undefined);
-    transition.finished.finally(() => setTurn((now) => (now === next ? null : now)));
+    transition.finished.finally(() => {
+      setTurn((now) => (now === next ? null : now));
+      if (dataset.turn === to) delete dataset.turn;
+    });
   };
 
   return (

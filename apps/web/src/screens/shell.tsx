@@ -1,6 +1,6 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
 import { useCurrentTime } from "../state/clock.ts";
@@ -31,11 +31,6 @@ export function Shell() {
   };
   const { trip } = useTrip();
   const settingUp = trip.stage === "setup";
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at the top
-  useEffect(() => {
-    // Braces matter: newer browsers return a promise here, which React would call as a cleanup.
-    window.scrollTo(0, 0);
-  }, [pathname]);
   if (settingUp && !pathname.startsWith("/welcome") && pathname !== "/about")
     return <Navigate to="/welcome" replace state={key === "default" ? FIRST_LOAD : null} />;
   return (
@@ -57,16 +52,16 @@ export function Shell() {
 
 function Header({ still }: { still: boolean }) {
   return (
-    <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
-      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8">
+    <header className="gutter header-edge tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
+      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-5">
         <div className="hidden desk:block">
           <Brand />
         </div>
         <MainNav />
-        <div className="contents desk:ml-auto desk:flex desk:flex-wrap desk:items-center desk:gap-x-4">
+        <div className="contents desk:flex desk:basis-full desk:flex-wrap desk:items-center desk:justify-end desk:gap-x-3 one-row:ml-auto one-row:basis-auto">
           <ComingUp />
           <ParisTime />
-          <div className="-mr-[11px] flex items-center gap-1 desk:gap-3">
+          <div className="-mr-[11px] flex flex-1 basis-36 items-center justify-end gap-1 desk:flex-none desk:basis-auto desk:gap-2">
             <LiveWeather />
             <ThemeToggle still={still} />
           </div>
@@ -87,10 +82,16 @@ function MainNav() {
           <li key={to} className="min-w-max flex-1 desk:flex-none">
             <NavLink
               to={to}
-              className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:min-h-[44px] desk:rounded-full desk:border desk:border-transparent desk:px-4 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:bg-white/10 desk:aria-[current=page]:border-white/60 desk:aria-[current=page]:bg-white/15 desk:aria-[current=page]:text-white"
+              viewTransition
+              className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:min-h-[44px] desk:rounded-full desk:border desk:border-transparent desk:px-3 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:bg-white/10 desk:aria-[current=page]:border-white/60 desk:aria-[current=page]:bg-white/15 desk:aria-[current=page]:text-white"
             >
               <Icon aria-hidden="true" size={22} className="desk:hidden" />
-              {label}
+              <span
+                data-label={label}
+                className="grid justify-items-center after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)]"
+              >
+                {label}
+              </span>
             </NavLink>
           </li>
         ))}
@@ -112,7 +113,7 @@ function ParisTime() {
       />
       <span>
         Paris time{" "}
-        <time dateTime={now} className="font-bold tabular-nums">
+        <time dateTime={now} className="clock-face font-bold">
           {formatParisTime(now)}
         </time>
       </span>

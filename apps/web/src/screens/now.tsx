@@ -208,7 +208,11 @@ export function NowScreen() {
                 )}
               </div>
               {decision.kind === "need-height" && (
-                <Link to="/trip" className="inline-block py-2 font-semibold text-accent underline">
+                <Link
+                  viewTransition
+                  to="/trip"
+                  className="inline-block py-2 font-semibold text-accent underline"
+                >
                   Add heights on the Trip screen
                 </Link>
               )}
