@@ -19,7 +19,7 @@ What we know, and how we know it. Checked by calling the services on 29 December
 
 ## Queue times
 
-The Today screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
+The Rides screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
 page is showing. Checked against the feed on 29 December 2026.
 
 - We show the ordinary (standby) queue only. The feed also has single rider waits. Its paid return time
@@ -35,6 +35,7 @@ page is showing. Checked against the feed on 29 December 2026.
   wait of 0 and would fill the top of a shortest-first list.
 - `CLOSED` says nothing about why or for how long. Most rides report it after closing time, and
   Crush's Coaster had since September. So we say "Closed", not "Closed today".
+- Rides that are down, closed or of unknown status sit in their own sections below the queues.
 - Waits older than 20 minutes are hidden. So is the whole list if rides are reported open but none
   has changed for an hour, because the feed has probably stuck.
 

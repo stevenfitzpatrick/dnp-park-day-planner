@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { AboutScreen } from "./screens/about.tsx";
 import { NowScreen } from "./screens/now.tsx";
 import { PlaygroundScreen } from "./screens/playground.tsx";
+import { RidesScreen } from "./screens/rides.tsx";
 import { Shell } from "./screens/shell.tsx";
 import { TodayScreen } from "./screens/today.tsx";
 import { TripScreen } from "./screens/trip.tsx";
@@ -15,6 +16,7 @@ export function App() {
         <Route element={<Shell />}>
           <Route path="/app" element={<NowScreen />} />
           <Route path="/today" element={<TodayScreen />} />
+          <Route path="/rides" element={<RidesScreen />} />
           <Route path="/trip" element={<TripScreen />} />
           <Route path="/playground" element={<PlaygroundScreen />} />
           <Route path="/welcome" element={<WelcomeScreen step="visit" />} />

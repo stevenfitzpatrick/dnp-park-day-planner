@@ -5,7 +5,6 @@ import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, SplitList, SplitRow, Stack } from "../ui/layout.tsx";
 import { StatusBadge } from "../ui/status.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
-import { QueueTimes } from "./queue-times.tsx";
 import { DayPicker } from "./trip/day-picker.tsx";
 
 export function TodayScreen() {
@@ -29,7 +28,6 @@ export function TodayScreen() {
             <RestaurantsNotOpen />
           </Stack>
         </div>
-        <QueueTimes />
       </PageBody>{" "}
     </>
   );
