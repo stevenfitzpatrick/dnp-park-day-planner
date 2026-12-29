@@ -51,6 +51,9 @@ visible in the header or footer. The weather itself links to Open-Meteo, and the
 the full credit and licence. This is quieter than the visible link beside the weather that Open-Meteo
 asks for, so revisit it before the site is promoted widely.
 
+**How we show the ThemeParks.wiki credit.** Its terms ask for a clear, visible credit where the data
+is shown, so the linked words are in the footer of every screen and on the About page.
+
 ## Ask the owner first
 
 Stop and ask before adding adverts, payments or subscriptions, publishing to an app store, or using

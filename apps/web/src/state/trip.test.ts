@@ -1,4 +1,9 @@
-import { parisTimeToInstant, recommend, walkMinutes } from "@planner/planning-engine";
+import {
+  formatParisTime,
+  parisTimeToInstant,
+  recommend,
+  walkMinutes,
+} from "@planner/planning-engine";
 import { at, sampleSnapshot } from "@planner/planning-engine/fixtures";
 import { describe, expect, it } from "vitest";
 import { characterRestaurants, fireworks, restaurants, shows } from "../data/places.ts";
@@ -6,6 +11,7 @@ import { loadTrip, saveTrip } from "./storage.ts";
 import {
   type Booking,
   newTrip,
+  nextBookingToday,
   sampleTrip,
   type Trip,
   type TripAction,
@@ -99,6 +105,17 @@ describe("a family's own trip", () => {
     expect(toSnapshot(booked).commitments).toEqual([]);
     const next = tripReducer(booked, { type: "set-day", day: middle });
     expect(toSnapshot(next).commitments.map((c) => c.id)).toEqual(["dinner"]);
+  });
+
+  it("shows a booking on its own day by the real clock, whatever day is being planned", () => {
+    const booked = tripReducer(ownTrip, { type: "save-booking", booking: dinner });
+    const at = (day: string, time: string) =>
+      nextBookingToday(booked, parisTimeToInstant(day, time));
+    expect(at(first, "17:00")).toBeNull();
+    expect(at(middle, "10:00")?.commitment.id).toBe("dinner");
+    expect(formatParisTime(at(middle, "10:00")?.leaveBy ?? "")).toBe("17:47");
+    expect(at(middle, "20:00")).toBeNull();
+    expect(nextBookingToday(sampleTrip, sampleTrip.now)).toBeNull();
   });
 
   it("changes a booking in place and keeps ones outside new dates", () => {
