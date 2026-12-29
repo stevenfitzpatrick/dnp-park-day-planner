@@ -70,7 +70,7 @@ import {
   Minus,
   Plus,
 } from "lucide-react";
-import { Fragment, type ReactNode, useState } from "react";
+import { type FocusEvent, Fragment, type ReactNode, useMemo, useState } from "react";
 
 const buttonStyles = {
   primary:
@@ -444,17 +444,20 @@ function LabelledField({
   hideLabel = false,
   error,
   problem,
+  onBlur,
   children,
 }: {
   label: string;
   hideLabel?: boolean;
   error: string | undefined;
   problem?: string;
+  onBlur?: (event: FocusEvent) => void;
   children: ReactNode;
 }) {
   return (
     <Field
       {...(error !== undefined && { invalid: true })}
+      {...(onBlur && { onBlur })}
       className="group/field flex min-h-12 flex-wrap items-center justify-between gap-x-2"
     >
       <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>{label}</FieldLabel>
@@ -485,31 +488,85 @@ export function TimeField({ label, value, error, onChange }: InputProps) {
 const monthButton =
   "grid size-[44px] place-items-center rounded-full text-accent hover:bg-paper data-disabled:opacity-40";
 
-export function DateField({ label, value, min, error, onChange }: InputProps & { min: string }) {
+const dateInput =
+  "min-h-[42px] w-[7rem] min-w-[5.5rem] rounded-lg phone:flex-1 bg-transparent text-center outline-none placeholder:text-muted";
+
+const showProblem = ({ target }: FocusEvent) => {
+  if (target instanceof HTMLInputElement) target.checkValidity();
+};
+
+type DateRange = { first: string; last: string };
+
+export function DateRangeField({
+  label,
+  startLabel,
+  endLabel,
+  hint,
+  problem,
+  value,
+  min,
+  maxDays,
+  error,
+  onChange,
+}: {
+  label: string;
+  startLabel: string;
+  endLabel: string;
+  hint: string;
+  problem: string;
+  value: DateRange | null;
+  min: string;
+  maxDays: number;
+  error?: string | undefined;
+  onChange: (value: DateRange | null) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [box, setBox] = useState<HTMLElement | null>(null);
+  const { first = null, last = null } = value ?? {};
+  const range = useMemo(
+    (): [string, string] | null => (first && last ? [first, last] : null),
+    [first, last],
+  );
   return (
-    <LabelledField label={label} error={error} problem="Choose a date from the calendar.">
+    <LabelledField label={label} error={error} problem={problem} onBlur={showProblem}>
       <DatePicker
+        mode="range"
+        className="min-w-0 max-w-full phone:w-full"
         locale="en-GB"
         timeZone="Europe/Paris"
         presentation="auto"
-        value={value || null}
+        value={range}
         min={min}
+        maxDays={maxDays}
         open={open}
         onOpenChange={setOpen}
-        onValueChange={(next) => onChange(typeof next === "string" ? next : "")}
+        onValueChange={(next) => {
+          const [first, last] = Array.isArray(next) ? next : [];
+          onChange(first && last ? { first, last } : null);
+        }}
       >
-        <div ref={setBox} className={segmentedBox}>
+        <div ref={setBox} className={`${segmentedBox} phone:flex-wrap`}>
           <DatePickerInput
+            aria-label={startLabel}
             inputMode="none"
-            placeholder="dd/mm/yyyy"
+            placeholder={startLabel}
             onClick={() => setOpen(true)}
-            className="min-h-[42px] w-28 min-w-0 rounded-lg bg-transparent pl-3 outline-none placeholder:text-muted"
+            className={dateInput}
+          />
+          <span aria-hidden="true" className="text-muted">
+            –
+          </span>
+          <DatePickerInput
+            end
+            aria-label={endLabel}
+            inputMode="none"
+            placeholder={endLabel}
+            onClick={() => setOpen(true)}
+            className={dateInput}
           />
           <DatePickerTrigger
             aria-label={`Open the calendar for ${label}`}
-            className="grid size-[42px] place-items-center rounded-lg text-accent"
+            className="grid size-[42px] shrink-0 place-items-center rounded-lg text-accent"
           >
             <CalendarDays aria-hidden="true" size={20} />
           </DatePickerTrigger>
@@ -531,7 +588,7 @@ export function DateField({ label, value, min, error, onChange }: InputProps & {
                 <ChevronRight aria-hidden="true" size={22} />
               </CalendarNext>
             </div>
-            <CalendarGrid className="w-full table-fixed border-collapse">
+            <CalendarGrid className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-[2px]">
               <CalendarWeekdays>
                 {(index) => (
                   <CalendarWeekday
@@ -544,11 +601,12 @@ export function DateField({ label, value, min, error, onChange }: InputProps & {
                 {(cell) => (
                   <CalendarDay
                     value={cell.date}
-                    className="h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-selected:bg-accent data-today:font-bold data-selected:text-on-accent data-disabled:opacity-40 data-today:underline data-today:underline-offset-4"
+                    className="h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-range-middle:rounded-none data-range-middle:bg-accent/15 data-range-end:bg-accent data-range-start:bg-accent data-today:font-bold data-range-end:text-on-accent data-range-start:text-on-accent data-disabled:opacity-40 data-today:underline data-today:underline-offset-4 forced-colors:data-range-end:bg-[Highlight] forced-colors:data-range-start:bg-[Highlight]"
                   />
                 )}
               </CalendarWeeks>
             </CalendarGrid>
+            <p className="pt-2 text-center text-muted text-sm">{hint}</p>
           </div>
         </DatePickerContent>
       </DatePicker>

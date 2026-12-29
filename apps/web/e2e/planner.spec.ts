@@ -824,7 +824,7 @@ test.describe("first visit", () => {
       await page.goto("/app");
       await expect(step(page, "When are you going?")).toBeVisible();
       await button(page, "Next").click();
-      await expect(page.getByText("Choose the day you arrive, today or later.")).toBeVisible();
+      await expect(page.getByText("Choose the days you arrive and leave.")).toBeVisible();
       await check();
       await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(20));
       await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(22));
@@ -877,10 +877,18 @@ test.describe("first visit", () => {
       await expectNoAccessibilityProblems(page);
       expect(await overflow(page)).toBe(0);
       await calendar.locator('[aria-current="date"]').click();
+      await expect(calendar).toBeVisible();
+      await button(page, "Next month").click();
+      const lastDay = calendar.locator("[data-value]:not([data-outside])").nth(9);
+      await lastDay.click();
       await expect(calendar).toBeHidden();
-      await expect(arrive).toHaveValue(/^\d\d\/\d\d\/\d{4}$/);
-
-      await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
+      for (const end of ["Arrive", "Leave"])
+        await expect(page.getByLabel(end, { exact: true })).toHaveValue(/^\d\d\/\d\d\/\d{4}$/);
+      await arrive.click();
+      await expect(calendar).toHaveCSS("opacity", "1");
+      await expectNoAccessibilityProblems(page);
+      await page.keyboard.press("Escape");
+      await expect(calendar).toBeHidden();
       await button(page, "Next").click();
       await button(page, "Next").click();
       await page.getByRole("combobox", { name: "Hotel" }).click();
