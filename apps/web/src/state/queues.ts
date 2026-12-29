@@ -60,7 +60,7 @@ export function readQueues(liveData: unknown[]): QueueReport {
         return {
           id,
           name: tidyName(name),
-          parkId: parkByFeedId.get(parkId ?? "") ?? null,
+          parkId: parkByFeedId.get(parkId ?? "")?.id ?? null,
           status: known,
           waitMinutes: known === "open" ? (queue?.STANDBY.waitTime ?? null) : null,
         };

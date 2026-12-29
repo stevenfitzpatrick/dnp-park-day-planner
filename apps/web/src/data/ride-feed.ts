@@ -27,7 +27,10 @@ const placesWithoutARideQueue = {
 
 export const notRideIds: ReadonlySet<string> = new Set(Object.values(placesWithoutARideQueue));
 
-export const parkByFeedId: ReadonlyMap<string, string> = new Map([
-  ["dae968d5-630d-4719-8b06-3d107e944401", "disneyland-park"],
-  ["ca888437-ebb4-4d50-aed2-d227f7096968", "adventure-world"],
+export const parkByFeedId: ReadonlyMap<string, { id: string; name: string }> = new Map([
+  ["dae968d5-630d-4719-8b06-3d107e944401", { id: "disneyland-park", name: "Disneyland Park" }],
+  [
+    "ca888437-ebb4-4d50-aed2-d227f7096968",
+    { id: "adventure-world", name: "Disney Adventure World" },
+  ],
 ]);

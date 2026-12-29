@@ -43,13 +43,11 @@ describe("Stars", () => {
 });
 
 describe("Paris time", () => {
-  it("shows the real time in Paris, apart from the sample day's own time", () => {
+  it("shows the real time in Paris", () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 54), toFake: ["Date"] });
     open("/app");
     vi.useRealTimers();
-    const header = within(screen.getByRole("banner"));
-    expect(header.getByText("16:54")).toBeVisible();
-    expect(header.getByText("Sample day, 11:15")).toBeVisible();
+    expect(within(screen.getByRole("banner")).getByText("16:54")).toBeVisible();
   });
 });
 
@@ -70,13 +68,47 @@ describe("Live weather", () => {
   });
 });
 
+describe("Next parade and show", () => {
+  const header = () => screen.getByRole("banner");
+
+  it("shows the next real times with the park and a visible credit", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 54), toFake: ["Date"] });
+    const listing = (name: string, externalId: string, time: string) => ({
+      entityType: "SHOW",
+      name,
+      externalId,
+      parkId: "dae968d5-630d-4719-8b06-3d107e944401",
+      status: "OPERATING",
+      showtimes: [{ startTime: `2030-07-05T${time}:00+02:00` }],
+    });
+    const liveData = [
+      listing("Example Parade", "P1GS01", "17:30"),
+      listing("Example Musical", "P1GS02", "18:05"),
+    ];
+    vi.stubGlobal("fetch", async () => Response.json({ liveData }));
+    open("/app");
+    const parade = await within(header()).findByRole("button", { name: "Parade 17:30" });
+    expect(within(header()).getByRole("button", { name: "Show 18:05" })).toBeVisible();
+    expect(header()).not.toHaveTextContent("lunch");
+    fireEvent.click(parade);
+    const popover = await screen.findByRole("dialog", { hidden: true });
+    expect(popover).toHaveTextContent("17:30Example ParadeParade, in 36 min, Disneyland Park");
+    expect(popover).toHaveTextContent("18:05Example MusicalShow, in 1 h 11 min, Disneyland Park");
+    vi.useRealTimers();
+    expect(screen.getByText("Powered by ThemeParks.wiki")).toBeInTheDocument();
+  });
+
+  it("says so when the times cannot be fetched", async () => {
+    open("/app");
+    expect(await within(header()).findByText("Show times unknown")).toBeVisible();
+  });
+});
+
 describe("Now", () => {
-  it("shows the worked example and says the data is a sample", async () => {
+  it("shows the worked example and says its data is made up", async () => {
     open("/app");
     await answer("Try It's a Small World");
-    expect(screen.getByText("Sample data, not live")).toBeVisible();
-    const header = within(screen.getByRole("banner"));
-    expect(header.getByText("in 1 h", { exact: false })).toBeVisible();
+    expect(screen.getByText(/show times on this page are made up/)).toBeVisible();
     expect(screen.getByText(/Not affiliated with Disney/)).toBeVisible();
   });
 

@@ -30,6 +30,17 @@ page is showing. Checked against the feed on 29 December 2026.
 - Waits older than 20 minutes are hidden. So is the whole list if rides are reported open but none
   has changed for an hour, because the feed has probably stuck.
 
+## Next parade and show
+
+The header reads the same live feed as the queue times, fetched once for both. Checked against the feed on 29 December 2026.
+
+- The feed has no "parade" type. We call a show a parade when its name contains "parade" or
+  "cavalcade".
+- Character meets and reserved viewing areas are listed as shows. Their `externalId` starts `P1M`,
+  `P2M`, `P1RV` or `P2RV`, and we leave them out. This is a pattern we noticed, not a documented rule.
+- The live feed only had that day's times. If it has none for today, the header says the time is
+  unknown.
+
 ## Places in the booking form
 
 `apps/web/src/data/places.ts` lists real places by name and area, so a booking can fill in its park.

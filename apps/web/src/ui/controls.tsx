@@ -36,6 +36,7 @@ import {
   NumberInputGroup,
   NumberInputIncrement,
 } from "@ui-sdk/react/number-input";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import {
   type ListData,
   Select,
@@ -108,6 +109,33 @@ export function IconButton({
     >
       {children}
     </SdkButton>
+  );
+}
+
+export function DetailsPopover({
+  title,
+  triggerClass,
+  trigger,
+  children,
+}: {
+  title: string;
+  triggerClass: string;
+  trigger: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger className={triggerClass}>{trigger}</PopoverTrigger>
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        collisionPadding={12}
+        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-[16px] text-ink shadow-scene outline-none"
+      >
+        <PopoverTitle className="mb-3 font-bold text-title">{title}</PopoverTitle>
+        {children}
+      </PopoverContent>
+    </Popover>
   );
 }
 

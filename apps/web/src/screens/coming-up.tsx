@@ -1,0 +1,137 @@
+import { formatParisTime, type Instant, minutesBetween } from "@planner/planning-engine";
+import { Drama, Flag, type LucideIcon, Utensils } from "lucide-react";
+import { type ReactNode, useSyncExternalStore } from "react";
+import { useCurrentTime } from "../state/clock.ts";
+import { nextPerformance, type PerformanceKind } from "../state/performances.ts";
+import { resortLive } from "../state/resort-live.ts";
+import { nextBookingToday } from "../state/trip.ts";
+import { useTrip } from "../state/trip-context.tsx";
+import { DetailsPopover } from "../ui/controls.tsx";
+import { formatDuration } from "../ui/format.ts";
+
+type Row = { id: string; name: string; startsAt: Instant; detail: string };
+
+const kinds: { kind: PerformanceKind; label: string; icon: LucideIcon }[] = [
+  { kind: "show", label: "Show", icon: Drama },
+  { kind: "parade", label: "Parade", icon: Flag },
+];
+
+const emptyWords = {
+  checking: "Checking show times",
+  unknown: "Show times unknown",
+  known: "No more shows or parades listed today",
+};
+
+export function ComingUp() {
+  const { trip } = useTrip();
+  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
+  const now = useCurrentTime();
+  const booking = nextBookingToday(trip, now);
+
+  const listed = kinds.map((kind) => ({ ...kind, next: nextPerformance(live, kind.kind, now) }));
+  const upcoming = listed
+    .flatMap(({ next, ...kind }) =>
+      next.status === "known" ? [{ ...kind, ...next.performance }] : [],
+    )
+    .sort((a, b) => minutesBetween(b.startsAt, a.startsAt));
+  const feed = listed.some(({ next }) => next.status === "unknown") ? "unknown" : live.status;
+  const missing =
+    upcoming.length === 0
+      ? emptyWords[feed]
+      : listed
+          .filter(({ next }) => next.status === "none-left")
+          .map(({ label }) => `No more ${label.toLowerCase()}s listed today`)
+          .join(". ");
+
+  const rows: Row[] = [
+    ...upcoming.map(({ kind, label, name, park, startsAt }) => ({
+      id: kind,
+      name,
+      startsAt,
+      detail: [label, `in ${formatDuration(minutesBetween(now, startsAt))}`, park]
+        .filter(Boolean)
+        .join(", "),
+    })),
+    ...(booking
+      ? [
+          {
+            id: "booking",
+            name: booking.commitment.title,
+            startsAt: booking.commitment.startsAt,
+            detail: booking.leaveBy
+              ? `Your booking, leave by ${formatParisTime(booking.leaveBy)}`
+              : "Your booking, walking time unknown",
+          },
+        ]
+      : []),
+  ].sort((a, b) => minutesBetween(b.startsAt, a.startsAt));
+
+  return (
+    <div className="order-3 flex w-full flex-wrap items-center gap-1.5 pt-1 text-sm desk:order-none desk:w-auto desk:gap-1 desk:pt-0">
+      {booking && (
+        <Tag rows={rows} missing={missing} busy yours>
+          <strong className="tabular-nums">
+            {booking.leaveBy
+              ? `Leave by ${formatParisTime(booking.leaveBy)}`
+              : `Booking ${formatParisTime(booking.commitment.startsAt)}`}
+          </strong>
+        </Tag>
+      )}
+      {upcoming.map(({ kind, label, icon, startsAt }) => (
+        <Tag key={kind} rows={rows} missing={missing} busy={booking !== null} icon={icon}>
+          <span>
+            {label} <strong className="tabular-nums">{formatParisTime(startsAt)}</strong>
+          </span>
+        </Tag>
+      ))}
+      {upcoming.length === 0 && <p className="flex min-h-[44px] items-center">{missing}</p>}
+    </div>
+  );
+}
+
+function Tag({
+  rows,
+  missing,
+  busy,
+  yours = false,
+  icon: Icon = Utensils,
+  children,
+}: {
+  rows: Row[];
+  missing: string;
+  busy: boolean;
+  yours?: boolean;
+  icon?: LucideIcon;
+  children: ReactNode;
+}) {
+  const colours = yours
+    ? "bg-sun text-on-sun focus-visible:outline-white"
+    : "bg-white/12 hover:bg-white/20 focus-visible:outline-sun";
+  return (
+    <DetailsPopover
+      title="Coming up"
+      triggerClass={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-[11px] ${busy ? "desk:px-[8px]" : ""} ${colours}`}
+      trigger={
+        <>
+          {!busy && <Icon aria-hidden="true" size={18} className="shrink-0" />}
+          {children}
+        </>
+      }
+    >
+      <ul className="space-y-3">
+        {rows.map(({ id, name, startsAt, detail }) => (
+          <li key={id} className="grid grid-cols-[3.75rem_1fr] items-baseline gap-x-2">
+            <time dateTime={startsAt} className="font-bold text-xl tabular-nums">
+              {formatParisTime(startsAt)}
+            </time>
+            <span className="wrap-anywhere min-w-0">
+              <strong className="block">{name}</strong>
+              <span className="text-muted text-sm">{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {missing && <p className="mt-3 text-muted text-sm">{missing}.</p>}
+    </DetailsPopover>
+  );
+}
