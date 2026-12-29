@@ -1,0 +1,28 @@
+{
+  "id": "/app",
+  "name": "Park Day Planner",
+  "short_name": "Park Day",
+  "description": "Decide where to go next on a family park day.",
+  "lang": "en-GB",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#3a349e",
+  "theme_color": "#3a349e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

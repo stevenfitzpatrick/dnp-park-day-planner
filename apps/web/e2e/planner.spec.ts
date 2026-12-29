@@ -170,6 +170,34 @@ test("the worked example, done, replanned, undone and reset", async ({ page }) =
   await expect(answer(page, "Try It's a Small World")).toBeVisible();
 });
 
+test("Chrome finds nothing stopping the app from being installed", async ({ page }) => {
+  await page.goto("/app");
+  const chrome = await page.context().newCDPSession(page);
+  const { errors } = await chrome.send("Page.getAppManifest");
+  expect(errors).toEqual([]);
+  const { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");
+  expect(installabilityErrors.filter(({ errorId }) => errorId !== "in-incognito")).toEqual([]);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the home screen steps are accessible and fit in ${colorScheme} mode`, async ({ page }, {
+    project,
+  }) => {
+    test.skip(project.name === "desktop", "The button is for phones");
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/app");
+    const button = page.getByRole("button", { name: "Add to home screen" });
+    await button.click();
+    const steps = page.getByRole("dialog", { name: "Add to home screen" });
+    await expect(steps).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+    await steps.getByRole("button", { name: "Close" }).click();
+    await expect(button).toBeFocused();
+  });
+}
+
 test("live weather in the header links to its source, and About credits it", async ({ page }) => {
   await page.goto("/app");
   const weather = page.getByRole("banner").getByRole("link", { name: /Open-Meteo/ });

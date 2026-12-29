@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app.tsx";
+import { homeScreen } from "./state/home-screen.ts";
 import { resortLive } from "./state/resort-live.ts";
 import { loadTrip, saveTrip } from "./state/storage.ts";
 import { sampleTrip } from "./state/trip.ts";
@@ -40,6 +41,37 @@ describe("Stars", () => {
     cleanup();
     open("/today");
     expect(await screen.findByRole("button", { name: "Play the stars" })).toBeVisible();
+  });
+});
+
+describe("Add to home screen", () => {
+  const press = async () => {
+    const user = open("/app");
+    await user.click(await screen.findByRole("button", { name: "Add to home screen" }));
+    return user;
+  };
+
+  it("asks the browser once it offers, then falls back to the steps", async () => {
+    homeScreen.listen();
+    const prompt = vi.fn(() => Promise.resolve());
+    const offer = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt });
+    window.dispatchEvent(offer);
+    expect(offer.defaultPrevented).toBe(true);
+
+    const user = await press();
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Add to home screen" }));
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("dialog", { hidden: true })).toBeInTheDocument();
+  });
+
+  it("copies the app's address from the steps", async () => {
+    const user = await press();
+    await user.click(await screen.findByRole("button", { name: "Copy link", hidden: true }));
+    expect(await screen.findByText("Link copied")).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(`${location.origin}/app`);
   });
 });
 

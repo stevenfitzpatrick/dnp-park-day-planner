@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Button } from "./controls.tsx";
+import { HomeScreenButton } from "./home-screen-button.tsx";
 
 const credits = [
   { href: "https://www.themeparks.wiki/", text: "Powered by ThemeParks.wiki" },
@@ -37,6 +38,7 @@ export function SiteFooter({
         >
           About this planner
         </Link>
+        <HomeScreenButton />
         <div className="motion-reduce:hidden">
           <Button variant="quiet" onClick={onToggleStars}>
             {starsPaused ? "Play the stars" : "Pause the stars"}
