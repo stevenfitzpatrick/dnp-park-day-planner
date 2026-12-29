@@ -8,6 +8,7 @@ import { RouterProvider } from "react-router/dom";
 import { countVisits } from "./analytics.ts";
 import { App } from "./app.tsx";
 import { homeScreen } from "./state/home-screen.ts";
+import { saveAppOnDevice } from "./state/saved-app.ts";
 import { theme } from "./state/theme.ts";
 import { letTapsThroughTransitions } from "./ui/tap-through.ts";
 import "./styles.css";
@@ -34,3 +35,4 @@ createRoot(root).render(
   </StrictMode>,
 );
 countVisits(import.meta.env.VERCEL_ENV);
+if (import.meta.env.PROD) void saveAppOnDevice();

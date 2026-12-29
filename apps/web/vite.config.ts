@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { savedApp } from "./service-worker/plugin.ts";
 
 /**
  * Production builds only run our own scripts and only talk to our own origin, Open-Meteo and
@@ -33,7 +34,7 @@ const csp: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), csp],
+  plugins: [react(), tailwindcss(), csp, savedApp()],
   define: { "import.meta.env.VERCEL_ENV": JSON.stringify(process.env.VERCEL_ENV ?? "") },
   test: {
     environment: "jsdom",

@@ -25,7 +25,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [ ] Move the saved trip from the browser to the database
 - [ ] Use arrival, leaving and breakfast answers when planning a day
 - [x] Install on a phone, with an "Add to home screen" button
-- [ ] Bookings and the last answer available offline
+- [x] Opens without signal, with the saved trip and bookings. Live waits, hours and weather show as
+      unknown until the signal is back
 - [ ] Our own park map with current position, kept on the phone
 - [ ] Link from each restaurant to its official page
 
