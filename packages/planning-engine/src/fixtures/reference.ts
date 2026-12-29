@@ -65,10 +65,10 @@ export const referenceSnapshot: Snapshot = {
     { from: "fantasyland", to: "main-street", minutes: 10 },
   ],
   party: [
-    { id: "adult-1", label: "Adult 1", heightCm: 178 },
-    { id: "adult-2", label: "Adult 2", heightCm: 165 },
-    { id: "child-1", label: "Child 1", heightCm: 122 },
-    { id: "child-2", label: "Child 2", heightCm: 110 },
+    { id: "adult-1", kind: "adult", label: "Adult 1", heightCm: 178 },
+    { id: "adult-2", kind: "adult", label: "Adult 2", heightCm: 165 },
+    { id: "child-1", kind: "child", label: "Child 1", heightCm: 122 },
+    { id: "child-2", kind: "child", label: "Child 2", heightCm: 110 },
   ],
   commitments: [
     {

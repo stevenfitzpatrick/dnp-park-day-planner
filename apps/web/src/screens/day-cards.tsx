@@ -1,6 +1,7 @@
 import { formatParisTime, minutesBetween, type Park } from "@planner/planning-engine";
-import { sampleShows } from "@planner/planning-engine/fixtures";
 import { Clock, Flag, Utensils } from "lucide-react";
+import { Link } from "react-router";
+import { showsOn } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
@@ -39,6 +40,7 @@ export function Bookings() {
   const bookings = snapshot.commitments.toSorted((a, b) => until(a.startsAt) - until(b.startsAt));
   return (
     <Section title="Your bookings" icon={Utensils}>
+      {bookings.length === 0 && <p className="text-muted">Nothing booked for this day.</p>}
       <SplitList>
         {bookings.map((booking) => {
           const minutes = until(booking.startsAt);
@@ -64,13 +66,20 @@ export function Bookings() {
           );
         })}
       </SplitList>
+      <Link
+        to="/trip"
+        className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
+      >
+        Add or change bookings
+      </Link>
     </Section>
   );
 }
 
 export function ShowTimes() {
+  const { trip } = useTrip();
   const { areaName, until } = useDay();
-  const shows = sampleShows.map((show) => ({
+  const shows = showsOn(trip.day).map((show) => ({
     ...show,
     upcoming: show.startTimes.filter((time) => until(time) >= 0),
   }));

@@ -1,4 +1,5 @@
-import type { Activity, Condition, Preferences, Snapshot } from "../model.ts";
+import type { Activity, Condition, Preferences, Snapshot, TravelLeg } from "../model.ts";
+import { walkMinutes } from "../travel.ts";
 import { at, referencePreferences, referenceSnapshot } from "./reference.ts";
 
 /**
@@ -35,6 +36,95 @@ const extraConditions: Record<string, Condition> = {
   crush: { status: "closed", waitMinutes: null },
 };
 
+const addedAreas = [
+  {
+    id: "world-premiere",
+    name: "World Premiere",
+    parkId: "adventure-world",
+    near: "worlds-of-pixar",
+    extra: 4,
+  },
+  {
+    id: "avengers-campus",
+    name: "Marvel Avengers Campus",
+    parkId: "adventure-world",
+    near: "worlds-of-pixar",
+    extra: 5,
+  },
+  {
+    id: "adventure-way",
+    name: "Adventure Way",
+    parkId: "adventure-world",
+    near: "worlds-of-pixar",
+    extra: 5,
+  },
+  {
+    id: "world-of-frozen",
+    name: "World of Frozen",
+    parkId: "adventure-world",
+    near: "worlds-of-pixar",
+    extra: 9,
+  },
+  {
+    id: "resort",
+    name: "Disney Village or a hotel",
+    parkId: "resort",
+    near: "main-street",
+    extra: 12,
+  },
+];
+
+const coreAreas = [
+  ...referenceSnapshot.areas,
+  { id: "frontierland", name: "Frontierland", parkId: "disneyland-park" },
+  { id: "adventureland", name: "Adventureland", parkId: "disneyland-park" },
+  { id: "discoveryland", name: "Discoveryland", parkId: "disneyland-park" },
+  { id: "worlds-of-pixar", name: "Worlds of Pixar", parkId: "adventure-world" },
+];
+
+const coreTravel: TravelLeg[] = [
+  ...referenceSnapshot.travel,
+  { from: "main-street", to: "main-street", minutes: 3 },
+  { from: "main-street", to: "frontierland", minutes: 7 },
+  { from: "main-street", to: "adventureland", minutes: 8 },
+  { from: "main-street", to: "discoveryland", minutes: 6 },
+  { from: "main-street", to: "worlds-of-pixar", minutes: 18 },
+  { from: "fantasyland", to: "frontierland", minutes: 10 },
+  { from: "fantasyland", to: "adventureland", minutes: 8 },
+  { from: "fantasyland", to: "discoveryland", minutes: 8 },
+  { from: "fantasyland", to: "worlds-of-pixar", minutes: 26 },
+  { from: "frontierland", to: "frontierland", minutes: 4 },
+  { from: "frontierland", to: "adventureland", minutes: 5 },
+  { from: "frontierland", to: "discoveryland", minutes: 12 },
+  { from: "frontierland", to: "worlds-of-pixar", minutes: 23 },
+  { from: "adventureland", to: "adventureland", minutes: 4 },
+  { from: "adventureland", to: "discoveryland", minutes: 13 },
+  { from: "adventureland", to: "worlds-of-pixar", minutes: 24 },
+  { from: "discoveryland", to: "discoveryland", minutes: 4 },
+  { from: "discoveryland", to: "worlds-of-pixar", minutes: 22 },
+  { from: "worlds-of-pixar", to: "worlds-of-pixar", minutes: 4 },
+];
+
+const walkBetween = (from: string, to: string) =>
+  walkMinutes(coreTravel, { id: from, areaId: from }, { id: to, areaId: to }) ?? 0;
+
+const addedTravel: TravelLeg[] = addedAreas.flatMap((added, i) => [
+  { from: added.id, to: added.id, minutes: 4 },
+  ...coreAreas.map((core) => ({
+    from: added.id,
+    to: core.id,
+    minutes: added.extra + (core.id === added.near ? 0 : walkBetween(added.near, core.id)),
+  })),
+  ...addedAreas.slice(i + 1).map((other) => ({
+    from: added.id,
+    to: other.id,
+    minutes:
+      added.extra +
+      other.extra +
+      (added.near === other.near ? 0 : walkBetween(added.near, other.near)),
+  })),
+]);
+
 export const sampleSnapshot: Snapshot = {
   ...referenceSnapshot,
   parks: [
@@ -47,37 +137,10 @@ export const sampleSnapshot: Snapshot = {
     },
   ],
   ticketedParkIds: ["disneyland-park", "adventure-world"],
-  areas: [
-    ...referenceSnapshot.areas,
-    { id: "frontierland", name: "Frontierland", parkId: "disneyland-park" },
-    { id: "adventureland", name: "Adventureland", parkId: "disneyland-park" },
-    { id: "discoveryland", name: "Discoveryland", parkId: "disneyland-park" },
-    { id: "worlds-of-pixar", name: "Worlds of Pixar", parkId: "adventure-world" },
-  ],
+  areas: [...coreAreas, ...addedAreas.map(({ id, name, parkId }) => ({ id, name, parkId }))],
   activities: [...referenceSnapshot.activities, ...extraActivities],
   conditions: { ...referenceSnapshot.conditions, ...extraConditions },
-  travel: [
-    ...referenceSnapshot.travel,
-    { from: "main-street", to: "main-street", minutes: 3 },
-    { from: "main-street", to: "frontierland", minutes: 7 },
-    { from: "main-street", to: "adventureland", minutes: 8 },
-    { from: "main-street", to: "discoveryland", minutes: 6 },
-    { from: "main-street", to: "worlds-of-pixar", minutes: 18 },
-    { from: "fantasyland", to: "frontierland", minutes: 10 },
-    { from: "fantasyland", to: "adventureland", minutes: 8 },
-    { from: "fantasyland", to: "discoveryland", minutes: 8 },
-    { from: "fantasyland", to: "worlds-of-pixar", minutes: 26 },
-    { from: "frontierland", to: "frontierland", minutes: 4 },
-    { from: "frontierland", to: "adventureland", minutes: 5 },
-    { from: "frontierland", to: "discoveryland", minutes: 12 },
-    { from: "frontierland", to: "worlds-of-pixar", minutes: 23 },
-    { from: "adventureland", to: "adventureland", minutes: 4 },
-    { from: "adventureland", to: "discoveryland", minutes: 13 },
-    { from: "adventureland", to: "worlds-of-pixar", minutes: 24 },
-    { from: "discoveryland", to: "discoveryland", minutes: 4 },
-    { from: "discoveryland", to: "worlds-of-pixar", minutes: 22 },
-    { from: "worlds-of-pixar", to: "worlds-of-pixar", minutes: 4 },
-  ],
+  travel: [...coreTravel, ...addedTravel],
   commitments: [
     ...referenceSnapshot.commitments,
     {

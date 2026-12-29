@@ -1,12 +1,14 @@
+import { formatDay } from "@planner/planning-engine";
 import { sampleRestaurants } from "@planner/planning-engine/fixtures";
 import { useTrip } from "../state/trip-context.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, SplitList, SplitRow } from "../ui/layout.tsx";
 import { StatusBadge } from "../ui/status.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { DayPicker } from "./trip/day-picker.tsx";
 
 export function TodayScreen() {
-  const { snapshot } = useTrip();
+  const { trip, snapshot } = useTrip();
   const areaName = (id: string) => snapshot.areas.find((a) => a.id === id)?.name;
   const rides = snapshot.activities.map((a) => ({
     id: a.id,
@@ -18,8 +20,13 @@ export function TodayScreen() {
 
   return (
     <>
-      <PageTitle title="Today" />
+      <PageTitle title="Today">{trip.stage === "own" && formatDay(trip.day)}</PageTitle>
       <PageBody>
+        {trip.stage === "own" && (
+          <div className="max-w-[28rem] space-y-2">
+            <DayPicker />
+          </div>
+        )}
         <div className="grid gap-4 desk:grid-cols-2 desk:gap-6">
           <ParkTimes />
 

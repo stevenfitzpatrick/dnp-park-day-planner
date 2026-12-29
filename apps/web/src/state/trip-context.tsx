@@ -26,7 +26,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   useEffect(() => saveTrip(trip), [trip]);
   const value = useMemo(() => {
     const snapshot = toSnapshot(trip);
-    return { trip, snapshot, recommendation: recommend(snapshot, trip.preferences), dispatch };
+    return { trip, snapshot, recommendation: recommend(snapshot, trip.plan.preferences), dispatch };
   }, [trip]);
   return <TripContext value={value}>{children}</TripContext>;
 }
