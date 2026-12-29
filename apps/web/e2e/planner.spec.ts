@@ -170,7 +170,7 @@ test.describe("first visit", () => {
       const arrive = page.getByLabel("Arrive", { exact: true });
       await arrive.click();
       const calendar = page.getByRole("dialog");
-      await expect(calendar).toBeVisible();
+      await expect(calendar).toHaveCSS("opacity", "1");
       await expectNoAccessibilityProblems(page);
       expect(await overflow(page)).toBe(0);
       await calendar.locator('[aria-current="date"]').click();
@@ -181,7 +181,7 @@ test.describe("first visit", () => {
       await button(page, "Next").click();
       await button(page, "Next").click();
       await page.getByRole("combobox", { name: "Hotel" }).click();
-      await expect(page.getByRole("listbox")).toBeVisible();
+      await expect(page.locator('[data-slot="select-content"]')).toHaveCSS("opacity", "1");
       await expectNoAccessibilityProblems(page);
       expect(await overflow(page)).toBe(0);
       await page.keyboard.press("Escape");
