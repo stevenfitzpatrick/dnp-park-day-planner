@@ -1,7 +1,7 @@
 import { formatParisTime, minutesBetween } from "@planner/planning-engine";
-import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
+import { CalendarDays, Compass, FerrisWheel, FlaskConical, Users } from "lucide-react";
 import { useEffect } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
 
@@ -20,59 +20,94 @@ export function Shell() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
+    <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-3"
       >
         Skip to content
       </a>
-      <NextBookingBar />
-      <main id="main" tabIndex={-1} className="flex-1 space-y-4 px-[16px] pt-4 pb-28 outline-none">
+      <Header />
+      <main
+        id="main"
+        tabIndex={-1}
+        className="gutter flex-1 space-y-4 pt-4 pb-28 outline-none desk:space-y-6 desk:py-10"
+      >
         <Outlet />
       </main>
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-surface pb-[env(safe-area-inset-bottom)]"
-      >
-        <ul className="mx-auto flex max-w-xl flex-wrap">
-          {tabs.map(({ to, label, icon: Icon }) => (
-            <li key={to} className="min-w-max flex-1">
-              <NavLink
-                to={to}
-                className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent"
-              >
-                <Icon aria-hidden="true" size={22} />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <footer className="gutter hidden border-line border-t py-6 text-muted text-sm desk:block">
+        Park Day Planner is an unofficial family planner. This demo uses made-up data, saved only in
+        this browser.
+      </footer>
     </div>
   );
 }
 
-function NextBookingBar() {
+/**
+ * The same elements serve both layouts. On a phone the two rows dissolve (`contents`) into one
+ * compact block and the links become tabs fixed to the bottom of the screen.
+ */
+function Header() {
+  return (
+    <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
+      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8">
+        <Link
+          to="/app"
+          className="hidden min-h-[64px] items-center gap-2 font-bold text-lg focus-visible:outline-sun desk:flex"
+        >
+          <FerrisWheel aria-hidden="true" size={26} className="text-sun" />
+          Park Day Planner
+        </Link>
+        <MainNav />
+        <span className="order-1 rounded-full bg-sun px-2.5 py-1 font-bold text-night text-xs desk:order-none desk:ml-auto">
+          Sample data, not live
+        </span>
+      </div>
+      <NextBooking />
+    </header>
+  );
+}
+
+function MainNav() {
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-10 border-line border-t bg-surface pb-[env(safe-area-inset-bottom)] desk:static desk:border-0 desk:bg-transparent desk:pb-0"
+    >
+      <ul className="mx-auto flex max-w-xl flex-wrap desk:mx-0 desk:gap-x-1">
+        {tabs.map(({ to, label, icon: Icon }) => (
+          <li key={to} className="min-w-max flex-1 desk:flex-none">
+            <NavLink
+              to={to}
+              className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:border-transparent desk:border-y-3 desk:px-3 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:border-b-white desk:aria-[current=page]:border-b-sun desk:aria-[current=page]:text-white"
+            >
+              <Icon aria-hidden="true" size={22} className="desk:hidden" />
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function NextBooking() {
   const { snapshot, recommendation } = useTrip();
   const next = recommendation.nextBooking;
   const minutes = next ? minutesBetween(snapshot.now, next.commitment.startsAt) : 0;
   return (
-    <header className="tall:sticky top-0 z-10 bg-night px-[16px] pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white">
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <span>
-          Paris time <strong className="tabular-nums">{formatParisTime(snapshot.now)}</strong>
-        </span>
-        <span className="rounded-full bg-sun px-2.5 py-1 font-bold text-night">
-          Sample data, not live
-        </span>
-      </div>
-      <p className="mt-1">
+    <div className="desk:gutter contents desk:flex desk:flex-wrap desk:gap-x-8 desk:border-accent-soft desk:border-t desk:py-2.5 desk:text-sm">
+      <span className="text-xs desk:text-sm">
+        Paris time <strong className="tabular-nums">{formatParisTime(snapshot.now)}</strong>
+      </span>
+      <p className="order-2 mt-1 w-full desk:order-none desk:mt-0 desk:flex desk:w-auto desk:flex-wrap desk:gap-x-8">
         {next ? (
           <>
-            Next: <strong>{next.commitment.title}</strong> at{" "}
-            {formatParisTime(next.commitment.startsAt)},{" "}
-            {minutes >= 0 ? `in ${formatDuration(minutes)}` : `${formatDuration(-minutes)} ago`}
+            <span>
+              Next: <strong>{next.commitment.title}</strong> at{" "}
+              {formatParisTime(next.commitment.startsAt)},{" "}
+              {minutes >= 0 ? `in ${formatDuration(minutes)}` : `${formatDuration(-minutes)} ago`}
+            </span>
             {next.leaveBy && (
               <span className="block text-sm">Leave here by {formatParisTime(next.leaveBy)}</span>
             )}
@@ -81,6 +116,6 @@ function NextBookingBar() {
           "No more bookings today"
         )}
       </p>
-    </header>
+    </div>
   );
 }
