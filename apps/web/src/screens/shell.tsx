@@ -1,5 +1,5 @@
 import { formatParisTime, minutesBetween } from "@planner/planning-engine";
-import { CalendarDays, Compass, FerrisWheel, FlaskConical, Users } from "lucide-react";
+import { CalendarDays, Compass, FlaskConical, Sparkles, Users } from "lucide-react";
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
@@ -29,11 +29,7 @@ export function Shell() {
         Skip to content
       </a>
       <Header />
-      <main
-        id="main"
-        tabIndex={-1}
-        className="gutter flex-1 space-y-4 pt-4 pb-8 outline-none desk:space-y-6 desk:py-10"
-      >
+      <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet />
       </main>
       <SiteFooter />
@@ -49,11 +45,11 @@ function Header() {
           to="/app"
           className="hidden min-h-[64px] items-center gap-2 font-bold text-lg focus-visible:outline-sun desk:flex"
         >
-          <FerrisWheel aria-hidden="true" size={26} className="text-sun" />
+          <Sparkles aria-hidden="true" size={26} className="fill-sun text-sun" />
           Park Day Planner
         </Link>
         <MainNav />
-        <span className="order-1 rounded-full bg-sun px-2.5 py-1 font-bold text-night text-xs desk:order-none desk:ml-auto">
+        <span className="order-1 rounded-full bg-sun px-2.5 py-1 font-bold text-on-sun text-xs desk:order-none desk:ml-auto">
           Sample data, not live
         </span>
       </div>
@@ -73,7 +69,7 @@ function MainNav() {
           <li key={to} className="min-w-max flex-1 desk:flex-none">
             <NavLink
               to={to}
-              className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:border-transparent desk:border-y-3 desk:px-3 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:border-b-white desk:aria-[current=page]:border-b-sun desk:aria-[current=page]:text-white"
+              className="flex min-h-[64px] flex-col items-center justify-center gap-1 text-muted text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent desk:min-h-[44px] desk:rounded-full desk:border desk:border-transparent desk:px-4 desk:text-base desk:text-white desk:focus-visible:outline-sun desk:hover:bg-white/10 desk:aria-[current=page]:border-white/60 desk:aria-[current=page]:bg-white/15 desk:aria-[current=page]:text-white"
             >
               <Icon aria-hidden="true" size={22} className="desk:hidden" />
               {label}
@@ -90,7 +86,7 @@ function NextBooking() {
   const next = recommendation.nextBooking;
   const minutes = next ? minutesBetween(snapshot.now, next.commitment.startsAt) : 0;
   return (
-    <div className="desk:gutter contents desk:flex desk:flex-wrap desk:gap-x-8 desk:border-accent-soft desk:border-t desk:py-2.5 desk:text-sm">
+    <div className="desk:gutter contents desk:flex desk:flex-wrap desk:gap-x-8 desk:pb-2 desk:text-sm">
       <span className="text-xs desk:text-sm">
         Paris time <strong className="tabular-nums">{formatParisTime(snapshot.now)}</strong>
       </span>
@@ -103,7 +99,9 @@ function NextBooking() {
               {minutes >= 0 ? `in ${formatDuration(minutes)}` : `${formatDuration(-minutes)} ago`}
             </span>
             {next.leaveBy && (
-              <span className="block text-sm">Leave here by {formatParisTime(next.leaveBy)}</span>
+              <strong className="block text-sm text-sun">
+                Leave here by {formatParisTime(next.leaveBy)}
+              </strong>
             )}
           </>
         ) : (

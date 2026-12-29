@@ -24,7 +24,15 @@ describe("Now", () => {
     open("/app");
     await answer("Try It's a Small World");
     expect(screen.getByText("Sample data, not live")).toBeVisible();
-    expect(screen.getByText("in 1 h", { exact: false })).toBeVisible();
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByText("in 1 h", { exact: false })).toBeVisible();
+    expect(screen.getByText(/Not affiliated with Disney/)).toBeVisible();
+  });
+
+  it("shows the rest of the day under the answer", async () => {
+    open("/app");
+    await answer("The rest of your day");
+    for (const name of ["Your bookings", "Park times", "Show times"]) await answer(name);
   });
 
   it("cycles alternatives and moves focus to the new answer", async () => {

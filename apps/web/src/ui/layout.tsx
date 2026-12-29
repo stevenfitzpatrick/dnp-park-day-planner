@@ -1,22 +1,28 @@
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="space-y-4 desk:space-y-2">
-      <h1 className="font-bold text-2xl desk:text-4xl">{title}</h1>
-      {children && <p className="max-w-prose text-muted">{children}</p>}
-    </div>
-  );
-}
+export const row =
+  "flex flex-wrap items-center justify-between gap-x-3 border-line border-t py-2.5 first:border-t-0 [&>:last-child]:ml-auto";
 
 export function Stack({ children }: { children: ReactNode }) {
   return <div className="min-w-0 space-y-4 desk:space-y-6">{children}</div>;
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon?: LucideIcon;
+  children: ReactNode;
+}) {
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-surface p-[16px] desk:p-[24px]">
-      <h2 className="mb-2 font-bold text-lg">{title}</h2>
+    <section className="min-w-0 rounded-3xl border border-line bg-surface p-[16px] desk:p-[24px]">
+      <h2 className="mb-2 flex items-center gap-2 font-bold text-title text-xl">
+        {Icon && <Icon aria-hidden="true" size={22} className="shrink-0" />}
+        {title}
+      </h2>
       {children}
     </section>
   );
