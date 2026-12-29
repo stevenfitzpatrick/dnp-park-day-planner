@@ -26,6 +26,9 @@ page is showing. Checked against the feed on 29 December 2026.
   is Premier Access, and we show only whether that is on sale, not the price or the time slot.
 - Closing times need one request per ride, so each is fetched only once its row is shown, then every
   30 minutes. The feed allows 300 requests a minute from one address.
+- The refresh icon asks again at once, unless the last answer is under a minute old. The
+  [terms](https://www.themeparks.wiki/terms) say asking more than every 5 minutes is pointless,
+  because quicker requests get a cached answer, so nothing automatic asks more often than that.
 - `apps/web/src/data/ride-feed.ts` matches our ride ids to the feed's. A favourite the feed leaves
   out shows as "Status unknown", never as closed.
 - Ten playgrounds and walk-throughs, and the shooting gallery, are left out by hand. Most report a

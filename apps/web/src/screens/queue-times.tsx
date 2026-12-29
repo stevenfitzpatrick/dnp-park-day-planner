@@ -1,8 +1,9 @@
 import { formatParisTime } from "@planner/planning-engine";
-import { Hourglass } from "lucide-react";
+import { Hourglass, RefreshCw } from "lucide-react";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { useCurrentTime } from "../state/clock.ts";
+import type { RefreshOutcome } from "../state/live-store.ts";
 import {
   arrangeQueues,
   MEDIUM_WAIT_UP_TO,
@@ -12,9 +13,9 @@ import {
   SHORT_WAIT_UP_TO,
   waitLength,
 } from "../state/queues.ts";
-import { resortLive } from "../state/resort-live.ts";
+import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { ShowMore, ToggleChoice } from "../ui/controls.tsx";
+import { IconButton, ShowMore, ToggleChoice } from "../ui/controls.tsx";
 import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
 import { RideDetails } from "./ride-details.tsx";
 
@@ -24,8 +25,33 @@ const BOTH_PARKS = "both";
 export function QueueTimes() {
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
   const queues = queuesNow(live, Date.parse(useCurrentTime()));
+  const [refreshing, setRefreshing] = useState(false);
+  const [result, setResult] = useState<{ outcome: RefreshOutcome; seen: ResortLive }>();
+  const outcome = !refreshing && result?.seen === live ? result.outcome : undefined;
+  const refresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    const outcome = await resortLive.refreshNow();
+    setResult({ outcome, seen: resortLive.current() });
+    setRefreshing(false);
+  };
   return (
-    <Section title="Queue times" icon={Hourglass}>
+    <Section
+      title="Queue times"
+      icon={Hourglass}
+      action={
+        <IconButton label="Refresh queue times" variant="onCard" onPress={refresh}>
+          <RefreshCw
+            aria-hidden="true"
+            size={20}
+            className={refreshing ? "motion-safe:animate-spin" : ""}
+          />
+        </IconButton>
+      }
+    >
+      <p role="status" className="text-sm font-semibold">
+        {refreshing ? "Checking the queues again." : outcome && refreshOutcomes[outcome]}
+      </p>
       {queues.status === "checking" && <p className="text-muted">Checking the queues.</p>}
       {queues.status === "unknown" && (
         <p className="text-muted">
@@ -38,6 +64,12 @@ export function QueueTimes() {
     </Section>
   );
 }
+
+const refreshOutcomes: Record<RefreshOutcome, string> = {
+  updated: "Queue times updated.",
+  "already-recent": "Already up to date. We check again every 5 minutes.",
+  failed: "We couldn't refresh the queues. Please try again.",
+};
 
 function KnownQueues({ rides, checkedAt }: { rides: Queue[]; checkedAt: number }) {
   const { trip, snapshot } = useTrip();
