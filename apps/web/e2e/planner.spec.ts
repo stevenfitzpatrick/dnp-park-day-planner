@@ -264,20 +264,25 @@ test("slow park hours hold the Now screen back only briefly", async ({ page }) =
   await expect(answer(page, "Try It's a Small World")).toBeVisible();
 });
 
-test("live queues reach the Today screen, with a park filter and a credit", async ({ page }) => {
-  await page.goto("/today");
-  const queues = page.locator("section").filter({
-    has: page.getByRole("heading", { name: "Queue times" }),
-  });
-  await expect(queues.getByRole("listitem")).toHaveCount(8);
+test("the Rides screen lists live queues and closures, with a park filter and a credit", async ({
+  page,
+}) => {
+  await page.goto("/app");
+  await page.getByRole("link", { name: "Rides", exact: true }).click();
+  const card = (name: string) =>
+    page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+  const queues = card("Queue times");
   await expect(queues).toContainText("81 cm or taller, 132 cm to drive alone");
   await expect(queues).toContainText("Premier Access");
+  await queues.getByRole("listitem").first().scrollIntoViewIfNeeded();
   await expect(queues.getByText(/^Open until/).first()).toBeVisible();
-  await queues.getByRole("button", { name: "Show 16 more rides" }).click();
-  await expect(queues.getByRole("listitem")).toHaveCount(24);
+  await expect(queues.getByRole("listitem")).toHaveCount(16);
+  await expect(card("Temporarily down").getByRole("listitem")).toHaveCount(4);
+  await expect(card("Closed").getByRole("listitem")).toHaveCount(4);
   await expectNoAccessibilityProblems(page);
-  await queues.getByRole("button", { name: "Disneyland Park" }).click();
-  await expect(queues.getByRole("listitem")).toHaveCount(12);
+  await page.getByRole("button", { name: "Disneyland Park" }).click();
+  await expect(queues.getByRole("listitem")).toHaveCount(8);
+  await expect(card("Closed")).toBeHidden();
   await expect(queues).not.toContainText("Disney Adventure World5 min");
   await expect(page.getByRole("link", { name: "Powered by ThemeParks.wiki" })).toHaveAttribute(
     "href",
@@ -306,6 +311,22 @@ test("the next parade and show reach the header, with a credit", async ({ page }
   );
 });
 
+test("closing times are asked for only as rides come near the screen", async ({ page }) => {
+  const asked = new Set<string>();
+  page.on("request", (request) => {
+    if (request.url().endsWith("/schedule")) asked.add(request.url());
+  });
+  await page.setViewportSize({ width: 412, height: 700 });
+  await page.goto("/rides");
+  await expect(page.getByText("Ride 23", { exact: true })).toBeAttached();
+  await page.getByRole("heading", { name: "Queue times" }).scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.size).toBeGreaterThan(0);
+  expect(asked.size).toBeLessThan(16);
+  for (const ride of await page.getByRole("main").getByRole("listitem").all())
+    await ride.scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.size).toBe(24);
+});
+
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");
   const current = page.getByLabel("Current answer");
@@ -329,7 +350,7 @@ const expectNoAccessibilityProblems = async (page: Page) => {
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
 };
 
-const paths = ["/app", "/today", "/trip", "/playground", "/about"];
+const paths = ["/app", "/today", "/rides", "/trip", "/playground", "/about"];
 for (const path of paths) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${path} is accessible and fits the screen in ${colorScheme} mode`, async ({ page }) => {
@@ -637,8 +658,8 @@ test.describe("light and dark", () => {
 for (const width of [320, 360, 412]) {
   test(`times and badges stay level with their names at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/today");
-    await expect(page.getByRole("button", { name: "Show 16 more rides" })).toBeVisible();
+    await page.goto("/rides");
+    await expect(page.getByText("Ride 23", { exact: true })).toBeVisible();
     const drops = await page
       .getByRole("main")
       .getByRole("listitem")

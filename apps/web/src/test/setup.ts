@@ -6,7 +6,41 @@ import { resortLive } from "../state/resort-live.ts";
 import { forgetRideHours } from "../state/ride-hours.ts";
 import { resortWeather } from "../state/weather.ts";
 
+class EverythingOnScreen implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "";
+  readonly scrollMargin = "";
+  readonly thresholds = [];
+  readonly #report: IntersectionObserverCallback;
+  constructor(report: IntersectionObserverCallback) {
+    this.#report = report;
+  }
+  observe(target: Element) {
+    const box = target.getBoundingClientRect();
+    this.#report(
+      [
+        {
+          target,
+          isIntersecting: true,
+          intersectionRatio: 1,
+          boundingClientRect: box,
+          intersectionRect: box,
+          rootBounds: null,
+          time: 0,
+        },
+      ],
+      this,
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+
 beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", EverythingOnScreen);
   vi.stubGlobal("matchMedia", () => new EventTarget());
   vi.stubGlobal("fetch", () => Promise.reject(new Error("Tests have no network")));
 });
