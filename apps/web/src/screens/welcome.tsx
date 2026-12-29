@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate, useOutletContext } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button } from "../ui/controls.tsx";
 import { focusOnMount } from "../ui/focus.ts";
@@ -13,12 +13,14 @@ import { VisitForm } from "./trip/visit-form.tsx";
 
 export const FROM_SETUP = "from-setup";
 export const FIRST_LOAD = "first-load";
+export type ShellContext = { isPageLoad: boolean };
 
 export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const { trip, dispatch } = useTrip();
   const navigate = useNavigate();
-  const { key, state } = useLocation();
-  const isFirstLoad = key === "default" || state === FIRST_LOAD;
+  const { state } = useLocation();
+  const { isPageLoad } = useOutletContext<ShellContext>();
+  const isFirstLoad = isPageLoad || state === FIRST_LOAD;
   if (trip.stage !== "setup") return <Navigate to="/app" replace state={FROM_SETUP} />;
   if (step !== "visit" && trip.plan.dates === null) return <Navigate to="/welcome" replace />;
 
@@ -36,7 +38,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
             key={step}
             ref={isFirstLoad ? undefined : focusOnMount}
             tabIndex={-1}
-            className="pr-20 text-balance font-bold text-3xl focus-visible:outline-sun desk:pr-0 desk:text-5xl"
+            className="pr-20 text-balance font-bold text-3xl desk:pr-0 desk:text-5xl"
           >
             {title}
           </h1>
