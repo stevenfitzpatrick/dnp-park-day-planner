@@ -203,12 +203,15 @@
   }
 }
 
-@utility scene-castle {
+@utility castle-frame {
   position: absolute;
   bottom: calc(var(--base) - var(--castle) * 0.057);
   left: var(--castle-x);
   width: var(--castle-width);
   height: var(--castle);
+}
+
+@utility scene-castle {
   background: url("./assets/scene/castle.svg") center / 100% 100% no-repeat;
 }
 
@@ -928,7 +931,6 @@
 
 @utility firework {
   position: absolute;
-  z-index: -1;
   width: calc(var(--castle) * var(--size) / 594);
   aspect-ratio: 1;
   translate: -50% -50%;
