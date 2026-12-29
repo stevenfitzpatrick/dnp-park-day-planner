@@ -23,7 +23,9 @@ matters too.
   Keys live only on the server, once there is one.
 - Production builds carry a content security policy: our own scripts only, our own origin only.
 - Data read back from storage is validated and discarded if it does not match.
-- Milestone 1 sends nothing anywhere. Do not enter real details until private access exists.
+- Trip details people enter are saved only in their own browser and sent nowhere. Anyone using that
+  browser can read them, and clearing its data deletes them.
+- Do not send trip details to a server until private access exists.
 
 ## If a secret leaks
 

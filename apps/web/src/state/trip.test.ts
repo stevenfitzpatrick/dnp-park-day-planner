@@ -1,10 +1,19 @@
-import { recommend } from "@planner/planning-engine";
-import { at } from "@planner/planning-engine/fixtures";
+import { parisTimeToInstant, recommend, walkMinutes } from "@planner/planning-engine";
+import { at, sampleSnapshot } from "@planner/planning-engine/fixtures";
 import { describe, expect, it } from "vitest";
+import { characterRestaurants, fireworks, restaurants, shows } from "../data/places.ts";
 import { loadTrip, saveTrip } from "./storage.ts";
-import { sampleTrip, type Trip, toSnapshot, tripReducer } from "./trip.ts";
+import {
+  type Booking,
+  newTrip,
+  sampleTrip,
+  type Trip,
+  type TripAction,
+  toSnapshot,
+  tripReducer,
+} from "./trip.ts";
 
-const decide = (trip: Trip) => recommend(toSnapshot(trip), trip.preferences).decision;
+const decide = (trip: Trip) => recommend(toSnapshot(trip), trip.plan.preferences).decision;
 const doSmallWorld = {
   type: "complete-activity",
   id: "small-world",
@@ -17,7 +26,7 @@ describe("replanning", () => {
   it("moves on to lunch once Small World is done, keeping the booking", () => {
     const after = tripReducer(sampleTrip, doSmallWorld);
     expect(after.now).toBe(at("11:40"));
-    expect(after.commitments).toEqual(sampleTrip.commitments);
+    expect(after.plan.bookings).toEqual(sampleTrip.plan.bookings);
     expect(decide(after).kind).toBe("head-to-booking");
   });
 
@@ -35,7 +44,7 @@ describe("replanning", () => {
   });
 
   it("starts the meal at the booked time when early and on arrival when late", () => {
-    const [lunch] = sampleTrip.commitments;
+    const [lunch] = sampleTrip.plan.bookings;
     if (!lunch) throw new Error("fixture has no lunch");
     const eat = (arriveAt: string) =>
       tripReducer(sampleTrip, { type: "complete-booking", booking: lunch, arriveAt }).now;
@@ -48,6 +57,134 @@ describe("replanning", () => {
   });
 });
 
+describe("a family's own trip", () => {
+  const [first, middle, last] = ["2027-02-10", "2027-02-11", "2027-02-12"];
+  const visit = {
+    type: "set-visit",
+    dates: { first, last },
+    arrivesAt: null,
+    leavesAt: null,
+  } as const;
+  const run = (...actions: TripAction[]) => actions.reduce(tripReducer, newTrip);
+  const ownTrip = run(visit, { type: "finish-setup" });
+  const dinner: Booking = {
+    id: "dinner",
+    kind: "meal",
+    title: "Example Bistro",
+    placeId: "example-bistro",
+    areaId: "main-street",
+    startsAt: parisTimeToInstant(middle, "18:00"),
+    durationMinutes: 60,
+    arrivalBufferMinutes: 10,
+    partySize: 4,
+  };
+
+  it("cannot finish setup without dates", () => {
+    expect(run({ type: "finish-setup" }).stage).toBe("setup");
+    expect(ownTrip.stage).toBe("own");
+  });
+
+  it("starts at opening on the first day, or on arrival if that is later", () => {
+    expect(ownTrip.now).toBe(parisTimeToInstant(first, "09:30"));
+    const arrivesAt = parisTimeToInstant(first, "14:00");
+    const late = run({ ...visit, arrivesAt });
+    expect(late.now).toBe(arrivesAt);
+    expect(tripReducer(late, { type: "set-day", day: middle }).now).toBe(
+      parisTimeToInstant(middle, "09:30"),
+    );
+  });
+
+  it("plans only around the bookings on the day shown", () => {
+    const booked = tripReducer(ownTrip, { type: "save-booking", booking: dinner });
+    expect(toSnapshot(booked).commitments).toEqual([]);
+    const next = tripReducer(booked, { type: "set-day", day: middle });
+    expect(toSnapshot(next).commitments.map((c) => c.id)).toEqual(["dinner"]);
+  });
+
+  it("changes a booking in place and keeps ones outside new dates", () => {
+    const moved = { ...dinner, startsAt: parisTimeToInstant(last, "19:00") };
+    const trip = run(
+      visit,
+      { type: "save-booking", booking: dinner },
+      { type: "save-booking", booking: moved },
+      { ...visit, dates: { first, last: middle } },
+    );
+    expect(trip.plan.bookings).toEqual([moved]);
+  });
+
+  it("keeps the day's progress when only the last day changes", () => {
+    const skipped = tripReducer(ownTrip, { type: "skip-activity", id: "dumbo", label: "Dumbo" });
+    const longer = tripReducer(skipped, { ...visit, dates: { first, last: "2027-02-13" } });
+    expect(longer.events).toHaveLength(1);
+  });
+
+  it("keeps what is known about people when the party grows or shrinks", () => {
+    const trip = run(
+      { type: "set-party-size", kind: "child", count: 2 },
+      { type: "set-height", memberId: "child-1", heightCm: 110 },
+      { type: "set-age", memberId: "child-1", ageYears: 5 },
+      { type: "set-party-size", kind: "adult", count: 1 },
+      { type: "set-party-size", kind: "child", count: 1 },
+    );
+    expect(trip.plan.party).toMatchObject([
+      { id: "adult-1", heightCm: null },
+      { id: "child-1", heightCm: 110, ageYears: 5 },
+    ]);
+  });
+
+  it("limits a one-park ticket to the park chosen for that day", () => {
+    const parks = (trip: Trip) => toSnapshot(trip).ticketedParkIds;
+    const onePark = tripReducer(ownTrip, { type: "set-stay", change: { ticket: "one-park" } });
+    expect(parks(onePark)).toEqual(["disneyland-park", "adventure-world"]);
+    const chosen = tripReducer(onePark, {
+      type: "set-park",
+      day: first,
+      parkId: "adventure-world",
+    });
+    expect(parks(chosen)).toEqual(["adventure-world"]);
+    expect(chosen.currentAreaId).toBe("worlds-of-pixar");
+    expect(parks(tripReducer(chosen, { type: "set-day", day: middle }))).toHaveLength(2);
+  });
+
+  it("hides early access only when the family has said they don't have it", () => {
+    const early = (extraMagicTime: boolean | null) =>
+      toSnapshot(tripReducer(ownTrip, { type: "set-stay", change: { extraMagicTime } })).parks[0]
+        ?.earlyAccessFrom;
+    expect(early(false)).toBeNull();
+    expect(early(true)).toBe(parisTimeToInstant(first, "08:30"));
+    expect(early(null)).toBe(parisTimeToInstant(first, "08:30"));
+  });
+
+  it("resets the demo day without touching the plan", () => {
+    const trip = run(
+      visit,
+      { type: "save-booking", booking: dinner },
+      { type: "finish-setup" },
+      { type: "set-time", time: "15:00" },
+      { type: "reset" },
+    );
+    expect(trip.now).toBe(ownTrip.now);
+    expect(trip.plan.bookings).toEqual([dinner]);
+  });
+});
+
+describe("places", () => {
+  it("puts every place in a known area", () => {
+    const areaIds = sampleSnapshot.areas.map((area) => area.id);
+    const places = [...restaurants, ...characterRestaurants, ...shows, ...fireworks];
+    expect(places.filter((place) => !areaIds.includes(place.areaId))).toEqual([]);
+  });
+
+  it("has a walk between every two areas", () => {
+    const { areas, travel } = sampleSnapshot;
+    const places = areas.map(({ id }) => ({ id, areaId: id }));
+    const missing = places.flatMap((from) =>
+      places.filter((to) => walkMinutes(travel, from, to) === null).map((to) => [from.id, to.id]),
+    );
+    expect(missing).toEqual([]);
+  });
+});
+
 describe("storage", () => {
   it("restores what was saved", () => {
     const changed = tripReducer(sampleTrip, { type: "set-area", areaId: "frontierland" });
@@ -55,8 +192,8 @@ describe("storage", () => {
     expect(loadTrip()).toEqual(changed);
   });
 
-  it.each(["not json", "{}", '{"version":99}'])("falls back to the sample for %s", (stored) => {
-    localStorage.setItem("park-day-planner:sample-trip", stored);
-    expect(loadTrip()).toEqual(sampleTrip);
+  it.each(["not json", "{}", '{"version":99}'])("starts the setup for %s", (stored) => {
+    localStorage.setItem("park-day-planner:trip", stored);
+    expect(loadTrip()).toEqual(newTrip);
   });
 });

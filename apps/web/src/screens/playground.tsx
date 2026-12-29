@@ -30,7 +30,7 @@ export function PlaygroundScreen() {
     <>
       <PageTitle title="Playground">
         Change the conditions and see why the answer changes. The Now screen uses the same planner
-        and the same sample trip.
+        and the same trip.
       </PageTitle>
       <PageBody>
         <section
@@ -58,14 +58,17 @@ export function PlaygroundScreen() {
                 value={formatParisTime(trip.now)}
                 onChange={(time) => dispatch({ type: "set-time", time })}
               />
-              {trip.commitments.map((booking) => (
-                <TimeField
-                  key={booking.id}
-                  label={`Start of ${booking.title}`}
-                  value={formatParisTime(booking.startsAt)}
-                  onChange={(time) => dispatch({ type: "set-booking-time", id: booking.id, time })}
-                />
-              ))}
+              {trip.stage === "sample" &&
+                trip.plan.bookings.map((booking) => (
+                  <TimeField
+                    key={booking.id}
+                    label={`Start of ${booking.title}`}
+                    value={formatParisTime(booking.startsAt)}
+                    onChange={(time) =>
+                      dispatch({ type: "set-booking-time", id: booking.id, time })
+                    }
+                  />
+                ))}
               <FeedControls trip={trip} />
             </Section>
 

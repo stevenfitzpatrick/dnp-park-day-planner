@@ -2,6 +2,15 @@
  * The only file that imports UI SDK. It is in beta, so screens depend on these components and
  * a breaking release is a change to one file.
  */
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@ui-sdk/react/alert-dialog";
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import {
@@ -14,7 +23,7 @@ import {
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Minus, Plus } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { Fragment, type ReactNode, useId, useState } from "react";
 
 const buttonStyles = {
   primary:
@@ -23,20 +32,22 @@ const buttonStyles = {
   quiet: "text-accent underline underline-offset-4 hover:decoration-2",
 };
 
+const buttonClass = (variant: keyof typeof buttonStyles) =>
+  `inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 font-semibold ${buttonStyles[variant]}`;
+
 export function Button({
   variant = "secondary",
+  type = "button",
   onClick,
   children,
 }: {
   variant?: keyof typeof buttonStyles;
-  onClick: () => void;
+  type?: "button" | "submit";
+  onClick?: () => void;
   children: ReactNode;
 }) {
   return (
-    <SdkButton
-      onClick={onClick}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 font-semibold ${buttonStyles[variant]}`}
-    >
+    <SdkButton type={type} {...(onClick && { onClick })} className={buttonClass(variant)}>
       {children}
     </SdkButton>
   );
@@ -95,7 +106,7 @@ export function NumberField({
 }: {
   label: string;
   hideLabel?: boolean;
-  unit: string;
+  unit?: string;
   value: number | null;
   min: number;
   max: number;
@@ -122,7 +133,7 @@ export function NumberField({
       className="flex min-h-12 flex-wrap items-center justify-between gap-x-2"
     >
       <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>
-        {label} <span className="font-normal text-muted">({unit})</span>
+        {label} {unit && <span className="font-normal text-muted">({unit})</span>}
       </FieldLabel>
       <NumberInput
         value={shown}
@@ -194,30 +205,139 @@ export function ToggleList({
   );
 }
 
-/** Native time and select inputs: phones already have excellent pickers for these. */
-export function TimeField({
+/** Asks before doing something that cannot be undone. */
+export function ConfirmButton({
   label,
-  value,
-  onChange,
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+}: {
+  label: ReactNode;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger className={buttonClass("quiet")}>{label}</AlertDialogTrigger>
+      <AlertDialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <AlertDialogContent className="fixed inset-0 m-auto h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-[24px] text-ink">
+        <AlertDialogTitle className="font-bold text-title text-xl">{title}</AlertDialogTitle>
+        <AlertDialogDescription>{description}</AlertDialogDescription>
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <AlertDialogClose className={buttonClass("secondary")}>Cancel</AlertDialogClose>
+          <AlertDialogClose className={buttonClass("primary")} onClick={onConfirm}>
+            {confirmLabel}
+          </AlertDialogClose>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+const nativeInput =
+  "min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface px-3 aria-invalid:border-2 aria-invalid:border-bad";
+
+/** A label, a native control and its error. Phones already have excellent pickers for these. */
+function NativeField({
+  label,
+  hideLabel = false,
+  error,
+  children,
 }: {
   label: string;
-  value: string;
-  onChange: (value: string) => void;
+  hideLabel?: boolean;
+  error?: string | undefined;
+  children: (field: {
+    id: string;
+    "aria-invalid": boolean;
+    "aria-describedby": string | undefined;
+  }) => ReactNode;
 }) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2">
-      <label htmlFor={id} className={fieldLabel}>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : fieldLabel}>
         {label}
       </label>
-      <input
-        id={id}
-        type="time"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-[44px] max-w-full rounded-lg border border-field bg-surface px-3 tabular-nums"
-      />
+      {children({
+        id,
+        "aria-invalid": error !== undefined,
+        "aria-describedby": error === undefined ? undefined : errorId,
+      })}
+      {error !== undefined && (
+        <p id={errorId} className="w-full py-1 text-bad text-sm">
+          {error}
+        </p>
+      )}
     </div>
+  );
+}
+
+type NativeInputProps = {
+  label: string;
+  value: string;
+  error?: string | undefined;
+  onChange: (value: string) => void;
+};
+
+export function TimeField({ label, value, error, onChange }: NativeInputProps) {
+  return (
+    <NativeField label={label} error={error}>
+      {(field) => (
+        <input
+          {...field}
+          type="time"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={`${nativeInput} tabular-nums`}
+        />
+      )}
+    </NativeField>
+  );
+}
+
+export function DateField({
+  label,
+  value,
+  min,
+  error,
+  onChange,
+}: NativeInputProps & { min: string }) {
+  return (
+    <NativeField label={label} error={error}>
+      {(field) => (
+        <input
+          {...field}
+          type="date"
+          value={value}
+          min={min}
+          onChange={(event) => onChange(event.target.value)}
+          className={`${nativeInput} tabular-nums`}
+        />
+      )}
+    </NativeField>
+  );
+}
+
+export function TextField({ label, value, error, onChange }: NativeInputProps) {
+  return (
+    <NativeField label={label} error={error}>
+      {(field) => (
+        <input
+          {...field}
+          type="text"
+          value={value}
+          maxLength={60}
+          autoComplete="off"
+          onChange={(event) => onChange(event.target.value)}
+          className={`${nativeInput} w-56`}
+        />
+      )}
+    </NativeField>
   );
 }
 
@@ -226,35 +346,47 @@ export function SelectField<T extends string>({
   hideLabel = false,
   value,
   options,
+  error,
   onChange,
 }: {
   label: string;
   hideLabel?: boolean;
   value: T;
-  options: { id: T; name: string }[];
+  /** Options that share a `group` are listed under that heading. */
+  options: { id: T; name: string; group?: string }[];
+  error?: string | undefined;
   onChange: (value: T) => void;
 }) {
-  const id = useId();
   return (
-    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : fieldLabel}>
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => {
-          const option = options.find((o) => o.id === event.target.value);
-          if (option) onChange(option.id);
-        }}
-        className="min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface px-3"
-      >
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.name}
-          </option>
-        ))}
-      </select>
-    </div>
+    <NativeField label={label} hideLabel={hideLabel} error={error}>
+      {(field) => (
+        <select
+          {...field}
+          value={value}
+          onChange={(event) => {
+            const option = options.find((o) => o.id === event.target.value);
+            if (option) onChange(option.id);
+          }}
+          className={nativeInput}
+        >
+          {[...new Set(options.map((option) => option.group))].map((group) => {
+            const items = options
+              .filter((option) => option.group === group)
+              .map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ));
+            return group ? (
+              <optgroup key={group} label={group}>
+                {items}
+              </optgroup>
+            ) : (
+              <Fragment key="ungrouped">{items}</Fragment>
+            );
+          })}
+        </select>
+      )}
+    </NativeField>
   );
 }

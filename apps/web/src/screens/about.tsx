@@ -22,8 +22,8 @@ export function AboutScreen() {
           <Section title="Before you rely on it">
             <div className="space-y-3">
               <p>
-                This demo uses made-up data. It is not live, and your changes are saved only in this
-                browser.
+                Queues, park hours, show times and walking times are made up for now, not live. Your
+                trip details are saved only in this browser and are never sent anywhere.
               </p>
               <p>Always check times and safety rules with the park.</p>
             </div>

@@ -15,6 +15,17 @@ What we know, and how we know it. Checked by calling the services on 29 December
 | Menus                             | None found                                         | Some official PDFs exist, but no complete current set                                                                                               |
 | Heights, durations, walking times | None found                                         | Curate by hand from official pages and record where each came from                                                                                  |
 
+## Places in the booking form
+
+`apps/web/src/data/places.ts` lists real places by name and area, so a booking can fill in its park.
+We typed it by hand on 29 December 2026, and it is not a complete list. Shows change with the season.
+
+- Restaurants: [dein-dlrp.de](https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/table-service-restaurants.html), a fan guide
+- Disney Adventure World areas and shows: [Disney Parks Blog](https://disneyparksblog.com/dlp/guide-to-disney-adventure-world/)
+- Extra Magic Time by hotel: [Disney Holidays FAQ](https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/partner-hotels-and-selected-hotels/)
+- **Not checked against a source:** Agrabah Café as bookable, the area for The Lion King, and the
+  viewing area for Disney Tales of Magic
+
 ## Traps
 
 - **An old timestamp may not mean old data.** Operating rides had `lastUpdated` 9 to 12 minutes back

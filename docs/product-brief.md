@@ -4,6 +4,8 @@ Condensed from the original handover, with private trip details removed.
 
 ## What the family can do
 
+- **Set up:** answer a few skippable questions on the first visit, or look around a sample trip, then
+  change any answer on the Trip screen.
 - **Decide:** pick an area, tap for an answer, and see the walk, wait, finish time, spare time
   before the next booking, and how old the data is.
 - **See the day:** both parks' hours, closures of rides and restaurants, show times and a countdown
