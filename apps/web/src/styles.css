@@ -157,6 +157,72 @@
   }
 }
 
+@utility shell {
+  timeline-scope: --setup-title;
+}
+
+@utility setup-title {
+  view-timeline: --setup-title;
+  view-timeline-inset: 76px 0;
+}
+
+@utility setup-bar {
+  & .brand-name {
+    opacity: 0;
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: 0% 100%) {
+    &::after {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      box-shadow: 0 10px 24px -6px rgb(20 12 70 / 0.6);
+      content: "";
+    }
+    &::after,
+    & .setup-bar-step {
+      animation: setup-bar-in linear both;
+      animation-timeline: --setup-title;
+      animation-range: exit 35% exit 100%;
+    }
+    & .brand-name {
+      animation: setup-bar-out linear both;
+      animation-timeline: --setup-title;
+      animation-range: exit 0% exit 50%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      & .setup-bar-step {
+        --slide: 20px;
+      }
+      & .brand-name {
+        --slide: -20px;
+      }
+    }
+  }
+}
+
+@keyframes setup-bar-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--slide, 0);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes setup-bar-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 var(--slide, 0);
+  }
+}
+
 @keyframes glimmer {
   0%,
   60%,

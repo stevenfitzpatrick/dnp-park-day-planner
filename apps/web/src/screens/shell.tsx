@@ -1,11 +1,13 @@
 import { formatParisTime, minutesBetween } from "@planner/planning-engine";
 import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { useTrip } from "../state/trip-context.tsx";
+import { Brand } from "../ui/brand.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
+import { SetupHeader } from "./setup-header.tsx";
 import { FIRST_LOAD } from "./welcome.tsx";
 
 const tabs = [
@@ -32,7 +34,7 @@ export function Shell() {
   if (settingUp && !pathname.startsWith("/welcome") && pathname !== "/about")
     return <Navigate to="/welcome" replace state={key === "default" ? FIRST_LOAD : null} />;
   return (
-    <div data-stars={starsPaused ? "paused" : "moving"} className="flex min-h-dvh flex-col">
+    <div data-stars={starsPaused ? "paused" : "moving"} className="shell flex min-h-dvh flex-col">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-3"
@@ -45,26 +47,6 @@ export function Shell() {
       </main>
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
     </div>
-  );
-}
-
-function SetupHeader() {
-  return (
-    <header className="gutter bg-night pt-[env(safe-area-inset-top)] text-white">
-      <Brand />
-    </header>
-  );
-}
-
-function Brand() {
-  return (
-    <Link
-      to="/app"
-      className="inline-flex min-h-[64px] items-center gap-2 font-bold text-lg focus-visible:outline-sun"
-    >
-      <img src="/favicon.svg" alt="" width={32} height={32} />
-      Park Day Planner
-    </Link>
   );
 }
 

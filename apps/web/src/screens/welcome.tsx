@@ -5,6 +5,7 @@ import { Button } from "../ui/controls.tsx";
 import { focusOnMount } from "../ui/focus.ts";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
+import { type SetupStep, setupSteps } from "./setup-steps.ts";
 import { BookingsEditor } from "./trip/bookings-editor.tsx";
 import { PartyFields } from "./trip/party-fields.tsx";
 import { StayFields } from "./trip/stay-fields.tsx";
@@ -13,32 +14,7 @@ import { VisitForm } from "./trip/visit-form.tsx";
 export const FROM_SETUP = "from-setup";
 export const FIRST_LOAD = "first-load";
 
-type Step = "visit" | "people" | "stay" | "bookings";
-
-const steps: Record<Step, { number: number; title: string; intro: string }> = {
-  visit: {
-    number: 1,
-    title: "When are you going?",
-    intro: "A few quick questions to fill in your plan. You can change the answers any time.",
-  },
-  people: {
-    number: 2,
-    title: "Who's going?",
-    intro: "So we only suggest rides you can all go on together.",
-  },
-  stay: {
-    number: 3,
-    title: "Hotel and tickets",
-    intro: "These decide how early you can get in, and which parks you can visit.",
-  },
-  bookings: {
-    number: 4,
-    title: "Anything booked?",
-    intro: "We'll keep these safe and plan around them. You can add more later.",
-  },
-};
-
-export function WelcomeScreen({ step }: { step: Step }) {
+export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const { trip, dispatch } = useTrip();
   const navigate = useNavigate();
   const { key, state } = useLocation();
@@ -46,7 +22,8 @@ export function WelcomeScreen({ step }: { step: Step }) {
   if (trip.stage !== "setup") return <Navigate to="/app" replace state={FROM_SETUP} />;
   if (step !== "visit" && trip.plan.dates === null) return <Navigate to="/welcome" replace />;
 
-  const { number, title, intro } = steps[step];
+  const index = setupSteps.findIndex(({ id }) => id === step);
+  const { title, intro } = setupSteps[index] ?? {};
   const finish = () => dispatch({ type: "finish-setup" });
   const skipRest = (
     <Button variant="quiet" onClick={finish}>
@@ -56,15 +33,19 @@ export function WelcomeScreen({ step }: { step: Step }) {
   return (
     <>
       <Hero size="page">
-        <p className="font-semibold">Step {number} of 4</p>
-        <h1
-          key={step}
-          ref={isFirstLoad ? undefined : focusOnMount}
-          tabIndex={-1}
-          className="pr-20 text-balance font-bold text-3xl focus-visible:outline-sun desk:pr-0 desk:text-5xl"
-        >
-          {title}
-        </h1>
+        <div className="setup-title space-y-1 desk:space-y-2">
+          <p className="font-semibold">
+            Step {index + 1} of {setupSteps.length}
+          </p>
+          <h1
+            key={step}
+            ref={isFirstLoad ? undefined : focusOnMount}
+            tabIndex={-1}
+            className="pr-20 text-balance font-bold text-3xl focus-visible:outline-sun desk:pr-0 desk:text-5xl"
+          >
+            {title}
+          </h1>
+        </div>
         <p className="pr-28 text-pretty desk:pr-0">{intro}</p>
       </Hero>
       <PageBody>

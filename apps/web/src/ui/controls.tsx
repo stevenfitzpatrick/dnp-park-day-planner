@@ -23,7 +23,7 @@ import {
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Minus, Plus } from "lucide-react";
-import { Fragment, type ReactNode, useId, useState } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useId, useState } from "react";
 
 const buttonStyles = {
   primary:
@@ -275,6 +275,8 @@ function NativeField({
   );
 }
 
+const openPicker = ({ currentTarget }: MouseEvent<HTMLInputElement>) => currentTarget.showPicker();
+
 type NativeInputProps = {
   label: string;
   value: string;
@@ -289,6 +291,7 @@ export function TimeField({ label, value, error, onChange }: NativeInputProps) {
         <input
           {...field}
           type="time"
+          onClick={openPicker}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           className={`${nativeInput} tabular-nums`}
@@ -311,6 +314,7 @@ export function DateField({
         <input
           {...field}
           type="date"
+          onClick={openPicker}
           value={value}
           min={min}
           onChange={(event) => onChange(event.target.value)}

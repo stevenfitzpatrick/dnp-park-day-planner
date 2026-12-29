@@ -142,6 +142,31 @@ test.describe("first visit", () => {
     });
   }
 
+  test("the step stays in the header once its title scrolls away", async ({ page }) => {
+    await page.goto("/app");
+    const header = page.getByRole("banner");
+    const pinned = header.getByText("When are you going?");
+    await expect(pinned.locator("..")).toHaveCSS("opacity", "0");
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 600 });
+    await page.mouse.wheel(0, 200);
+    await expect(pinned.locator("..")).toHaveCSS("opacity", "1");
+    await expect(pinned).toBeInViewport();
+  });
+
+  test("clicking anywhere in a date or time opens its picker", async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLInputElement.prototype.showPicker = function () {
+        this.dataset.opened = "yes";
+      };
+    });
+    await page.goto("/app");
+    for (const label of ["Arrive", "Arrival time (optional)"]) {
+      const field = page.getByLabel(label, { exact: true });
+      await field.click({ position: { x: 15, y: 20 } });
+      await expect(field).toHaveAttribute("data-opened", "yes");
+    }
+  });
+
   test("the browser's back button returns to the previous question", async ({ page }) => {
     await page.goto("/app");
     await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
