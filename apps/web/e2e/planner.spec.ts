@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../src/state/trip.ts";
 
+const MIDDAY = Date.parse("2030-01-05T12:00:00+01:00");
+
 const weatherNow = ({
   code,
   isDay,
@@ -12,7 +14,7 @@ const weatherNow = ({
   wind?: number;
 }) => ({
   current: {
-    time: Math.floor(Date.now() / 1000),
+    time: MIDDAY / 1000,
     interval: 900,
     temperature_2m: 7.4,
     weather_code: code,
@@ -34,7 +36,7 @@ const ridesToday = () => {
         parkId: parks[i % 2],
         status,
         queue: { STANDBY: { waitTime: status === "OPERATING" ? i * 5 : null } },
-        lastUpdated: new Date().toISOString(),
+        lastUpdated: new Date(MIDDAY).toISOString(),
       };
     }),
   };
@@ -49,14 +51,14 @@ const hoursToday = () => ({
   schedule: [
     {
       type: "OPERATING",
-      openingTime: new Date(Date.now() - 60_000).toISOString(),
-      closingTime: new Date(Date.now() + 60 * 60_000).toISOString(),
+      openingTime: new Date(MIDDAY - 60_000).toISOString(),
+      closingTime: new Date(MIDDAY + 60 * 60_000).toISOString(),
     },
   ],
 });
 
 const showsToday = () => {
-  const soon = new Date(Date.now() + 60_000).toISOString();
+  const soon = new Date(MIDDAY + 60_000).toISOString();
   const show = (name: string, externalId: string) => ({
     entityType: "SHOW",
     name,
@@ -79,7 +81,7 @@ const PARK_IDS = {
 };
 type Hours = { opensIn: number; closesIn: number }[];
 const parkSchedule = (disneyland: Hours, adventureWorld: Hours = disneyland) => {
-  const fromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  const fromNow = (minutes: number) => new Date(MIDDAY + minutes * 60_000).toISOString();
   const park = (id: string, hours: Hours) => ({
     id,
     schedule: hours.map(({ opensIn, closesIn }) => ({
@@ -108,6 +110,7 @@ const setParkHours = (page: Page, schedule: ReturnType<typeof parkSchedule>) =>
 const test = base.extend<{ page: Page; firstVisit: boolean }>({
   firstVisit: [false, { option: true }],
   page: async ({ page, firstVisit }, use) => {
+    await page.clock.setFixedTime(MIDDAY);
     if (!firstVisit)
       await page.addInitScript((trip) => {
         if (!localStorage.getItem("park-day-planner:trip"))
@@ -156,12 +159,12 @@ test("the ride list holds its order until it is refreshed", async ({ page }) => 
           parkId: "dae968d5-630d-4719-8b06-3d107e944401",
           status: "OPERATING",
           queue: { STANDBY: { waitTime } },
-          lastUpdated: new Date().toISOString(),
+          lastUpdated: new Date(MIDDAY).toISOString(),
         })),
       },
     }),
   );
-  await page.clock.install();
+  await page.clock.install({ time: MIDDAY });
   await page.goto("/rides");
   const names = page.getByRole("main").getByText(/^Ride \d$/);
   await expect(names).toHaveText(["Ride 0", "Ride 1"]);
@@ -702,7 +705,7 @@ test("how busy the parks are arrives without moving what is below it", async ({ 
           parkId: "dae968d5-630d-4719-8b06-3d107e944401",
           status: "OPERATING",
           queue: { STANDBY: { waitTime } },
-          lastUpdated: new Date().toISOString(),
+          lastUpdated: new Date(MIDDAY).toISOString(),
         })),
       },
     });
@@ -837,7 +840,7 @@ for (const path of paths) {
 test.describe("first visit", () => {
   test.use({ firstVisit: true });
   const dayFromNow = (days: number) =>
-    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    new Date(MIDDAY + days * 86_400_000).toISOString().slice(0, 10);
   const step = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
   const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -911,8 +914,7 @@ test.describe("first visit", () => {
       await calendar.locator('[aria-current="date"]').click();
       await expect(calendar).toBeVisible();
       await button(page, "Next month").click();
-      const lastDay = calendar.locator("[data-value]:not([data-outside])").nth(9);
-      await lastDay.click();
+      await calendar.locator("[data-value]:not([data-outside])").first().click();
       await expect(calendar).toBeHidden();
       for (const end of ["Arrive", "Leave"])
         await expect(page.getByLabel(end, { exact: true })).toHaveValue(/^\d\d\/\d\d\/\d{4}$/);
