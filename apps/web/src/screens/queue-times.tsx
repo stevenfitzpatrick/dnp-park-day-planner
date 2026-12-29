@@ -15,10 +15,9 @@ import {
 } from "../state/queues.ts";
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { IconButton, ShowMore, ToggleChoice } from "../ui/controls.tsx";
+import { IconButton, ToggleChoice } from "../ui/controls.tsx";
 import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
 
-const SHOWN_AT_FIRST = 8;
 const BOTH_PARKS = "both";
 
 export function QueueTimes() {
@@ -84,7 +83,7 @@ function KnownQueues({ rides, checkedAt }: { rides: Queue[]; checkedAt: number }
     parkId: park === BOTH_PARKS ? null : park,
   });
   const parkName = (id: string | null) => snapshot.parks.find((p) => p.id === id)?.name;
-  const rows = (queues: Queue[]) => (
+  const list = (queues: Queue[]) => (
     <SplitList>
       {queues.map((queue) => (
         <SplitRow key={queue.id} aside={<Wait queue={queue} />}>
@@ -94,7 +93,17 @@ function KnownQueues({ rides, checkedAt }: { rides: Queue[]; checkedAt: number }
       ))}
     </SplitList>
   );
-  const rest = others.slice(SHOWN_AT_FIRST);
+  const rows = (queues: Queue[]) => {
+    const half = Math.ceil(queues.length / 2);
+    return (
+      <div className="desk:grid desk:grid-cols-2 desk:items-start desk:gap-x-12">
+        {list(queues.slice(0, half))}
+        {queues.length > half && (
+          <div className="border-line border-t desk:border-t-0">{list(queues.slice(half))}</div>
+        )}
+      </div>
+    );
+  };
   return (
     <div className="space-y-3">
       <p className="text-muted text-sm">
@@ -112,6 +121,14 @@ function KnownQueues({ rides, checkedAt }: { rides: Queue[]; checkedAt: number }
         value={park}
         onChange={setPark}
       />
+      <Link
+        to="/trip"
+        className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
+      >
+        {trip.plan.preferences.favouriteIds.length > 0
+          ? "Change your favourites"
+          : "Choose favourites to see them first"}
+      </Link>
       {[...favourites, ...others].every(({ status }) => status !== "open") && (
         <p className="font-semibold">No rides are reported open right now.</p>
       )}
@@ -123,19 +140,8 @@ function KnownQueues({ rides, checkedAt }: { rides: Queue[]; checkedAt: number }
       )}
       <div>
         {favourites.length > 0 && <GroupHeading>Other rides</GroupHeading>}
-        {rows(others.slice(0, SHOWN_AT_FIRST))}
-        {rest.length > 0 && (
-          <ShowMore label={`Show ${rest.length} more rides`}>{rows(rest)}</ShowMore>
-        )}
+        {rows(others)}
       </div>
-      <Link
-        to="/trip"
-        className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
-      >
-        {trip.plan.preferences.favouriteIds.length > 0
-          ? "Change your favourites"
-          : "Choose favourites to see them first"}
-      </Link>
     </div>
   );
 }

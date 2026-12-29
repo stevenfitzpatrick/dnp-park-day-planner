@@ -19,19 +19,17 @@ export function TodayScreen() {
             <DayPicker />
           </div>
         )}
-        <div className="grid items-start gap-4 desk:grid-cols-2 desk:grid-rows-[auto_1fr] desk:gap-6">
+        <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6">
           <Stack>
             <ParkTimes />
             <Bookings />
           </Stack>
-          <div className="min-w-0 desk:row-span-2">
-            <QueueTimes />
-          </div>
           <Stack>
             <ShowTimes />
             <RestaurantsNotOpen />
           </Stack>
         </div>
+        <QueueTimes />
       </PageBody>{" "}
     </>
   );

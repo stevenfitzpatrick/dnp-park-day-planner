@@ -164,8 +164,6 @@ test("live queues reach the Today screen, with a park filter and a credit", asyn
   const queues = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Queue times" }),
   });
-  await expect(queues.getByRole("listitem")).toHaveCount(8);
-  await queues.getByRole("button", { name: "Show 16 more rides" }).click();
   await expect(queues.getByRole("listitem")).toHaveCount(24);
   await expectNoAccessibilityProblems(page);
   await queues.getByRole("button", { name: "Disneyland Park" }).click();
@@ -530,7 +528,7 @@ for (const width of [320, 360, 412]) {
   test(`times and badges stay level with their names at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/today");
-    await expect(page.getByRole("button", { name: "Show 16 more rides" })).toBeVisible();
+    await expect(page.getByText("Ride 23", { exact: true })).toBeVisible();
     const drops = await page
       .getByRole("main")
       .getByRole("listitem")

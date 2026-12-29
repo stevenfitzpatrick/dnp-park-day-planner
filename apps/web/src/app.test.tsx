@@ -396,15 +396,13 @@ describe("Today", () => {
     ]);
   });
 
-  it("keeps a long list short until asked", async () => {
-    const many = Array.from({ length: 11 }, (_, i) => ride(`Ride ${i}`, i * 5));
+  it("shows a long list in full, with nothing to press", async () => {
+    const many = Array.from({ length: 30 }, (_, i) => ride(`Ride ${i}`, i * 5));
     vi.stubGlobal("fetch", async () => Response.json({ liveData: many }));
-    const user = open("/today");
+    open("/today");
     const card = await queueCard();
-    await user.click(await card.findByRole("button", { name: "Show 3 more rides" }));
-    expect(rows(card)).toHaveLength(11);
-    await user.click(card.getByRole("button", { name: "Show fewer" }));
-    expect(rows(card)).toHaveLength(8);
+    await card.findByText("Ride 29");
+    expect(rows(card)).toHaveLength(30);
   });
 
   it("can be refreshed by hand after a failure, then says it is up to date", async () => {
