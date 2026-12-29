@@ -47,6 +47,8 @@ export type TravelLeg = z.infer<typeof travelLegSchema>;
 
 export const partyMemberSchema = z.object({
   id,
+  /** Never used to guess a height. */
+  kind: z.enum(["adult", "child"]),
   label: z.string(),
   /** null = we have not been told. Never inferred from age. */
   heightCm: z.number().positive().nullable(),
@@ -56,7 +58,7 @@ export type PartyMember = z.infer<typeof partyMemberSchema>;
 export const commitmentSchema = z.object({
   id,
   title: z.string(),
-  kind: z.enum(["meal", "show"]),
+  kind: z.enum(["meal", "character-meal", "show", "fireworks", "character-meet", "premier-access"]),
   placeId: id,
   areaId: id,
   startsAt: instant,

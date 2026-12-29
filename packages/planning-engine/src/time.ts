@@ -53,15 +53,47 @@ export function parisDate(instant: Instant): string {
 
 /**
  * Convert a Paris wall-clock time to an instant. Tries both offsets Paris uses, so it is
- * correct on daylight-saving days. A time skipped by the spring change throws; a repeated
+ * correct on daylight-saving days. A time skipped by the spring change is null; a repeated
  * autumn time resolves to its first occurrence.
  */
-export function parisTimeToInstant(date: string, time: string): Instant {
+export function parisTimeToInstantOrNull(date: string, time: string): Instant | null {
   for (const offset of ["+02:00", "+01:00"]) {
     const ms = Date.parse(`${date}T${time}:00${offset}`);
-    if (Number.isNaN(ms)) break;
+    if (Number.isNaN(ms)) return null;
     const local = parisParts(ms);
     if (local.date === date && local.time === time) return new Date(ms).toISOString();
   }
-  throw new Error(`Not a valid Paris time: ${date} ${time}`);
+  return null;
+}
+
+export function parisTimeToInstant(date: string, time: string): Instant {
+  const instant = parisTimeToInstantOrNull(date, time);
+  if (instant === null) throw new Error(`Not a valid Paris time: ${date} ${time}`);
+  return instant;
+}
+
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/** Whole calendar days from `from` to `to`. Negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / DAY_MS;
+}
+
+/** Every calendar date from `first` to `last`, both included. */
+export function listDays(first: string, last: string): string[] {
+  return Array.from({ length: Math.max(0, daysBetween(first, last) + 1) }, (_, i) =>
+    new Date(Date.parse(first) + i * DAY_MS).toISOString().slice(0, 10),
+  );
+}
+
+const dayFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "long",
+});
+
+/** "Wed 10 June" for a calendar date. */
+export function formatDay(date: string): string {
+  return dayFormat.format(Date.parse(date)).replace(",", "");
 }
