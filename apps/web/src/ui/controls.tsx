@@ -52,9 +52,11 @@ import {
   SelectGroup,
   SelectGroupLabel,
   SelectItem,
+  SelectItemIcon,
   SelectItemIndicator,
   SelectTrigger,
   SelectValue,
+  SelectValueIcon,
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { TimeInput } from "@ui-sdk/react/time-input";
@@ -568,17 +570,18 @@ export function TextField({ label, value, error, onChange }: InputProps) {
   );
 }
 
-type Option<T extends string> = { id: T; name: string; group?: string };
+type Option<T extends string> = { id: T; name: string; group?: string; icon?: ReactNode };
 
 const toItem = ({ id, name }: Option<string>) => ({ value: id, label: name });
 
-function SelectOption({ id, name }: Option<string>) {
+function SelectOption({ id, name, icon }: Option<string>) {
   return (
     <SelectItem
       value={id}
       className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl px-3 outline-none data-highlighted:bg-paper data-selected:font-bold data-highlighted:outline-2 data-highlighted:outline-focus data-highlighted:-outline-offset-2"
     >
-      {name}
+      {icon && <SelectItemIcon className="shrink-0">{icon}</SelectItemIcon>}
+      <span className="flex-1">{name}</span>
       <SelectItemIndicator className="text-accent">
         <Check aria-hidden="true" size={18} />
       </SelectItemIndicator>
@@ -624,6 +627,7 @@ export function SelectField<T extends string>({
         <SelectTrigger
           className={`${inputBox} inline-flex items-center justify-between gap-2 py-1 pr-2 pl-3 text-left`}
         >
+          {options.some((option) => option.icon) && <SelectValueIcon className="shrink-0" />}
           <SelectValue />
           <ChevronDown aria-hidden="true" size={18} className="shrink-0 text-accent" />
         </SelectTrigger>

@@ -537,6 +537,27 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/trip");
+  const hotel = page.getByRole("combobox", { name: "Hotel" });
+  await hotel.click();
+  await expect(page.getByRole("option").locator("img")).toHaveCount(7);
+  await page.getByRole("option", { name: "Newport Bay Club" }).click();
+  await expect(hotel).toHaveText("Newport Bay Club");
+  await expect(hotel.locator("img")).toBeVisible();
+  const picture = page.getByRole("img", { name: "Drawing of Newport Bay Club" });
+  const loaded = () =>
+    picture.evaluate((img: HTMLImageElement) => (img.naturalWidth > 0 ? img.currentSrc : ""));
+  await expect.poll(loaded).toContain("newport-bay-day");
+  await expectNoAccessibilityProblems(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(loaded).toContain("newport-bay-night");
+  expect(await overflow(page)).toBe(0);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+});
+
 const places = (page: Page) =>
   page.evaluate(() =>
     [

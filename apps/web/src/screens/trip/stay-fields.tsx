@@ -1,9 +1,17 @@
+import { CircleQuestionMark, House } from "lucide-react";
 import { hotels } from "../../data/places.ts";
 import type { Stay } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { SelectField, ToggleChoice } from "../../ui/controls.tsx";
+import { HotelBadge, HotelPicture, RoundIcon } from "../../ui/hotel-art.tsx";
 
 const NOT_STAYING = "none";
+
+const stays = [
+  { id: "", name: "Not sure yet", icon: <RoundIcon icon={CircleQuestionMark} /> },
+  ...hotels.map(({ id, name }) => ({ id, name, icon: <HotelBadge hotelId={id} /> })),
+  { id: NOT_STAYING, name: "Not staying over", icon: <RoundIcon icon={House} /> },
+];
 
 const answers = [
   { id: "unknown", name: "Not sure" },
@@ -47,17 +55,14 @@ function YesNoField({
 export function StayFields() {
   const { trip, dispatch } = useTrip();
   const { stay } = trip.plan;
+  const chosenHotel = hotels.find((hotel) => hotel.id === stay.hotelId);
   const setStay = (change: Partial<Stay>) => dispatch({ type: "set-stay", change });
   return (
     <div className="space-y-4">
       <SelectField
         label="Hotel"
         value={stay.hotelId ?? ""}
-        options={[
-          { id: "", name: "Not sure yet" },
-          ...hotels,
-          { id: NOT_STAYING, name: "Not staying over" },
-        ]}
+        options={stays}
         onChange={(id) => {
           const hotel = hotels.find((h) => h.id === id);
           setStay({
@@ -67,6 +72,7 @@ export function StayFields() {
           });
         }}
       />
+      {chosenHotel && <HotelPicture hotel={chosenHotel} />}
       {stay.hotelId !== NOT_STAYING && (
         <>
           <YesNoField

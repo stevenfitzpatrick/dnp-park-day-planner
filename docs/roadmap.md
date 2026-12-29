@@ -24,6 +24,7 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [ ] Live waits, hours and clock in the planner's suggestions; cached weather
 - [x] First-visit setup and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
+- [x] A picture and small badge for each Disney hotel, in the hotel list and on the Trip screen
 - [ ] Move the saved trip from the browser to the database
 - [ ] Use arrival, leaving and breakfast answers when planning a day
 - [x] Install on a phone, with an "Add to home screen" button
