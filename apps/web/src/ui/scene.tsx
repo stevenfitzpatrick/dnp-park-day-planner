@@ -144,6 +144,37 @@ function Snores() {
   ));
 }
 
+const nightWindows = [
+  { x: 23.8, y: 260.3, width: 5.7 },
+  { x: -109.7, y: 87.8, width: 7.8 },
+  { x: 105.9, y: 115.1, width: 8.3 },
+  { x: -59.7, y: 134.6, width: 7.8 },
+  { x: 50.3, y: 77.5, width: 7.8 },
+  { x: -28.5, y: 225.6, width: 8.9 },
+  { x: 179.5, y: 65.7, width: 8.9 },
+  { x: -109.7, y: 132.8, width: 7.8 },
+  { x: 50.3, y: 127.9, width: 7.8 },
+  { x: -182.8, y: 71.5, width: 9.3 },
+  { x: -0.9, y: 159, width: 6.7 },
+];
+
+function CastleAtNight() {
+  return (
+    <>
+      {nightWindows.map(({ x, y, width }, order) => {
+        const style: SceneStyle = {
+          "--x": x,
+          "--y": y,
+          "--width": width,
+          "--delay": `${order * 8 - 80}s`,
+        };
+        return <span key={`${x} ${y}`} className="castle-window" style={style} />;
+      })}
+      <span className="drawbridge" />
+    </>
+  );
+}
+
 type SceneProps = { visitors: boolean; mood?: ClosedMood | undefined };
 
 export function LiveScene({ visitors, mood }: SceneProps) {
@@ -188,7 +219,10 @@ export function Scene({ visitors, mood, weather }: SceneProps & { weather?: Weat
           <Fireworks shells={encoreFireworks} className="firework-encore" />
         </div>
       )}
-      <div className="castle-frame scene-castle">{mood === "sleeping" && <Snores />}</div>
+      <div className="castle-frame scene-castle">
+        <CastleAtNight />
+        {mood === "sleeping" && <Snores />}
+      </div>
       {visitors && (
         <>
           <Duel />
