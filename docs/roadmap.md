@@ -14,6 +14,7 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [ ] API and database, private access **before** any real trip data
 - [x] Next real parade and show in the header
 - [x] Live queue times and ride closures on the Today screen
+- [x] Sleeping, opening soon and closing soon displays on the Now screen, from real park hours
 - [ ] Live waits in the planner, live hours and show times; cached weather
 - [x] First-visit setup and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
