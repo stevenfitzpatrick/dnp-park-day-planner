@@ -54,7 +54,7 @@ test("playground changes reach the Now screen", async ({ page }) => {
   await expect(answer(page, "Try Dumbo")).toBeVisible();
 });
 
-const paths = ["/app", "/today", "/trip", "/playground"];
+const paths = ["/app", "/today", "/trip", "/playground", "/about"];
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -79,6 +79,24 @@ for (const path of paths) {
     expect(await overflow(page)).toBe(0);
   });
 }
+
+test("the unofficial notice clears the tabs and leads to the About page", async ({ page }) => {
+  await page.goto("/app");
+  await expect(page.getByText("Unofficial fan project. Not affiliated with Disney.")).toBeVisible();
+  const about = page.getByRole("link", { name: "About this planner" });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const [link, nav] = [
+    await about.boundingBox(),
+    await page.getByRole("navigation", { name: "Main" }).boundingBox(),
+  ];
+  if (!link || !nav) throw new Error("Missing link or navigation");
+  expect(link.height).toBeGreaterThanOrEqual(44);
+  expect(link.y + link.height).toBeLessThanOrEqual(nav.y);
+  await about.click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Not an official Disney product" }),
+  ).toBeVisible();
+});
 
 test("keyboard focus is never hidden behind the header or tabs", async ({ page }) => {
   await page.goto("/playground");
