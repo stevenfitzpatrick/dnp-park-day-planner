@@ -198,42 +198,61 @@ function SparkleHeading({ children }: { children: string }) {
 function TimingTrail({ evaluation: { timing } }: { evaluation: Evaluation }) {
   if (!timing) return null;
   const steps = [
-    { label: "Walk", value: `${timing.walkMinutes} min`, icon: Footprints },
-    { label: "Wait", value: `${timing.waitMinutes} min`, icon: Hourglass },
-    { label: "Ride", value: `${timing.durationMinutes} min`, icon: Sparkles, highlight: true },
+    { label: "Walk", value: timing.walkMinutes, unit: "min", icon: Footprints },
+    { label: "Wait", value: timing.waitMinutes, unit: "min", icon: Hourglass },
+    { label: "Ride", value: timing.durationMinutes, unit: "min", icon: Sparkles, highlight: true },
     ...(timing.booking
       ? [
-          { label: "Then walk", value: `${timing.booking.walkMinutes} min`, icon: Footprints },
+          { label: "Then walk", value: timing.booking.walkMinutes, unit: "min", icon: Footprints },
           {
-            label: "Spare time",
-            value: `${timing.booking.spareMinutes} min`,
+            label: "Spare",
+            value: timing.booking.spareMinutes,
+            unit: "min",
             icon: Star,
             highlight: true,
           },
         ]
       : [
-          { label: "Finish", value: formatParisTime(timing.finishAt), icon: Flag, highlight: true },
+          {
+            label: "Finish",
+            value: formatParisTime(timing.finishAt),
+            unit: undefined,
+            icon: Flag,
+            highlight: true,
+          },
         ]),
   ];
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-y-3 overflow-x-clip text-center">
-      {steps.map(({ label, value, icon: Icon, highlight }) => (
-        <div
-          key={label}
-          className="relative after:absolute after:top-[20px] after:left-[calc(50%+26px)] after:w-[calc(100%-52px)] after:border-field after:border-t-4 after:border-dotted last:after:hidden desk:after:top-[24px] desk:after:left-[calc(50%+32px)] desk:after:w-[calc(100%-64px)]"
-        >
-          <dt className="text-muted text-xs desk:text-sm">
-            <span
-              className={`mx-auto mb-1.5 grid size-[44px] place-items-center rounded-full desk:size-[52px] ${highlight ? "bg-accent bg-linear-to-br from-accent to-accent-end text-on-accent" : "bg-paper text-accent"}`}
-            >
-              <Icon aria-hidden="true" size={22} />
-            </span>
-            {label}
-          </dt>
-          <dd className="font-bold text-lg tabular-nums desk:text-xl">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="@container">
+      <dl className="grid grid-cols-3 gap-y-4 overflow-x-clip text-center @min-[15.5rem]:auto-cols-fr @min-[15.5rem]:grid-flow-col @min-[15.5rem]:grid-cols-none">
+        {steps.map(({ label, value, unit, icon: Icon, highlight }) => (
+          <div
+            key={label}
+            className="relative after:absolute after:top-[18px] after:left-[calc(50%+24px)] after:w-[calc(100%-48px)] after:border-field after:border-t-4 after:border-dotted last:after:hidden desk:after:top-[24px] desk:after:left-[calc(50%+32px)] desk:after:w-[calc(100%-64px)]"
+          >
+            <dt className="whitespace-nowrap text-muted text-xs desk:text-sm">
+              <span
+                className={`mx-auto mb-1.5 grid size-[40px] place-items-center rounded-full desk:size-[52px] ${highlight ? "bg-accent bg-linear-to-br from-accent to-accent-end text-on-accent" : "bg-paper text-accent"}`}
+              >
+                <Icon aria-hidden="true" size={22} />
+              </span>
+              {label}
+            </dt>
+            <dd className="font-bold text-2xl tabular-nums leading-tight desk:text-xl">
+              {value}
+              {unit && (
+                <>
+                  {" "}
+                  <span className="block font-normal text-muted text-sm desk:inline desk:font-bold desk:text-ink desk:text-xl">
+                    {unit}
+                  </span>
+                </>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

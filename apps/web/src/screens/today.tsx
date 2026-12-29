@@ -1,7 +1,7 @@
 import { sampleRestaurants } from "@planner/planning-engine/fixtures";
 import { useTrip } from "../state/trip-context.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
-import { row, Section } from "../ui/layout.tsx";
+import { Section, SplitList, SplitRow } from "../ui/layout.tsx";
 import { StatusBadge } from "../ui/status.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
 
@@ -61,17 +61,14 @@ function ClosureList({
       {places.length === 0 ? (
         <p className="text-muted">Everything is reported open.</p>
       ) : (
-        <ul>
+        <SplitList>
           {places.map((place) => (
-            <li key={place.id} className={row}>
-              <div>
-                <p className="font-semibold">{place.name}</p>
-                <p className="text-muted text-sm">{areaName(place.areaId)}</p>
-              </div>
-              <StatusBadge status={place.status} />
-            </li>
+            <SplitRow key={place.id} aside={<StatusBadge status={place.status} />}>
+              <p className="font-semibold">{place.name}</p>
+              <p className="text-muted text-sm">{areaName(place.areaId)}</p>
+            </SplitRow>
           ))}
-        </ul>
+        </SplitList>
       )}
     </Section>
   );

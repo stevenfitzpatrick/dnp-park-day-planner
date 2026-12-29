@@ -3,7 +3,7 @@ import { sampleShows } from "@planner/planning-engine/fixtures";
 import { Clock, Flag, Utensils } from "lucide-react";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
-import { Badge, row, Section } from "../ui/layout.tsx";
+import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
 
 function useDay() {
   const { snapshot } = useTrip();
@@ -18,21 +18,18 @@ export function ParkTimes() {
   const { snapshot } = useDay();
   return (
     <Section title="Park times" icon={Clock}>
-      <ul>
+      <SplitList>
         {snapshot.parks.map((park) => (
-          <li key={park.id} className={row}>
-            <div>
-              <p className="font-semibold">{park.name}</p>
-              {park.earlyAccessFrom && (
-                <p className="text-muted text-sm">
-                  Early access from {formatParisTime(park.earlyAccessFrom)}
-                </p>
-              )}
-            </div>
-            <ParkHours park={park} now={snapshot.now} />
-          </li>
+          <SplitRow key={park.id} aside={<ParkHours park={park} now={snapshot.now} />}>
+            <p className="font-semibold">{park.name}</p>
+            {park.earlyAccessFrom && (
+              <p className="text-muted text-sm">
+                Early access from {formatParisTime(park.earlyAccessFrom)}
+              </p>
+            )}
+          </SplitRow>
         ))}
-      </ul>
+      </SplitList>
     </Section>
   );
 }
@@ -42,29 +39,31 @@ export function Bookings() {
   const bookings = snapshot.commitments.toSorted((a, b) => until(a.startsAt) - until(b.startsAt));
   return (
     <Section title="Your bookings" icon={Utensils}>
-      <ul>
+      <SplitList>
         {bookings.map((booking) => {
           const minutes = until(booking.startsAt);
           const done = snapshot.completedCommitmentIds.includes(booking.id);
           return (
-            <li key={booking.id} className={row}>
-              <div>
-                <p className="font-semibold first-letter:uppercase">{booking.title}</p>
-                <p className="text-muted text-sm">
-                  {formatParisTime(booking.startsAt)}, {areaName(booking.areaId)}
-                </p>
-              </div>
-              {done ? (
-                <Badge tone="neutral">Done</Badge>
-              ) : minutes < 0 ? (
-                <Badge tone="bad">Started {formatDuration(-minutes)} ago</Badge>
-              ) : (
-                <span className="font-bold tabular-nums">in {formatDuration(minutes)}</span>
-              )}
-            </li>
+            <SplitRow
+              key={booking.id}
+              aside={
+                done ? (
+                  <Badge tone="neutral">Done</Badge>
+                ) : minutes < 0 ? (
+                  <Badge tone="bad">Started {formatDuration(-minutes)} ago</Badge>
+                ) : (
+                  <span className="font-bold tabular-nums">in {formatDuration(minutes)}</span>
+                )
+              }
+            >
+              <p className="font-semibold first-letter:uppercase">{booking.title}</p>
+              <p className="text-muted text-sm">
+                {formatParisTime(booking.startsAt)}, {areaName(booking.areaId)}
+              </p>
+            </SplitRow>
           );
         })}
-      </ul>
+      </SplitList>
     </Section>
   );
 }
@@ -77,21 +76,23 @@ export function ShowTimes() {
   }));
   return (
     <Section title="Show times" icon={Flag}>
-      <ul>
+      <SplitList>
         {shows.map((show) => (
-          <li key={show.id} className={row}>
-            <div>
-              <p className="font-semibold">{show.name}</p>
-              <p className="text-muted text-sm">{areaName(show.areaId)}</p>
-            </div>
-            <span className="text-right tabular-nums">
-              {show.upcoming.length > 0
-                ? show.upcoming.map(formatParisTime).join(", ")
-                : "No more today"}
-            </span>
-          </li>
+          <SplitRow
+            key={show.id}
+            aside={
+              <span className="tabular-nums">
+                {show.upcoming.length > 0
+                  ? show.upcoming.map(formatParisTime).join(", ")
+                  : "No more today"}
+              </span>
+            }
+          >
+            <p className="font-semibold">{show.name}</p>
+            <p className="text-muted text-sm">{areaName(show.areaId)}</p>
+          </SplitRow>
         ))}
-      </ul>
+      </SplitList>
     </Section>
   );
 }
@@ -102,7 +103,7 @@ function ParkHours({ park, now }: { park: Park; now: string }) {
   const toOpen = minutesBetween(now, opensAt);
   const toClose = minutesBetween(now, closesAt);
   return (
-    <div className="text-right">
+    <>
       <p className="font-bold tabular-nums">
         {formatParisTime(opensAt)} to {formatParisTime(closesAt)}
       </p>
@@ -113,6 +114,6 @@ function ParkHours({ park, now }: { park: Park; now: string }) {
             ? `Closes in ${formatDuration(toClose)}`
             : "Closed for the day"}
       </p>
-    </div>
+    </>
   );
 }
