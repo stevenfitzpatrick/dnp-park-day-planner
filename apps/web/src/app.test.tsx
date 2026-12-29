@@ -407,6 +407,21 @@ describe("Today", () => {
     expect(rows(card)).toHaveLength(8);
   });
 
+  it("can be refreshed by hand after a failure, then says it is up to date", async () => {
+    const user = open("/today");
+    const card = await queueCard();
+    await card.findByText(/aren't available right now/);
+    const refresh = card.getByRole("button", { name: "Refresh queue times" });
+    await user.click(refresh);
+    expect(await card.findByText(/couldn't refresh/)).toBeVisible();
+    vi.stubGlobal("fetch", async () => Response.json({ liveData: feed }));
+    await user.click(refresh);
+    expect(await card.findByText("Queue times updated.")).toBeVisible();
+    expect(card.getByText("Quick Ride")).toBeVisible();
+    await user.click(refresh);
+    expect(await card.findByText(/Already up to date/)).toBeVisible();
+  });
+
   it("says so when the queues cannot be fetched", async () => {
     open("/today");
     const card = await queueCard();

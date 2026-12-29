@@ -20,6 +20,9 @@ What we know, and how we know it. Checked by calling the services on 29 December
 The Today screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
 page is showing. Checked against the feed on 29 December 2026.
 
+- The refresh icon asks again at once, unless the last answer is under a minute old. The
+  [terms](https://www.themeparks.wiki/terms) say asking more than every 5 minutes is pointless,
+  because quicker requests get a cached answer, so nothing automatic asks more often than that.
 - We show the ordinary (standby) queue only. The feed also has single rider and paid return times.
 - `apps/web/src/data/ride-feed.ts` matches our ride ids to the feed's. A favourite the feed leaves
   out shows as "Status unknown", never as closed.
