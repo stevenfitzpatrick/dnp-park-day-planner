@@ -32,7 +32,9 @@ export function Hero({
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <Hero size="page">
-      <h1 className="pr-24 font-bold text-3xl desk:text-5xl">{title}</h1>
+      <h1 tabIndex={-1} className="pr-24 font-bold text-3xl desk:text-5xl">
+        {title}
+      </h1>
       {children && <p className="pr-28 text-pretty desk:pr-0">{children}</p>}
     </Hero>
   );

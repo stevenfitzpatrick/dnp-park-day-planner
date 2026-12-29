@@ -1,6 +1,6 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
 import { useCurrentTime } from "../state/clock.ts";
@@ -12,7 +12,8 @@ import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
-import { FIRST_LOAD, type ShellContext } from "./welcome.tsx";
+import { setupSteps } from "./setup-steps.ts";
+import { FIRST_LOAD, FROM_SETUP, type ShellContext } from "./welcome.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -21,8 +22,14 @@ const tabs = [
   { to: "/trip", label: "Trip", icon: Users },
 ];
 
+const APP_NAME = "Park Day Planner";
+const pageTitles = new Map([
+  ...tabs.map(({ to, label }): [string, string] => [to, label]),
+  ["/about", "About"],
+]);
+
 export function Shell() {
-  const { pathname, key } = useLocation();
+  const { pathname, key, state } = useLocation();
   const [loadedKey] = useState(key);
   const [starsPaused, setStarsPaused] = useState(loadStarsPaused);
   const toggleStars = () => {
@@ -31,6 +38,15 @@ export function Shell() {
   };
   const { trip } = useTrip();
   const settingUp = trip.stage === "setup";
+  const title = pageTitles.get(pathname) ?? setupSteps.find(({ path }) => path === pathname)?.title;
+  useEffect(() => {
+    document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
+  }, [title]);
+  const isNewPage = key !== loadedKey && pageTitles.has(pathname) && state !== FROM_SETUP;
+  useEffect(() => {
+    if (isNewPage && key)
+      document.querySelector<HTMLElement>("#main h1")?.focus({ preventScroll: true });
+  }, [isNewPage, key]);
   if (settingUp && !pathname.startsWith("/welcome") && pathname !== "/about")
     return <Navigate to="/welcome" replace state={key === "default" ? FIRST_LOAD : null} />;
   return (
