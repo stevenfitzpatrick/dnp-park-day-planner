@@ -25,6 +25,10 @@ matters too.
 - Data read back from storage is validated and discarded if it does not match.
 - Trip details people enter are saved only in their own browser and sent nowhere. Anyone using that
   browser can read them, and clearing its data deletes them.
+- The live site counts visits with
+  [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy): page address, referring
+  site, rough location, device and browser, with no cookies. Previews and local copies do not. Page
+  addresses must therefore never contain trip details, and no custom events may carry them.
 - Do not send trip details to a server until private access exists.
 
 ## If a secret leaks

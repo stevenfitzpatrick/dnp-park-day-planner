@@ -4,6 +4,7 @@ import "./zod-config.ts";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
+import { countVisits } from "./analytics.ts";
 import { App } from "./app.tsx";
 import "./styles.css";
 
@@ -16,3 +17,4 @@ createRoot(root).render(
     </BrowserRouter>
   </StrictMode>,
 );
+countVisits(import.meta.env.VERCEL_ENV);
