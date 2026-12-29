@@ -1,0 +1,110 @@
+import { z } from "zod";
+
+/**
+ * Everything the planner is allowed to know. Missing knowledge is always explicit
+ * ("unknown" or null) so it can never be mistaken for zero or for "fine".
+ */
+const instant = z.iso.datetime();
+const minutes = z.number().int().nonnegative();
+const id = z.string().min(1);
+
+export const parkSchema = z.object({
+  id,
+  name: z.string(),
+  /** Null when the park has not published hours. */
+  hours: z.object({ opensAt: instant, closesAt: instant }).nullable(),
+  /** Start of early access for hotel guests, if any. */
+  earlyAccessFrom: instant.nullable(),
+});
+export type Park = z.infer<typeof parkSchema>;
+
+export const areaSchema = z.object({ id, name: z.string(), parkId: id });
+export type Area = z.infer<typeof areaSchema>;
+
+export const activitySchema = z.object({
+  /** Our own stable ID. Provider IDs are mapped to this at the integration boundary. */
+  id,
+  name: z.string(),
+  areaId: id,
+  durationMinutes: minutes,
+  exposure: z.enum(["indoor", "outdoor"]),
+  intensity: z.enum(["gentle", "thrill"]),
+  /** null = confirmed no restriction. "unknown" = nobody has checked. */
+  minHeightCm: z.union([z.number().positive(), z.null(), z.literal("unknown")]),
+});
+export type Activity = z.infer<typeof activitySchema>;
+
+export const conditionSchema = z.object({
+  status: z.enum(["open", "closed", "down", "unknown"]),
+  /** null = not known. Never zero by default. */
+  waitMinutes: minutes.nullable(),
+});
+export type Condition = z.infer<typeof conditionSchema>;
+
+/** Walking time between two place IDs (areas, activities or venues). Works both ways. */
+export const travelLegSchema = z.object({ from: id, to: id, minutes });
+export type TravelLeg = z.infer<typeof travelLegSchema>;
+
+export const partyMemberSchema = z.object({
+  id,
+  label: z.string(),
+  /** null = we have not been told. Never inferred from age. */
+  heightCm: z.number().positive().nullable(),
+});
+export type PartyMember = z.infer<typeof partyMemberSchema>;
+
+export const commitmentSchema = z.object({
+  id,
+  title: z.string(),
+  kind: z.enum(["meal", "show"]),
+  placeId: id,
+  areaId: id,
+  startsAt: instant,
+  durationMinutes: minutes,
+  /** How early the family wants to arrive. */
+  arrivalBufferMinutes: minutes,
+});
+export type Commitment = z.infer<typeof commitmentSchema>;
+
+export const preferencesSchema = z.object({
+  favouriteIds: z.array(id),
+  dislikedIds: z.array(id),
+  /** Never suggest these, whatever the score. */
+  excludedIds: z.array(id),
+  maxWaitMinutes: minutes,
+  tired: z.boolean(),
+  avoidThrills: z.boolean(),
+  avoidOutdoors: z.boolean(),
+});
+export type Preferences = z.infer<typeof preferencesSchema>;
+
+export const weatherSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("known"),
+    rain: z.object({ from: instant, until: instant }).nullable(),
+    observedAt: instant,
+  }),
+  z.object({ status: z.literal("unknown") }),
+]);
+export type Weather = z.infer<typeof weatherSchema>;
+
+export const snapshotSchema = z.object({
+  now: instant,
+  currentAreaId: id,
+  parks: z.array(parkSchema),
+  /** Parks the party can enter today. */
+  ticketedParkIds: z.array(id),
+  areas: z.array(areaSchema),
+  activities: z.array(activitySchema),
+  /** Null when no wait data has ever been received. */
+  waitsObservedAt: instant.nullable(),
+  conditions: z.record(id, conditionSchema),
+  travel: z.array(travelLegSchema),
+  party: z.array(partyMemberSchema),
+  commitments: z.array(commitmentSchema),
+  completedCommitmentIds: z.array(id),
+  completedActivityIds: z.array(id),
+  skippedActivityIds: z.array(id),
+  weather: weatherSchema,
+});
+export type Snapshot = z.infer<typeof snapshotSchema>;
