@@ -1,0 +1,98 @@
+import { hotels } from "../../data/places.ts";
+import type { Stay } from "../../state/trip.ts";
+import { useTrip } from "../../state/trip-context.tsx";
+import { SelectField } from "../../ui/controls.tsx";
+
+const NOT_STAYING = "none";
+
+const answers = [
+  { id: "unknown", name: "Not sure" },
+  { id: "yes", name: "Yes" },
+  { id: "no", name: "No" },
+] as const;
+
+const breakfasts: { id: NonNullable<Stay["breakfast"]> | "unknown"; name: string }[] = [
+  { id: "unknown", name: "Not sure" },
+  { id: "hotel", name: "At the hotel" },
+  { id: "parks", name: "Parks or Village" },
+  { id: "none", name: "Not included" },
+];
+
+const tickets: { id: NonNullable<Stay["ticket"]> | "unknown"; name: string }[] = [
+  { id: "unknown", name: "Not sure" },
+  { id: "one-park", name: "One park a day" },
+  { id: "both-parks", name: "Both parks, same day" },
+];
+
+function YesNoField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean | null;
+  onChange: (value: boolean | null) => void;
+}) {
+  return (
+    <SelectField
+      label={label}
+      value={value === null ? "unknown" : value ? "yes" : "no"}
+      options={[...answers]}
+      onChange={(answer) => onChange(answer === "unknown" ? null : answer === "yes")}
+    />
+  );
+}
+
+export function StayFields() {
+  const { trip, dispatch } = useTrip();
+  const { stay } = trip.plan;
+  const setStay = (change: Partial<Stay>) => dispatch({ type: "set-stay", change });
+  return (
+    <div className="space-y-2">
+      <SelectField
+        label="Hotel"
+        value={stay.hotelId ?? ""}
+        options={[
+          { id: "", name: "Not sure yet" },
+          ...hotels,
+          { id: NOT_STAYING, name: "Not staying over" },
+        ]}
+        onChange={(id) => {
+          const hotel = hotels.find((h) => h.id === id);
+          setStay({
+            hotelId: id || null,
+            extraMagicTime: hotel ? hotel.hasExtraMagicTime : id === NOT_STAYING ? false : null,
+            breakfast: id === NOT_STAYING ? "none" : null,
+          });
+        }}
+      />
+      {stay.hotelId !== NOT_STAYING && (
+        <>
+          <YesNoField
+            label="Extra Magic Time"
+            value={stay.extraMagicTime}
+            onChange={(extraMagicTime) => setStay({ extraMagicTime })}
+          />
+          <p className="text-muted text-sm">
+            Early entry to the parks. We fill this in from your hotel, so check it against your
+            booking.
+          </p>
+          <SelectField
+            label="Breakfast in your meal plan"
+            value={stay.breakfast ?? "unknown"}
+            options={breakfasts}
+            onChange={(breakfast) =>
+              setStay({ breakfast: breakfast === "unknown" ? null : breakfast })
+            }
+          />
+        </>
+      )}
+      <SelectField
+        label="Park tickets"
+        value={stay.ticket ?? "unknown"}
+        options={tickets}
+        onChange={(ticket) => setStay({ ticket: ticket === "unknown" ? null : ticket })}
+      />
+    </div>
+  );
+}

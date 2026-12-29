@@ -13,7 +13,10 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 
 - [ ] API and database, private access **before** any real trip data
 - [ ] Live waits, closures, hours and show times; cached weather
-- [ ] Trip editor for real bookings, dates and heights
+- [x] First-visit setup and trip editor for real dates, people, hotel, tickets and bookings, saved in
+      the browser
+- [ ] Move the saved trip from the browser to the database
+- [ ] Use arrival, leaving and breakfast answers when planning a day
 - [ ] Install on a phone, with bookings and the last answer available offline
 - [ ] Our own park map with current position, kept on the phone
 - [ ] Link from each restaurant to its official page

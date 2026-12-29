@@ -4,9 +4,12 @@ import {
   type Condition,
   commitmentSchema,
   conditionSchema,
+  formatParisTime,
   minutesBetween,
   type Preferences,
+  parisDate,
   parisTimeToInstant,
+  parisTimeToInstantOrNull,
   partyMemberSchema,
   preferencesSchema,
   type Snapshot,
@@ -15,9 +18,44 @@ import {
   at,
   SAMPLE_DATE,
   samplePreferences,
+  sampleShows,
   sampleSnapshot,
 } from "@planner/planning-engine/fixtures";
 import { z } from "zod";
+
+const tripDatesSchema = z.object({ first: z.iso.date(), last: z.iso.date() });
+export type TripDates = z.infer<typeof tripDatesSchema>;
+
+const memberSchema = partyMemberSchema.extend({
+  ageYears: z.number().int().nonnegative().nullable(),
+});
+export type Member = z.infer<typeof memberSchema>;
+
+const bookingSchema = commitmentSchema.extend({
+  partySize: z.number().int().positive().nullable(),
+});
+export type Booking = z.infer<typeof bookingSchema>;
+
+/** Null always means "not told", never "no". */
+const staySchema = z.object({
+  hotelId: z.string().nullable(),
+  extraMagicTime: z.boolean().nullable(),
+  breakfast: z.enum(["hotel", "parks", "none"]).nullable(),
+  ticket: z.enum(["one-park", "both-parks"]).nullable(),
+});
+export type Stay = z.infer<typeof staySchema>;
+
+const planSchema = z.object({
+  dates: tripDatesSchema.nullable(),
+  arrivesAt: z.iso.datetime().nullable(),
+  leavesAt: z.iso.datetime().nullable(),
+  stay: staySchema,
+  parkByDay: z.record(z.iso.date(), z.string()),
+  party: z.array(memberSchema),
+  bookings: z.array(bookingSchema),
+  preferences: preferencesSchema,
+});
+export type Plan = z.infer<typeof planSchema>;
 
 const activityEventSchema = z.object({
   type: z.enum(["done", "skipped", "booking-done", "break"]),
@@ -30,14 +68,17 @@ const activityEventSchema = z.object({
 });
 export type ActivityEvent = z.infer<typeof activityEventSchema>;
 
-/** Everything the user can change. Bump `version` when the shape changes. */
+/**
+ * Everything the user can change. This can hold a real trip, so a new `version` needs a
+ * migration from the old one.
+ */
 export const tripSchema = z.object({
-  version: z.literal(1),
+  version: z.literal(2),
+  stage: z.enum(["setup", "sample", "own"]),
+  plan: planSchema,
+  day: z.iso.date(),
   now: z.iso.datetime(),
   currentAreaId: z.string(),
-  party: z.array(partyMemberSchema),
-  preferences: preferencesSchema,
-  commitments: z.array(commitmentSchema),
   conditions: z.record(z.string(), conditionSchema),
   waits: z.object({ available: z.boolean(), ageMinutes: z.number().int().nonnegative() }),
   weather: z.object({ available: z.boolean(), rainFrom: z.iso.datetime().nullable() }),
@@ -46,21 +87,77 @@ export const tripSchema = z.object({
 export type Trip = z.infer<typeof tripSchema>;
 
 export const sampleTrip: Trip = {
-  version: 1,
+  version: 2,
+  stage: "sample",
+  plan: {
+    dates: { first: SAMPLE_DATE, last: SAMPLE_DATE },
+    arrivesAt: null,
+    leavesAt: null,
+    stay: { hotelId: null, extraMagicTime: null, breakfast: null, ticket: "both-parks" },
+    parkByDay: {},
+    party: sampleSnapshot.party.map((person) => ({ ...person, ageYears: null })),
+    bookings: sampleSnapshot.commitments.map((booking) => ({ ...booking, partySize: null })),
+    preferences: samplePreferences,
+  },
+  day: SAMPLE_DATE,
   now: sampleSnapshot.now,
   currentAreaId: sampleSnapshot.currentAreaId,
-  party: sampleSnapshot.party,
-  preferences: samplePreferences,
-  commitments: sampleSnapshot.commitments,
   conditions: sampleSnapshot.conditions,
   waits: { available: true, ageMinutes: 1 },
   weather: { available: true, rainFrom: at("11:35") },
   events: [],
 };
 
+const member = (kind: Member["kind"], number: number): Member => ({
+  id: `${kind}-${number}`,
+  kind,
+  label: `${kind === "adult" ? "Adult" : "Child"} ${number}`,
+  heightCm: null,
+  ageYears: null,
+});
+
+export const newTrip: Trip = {
+  ...sampleTrip,
+  stage: "setup",
+  plan: {
+    dates: null,
+    arrivesAt: null,
+    leavesAt: null,
+    stay: { hotelId: null, extraMagicTime: null, breakfast: null, ticket: null },
+    parkByDay: {},
+    party: [member("adult", 1), member("adult", 2)],
+    bookings: [],
+    preferences: { ...samplePreferences, tired: false },
+  },
+};
+
 const RAIN_DURATION_MINUTES = 85;
 
-/** The only place app state becomes planner input. Both screens go through here. */
+const sameTimeOn = (day: string, instant: string) =>
+  parisTimeToInstant(day, formatParisTime(instant));
+
+export const showsOn = (day: string) =>
+  sampleShows.map((show) => ({
+    ...show,
+    startTimes: show.startTimes.map((time) => sameTimeOn(day, time)),
+  }));
+
+function parkIdsOn(plan: Plan, day: string): string[] {
+  const chosen = plan.stay.ticket === "one-park" ? plan.parkByDay[day] : undefined;
+  return chosen ? [chosen] : sampleSnapshot.ticketedParkIds;
+}
+
+const parksOn = (day: string): Snapshot["parks"] =>
+  sampleSnapshot.parks.map((park) => ({
+    ...park,
+    hours: park.hours && {
+      opensAt: sameTimeOn(day, park.hours.opensAt),
+      closesAt: sameTimeOn(day, park.hours.closesAt),
+    },
+    earlyAccessFrom: park.earlyAccessFrom && sameTimeOn(day, park.earlyAccessFrom),
+  }));
+
+/** The only place app state becomes planner input. Every screen goes through here. */
 export function toSnapshot(trip: Trip): Snapshot {
   const subjects = (type: ActivityEvent["type"]) =>
     trip.events.filter((e) => e.type === type).map((e) => e.subjectId);
@@ -68,8 +165,12 @@ export function toSnapshot(trip: Trip): Snapshot {
     ...sampleSnapshot,
     now: trip.now,
     currentAreaId: trip.currentAreaId,
-    party: trip.party,
-    commitments: trip.commitments,
+    parks: parksOn(trip.day).map((park) =>
+      trip.plan.stay.extraMagicTime === false ? { ...park, earlyAccessFrom: null } : park,
+    ),
+    ticketedParkIds: parkIdsOn(trip.plan, trip.day),
+    party: trip.plan.party,
+    commitments: trip.plan.bookings.filter((b) => parisDate(b.startsAt) === trip.day),
     conditions: trip.conditions,
     waitsObservedAt: trip.waits.available ? addMinutes(trip.now, -trip.waits.ageMinutes) : null,
     weather: trip.weather.available
@@ -92,6 +193,17 @@ export function toSnapshot(trip: Trip): Snapshot {
 
 export type TripAction =
   | { type: "reset" }
+  | { type: "start-setup" }
+  | { type: "finish-setup" }
+  | { type: "use-sample" }
+  | { type: "set-visit"; dates: TripDates; arrivesAt: string | null; leavesAt: string | null }
+  | { type: "set-stay"; change: Partial<Stay> }
+  | { type: "set-park"; day: string; parkId: string | null }
+  | { type: "set-age"; memberId: string; ageYears: number | null }
+  | { type: "set-day"; day: string }
+  | { type: "set-party-size"; kind: Member["kind"]; count: number }
+  | { type: "save-booking"; booking: Booking }
+  | { type: "remove-booking"; id: string }
   | { type: "set-time"; time: string }
   | { type: "set-area"; areaId: string }
   | { type: "set-height"; memberId: string; heightCm: number | null }
@@ -108,6 +220,8 @@ export type TripAction =
   | { type: "undo" };
 
 export function tripReducer(trip: Trip, action: TripAction): Trip {
+  const { plan } = trip;
+  const withPlan = (change: Partial<Plan>): Trip => ({ ...trip, plan: { ...plan, ...change } });
   const record = (
     type: ActivityEvent["type"],
     subjectId: string,
@@ -124,25 +238,74 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
   ];
   switch (action.type) {
     case "reset":
+      return trip.stage === "own" ? startDay(trip, trip.day) : sampleTrip;
+    case "start-setup":
+      return newTrip;
+    case "finish-setup":
+      return plan.dates ? { ...trip, stage: "own" } : trip;
+    case "use-sample":
       return sampleTrip;
+    case "set-visit": {
+      const { dates, arrivesAt, leavesAt } = action;
+      const next = withPlan({ dates, arrivesAt, leavesAt });
+      const inRange = trip.day >= dates.first && trip.day <= dates.last;
+      return plan.dates && inRange && arrivesAt === plan.arrivesAt
+        ? next
+        : startDay(next, inRange ? trip.day : dates.first);
+    }
+    case "set-stay":
+      return withPlan({ stay: { ...plan.stay, ...action.change } });
+    case "set-park": {
+      const { [action.day]: _, ...otherDays } = plan.parkByDay;
+      const parkByDay = action.parkId ? { ...otherDays, [action.day]: action.parkId } : otherDays;
+      return startDay(withPlan({ parkByDay }), action.day);
+    }
+    case "set-age":
+      return withPlan({
+        party: plan.party.map((m) =>
+          m.id === action.memberId ? { ...m, ageYears: action.ageYears } : m,
+        ),
+      });
+    case "set-day":
+      return startDay(trip, action.day);
+    case "set-party-size": {
+      const group = plan.party.filter((m) => m.kind === action.kind);
+      const others = plan.party.filter((m) => m.kind !== action.kind);
+      const resized = Array.from(
+        { length: action.count },
+        (_, i) => group[i] ?? member(action.kind, i + 1),
+      );
+      return withPlan({
+        party: action.kind === "adult" ? [...resized, ...others] : [...others, ...resized],
+      });
+    }
+    case "save-booking":
+      return withPlan({
+        bookings: [
+          ...plan.bookings.filter((b) => b.id !== action.booking.id),
+          action.booking,
+        ].toSorted((a, b) => minutesBetween(b.startsAt, a.startsAt)),
+      });
+    case "remove-booking":
+      return withPlan({ bookings: plan.bookings.filter((b) => b.id !== action.id) });
     case "set-time":
       return withTime(action.time, trip, (now) => ({ ...trip, now }));
     case "set-area":
       return { ...trip, currentAreaId: action.areaId };
     case "set-height":
-      return {
-        ...trip,
-        party: trip.party.map((m) =>
+      return withPlan({
+        party: plan.party.map((m) =>
           m.id === action.memberId ? { ...m, heightCm: action.heightCm } : m,
         ),
-      };
+      });
     case "set-preferences":
-      return { ...trip, preferences: { ...trip.preferences, ...action.change } };
+      return withPlan({ preferences: { ...plan.preferences, ...action.change } });
     case "set-booking-time":
-      return withTime(action.time, trip, (startsAt) => ({
-        ...trip,
-        commitments: trip.commitments.map((c) => (c.id === action.id ? { ...c, startsAt } : c)),
-      }));
+      return withTime(action.time, trip, (startsAt) =>
+        withPlan({
+          bookings: plan.bookings.map((b) => (b.id === action.id ? { ...b, startsAt } : b)),
+        }),
+      );
     case "set-condition": {
       const current = trip.conditions[action.id] ?? { status: "unknown", waitMinutes: null };
       return {
@@ -191,7 +354,29 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
   }
 }
 
-/** Half-typed times are ignored rather than stored. */
+function startDay(trip: Trip, day: string): Trip {
+  const isOurs = (parkId: string) => parkIdsOn(trip.plan, day).includes(parkId);
+  const opensAt = parksOn(day).find((park) => isOurs(park.id))?.hours?.opensAt;
+  const area = sampleSnapshot.areas.find((a) => isOurs(a.parkId));
+  const { conditions, waits, weather } = sampleTrip;
+  const { arrivesAt } = trip.plan;
+  const opening = opensAt ?? sameTimeOn(day, sampleTrip.now);
+  const arrivesLater =
+    arrivesAt !== null && parisDate(arrivesAt) === day && minutesBetween(opening, arrivesAt) > 0;
+  return {
+    ...trip,
+    day,
+    now: arrivesLater ? arrivesAt : opening,
+    currentAreaId: area?.id ?? sampleTrip.currentAreaId,
+    conditions,
+    waits,
+    weather: { ...weather, rainFrom: weather.rainFrom && sameTimeOn(day, weather.rainFrom) },
+    events: [],
+  };
+}
+
+/** Half-typed times, and times the clocks skip, are ignored rather than stored. */
 function withTime(time: string, trip: Trip, update: (instant: string) => Trip): Trip {
-  return /^\d{2}:\d{2}$/.test(time) ? update(parisTimeToInstant(SAMPLE_DATE, time)) : trip;
+  const instant = parisTimeToInstantOrNull(trip.day, time);
+  return instant ? update(instant) : trip;
 }

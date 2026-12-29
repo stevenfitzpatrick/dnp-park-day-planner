@@ -1,15 +1,15 @@
-import { sampleTrip, type Trip, tripSchema } from "./trip.ts";
+import { newTrip, type Trip, tripSchema } from "./trip.ts";
 
-const KEY = "park-day-planner:sample-trip";
+const KEY = "park-day-planner:trip";
 const STARS_KEY = "park-day-planner:stars";
 
-/** Stored data is untrusted: anything unreadable or from an old version falls back to the sample. */
+/** Stored data is untrusted: anything missing or unreadable starts the first-visit setup. */
 export function loadTrip(): Trip {
   try {
     const parsed = tripSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
-    return parsed.success ? parsed.data : sampleTrip;
+    return parsed.success ? parsed.data : newTrip;
   } catch {
-    return sampleTrip;
+    return newTrip;
   }
 }
 

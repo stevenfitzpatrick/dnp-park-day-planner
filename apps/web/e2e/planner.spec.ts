@@ -1,9 +1,19 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
+import { sampleTrip } from "../src/state/trip.ts";
 
-/** Every test fails on a console error, which includes content security policy violations. */
-const test = base.extend<{ page: Page }>({
-  page: async ({ page }, use) => {
+/**
+ * Every test fails on a console error, which includes content security policy violations.
+ * Tests start on the sample trip unless they turn `firstVisit` on.
+ */
+const test = base.extend<{ page: Page; firstVisit: boolean }>({
+  firstVisit: [false, { option: true }],
+  page: async ({ page, firstVisit }, use) => {
+    if (!firstVisit)
+      await page.addInitScript((trip) => {
+        if (!localStorage.getItem("park-day-planner:trip"))
+          localStorage.setItem("park-day-planner:trip", trip);
+      }, JSON.stringify(sampleTrip));
     const problems: string[] = [];
     page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
     page.on("pageerror", (e) => problems.push(e.message));
@@ -11,6 +21,14 @@ const test = base.extend<{ page: Page }>({
     expect(problems).toEqual([]);
   },
 });
+const choose = async (page: Page, field: string, option: string) => {
+  await page.getByRole("combobox", { name: field }).click();
+  await page.getByRole("option", { name: option }).click();
+};
+const typeTime = async (page: Page, field: string, time: string) => {
+  await page.getByRole("group", { name: field }).getByRole("spinbutton").first().click();
+  await page.keyboard.type(time);
+};
 const answer = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
 
 test("the worked example, done, replanned, undone and reset", async ({ page }) => {
@@ -41,9 +59,9 @@ test("the worked example, done, replanned, undone and reset", async ({ page }) =
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");
   const current = page.getByLabel("Current answer");
-  await page.getByLabel("Start of lunch").fill("11:45");
+  await typeTime(page, "Start of lunch", "11:45");
   await expect(current).toContainText("Head to lunch now");
-  await page.getByLabel("Start of lunch").fill("12:15");
+  await typeTime(page, "Start of lunch", "12:15");
 
   const wait = page.getByRole("textbox", { name: "It's a Small World wait" });
   await wait.fill("31");
@@ -54,20 +72,21 @@ test("playground changes reach the Now screen", async ({ page }) => {
   await expect(answer(page, "Try Dumbo")).toBeVisible();
 });
 
-const paths = ["/app", "/today", "/trip", "/playground", "/about"];
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const expectNoAccessibilityProblems = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
+};
 
+const paths = ["/app", "/today", "/trip", "/playground", "/about"];
 for (const path of paths) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${path} is accessible and fits the screen in ${colorScheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual(
-        [],
-      );
+      await expectNoAccessibilityProblems(page);
       expect(await overflow(page)).toBe(0);
     });
   }
@@ -79,6 +98,125 @@ for (const path of paths) {
     expect(await overflow(page)).toBe(0);
   });
 }
+
+test.describe("first visit", () => {
+  test.use({ firstVisit: true });
+  const dayFromNow = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const step = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+  const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`setup is accessible and fits at normal and 200% text in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      const check = async () => {
+        await expectNoAccessibilityProblems(page);
+        expect(await overflow(page)).toBe(0);
+        const largeText = await page.addStyleTag({ content: "html { font-size: 200% }" });
+        expect(await overflow(page)).toBe(0);
+        await largeText.evaluate((style) => style.parentNode?.removeChild(style));
+      };
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/app");
+      await expect(step(page, "When are you going?")).toBeVisible();
+      await button(page, "Next").click();
+      await expect(page.getByText("Choose the day you arrive, today or later.")).toBeVisible();
+      await check();
+      await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(20));
+      await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(22));
+      await button(page, "Next").click();
+      await expect(step(page, "Who's going?")).toBeFocused();
+      await button(page, "Increase Children").click();
+      await check();
+      await button(page, "Next").click();
+      await expect(step(page, "Hotel and tickets")).toBeFocused();
+      await check();
+      await button(page, "Next").click();
+      await expect(step(page, "Anything booked?")).toBeFocused();
+      await check();
+      await button(page, "Table").click();
+      await choose(page, "Restaurant", "Somewhere else");
+      await check();
+      await page.getByLabel("Name").fill("Example Bistro");
+      await choose(page, "Where", "Fantasyland");
+      await typeTime(page, "Starts at", "12:30");
+      await button(page, "Save booking").click();
+      await check();
+      await button(page, "See my plan").click();
+      await expect(page.getByText("20 days until you arrive")).toBeVisible();
+      await expect(page.getByRole("banner")).toContainText("Next: Example Bistro at 12:30");
+      await check();
+    });
+  }
+
+  test("the step stays in the header once its title scrolls away", async ({ page }) => {
+    await page.goto("/app");
+    const header = page.getByRole("banner");
+    const pinned = header.getByText("When are you going?");
+    await expect(pinned.locator("..")).toHaveCSS("opacity", "0");
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 600 });
+    await page.mouse.wheel(0, 200);
+    await expect(pinned.locator("..")).toHaveCSS("opacity", "1");
+    await expect(pinned).toBeInViewport();
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`clicking a date or list opens an accessible picker in ${colorScheme} mode`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/app");
+      const arrive = page.getByLabel("Arrive", { exact: true });
+      await arrive.click();
+      const calendar = page.getByRole("dialog");
+      await expect(calendar).toHaveCSS("opacity", "1");
+      await expectNoAccessibilityProblems(page);
+      expect(await overflow(page)).toBe(0);
+      await calendar.locator('[aria-current="date"]').click();
+      await expect(calendar).toBeHidden();
+      await expect(arrive).toHaveValue(/^\d\d\/\d\d\/\d{4}$/);
+
+      await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
+      await button(page, "Next").click();
+      await button(page, "Next").click();
+      await page.getByRole("combobox", { name: "Hotel" }).click();
+      await expect(page.locator('[data-slot="select-content"]')).toHaveCSS("opacity", "1");
+      await expectNoAccessibilityProblems(page);
+      expect(await overflow(page)).toBe(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("combobox", { name: "Hotel" })).toBeFocused();
+    });
+  }
+
+  test("the browser's back button returns to the previous question", async ({ page }) => {
+    await page.goto("/app");
+    await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
+    await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
+    await button(page, "Next").click();
+    await expect(step(page, "Who's going?")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByLabel("Arrive", { exact: true })).toHaveValue(
+      dayFromNow(1).split("-").reverse().join("/"),
+    );
+  });
+
+  test("deleting a trip asks first, then starts again", async ({ page }) => {
+    await page.goto("/app");
+    await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
+    await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
+    await button(page, "Next").click();
+    await button(page, "Skip").click();
+    await page.getByRole("link", { name: "Trip", exact: true }).click();
+    await button(page, "Delete this trip").click();
+    await expectNoAccessibilityProblems(page);
+    await button(page, "Cancel").click();
+    await expect(button(page, "Delete this trip")).toBeFocused();
+    await button(page, "Delete this trip").click();
+    await button(page, "Delete").click();
+    await expect(step(page, "When are you going?")).toBeVisible();
+  });
+});
 
 test("the unofficial notice clears the tabs and leads to the About page", async ({ page }, {
   project,

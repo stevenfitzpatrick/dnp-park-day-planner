@@ -19,16 +19,20 @@ import {
   Undo2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { Trip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
+import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { DayPicker } from "./trip/day-picker.tsx";
+import { FROM_SETUP } from "./welcome.tsx";
 
 export function NowScreen() {
   const { trip, snapshot, recommendation, dispatch } = useTrip();
+  const location = useLocation();
   // "Show another" and "Take a break" are passing thoughts about this exact situation, so they
   // are forgotten as soon as anything changes.
   const [view, setView] = useState<{ trip: Trip; choice: number; wantsBreak: boolean }>();
@@ -37,14 +41,14 @@ export function NowScreen() {
     setView({ trip, choice, wantsBreak, ...change });
 
   const result = wantsBreak
-    ? recommend(snapshot, trip.preferences, { wantsBreak })
+    ? recommend(snapshot, trip.plan.preferences, { wantsBreak })
     : recommendation;
   const { decision } = result;
   const { headline, body } = explain(result, snapshot, choice);
   const chosen = decision.kind === "activity" ? decision.ranked[choice] : undefined;
 
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [focusRequest, setFocusRequest] = useState(0);
+  const [focusRequest, setFocusRequest] = useState(() => (location.state === FROM_SETUP ? 1 : 0));
   useEffect(() => {
     if (focusRequest > 0) headingRef.current?.focus();
   }, [focusRequest]);
@@ -57,6 +61,7 @@ export function NowScreen() {
   return (
     <>
       <Hero size="home">
+        <Countdown />
         <h1 className="font-semibold text-lg desk:text-xl">What next?</h1>
         <h2
           id="answer"
@@ -155,6 +160,7 @@ export function NowScreen() {
         <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
           <Section title="Where you are" icon={MapPin}>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
+              <DayPicker />
               <SelectField
                 label="Current area"
                 value={trip.currentAreaId}
@@ -164,12 +170,13 @@ export function NowScreen() {
               <SwitchField
                 label="We're tired"
                 description="Favours shorter walks"
-                checked={trip.preferences.tired}
+                checked={trip.plan.preferences.tired}
                 onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
               />
             </div>
             <p className="mt-2 text-muted text-sm">
-              This demo uses a pretend clock. Done, Booking done and Break over move it forward.
+              Queues, park hours and show times are made up for now, and so is the clock. Done,
+              Booking done and Break over move it forward.
             </p>
           </Section>
           <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />

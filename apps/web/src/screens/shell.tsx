@@ -1,11 +1,14 @@
 import { formatParisTime, minutesBetween } from "@planner/planning-engine";
 import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { useTrip } from "../state/trip-context.tsx";
+import { Brand } from "../ui/brand.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
+import { SetupHeader } from "./setup-header.tsx";
+import { FIRST_LOAD } from "./welcome.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -15,26 +18,30 @@ const tabs = [
 ];
 
 export function Shell() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const [starsPaused, setStarsPaused] = useState(loadStarsPaused);
   const toggleStars = () => {
     setStarsPaused(!starsPaused);
     saveStarsPaused(!starsPaused);
   };
+  const { trip } = useTrip();
+  const settingUp = trip.stage === "setup";
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at the top
   useEffect(() => {
     // Braces matter: newer browsers return a promise here, which React would call as a cleanup.
     window.scrollTo(0, 0);
   }, [pathname]);
+  if (settingUp && !pathname.startsWith("/welcome") && pathname !== "/about")
+    return <Navigate to="/welcome" replace state={key === "default" ? FIRST_LOAD : null} />;
   return (
-    <div data-stars={starsPaused ? "paused" : "moving"} className="flex min-h-dvh flex-col">
+    <div data-stars={starsPaused ? "paused" : "moving"} className="shell flex min-h-dvh flex-col">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-3"
       >
         Skip to content
       </a>
-      <Header />
+      {settingUp ? <SetupHeader /> : <Header />}
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet />
       </main>
@@ -47,13 +54,9 @@ function Header() {
   return (
     <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
       <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8">
-        <Link
-          to="/app"
-          className="hidden min-h-[64px] items-center gap-2 font-bold text-lg focus-visible:outline-sun desk:flex"
-        >
-          <img src="/favicon.svg" alt="" width={32} height={32} />
-          Park Day Planner
-        </Link>
+        <div className="hidden desk:block">
+          <Brand />
+        </div>
         <MainNav />
         <span className="order-1 rounded-full bg-sun px-2.5 py-1 font-bold text-on-sun text-xs desk:order-none desk:ml-auto">
           Sample data, not live
@@ -110,8 +113,10 @@ function NextBooking() {
               </strong>
             )}
           </>
-        ) : (
+        ) : snapshot.commitments.length > 0 ? (
           "No more bookings today"
+        ) : (
+          "Nothing booked for this day"
         )}
       </p>
     </div>

@@ -1,54 +1,62 @@
-import { formatParisTime } from "@planner/planning-engine";
 import { useState } from "react";
 import { useTrip } from "../state/trip-context.tsx";
-import { Button, NumberField, SwitchField, TimeField, ToggleList } from "../ui/controls.tsx";
+import { Button, ConfirmButton, NumberField, SwitchField, ToggleList } from "../ui/controls.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, Stack } from "../ui/layout.tsx";
+import { BookingsEditor } from "./trip/bookings-editor.tsx";
+import { PartyFields } from "./trip/party-fields.tsx";
+import { StayFields } from "./trip/stay-fields.tsx";
+import { VisitForm } from "./trip/visit-form.tsx";
 
 export function TripScreen() {
   const { trip, snapshot, dispatch } = useTrip();
-  const { preferences } = trip;
+  const { preferences } = trip.plan;
+  const isOwnTrip = trip.stage === "own";
+  const [visitSaves, setVisitSaves] = useState(0);
   // Changing the key gives every field a fresh start, including any showing an error.
   const [resets, setResets] = useState(0);
   const setPreferences = (change: Partial<typeof preferences>) =>
     dispatch({ type: "set-preferences", change });
   return (
     <>
-      <PageTitle title="Trip">
-        These are made-up examples, saved only in this browser. Please don't enter real family
-        details yet.
-      </PageTitle>
+      <PageTitle title="Trip">Saved only in this browser, and never sent anywhere.</PageTitle>
       <PageBody>
+        {!isOwnTrip && (
+          <Section title="Planning a real trip?">
+            <p className="mb-3">
+              This is a made-up trip. Answer a few quick questions to use your own.
+            </p>
+            <Button variant="primary" onClick={() => dispatch({ type: "start-setup" })}>
+              Set up your trip
+            </Button>
+          </Section>
+        )}
         <div key={resets} className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6">
           <Stack>
-            <Section title="Heights">
-              <p className="mb-2 text-muted text-sm">
-                Clear a height if you're not sure. We'll ask rather than guess.
-              </p>
-              {trip.party.map((member) => (
-                <NumberField
-                  key={member.id}
-                  label={member.label}
-                  unit="cm"
-                  value={member.heightCm}
-                  min={50}
-                  max={220}
-                  onChange={(heightCm) =>
-                    dispatch({ type: "set-height", memberId: member.id, heightCm })
-                  }
-                />
-              ))}
-            </Section>
+            {isOwnTrip && (
+              <Section title="Dates">
+                <VisitForm key={visitSaves} onSaved={() => setVisitSaves((n) => n + 1)}>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button type="submit">Save dates</Button>
+                    <p role="status" className="text-good">
+                      {visitSaves > 0 && "Saved"}
+                    </p>
+                  </div>
+                </VisitForm>
+              </Section>
+            )}
 
             <Section title="Bookings">
-              {trip.commitments.map((booking) => (
-                <TimeField
-                  key={booking.id}
-                  label={booking.title.charAt(0).toUpperCase() + booking.title.slice(1)}
-                  value={formatParisTime(booking.startsAt)}
-                  onChange={(time) => dispatch({ type: "set-booking-time", id: booking.id, time })}
-                />
-              ))}
+              <BookingsEditor />
+            </Section>
+
+            <Section title="Who's going">
+              <PartyFields />
+            </Section>
+          </Stack>
+          <Stack>
+            <Section title="Hotel and tickets">
+              <StayFields />
             </Section>
 
             <Section title="Preferences">
@@ -74,8 +82,7 @@ export function TripScreen() {
                 onChange={(avoidOutdoors) => setPreferences({ avoidOutdoors })}
               />
             </Section>
-          </Stack>
-          <Stack>
+
             <Section title="Favourites">
               <ToggleList
                 label="Favourites"
@@ -95,14 +102,24 @@ export function TripScreen() {
             </Section>
           </Stack>
         </div>
-        <Button
-          onClick={() => {
-            dispatch({ type: "reset" });
-            setResets((n) => n + 1);
-          }}
-        >
-          Reset to the sample trip
-        </Button>
+        {isOwnTrip ? (
+          <ConfirmButton
+            label="Delete this trip"
+            title="Delete this trip?"
+            description="Your dates, party, bookings and preferences are removed from this browser. This can't be undone."
+            confirmLabel="Delete"
+            onConfirm={() => dispatch({ type: "start-setup" })}
+          />
+        ) : (
+          <Button
+            onClick={() => {
+              dispatch({ type: "reset" });
+              setResets((n) => n + 1);
+            }}
+          >
+            Reset to the sample trip
+          </Button>
+        )}
       </PageBody>{" "}
     </>
   );

@@ -5,6 +5,7 @@ import { PlaygroundScreen } from "./screens/playground.tsx";
 import { Shell } from "./screens/shell.tsx";
 import { TodayScreen } from "./screens/today.tsx";
 import { TripScreen } from "./screens/trip.tsx";
+import { WelcomeScreen } from "./screens/welcome.tsx";
 import { TripProvider } from "./state/trip-context.tsx";
 
 export function App() {
@@ -16,6 +17,10 @@ export function App() {
           <Route path="/today" element={<TodayScreen />} />
           <Route path="/trip" element={<TripScreen />} />
           <Route path="/playground" element={<PlaygroundScreen />} />
+          <Route path="/welcome" element={<WelcomeScreen step="visit" />} />
+          <Route path="/welcome/people" element={<WelcomeScreen step="people" />} />
+          <Route path="/welcome/stay" element={<WelcomeScreen step="stay" />} />
+          <Route path="/welcome/bookings" element={<WelcomeScreen step="bookings" />} />
           <Route path="/about" element={<AboutScreen />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Route>

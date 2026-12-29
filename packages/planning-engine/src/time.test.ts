@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatParisTime, minutesBetween, parisDate, parisTimeToInstant } from "./index.ts";
+import {
+  daysBetween,
+  formatDay,
+  formatParisTime,
+  listDays,
+  minutesBetween,
+  parisDate,
+  parisTimeToInstant,
+  parisTimeToInstantOrNull,
+} from "./index.ts";
 
 describe("Paris time", () => {
   it("handles winter and summer offsets", () => {
@@ -12,6 +21,7 @@ describe("Paris time", () => {
     const after = parisTimeToInstant("2027-03-28", "03:30");
     expect(minutesBetween(before, after)).toBe(60);
     expect(() => parisTimeToInstant("2027-03-28", "02:30")).toThrow();
+    expect(parisTimeToInstantOrNull("2027-03-28", "02:30")).toBeNull();
   });
 
   it("uses the Paris calendar day, not the UTC one", () => {
@@ -21,5 +31,25 @@ describe("Paris time", () => {
 
   it("rejects nonsense", () => {
     expect(() => parisTimeToInstant("2026-06-10", "")).toThrow();
+  });
+});
+
+describe("calendar days", () => {
+  it("counts whole days across a clock change", () => {
+    expect(daysBetween("2027-03-27", "2027-03-29")).toBe(2);
+    expect(daysBetween("2027-03-29", "2027-03-27")).toBe(-2);
+  });
+
+  it("lists every day, both ends included", () => {
+    expect(listDays("2027-03-27", "2027-03-29")).toEqual([
+      "2027-03-27",
+      "2027-03-28",
+      "2027-03-29",
+    ]);
+    expect(listDays("2027-03-29", "2027-03-27")).toEqual([]);
+  });
+
+  it("names a day", () => {
+    expect(formatDay("2026-06-10")).toBe("Wed 10 June");
   });
 });
