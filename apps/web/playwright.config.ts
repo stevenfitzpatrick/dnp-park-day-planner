@@ -1,0 +1,23 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const port = 4173;
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
+
+/** Runs against the production build, so the content security policy is tested too. */
+export default defineConfig({
+  testDir: "e2e",
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    trace: "on-first-retry",
+    ...(executablePath && { launchOptions: { executablePath } }),
+  },
+  projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
+  webServer: {
+    command: `pnpm build && pnpm preview --host 127.0.0.1 --port ${port} --strictPort`,
+    port,
+    reuseExistingServer: !process.env.CI,
+  },
+});

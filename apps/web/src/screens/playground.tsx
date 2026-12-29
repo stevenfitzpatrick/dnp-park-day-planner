@@ -1,0 +1,192 @@
+import {
+  compareEvaluations,
+  type Evaluation,
+  explain,
+  formatParisTime,
+} from "@planner/planning-engine";
+import type { Trip } from "../state/trip.ts";
+import { useTrip } from "../state/trip-context.tsx";
+import { Button, NumberField, SelectField, SwitchField, TimeField } from "../ui/controls.tsx";
+import { Badge, Section } from "../ui/layout.tsx";
+
+const statusOptions = [
+  { id: "open", name: "Open" },
+  { id: "closed", name: "Closed" },
+  { id: "down", name: "Down" },
+  { id: "unknown", name: "Unknown" },
+] as const;
+
+export function PlaygroundScreen() {
+  const { trip, snapshot, recommendation, dispatch } = useTrip();
+  const answer = explain(recommendation, snapshot);
+  const evaluations = recommendation.evaluations.toSorted(
+    (a, b) => Number(b.feasible) - Number(a.feasible) || compareEvaluations(a, b),
+  );
+  return (
+    <>
+      <h1 className="font-bold text-2xl">Playground</h1>
+      <p className="text-muted">
+        Change the conditions and see why the answer changes. The Now screen uses the same planner
+        and the same sample trip.
+      </p>
+
+      <section
+        aria-label="Current answer"
+        aria-live="polite"
+        className="rounded-2xl bg-night p-4 text-white"
+      >
+        <p className="font-bold text-lg">{answer.headline}</p>
+        <p className="mt-1">{answer.body}</p>
+      </section>
+      <Button onClick={() => dispatch({ type: "reset" })}>Reset scenario</Button>
+
+      <Section title="Conditions">
+        <TimeField
+          label="Time now"
+          value={formatParisTime(trip.now)}
+          onChange={(time) => dispatch({ type: "set-time", time })}
+        />
+        {trip.commitments.map((booking) => (
+          <TimeField
+            key={booking.id}
+            label={`Start of ${booking.title}`}
+            value={formatParisTime(booking.startsAt)}
+            onChange={(time) => dispatch({ type: "set-booking-time", id: booking.id, time })}
+          />
+        ))}
+        <FeedControls trip={trip} />
+      </Section>
+
+      <Section title="Rides">
+        <ul>
+          {snapshot.activities.map((activity) => {
+            const condition = trip.conditions[activity.id];
+            return (
+              <li key={activity.id} className="border-line border-t py-3 first:border-t-0">
+                <p className="font-semibold">{activity.name}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <SelectField
+                    label={`${activity.name} status`}
+                    hideLabel
+                    value={condition?.status ?? "unknown"}
+                    options={[...statusOptions]}
+                    onChange={(status) =>
+                      dispatch({ type: "set-condition", id: activity.id, change: { status } })
+                    }
+                  />
+                  <NumberField
+                    label={`${activity.name} wait`}
+                    hideLabel
+                    unit="min"
+                    value={condition?.waitMinutes ?? null}
+                    min={0}
+                    max={240}
+                    onChange={(waitMinutes) =>
+                      dispatch({ type: "set-condition", id: activity.id, change: { waitMinutes } })
+                    }
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <Section title="Why">
+        <p className="mb-2 text-muted text-sm">
+          Scores are in minutes: a favourite worth +30 is worth 30 more minutes of queueing. Rules{" "}
+          {recommendation.ruleVersion}.
+        </p>
+        <ul>
+          {evaluations.map((evaluation) => (
+            <EvaluationRow key={evaluation.activity.id} evaluation={evaluation} now={trip.now} />
+          ))}
+        </ul>
+      </Section>
+    </>
+  );
+}
+
+function FeedControls({ trip }: { trip: Trip }) {
+  const { dispatch } = useTrip();
+  const { rainFrom, available } = trip.weather;
+  return (
+    <>
+      <SwitchField
+        label="Wait feed working"
+        checked={trip.waits.available}
+        onChange={(value) => dispatch({ type: "set-waits", change: { available: value } })}
+      />
+      <NumberField
+        label="Age of waits"
+        unit="min"
+        value={trip.waits.ageMinutes}
+        min={0}
+        max={120}
+        onChange={(ageMinutes) => {
+          if (ageMinutes !== null) dispatch({ type: "set-waits", change: { ageMinutes } });
+        }}
+      />
+      <SwitchField
+        label="Weather feed working"
+        checked={available}
+        onChange={(value) => dispatch({ type: "set-weather", available: value })}
+      />
+      <SwitchField
+        label="Rain expected"
+        checked={rainFrom !== null}
+        onChange={(rain) =>
+          dispatch({ type: "set-rain", time: rain ? formatParisTime(trip.now) : null })
+        }
+      />
+      {rainFrom && (
+        <TimeField
+          label="Rain starts"
+          value={formatParisTime(rainFrom)}
+          onChange={(time) => dispatch({ type: "set-rain", time })}
+        />
+      )}
+    </>
+  );
+}
+
+function EvaluationRow({ evaluation, now }: { evaluation: Evaluation; now: string }) {
+  const { activity, feasible, issues, timing, score, scoreParts } = evaluation;
+  const verdict = feasible
+    ? ({ tone: "good", label: "Fits" } as const)
+    : issues.some((issue) => issue.type === "rejection")
+      ? ({ tone: "bad", label: "Ruled out" } as const)
+      : ({ tone: "warn", label: "Can't tell" } as const);
+  return (
+    <li className="space-y-1 border-line border-t py-3 first:border-t-0">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-semibold">{activity.name}</p>
+        <Badge tone={verdict.tone}>{verdict.label}</Badge>
+      </div>
+      {issues.length > 0 && (
+        <ul className="list-disc pl-5 text-sm">
+          {issues.map((issue) => (
+            <li key={issue.code + issue.detail}>{issue.detail}</li>
+          ))}
+        </ul>
+      )}
+      {timing && (
+        <p className="text-muted text-sm tabular-nums">
+          {formatParisTime(now)} + {timing.walkMinutes} walk
+          {timing.gateMinutes > 0 && ` + ${timing.gateMinutes} until opening`} +{" "}
+          {timing.waitMinutes} wait + {timing.durationMinutes} ride ={" "}
+          {formatParisTime(timing.finishAt)}
+          {timing.booking &&
+            `; + ${timing.booking.walkMinutes} walk = ${formatParisTime(timing.booking.arriveAt)}, ${timing.booking.spareMinutes} spare`}
+        </p>
+      )}
+      {feasible && (
+        <p className="text-muted text-sm tabular-nums">
+          Score {score}:{" "}
+          {scoreParts.map((p) => `${p.factor} ${p.points > 0 ? "+" : ""}${p.points}`).join(", ") ||
+            "no adjustments"}
+        </p>
+      )}
+    </li>
+  );
+}
