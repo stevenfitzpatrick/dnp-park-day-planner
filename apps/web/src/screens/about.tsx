@@ -41,11 +41,13 @@ export function AboutScreen() {
             <div className="space-y-3">
               <p>
                 The Paris time and the weather in the header are live, and the weather in the castle
-                picture follows it. The weather is for the area around the resort. The next parade
-                and show in the header are today's published times, and can still change. The queue
-                times on the Rides screen are live too, with each ride's planned closing time, and
-                so are the park hours, show times and countdowns on the Now and Today screens. None
-                of this changes the planner's suggestions yet.
+                picture follows it. The weather is for the area around the resort. The Trip screen
+                has a forecast for each day of your trip once it is close enough, and the usual
+                weather for the month until then. The next parade and show in the header are today's
+                published times, and can still change. The queue times on the Rides screen are live
+                too, with each ride's planned closing time, and so are the park hours, show times
+                and countdowns on the Now and Today screens. None of this changes the planner's
+                suggestions yet.
               </p>
               <p>
                 How busy each park is on the Now screen is our own estimate, not a visitor count. We
@@ -75,6 +77,23 @@ export function AboutScreen() {
                   CC BY 4.0
                 </a>
                 . We round the temperature and put the conditions in our own words.
+              </p>
+              <p>
+                The usual weather on the Trip screen is worked out from the{" "}
+                <a
+                  href="https://www.data.gouv.fr/datasets/fiches-climatologiques"
+                  className={textLink}
+                >
+                  Météo-France climate records
+                </a>{" "}
+                for Torcy, a town near the resort, from 1993 to 2020. They are used under the{" "}
+                <a
+                  href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+                  className={textLink}
+                >
+                  Licence Ouverte
+                </a>
+                .
               </p>
               <p>
                 Your browser gets the weather straight from Open-Meteo, which can see your internet

@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { resortForecast } from "../state/daily-forecast.ts";
 import { forgetMonthsOfParkHours } from "../state/day-times.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { resortLive } from "../state/resort-live.ts";
@@ -54,6 +55,7 @@ afterEach(() => {
   showSchedules.forget();
   resortLive.forget();
   resortWeather.forget();
+  resortForecast.forget();
   forgetRideHours();
   localStorage.clear();
   delete document.documentElement.dataset.theme;

@@ -7,6 +7,7 @@ import { useBookingDraft } from "./trip/booking-draft.tsx";
 import { BookingsEditor } from "./trip/bookings-editor.tsx";
 import { PartyFields } from "./trip/party-fields.tsx";
 import { StayFields } from "./trip/stay-fields.tsx";
+import { TripWeather } from "./trip/trip-weather.tsx";
 import { VisitForm } from "./trip/visit-form.tsx";
 
 export function TripScreen() {
@@ -32,6 +33,7 @@ export function TripScreen() {
             </Button>
           </Section>
         )}
+        {isOwnTrip && trip.plan.dates && <TripWeather dates={trip.plan.dates} />}
         <div key={resets} className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6">
           <Stack>
             {isOwnTrip && (

@@ -336,6 +336,37 @@ describe("Playground", () => {
 });
 
 describe("Trip", () => {
+  it("shows no forecast for the sample trip, whose dates are made up", () => {
+    open("/trip");
+    expect(screen.queryByRole("heading", { name: "Weather" })).toBeNull();
+  });
+
+  it("shows weather for each day of your own trip", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 5, 12), toFake: ["Date"] });
+    const daily = {
+      time: ["2030-01-19", "2030-01-20"],
+      weather_code: [0, 61],
+      temperature_2m_max: [9.2, 7.6],
+      temperature_2m_min: [1, 2],
+      precipitation_probability_max: [10, 85],
+    };
+    vi.stubGlobal("fetch", async () => Response.json({ daily }));
+    saveTrip({
+      ...sampleTrip,
+      stage: "own",
+      day: "2030-01-20",
+      plan: { ...sampleTrip.plan, dates: { first: "2030-01-20", last: "2030-01-21" } },
+    });
+    open("/trip");
+    expect(await screen.findByText("Early: rain")).toBeVisible();
+    const rows = screen
+      .getAllByRole("listitem")
+      .filter((row) => row.textContent.includes("January"));
+    expect(rows[0]).toHaveTextContent("Sun 20 JanuaryEarly: rainHigh 8°, low 2°85% chance");
+    expect(rows[1]).toHaveTextContent("Mon 21 JanuaryUsual for JanuaryHigh 7°, low 2°Rain 4 days");
+    vi.useRealTimers();
+  });
+
   const height = () => screen.getByRole("textbox", { name: "Child 2 height (cm)" });
 
   it("rejects an impossible height and treats it as unknown", async () => {

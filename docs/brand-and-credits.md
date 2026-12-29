@@ -39,12 +39,13 @@ licence.
 
 Add the credit in the same change that first shows the data.
 
-| Source                                                      | Credit                                                                                             | Other limits                                                                                                                                    |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ThemeParks.wiki](https://www.themeparks.wiki/terms)        | "Powered by ThemeParks.wiki", linked and clearly visible                                           | No automatic fetch more than every 5 minutes; a person may refresh by hand. Short caching only. Never republish the data or commit a copy of it |
-| [Queue-Times](https://queue-times.com/pages/api)            | "Powered by Queue-Times.com", linked, somewhere prominent                                          |                                                                                                                                                 |
-| [OpenStreetMap](https://osmfoundation.org/wiki/Attribution) | "© OpenStreetMap", linked to its copyright page, on or beside the map                              | A database we derive from it and share [stays under its licence](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ)                          |
-| [Open-Meteo](https://open-meteo.com/en/licence)             | "Weather data by Open-Meteo.com", linked, beside the weather, plus a link to the CC BY 4.0 licence | The free service is [non-commercial](https://open-meteo.com/en/terms): no adverts or subscriptions                                              |
+| Source                                                                                  | Credit                                                                                             | Other limits                                                                                                                                    |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ThemeParks.wiki](https://www.themeparks.wiki/terms)                                    | "Powered by ThemeParks.wiki", linked and clearly visible                                           | No automatic fetch more than every 5 minutes; a person may refresh by hand. Short caching only. Never republish the data or commit a copy of it |
+| [Queue-Times](https://queue-times.com/pages/api)                                        | "Powered by Queue-Times.com", linked, somewhere prominent                                          |                                                                                                                                                 |
+| [OpenStreetMap](https://osmfoundation.org/wiki/Attribution)                             | "© OpenStreetMap", linked to its copyright page, on or beside the map                              | A database we derive from it and share [stays under its licence](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ)                          |
+| [Open-Meteo](https://open-meteo.com/en/licence)                                         | "Weather data by Open-Meteo.com", linked, beside the weather, plus a link to the CC BY 4.0 licence | The free service is [non-commercial](https://open-meteo.com/en/terms): no adverts or subscriptions                                              |
+| [Météo-France climate sheets](https://www.data.gouv.fr/datasets/fiches-climatologiques) | Name the source and the date it covers                                                             | Licence Ouverte 2.0. We typed in monthly averages only                                                                                          |
 
 **How we use Queue-Times.** We typed in each ride's 2026 average from its public statistics pages, for
 the busyness estimate. The app never contacts the site. The owner decided on 29 December 2026 to keep the
@@ -53,7 +54,8 @@ explanation is on the About page only.
 
 **How we show the Open-Meteo credit.** The owner decided on 29 December 2026 that its name should not be
 visible in the header or footer. Tapping the weather opens its details, which link to Open-Meteo,
-and the About page carries the full credit and licence. This is quieter than the visible link beside the weather that Open-Meteo
+and the About page carries the full credit and licence. On the Trip screen, the "About this weather"
+button does the same for Open-Meteo and Météo-France. This is quieter than the visible link beside the weather that Open-Meteo
 asks for, so revisit it before the site is promoted widely.
 
 **How we show the ThemeParks.wiki credit.** Its terms ask for a clear, visible credit where the data

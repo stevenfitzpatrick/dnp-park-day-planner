@@ -59,6 +59,24 @@ standby queues in the shared live feed.
   Mickey's PhilharMagic is left out because it had no 2026 average.
 - A "big ride" is one we class as a thrill ride, or one whose usual queue is 40 minutes or more.
 
+## Weather for each trip day
+
+The Trip screen lists every day of the visitor's own trip. The sample trip has no real date, so it gets
+no weather.
+
+- The forecast is Open-Meteo's daily one, up to
+  [16 days including today](https://open-meteo.com/en/docs), refreshed every hour and kept for 12.
+  We always ask for all 16 days, so the request never gives away the trip's dates.
+- The sky shown is the worst of the day, because that is what Open-Meteo reports for a day.
+- Days more than a week ahead are marked "Early". That limit is our own judgement.
+- Beyond the forecast, or when it fails, we show the usual weather for the month and say so. It comes
+  from the Météo-France sheet for
+  [Torcy](https://object.files.data.gouv.fr/meteofrance/data/synchro_ftp/REF_STATION/FICHECLIM_77468001.pdf),
+  about 10 km from the resort: average high, average low and days with at least 1 mm of rain, 1993 to
+  2020. Read on 29 December 2026 and typed into `apps/web/src/data/usual-weather.ts`. The monthly
+  figures agree with the sheet's yearly averages.
+- **Not seen working from our cloud sessions**, for the same daily limit as the header weather.
+
 ## Next parade and show
 
 The header reads the same live feed as the queue times, fetched once for both. Checked against the feed on 29 December 2026.

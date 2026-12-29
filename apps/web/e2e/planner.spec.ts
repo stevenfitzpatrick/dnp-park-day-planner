@@ -403,6 +403,66 @@ test("the Rides screen lists live queues and closures, with a park filter and a 
   );
 });
 
+const forecastFrom = (firstDay: number) => ({
+  daily: {
+    time: Array.from({ length: 16 }, (_, i) =>
+      new Date(firstDay + i * 86_400_000).toISOString().slice(0, 10),
+    ),
+    weather_code: Array.from({ length: 16 }, (_, i) => [0, 2, 61, 73][i % 4]),
+    temperature_2m_max: Array.from({ length: 16 }, (_, i) => 8 - i),
+    temperature_2m_min: Array.from({ length: 16 }, (_, i) => 1 - i),
+    precipitation_probability_max: Array.from({ length: 16 }, (_, i) => i * 6),
+  },
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`each trip day gets its weather without moving the page in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    const noon = Date.UTC(2030, 0, 5, 12);
+    const { promise: mayAnswer, resolve: answerForecast } = Promise.withResolvers<void>();
+    await page.clock.setFixedTime(noon);
+    await page.emulateMedia({ colorScheme });
+    await page.addInitScript(
+      (trip) => localStorage.setItem("park-day-planner:trip", trip),
+      JSON.stringify({
+        ...sampleTrip,
+        stage: "own",
+        day: "2030-01-11",
+        plan: { ...sampleTrip.plan, dates: { first: "2030-01-11", last: "2030-01-22" } },
+      }),
+    );
+    await page.route(/open-meteo\.com.*daily=/, async (route) => {
+      await mayAnswer;
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: forecastFrom(noon),
+      });
+    });
+    await page.goto("/trip");
+    const weather = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { level: 2, name: "Weather" }) });
+    await expect(weather.getByText("Checking forecast")).toHaveCount(10);
+    await expect(weather.getByText("Usual for January")).toHaveCount(2);
+    await page.evaluate(() => document.fonts.ready);
+    const height = async () => (await weather.boundingBox())?.height;
+    const before = await height();
+    answerForecast();
+    await expect(weather.getByText("Early: partly cloudy").first()).toBeVisible();
+    await expect(weather.getByRole("listitem")).toHaveCount(12);
+    expect(await height()).toBe(before);
+    await expectNoAccessibilityProblems(page);
+    expect(await overflow(page)).toBe(0);
+    await weather.getByRole("button", { name: "About this weather" }).click();
+    await expect(page.getByRole("link", { name: "Averages from Météo-France" })).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    await page.keyboard.press("Escape");
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+  });
+}
+
 const places = (page: Page) =>
   page.evaluate(() =>
     [
