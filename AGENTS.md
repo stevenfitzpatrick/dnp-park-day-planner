@@ -36,13 +36,20 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - Changing a planning rule means a test, a new `RULE_VERSION` and, if it is a judgement call, a
   short record in `docs/decisions`.
 
+## How the resort works
+
+`docs/disneyland-paris-facts.md` records how meal plans, tickets, early entry and bookings are
+structured. Read it before building on any of them. Whenever you look up how the resort works, add
+what you learned there in the same change, in your own words, with the source and the date checked.
+
 ## Disney's brand and data credits
 
 Read `docs/brand-and-credits.md` before work on the look, wording, images, outside data or AI.
 
 - We are unofficial. Keep the footer notice on every screen size and the About page in place.
 - No Disney logos, characters, castle likenesses, lookalike fonts, photos, maps or copied text.
-- Never put Disney's content into a prompt, search index or image generator. Link to it.
+- Never put Disney's content into the app's prompts, a search index or an image generator. Link to it.
+  Reading a public page to research the facts file is allowed, within the limits in that document.
 - Add a data source's credit in the same change that first shows its data.
 
 ## Web platform guidance

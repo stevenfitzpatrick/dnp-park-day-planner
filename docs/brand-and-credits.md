@@ -26,8 +26,13 @@ Disney's [terms](https://disneytermsofuse.com/english/) restrict automated copyi
 licence.
 
 - Do not scrape Disney's sites or apps.
-- Do not put Disney's menus, guides, pictures or text into a prompt, a search index, an evaluation
-  set or an image generator.
+- Do not put Disney's menus, guides, pictures or text into the app's prompts, a search index, an
+  evaluation set or an image generator.
+- **One exception, for research.** The owner decided on 29 December 2026 that Claude may read Disney's
+  public information pages while researching [how the resort works](disneyland-paris-facts.md). The
+  notice above objects to this, and we accept that risk. Read single pages when a question needs them,
+  never in bulk or on a schedule. Write facts in our own words and keep no copy. If a page refuses
+  automated readers or needs a sign-in, stop and ask the owner to look.
 - Link to the official page instead. The assistant may use facts we wrote ourselves.
 
 ## Credits

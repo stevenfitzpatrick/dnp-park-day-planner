@@ -1,0 +1,222 @@
+# How Disneyland Paris works
+
+The resort's rules and structures that the planner has to model, in our own words. Read this before
+building anything that touches meal plans, tickets, hotels or bookings, and add to it whenever you
+look something up.
+
+## Keeping this file
+
+- **Own words only.** Record facts and structure. Never paste Disney's text, menus, images or maps.
+  Read [brand and credits](brand-and-credits.md) first: it says how Disney's pages may be read.
+- **Every fact has a source and a check date.** A new section starts with both.
+- **Say how sure we are.** _Official_ means read on a Disney page. _Reported_ means a ticket seller or
+  fan site says so. Where sources disagree, record both.
+- **Dates matter.** Say which arrival dates a rule covers. Keep the old rule until it has expired.
+- **Leave out prices and live data.** Prices change often, and hours and waits come from
+  [the feeds](data-sources.md).
+- **No trip details.** This repository is public.
+- End each section with what it means for the app.
+
+**Status on 29 December 2026.** Statements marked _official_ were read on Disney Holidays UK or on disneylandparis.com. Some were saved copies from October and November 2026.
+Everything else is reported. Several disneylandparis.com pages, including early entry and character
+dining, refuse automated readers, so a person has to check those.
+
+## Meal plans
+
+Checked 29 December 2026. Official: [plans to March 2027][off-plans-old],
+[plans from April 2027][off-plans-new], [breakfast from April 2027][off-breakfast-new],
+[plan overview][official-plans]. Reported: [AttractionTickets on 2027][at-2027],
+[My Castle Club][castle-club], [Dein DLRP][dlrp-plans].
+
+The arrival date decides which system applies. Official unless marked.
+
+|                       | Arrivals up to 31 March 2027                                | Arrivals from 1 April 2027                                      |
+| --------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
+| Levels                | Standard, Plus, Extra Plus, Premium                         | Essential, Extra, Signature, Royal                              |
+| Who can buy           | Disney Hotel guests                                         | Disney Hotel and Villages Nature guests                         |
+| Breakfast             | Part of the plan, at the guest's own hotel                  | Separate: at the hotel, in the parks or Disney Village, or none |
+| Other meals per night | None (breakfast only), one (half board) or two (full board) | One or two                                                      |
+| Last day              | Full board adds one lunch or dinner                         | No extra meal mentioned. Unused vouchers still work             |
+| Adding it later       | By phone                                                    | By phone, up to 8 days before arrival. Never on arrival         |
+
+### Which hotel gets which level (official)
+
+| Hotel                                               | Half board, to March 2027 | Full board, to March 2027  | From 1 April 2027           |
+| --------------------------------------------------- | ------------------------- | -------------------------- | --------------------------- |
+| Santa Fe, Davy Crockett Ranch                       | Standard                  | Standard, Plus, Extra Plus | Essential, Extra, Signature |
+| Cheyenne, Sequoia Lodge, Newport Bay Club, New York | Plus                      | Plus, Extra Plus           | Essential, Extra, Signature |
+| Disneyland Hotel                                    | Premium                   | Premium                    | Signature, Royal            |
+| Villages Nature Paris                               | None                      | None                       | Essential, Extra, Signature |
+
+### How it is used
+
+Official:
+
+- A plan is a number of meal vouchers per person: meals per night times nights. Two nights with two
+  meals a day is four vouchers.
+- Hotel guests can use them on any day of the stay, including the last. Villages Nature guests get
+  one per park day, two in all, and must use them on their park days.
+- One voucher covers one person's meal. A dearer meal costs the difference, a cheaper one gives
+  nothing back.
+- **Plans cannot be used on 24 or 31 December.** Special meals are booked separately.
+- **A plan does not reserve a table.** Tables are booked in the resort's app.
+- Under-3s have no plan. They share or pay the menu price.
+- Buffets include a soft drink in both systems. From April 2027 alcohol is never included, a table
+  meal is at least two courses, and a quick-service meal is at least a main and a side.
+- Some Deluxe and Club rooms and suites already include hotel breakfast.
+- Davy Crockett Ranch gives a breakfast basket to collect instead of a buffet.
+
+Reported:
+
+- Vouchers are held on the MagicPass, the card that is also the room key and park ticket.
+- From April 2027 breakfast in a park also needs a valid park ticket.
+- From April 2027 children aged 3 to 11 pay half for lunch and dinner.
+
+### Not settled
+
+- Restaurant counts from April 2027. Signature is given as 30 or 31, and Royal as 34 or 35. The
+  official list is in a guide we have not read.
+- Whether soft drinks come with table and quick-service meals from April 2027.
+- How the last-day meal works on Standard. One official page limits it to quick service.
+
+### For the app
+
+- Work out the system from the arrival date. Do not ask people to know it.
+- Store where breakfast is (hotel, parks or Village, none, not sure), not a yes or no.
+- Treat vouchers as a balance for the whole stay, not a daily allowance.
+- Do not count a voucher as usable on 24 or 31 December.
+- A voucher is not a booking. Never show a meal at a fixed time because a plan exists.
+
+## Breakfast and Extra Magic Time
+
+Checked 29 December 2026. Official: [Disney Hotels][off-hotels], [parks][off-parks],
+[Villages Nature][off-villages]. Reported: [Dein DLRP on hotel breakfast][dlrp-hotel-breakfast],
+[on park breakfast][dlrp-breakfast] and [on early entry][dlrp-emt],
+[Mickey From The UK][mftuk-hours], [AttractionTickets][at-hotels], [Disney Dining][dining-emt].
+
+Official:
+
+- Extra Magic Time is an extra hour before opening, in parts of both parks, on certain days. The
+  parks can differ. The schedule is published up to 3 months ahead.
+- Disney Hotel guests get it, showing their MagicPass and park ticket. The Villages Nature page says
+  its guests get it too, though the parks page names Disney Hotels only.
+
+Reported:
+
+- With a 9:30 opening it is 8:30 to 9:30. With a 9:00 opening it is 8:00 to 9:00.
+- One seller says it covers every day of the stay. The official wording is only "certain days".
+- Disneyland Pass Gold holders get it too.
+- It was withdrawn at one park on 29 March 2026.
+- Hotel breakfast buffets run from 7:00 to 11:00. This comes from one site that gives a single time
+  for all hotels, so check each hotel.
+- Breakfast in Disney Adventure World is served from about 8:30 to 10:30.
+- Guests normally cannot reserve an ordinary hotel breakfast. Character breakfasts are booked.
+
+### For the app
+
+- Hotel breakfast can fit before or after Extra Magic Time. With a 9:30 opening there are 90 minutes
+  between the buffet opening and early entry, less the walk or drive to the park. Afterwards there
+  are 90 minutes until the buffet closes, less the way back.
+- Which is better depends on when the day starts, the hotel's distance and how much the early rides
+  matter. That advice must come from `recommend()`, not from a model's own time sums.
+- Take early entry for each park and date from the live feed, never from this page. A missing entry is
+  unknown, not a yes.
+
+## Tickets
+
+Checked 29 December 2026. Source: [AttractionTickets][at-tickets].
+
+- One-day tickets cover either one park or both parks. Two, three and four-day tickets cover both.
+- Most are tied to dates. Open-dated tickets are also sold, but we have not checked their rules.
+- Disney Hotel packages include both parks for every day of the stay, including arrival and departure
+  days ([AttractionTickets][at-hotels]).
+- Official: Villages Nature packages include both parks for two days, used on any days of the stay
+  ([Villages Nature][off-villages]).
+
+**For the app:** ask whether the ticket covers one park or both. For Disney Hotel guests on a package,
+start from both and let them change it. Villages Nature guests may have fewer park days than nights.
+
+## Table and character bookings
+
+Checked 29 December 2026. Official: [restaurants][off-restaurants], [Villages Nature][off-villages],
+[plans to March 2027][off-plans-old], [plans from April 2027][off-plans-new]. Reported:
+[Dein DLRP on tables][dlrp-tables] and [on character dining][dlrp-characters].
+
+Official:
+
+- Most tables open 60 days before arrival, for everyone.
+- Some restaurants open up to 12 months ahead, for Disney Hotel guests only. It is not guaranteed.
+- Character meals open 2 months before arrival in the app, and can also be bought with a package.
+- Bookings are made, changed and cancelled in the resort's app, or by phone or a hotel concierge.
+- To March 2027, Extra Plus includes one character lunch or dinner and Premium includes several. From
+  April 2027 only Royal includes them. Other plans can put a voucher towards one. Character
+  breakfasts are never included.
+
+Reported:
+
+- People not staying at a Disney Hotel can book character meals only about 3 days ahead.
+- Table-service and buffet restaurants take bookings. Quick-service ones are not mentioned.
+- Character meals are at Plaza Gardens (breakfast and dinner), Royal Banquet (lunch and dinner),
+  Auberge de Cendrillon, Regal View, and La Table de Lumière (evening, Disneyland Hotel guests only).
+
+**For the app:** a reminder to book fits at 60 days before arrival. The 12-month window is a bonus for
+some guests and restaurants, never a promise.
+
+## Premier Access
+
+Checked 29 December 2026. Official: [Premier Access][off-premier]. Reported:
+[Sortir à Paris][sap-premier]. The table is official.
+
+| Type     | Covers                             | Time                            |
+| -------- | ---------------------------------- | ------------------------------- |
+| One      | One ride, once                     | A slot given at purchase        |
+| Ultimate | Each included ride once, for a day | No slot, any time while it runs |
+
+- One is bought on the day, inside a park, and gives the next slot available. Official.
+- Ultimate is bought up to 7 days before the stay or on the day, and leaves out Orbitron. Official.
+- Under-3s do not need a pass when with an adult who has one. Reported.
+- It shortens the queue. It does not remove it. Official.
+
+**For the app:** One is a booking with a time window. Ultimate has no time, so it changes the expected
+queue for a set of rides instead of adding a booking. How long that shorter queue is stays unknown.
+
+## Shows and fireworks
+
+Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Reported:
+[Julie Ears][je-shows] and [Mickey From The UK][mftuk-viewing].
+
+- **Shows (reported):** paid Guaranteed Access exists for three shows. It is for one chosen
+  performance and does not give a numbered seat. Arrive about 30 minutes before, as latecomers may
+  be refused.
+- **Fireworks and parade (official):** a paid reserved viewing area exists for the Disneyland Park
+  night show and the parade. Arrive 30 minutes before. Entry closes 10 minutes before the start, with
+  no refund. Weather can cancel either.
+
+**For the app:** store the arrival time separately from the start time. The planner should aim for the
+arrival time.
+
+[at-2027]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/disneylandr-paris-introduces-new-meal-plans-2027
+[at-hotels]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/five-reasons-stay-disneyland-paris-hotel-now-sale
+[at-tickets]: https://www.attractiontickets.com/us/latest-news/paris/disneylandr-paris-tickets/which-disneylandr-paris-ticket-should-you-choose
+[castle-club]: https://www.mycastleclub.co.uk/disneyland-paris-news/new-disneyland-paris-meal-plan-details/
+[official-plans]: https://www.disneyholidays.co.uk/disneyland-paris/dining/meal-plans/
+[dlrp-plans]: https://www.dein-dlrp.de/en/trip-planning/disneys-meal-plan.html
+[dlrp-emt]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/services/extra-magic-time.html
+[dlrp-hotel-breakfast]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/breakfast-at-disneyland/breakfast-at-the-disney-hotels.html
+[dlrp-breakfast]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/breakfast-at-disneyland.html
+[dlrp-tables]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/book-a-table.html
+[dlrp-characters]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/dining-with-disney-characters.html
+[mftuk-hours]: https://mickeyfromthe.uk/article/disneyland-paris-opening-times-full-park-hours-guide
+[mftuk-viewing]: https://mickeyfromthe.uk/reviews/disneyland-paris-reserved-viewing-area-review
+[dining-emt]: https://www.disneydining.com/disney-extra-magic-time-cut-cj1/
+[sap-premier]: https://www.sortiraparis.com/en/what-to-visit-in-paris/walks/articles/351578-disney-premier-access-at-disneyland-paris-prices-and-how-the-skip-the-line-passes-work
+[je-shows]: https://julieears.com/en/guides/disneyland-paris-guaranteed-access-shows/
+[off-plans-old]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/meal-plans-and-breakfast-arrivals-up-to-31st-march-2027/
+[off-plans-new]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/meal-plans-arrivals-from-1st-april-2027/
+[off-breakfast-new]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/breakfast-arrivals-from-1st-april-2027/
+[off-hotels]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/disney-hotels/
+[off-parks]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/disneyland-paris-parks/
+[off-villages]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/les-villages-nature-paris/
+[off-restaurants]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/restaurants/
+[off-premier]: https://www.disneyholidays.co.uk/disneyland-paris/planning-holiday/disney-premier-access/
+[off-viewing]: https://www.disneylandparis.com/en-usd/entertainment/reserved-viewing-area
