@@ -724,6 +724,7 @@ test("how busy the parks are arrives without moving what is below it", async ({ 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the day cards show real hours and show times in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
+    await setParkHours(page, parkSchedule([{ opensIn: -1, closesIn: 300 }]));
     await page.route("https://api.themeparks.wiki/**/live", (route) => {
       const [example] = showsToday().liveData;
       return route.fulfill({
