@@ -35,11 +35,11 @@ const answer = (name: string | RegExp) => screen.findByRole("heading", { level: 
 describe("Stars", () => {
   it("can be paused, and stay paused on the next visit", async () => {
     const user = open("/app");
-    await user.click(await screen.findByRole("button", { name: "Pause the stars" }));
-    expect(screen.getByRole("button", { name: "Play the stars" })).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Pause animations" }));
+    expect(screen.getByRole("button", { name: "Play animations" })).toBeVisible();
     cleanup();
     open("/today");
-    expect(await screen.findByRole("button", { name: "Play the stars" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Play animations" })).toBeVisible();
   });
 });
 
@@ -55,12 +55,12 @@ describe("Paris time", () => {
 describe("Live weather", () => {
   const header = () => within(screen.getByRole("banner"));
 
-  it("shows the weather at the resort and links to its source", async () => {
+  it("shows the weather at the resort", async () => {
     const time = Math.floor(Date.now() / 1000);
     const current = { time, temperature_2m: -0.4, weather_code: 0, is_day: 0 };
     vi.stubGlobal("fetch", async () => Response.json({ current }));
     open("/app");
-    expect(await header().findByRole("link", { name: /0°C clear.*Open-Meteo/ })).toBeVisible();
+    expect(await header().findByRole("button", { name: /0°C clear/ })).toBeVisible();
   });
 
   it("says so when the weather cannot be fetched", async () => {
@@ -323,7 +323,7 @@ describe("Trip", () => {
     expect(loadTrip().plan.party.at(-1)?.heightCm).toBe(112);
   });
 
-  it("stops stepping at the limits and starts from one when empty", async () => {
+  it("stops stepping at the limits and starts from a typical height when empty", async () => {
     const user = open("/trip");
     await user.clear(height());
     await user.type(height(), "220{Enter}{ArrowUp}");
@@ -331,8 +331,8 @@ describe("Trip", () => {
     await user.clear(height());
     await user.tab();
     await user.click(screen.getByRole("button", { name: "Increase Child 2 height" }));
-    expect(height()).toHaveValue("50");
-    expect(loadTrip().plan.party.at(-1)?.heightCm).toBe(50);
+    expect(height()).toHaveValue("110");
+    expect(loadTrip().plan.party.at(-1)?.heightCm).toBe(110);
   });
 
   it("clears a rejected number on reset", async () => {
@@ -342,8 +342,28 @@ describe("Trip", () => {
     await user.type(queue(), "999{Enter}");
     expect(queue()).toBeInvalid();
     await user.click(screen.getByRole("button", { name: "Reset to the sample trip" }));
+    await user.click(await screen.findByRole("button", { name: "Reset", hidden: true }));
     expect(queue()).toBeValid();
     expect(queue()).toHaveValue("30");
+  });
+});
+
+describe("Moving between screens", () => {
+  it("names each screen and moves focus to its heading", async () => {
+    const user = open("/app");
+    expect(document.title).toBe("Now | Park Day Planner");
+    await user.click(screen.getByRole("link", { name: "Trip" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Trip" })).toHaveFocus();
+    expect(document.title).toBe("Trip | Park Day Planner");
+  });
+
+  it("keeps a half-finished booking", async () => {
+    const user = open("/trip");
+    await user.click(screen.getByRole("button", { name: "Character meet" }));
+    await user.type(screen.getByLabelText("Character"), "Example character");
+    await user.click(screen.getByRole("link", { name: "Now" }));
+    await user.click(screen.getByRole("link", { name: "Trip" }));
+    expect(screen.getByLabelText("Character")).toHaveValue("Example character");
   });
 });
 
@@ -375,8 +395,9 @@ describe("First visit", () => {
 
     await step("Hotel and tickets");
     await choose(user, "Hotel", "Sequoia Lodge");
-    expect(screen.getByRole("combobox", { name: "Extra Magic Time" })).toHaveTextContent("Yes");
-    await choose(user, "Breakfast in your meal plan", "At the hotel");
+    const earlyEntry = within(screen.getByRole("group", { name: "Extra Magic Time" }));
+    expect(earlyEntry.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
+    await press(user, "At the hotel");
     await press(user, "Next");
 
     await step("Anything booked?");
@@ -427,6 +448,29 @@ describe("First visit", () => {
     await press(user, "Skip");
     expect(await screen.findByText("1 day until you arrive")).toBeVisible();
     expect(screen.getByText("Nothing booked for this day.")).toBeVisible();
+  });
+
+  it("keeps dates picked on the first step when it is skipped", async () => {
+    const user = open("/app");
+    enterDates(day(1), day(1));
+    await press(user, "Skip");
+    expect(await screen.findByText("1 day until you arrive")).toBeVisible();
+  });
+
+  it("saves changed dates by itself, and says when they are not saved", async () => {
+    const user = open("/app");
+    enterDates(day(1), day(3));
+    await press(user, "Skip");
+    await user.click(await screen.findByRole("link", { name: "Trip" }));
+    enterDate("Leave", day(2));
+    expect(screen.getByText("Saved")).toBeVisible();
+    expect(loadTrip().plan.dates).toEqual({ first: day(1), last: day(2) });
+    enterDate("Arrive", day(5));
+    expect(screen.getByText("Not saved yet.")).toBeVisible();
+    expect(screen.getByLabelText("Leave")).toHaveAccessibleDescription(
+      "Choose your arrival day or a later one.",
+    );
+    expect(loadTrip().plan.dates).toEqual({ first: day(1), last: day(2) });
   });
 
   it("asks for the rest of a half-typed time instead of dropping it", async () => {
