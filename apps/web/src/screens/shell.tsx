@@ -1,12 +1,15 @@
-import { formatParisTime, minutesBetween } from "@planner/planning-engine";
+import { formatDay, formatParisTime, minutesBetween } from "@planner/planning-engine";
 import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
+import frenchFlag from "../assets/french-flag.svg";
+import { useCurrentTime } from "../state/clock.ts";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
+import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { FIRST_LOAD } from "./welcome.tsx";
 
@@ -58,11 +61,16 @@ function Header() {
           <Brand />
         </div>
         <MainNav />
-        <span className="order-1 rounded-full bg-sun px-2.5 py-1 font-bold text-on-sun text-xs desk:order-none desk:ml-auto">
-          Sample data, not live
-        </span>
+        <div className="contents desk:ml-auto desk:flex desk:flex-wrap desk:items-center desk:gap-x-6">
+          <ParisTime />
+          <LiveWeather />
+        </div>
       </div>
-      <NextBooking />
+      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8 desk:pb-2 desk:text-sm">
+        <span aria-hidden="true" className="order-1 h-1 w-full desk:hidden" />
+        <PlannerMoment />
+        <NextBooking />
+      </div>
     </header>
   );
 }
@@ -90,35 +98,68 @@ function MainNav() {
   );
 }
 
+function PlannerMoment() {
+  const { trip } = useTrip();
+  const time = formatParisTime(trip.now);
+  return (
+    <div className="order-3 flex flex-col items-end gap-1 text-xs desk:order-none desk:flex-row desk:items-center desk:gap-3">
+      <span className="rounded-full bg-sun px-2.5 py-1 font-bold text-on-sun">
+        Sample data, not live
+      </span>
+      <span className="tabular-nums desk:text-sm">
+        {trip.stage === "own" ? `Plan: ${formatDay(trip.day)}, ${time}` : `Sample day, ${time}`}
+      </span>
+    </div>
+  );
+}
+
+function ParisTime() {
+  const now = useCurrentTime();
+  return (
+    <span className="flex items-center gap-1.5 text-sm">
+      <img
+        src={frenchFlag}
+        alt=""
+        width={20}
+        height={14}
+        className="rounded-[3px] border border-white/80"
+      />
+      <span>
+        Paris time{" "}
+        <time dateTime={now} className="font-bold tabular-nums">
+          {formatParisTime(now)}
+        </time>
+      </span>
+    </span>
+  );
+}
+
 function NextBooking() {
   const { snapshot, recommendation } = useTrip();
   const next = recommendation.nextBooking;
   const minutes = next ? minutesBetween(snapshot.now, next.commitment.startsAt) : 0;
   return (
-    <div className="desk:gutter contents desk:flex desk:flex-wrap desk:gap-x-8 desk:pb-2 desk:text-sm">
-      <span className="text-xs desk:text-sm">
-        Paris time <strong className="tabular-nums">{formatParisTime(snapshot.now)}</strong>
-      </span>
-      <p className="order-2 mt-1 w-full desk:order-none desk:mt-0 desk:flex desk:w-auto desk:flex-wrap desk:gap-x-8">
-        {next ? (
-          <>
-            <span>
-              Next: <strong>{next.commitment.title}</strong> at{" "}
-              {formatParisTime(next.commitment.startsAt)},{" "}
+    <p className="order-2 min-w-0 flex-1 basis-32 desk:order-none desk:flex desk:flex-none desk:basis-auto desk:flex-wrap desk:gap-x-8">
+      {next ? (
+        <>
+          <span>
+            Next: <strong>{next.commitment.title}</strong> at{" "}
+            {formatParisTime(next.commitment.startsAt)},{" "}
+            <span className="whitespace-nowrap">
               {minutes >= 0 ? `in ${formatDuration(minutes)}` : `${formatDuration(-minutes)} ago`}
             </span>
-            {next.leaveBy && (
-              <strong className="block text-sm text-sun">
-                Leave here by {formatParisTime(next.leaveBy)}
-              </strong>
-            )}
-          </>
-        ) : snapshot.commitments.length > 0 ? (
-          "No more bookings today"
-        ) : (
-          "Nothing booked for this day"
-        )}
-      </p>
-    </div>
+          </span>
+          {next.leaveBy && (
+            <strong className="block text-sm text-sun">
+              Leave here by {formatParisTime(next.leaveBy)}
+            </strong>
+          )}
+        </>
+      ) : snapshot.commitments.length > 0 ? (
+        "No more bookings today"
+      ) : (
+        "Nothing booked for this day"
+      )}
+    </p>
   );
 }

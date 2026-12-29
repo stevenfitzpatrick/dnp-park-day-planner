@@ -42,6 +42,34 @@ describe("Stars", () => {
   });
 });
 
+describe("Paris time", () => {
+  it("shows the real time in Paris, apart from the sample day's own time", () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 54), toFake: ["Date"] });
+    open("/app");
+    vi.useRealTimers();
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByText("16:54")).toBeVisible();
+    expect(header.getByText("Sample day, 11:15")).toBeVisible();
+  });
+});
+
+describe("Live weather", () => {
+  const header = () => within(screen.getByRole("banner"));
+
+  it("shows the weather at the resort and links to its source", async () => {
+    const time = Math.floor(Date.now() / 1000);
+    const current = { time, temperature_2m: -0.4, weather_code: 0, is_day: 0 };
+    vi.stubGlobal("fetch", async () => Response.json({ current }));
+    open("/app");
+    expect(await header().findByRole("link", { name: /0°C clear.*Open-Meteo/ })).toBeVisible();
+  });
+
+  it("says so when the weather cannot be fetched", async () => {
+    open("/app");
+    expect(await header().findByText("Weather unknown")).toBeVisible();
+  });
+});
+
 describe("Now", () => {
   it("shows the worked example and says the data is a sample", async () => {
     open("/app");
