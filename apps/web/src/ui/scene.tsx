@@ -6,6 +6,7 @@ import redArm from "../assets/scene/duellist-red-arm.svg";
 import blueBurst from "../assets/scene/firework-blue.svg";
 import goldBurst from "../assets/scene/firework-gold.svg";
 import pinkBurst from "../assets/scene/firework-pink.svg";
+import type { ClosedMood } from "../state/park-hours.ts";
 import { resortWeather, type Weather } from "../state/weather.ts";
 import { WeatherBehind, WeatherInFront } from "./scene-weather.tsx";
 
@@ -105,16 +106,33 @@ function Duel() {
   );
 }
 
-export function LiveScene({ duel }: { duel: boolean }) {
-  const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
-  return <Scene duel={duel} weather={weather} />;
+const snores: SceneStyle[] = [
+  { left: "57%", top: "31%", "--size": 54, "--delay": "0s" },
+  { left: "62.5%", top: "19%", "--size": 74, "--delay": "0.7s" },
+  { left: "70%", top: "5%", "--size": 96, "--delay": "1.4s" },
+];
+
+function Snores() {
+  return snores.map((style) => (
+    <span key={style.left} className="snore" style={style}>
+      z
+    </span>
+  ));
 }
 
-export function Scene({ duel, weather }: { duel: boolean; weather?: Weather }) {
+type SceneProps = { duel: boolean; mood?: ClosedMood | undefined };
+
+export function LiveScene({ duel, mood }: SceneProps) {
+  const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
+  return <Scene duel={duel} mood={mood} weather={weather} />;
+}
+
+export function Scene({ duel, mood, weather }: SceneProps & { weather?: Weather }) {
   const known = weather?.status === "known" ? weather : null;
   return (
     <div
       aria-hidden="true"
+      data-mood={mood}
       data-windy={known?.windy ?? false}
       className="scene absolute inset-0 -z-10"
     >
@@ -126,9 +144,16 @@ export function Scene({ duel, weather }: { duel: boolean; weather?: Weather }) {
           <span key={style.left} className="shooting-star" style={style} />
         ))}
       </div>
+      {mood === "opening-soon" && <span className="scene-dawn" />}
       <div className="scene-castle">
-        <Fireworks shells={nightFireworks} />
-        <Fireworks shells={encoreFireworks} className="firework-encore" />
+        {mood === "sleeping" ? (
+          <Snores />
+        ) : (
+          <>
+            <Fireworks shells={nightFireworks} />
+            <Fireworks shells={encoreFireworks} className="firework-encore" />
+          </>
+        )}
         <Sparkles stars={castleStars} />
       </div>
       {duel && <Duel />}

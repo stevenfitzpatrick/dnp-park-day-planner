@@ -67,6 +67,7 @@ export function Bookings() {
         })}
       </SplitList>
       <Link
+        viewTransition
         to="/trip"
         className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
       >
