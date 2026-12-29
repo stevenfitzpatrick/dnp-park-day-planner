@@ -143,3 +143,47 @@ test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
   const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
   expect(nav && nav.y + nav.height).toBe(430);
 });
+
+for (const width of [320, 360, 412]) {
+  test(`times and badges stay level with their names at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/today");
+    await expect(page.getByRole("heading", { name: "Rides not running" })).toBeVisible();
+    const drops = await page
+      .getByRole("main")
+      .getByRole("listitem")
+      .evaluateAll((rows) =>
+        rows.map(({ children: [name, aside] }) =>
+          name && aside
+            ? aside.getBoundingClientRect().top - name.getBoundingClientRect().top
+            : null,
+        ),
+      );
+    expect(drops.length).toBeGreaterThan(0);
+    expect(new Set(drops)).toEqual(new Set([0]));
+  });
+
+  test(`the ride timings share one row with clear gaps at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/app");
+    const values = page.getByRole("definition");
+    await expect(values).toHaveText(["3 min", "10 min", "12 min", "12 min", "13 min"]);
+    const boxes = await values.evaluateAll((items) =>
+      items.map((item) => {
+        const rects = [...item.childNodes].flatMap((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return [...range.getClientRects()].filter((rect) => rect.width > 0);
+        });
+        return {
+          left: Math.min(...rects.map((rect) => rect.left)),
+          right: Math.max(...rects.map((rect) => rect.right)),
+          top: Math.min(...rects.map((rect) => rect.top)),
+        };
+      }),
+    );
+    expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+    const gaps = boxes.slice(1).map((box, i) => box.left - (boxes[i]?.right ?? box.left));
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
+  });
+}
