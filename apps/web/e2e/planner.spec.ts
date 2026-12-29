@@ -73,6 +73,34 @@ const showsToday = () => {
   };
 };
 
+const PARK_IDS = {
+  disneyland: "dae968d5-630d-4719-8b06-3d107e944401",
+  adventureWorld: "ca888437-ebb4-4d50-aed2-d227f7096968",
+};
+type Hours = { opensIn: number; closesIn: number }[];
+const parkSchedule = (disneyland: Hours, adventureWorld: Hours = disneyland) => {
+  const fromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  const park = (id: string, hours: Hours) => ({
+    id,
+    schedule: hours.map(({ opensIn, closesIn }) => ({
+      type: "OPERATING",
+      openingTime: fromNow(opensIn),
+      closingTime: fromNow(closesIn),
+    })),
+  });
+  return {
+    parks: [park(PARK_IDS.disneyland, disneyland), park(PARK_IDS.adventureWorld, adventureWorld)],
+  };
+};
+const OPEN: Hours = [{ opensIn: -300, closesIn: 300 }];
+const WAKING: Hours = [{ opensIn: 35, closesIn: 600 }];
+const CLOSING: Hours = [{ opensIn: -600, closesIn: 25 }];
+const setParkHours = (page: Page, schedule: ReturnType<typeof parkSchedule>) =>
+  page.route(
+    "https://api.themeparks.wiki/**/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule",
+    (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: schedule }),
+  );
+
 /**
  * Every test fails on a console error, which includes content security policy violations.
  * Tests start on the sample trip unless they turn `firstVisit` on.
@@ -99,6 +127,7 @@ const test = base.extend<{ page: Page; firstVisit: boolean }>({
           : { liveData: [...showsToday().liveData, ...ridesToday().liveData] },
       }),
     );
+    await setParkHours(page, parkSchedule(OPEN));
     const problems: string[] = [];
     page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
     page.on("pageerror", (e) => problems.push(e.message));
@@ -175,6 +204,65 @@ for (const { name, code, wind, shows, hides } of [
     expect(await overflow(page)).toBe(0);
   });
 }
+
+const EVENING = new Date("2030-01-05T22:30:00Z");
+const sleepingSchedule = () => ({
+  parks: Object.values(PARK_IDS).map((id) => ({
+    id,
+    schedule: ["2030-01-05", "2030-01-06"].map((day) => ({
+      type: "OPERATING",
+      openingTime: `${day}T09:30:00+01:00`,
+      closingTime: `${day}T21:00:00+01:00`,
+    })),
+  })),
+});
+
+for (const { mood, headline, schedule } of [
+  { mood: "sleeping", headline: "Disneyland is sleeping", schedule: null },
+  { mood: "opening-soon", headline: "Disneyland is waking up", schedule: WAKING },
+  { mood: "closing-soon", headline: "Disneyland is getting sleepy", schedule: CLOSING },
+]) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`the Now screen shows ${mood} in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      if (schedule === null) await page.clock.setFixedTime(EVENING);
+      await setParkHours(page, schedule ? parkSchedule(schedule) : sleepingSchedule());
+      await page.goto("/app");
+      await expect(answer(page, headline)).toBeVisible();
+      await expect(page.locator(".scene")).toHaveAttribute("data-mood", mood);
+      await expect(page.getByRole("button", { name: "Done", exact: true })).toBeHidden();
+      await expectNoAccessibilityProblems(page);
+      expect(await overflow(page)).toBe(0);
+      await page.getByRole("button", { name: "Try a practice suggestion" }).click();
+      await expect(answer(page, "Try It's a Small World")).toBeFocused();
+      await expect(page.getByText(`Practice only. ${headline}`)).toBeVisible();
+      await expectNoAccessibilityProblems(page);
+      await page.getByRole("button", { name: "Back to the real parks" }).click();
+      await expect(answer(page, headline)).toBeFocused();
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      expect(await overflow(page)).toBe(0);
+    });
+  }
+}
+
+test("one park closing soon is a notice, not a takeover", async ({ page }) => {
+  await setParkHours(page, parkSchedule(OPEN, CLOSING));
+  await page.goto("/app");
+  await expect(answer(page, "Try It's a Small World")).toBeVisible();
+  await expect(page.getByText(/^Closing soon, in 2\d min$/)).toBeVisible();
+  await expectNoAccessibilityProblems(page);
+  expect(await overflow(page)).toBe(0);
+});
+
+test("slow park hours hold the Now screen back only briefly", async ({ page }) => {
+  await page.route(
+    "https://api.themeparks.wiki/**/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule",
+    () => {},
+  );
+  await page.goto("/app");
+  await expect(page.locator(".settling").first()).toHaveCSS("opacity", "1");
+  await expect(answer(page, "Try It's a Small World")).toBeVisible();
+});
 
 test("the Rides screen lists live queues and closures, with a park filter and a credit", async ({
   page,

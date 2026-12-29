@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ClosedMood } from "../state/park-hours.ts";
 import { LiveScene, Scene } from "./scene.tsx";
 
 const sizes = {
@@ -9,18 +10,20 @@ const sizes = {
 export function Hero({
   size,
   liveWeather = true,
+  mood,
   children,
 }: {
   size: keyof typeof sizes;
   liveWeather?: boolean;
+  mood?: ClosedMood | undefined;
   children: ReactNode;
 }) {
-  const duel = size === "home";
+  const duel = size === "home" && mood !== "sleeping";
   return (
     <div
       className={`gutter relative pb-(--horizon) text-white [--castle-width:calc(var(--castle)*860/594)] ${sizes[size]}`}
     >
-      {liveWeather ? <LiveScene duel={duel} /> : <Scene duel={duel} />}
+      {liveWeather ? <LiveScene duel={duel} mood={mood} /> : <Scene duel={duel} />}
       <div className="space-y-1 pt-3 desk:max-w-[36rem] desk:space-y-2 desk:pt-8">{children}</div>
     </div>
   );

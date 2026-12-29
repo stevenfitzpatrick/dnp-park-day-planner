@@ -6,7 +6,7 @@ type Reading = { status: "known"; measuredAt: number };
 const MINUTE = 60_000;
 const RETRY_AFTER = 5 * MINUTE;
 const RECENT_FOR = MINUTE;
-const TOO_OLD = 60 * MINUTE;
+const KEEP_FOR_MINUTES = 60;
 const GIVE_UP_AFTER = 10_000;
 
 export const UNKNOWN: Unknown = { status: "unknown" };
@@ -14,17 +14,20 @@ export const UNKNOWN: Unknown = { status: "unknown" };
 export function withoutOldNews<Known extends Reading>(
   reading: Known,
   now: number,
+  keepForMinutes = KEEP_FOR_MINUTES,
 ): Known | Unknown {
-  return now - reading.measuredAt > TOO_OLD ? UNKNOWN : reading;
+  return now - reading.measuredAt > keepForMinutes * MINUTE ? UNKNOWN : reading;
 }
 
 export function createLiveStore<Known extends Reading>({
   url,
   refreshEveryMinutes,
+  keepForMinutes,
   parse,
 }: {
   url: string;
   refreshEveryMinutes: number;
+  keepForMinutes?: number;
   parse: (body: unknown, now: number) => Known | Unknown;
 }) {
   const listeners = new Set<() => void>();
@@ -42,7 +45,7 @@ export function createLiveStore<Known extends Reading>({
   };
 
   const dropOldNews = () => {
-    if (latest.status === "known") show(withoutOldNews(latest, Date.now()));
+    if (latest.status === "known") show(withoutOldNews(latest, Date.now(), keepForMinutes));
   };
 
   const load = async (signal: AbortSignal): Promise<Known | Unknown> => {

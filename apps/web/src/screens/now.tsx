@@ -27,8 +27,12 @@ import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
 import { DayPicker } from "./trip/day-picker.tsx";
 import { FROM_SETUP, type ShellContext } from "./welcome.tsx";
+
+const answerCard =
+  "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] bg-surface p-[16px] shadow-scene desk:gap-x-12 desk:p-[32px] desk:lg:grid-cols-[1fr_20rem]";
 
 export function NowScreen() {
   const { trip, snapshot, recommendation, dispatch } = useTrip();
@@ -40,6 +44,14 @@ export function NowScreen() {
   const { choice, wantsBreak } = view?.trip === trip ? view : { choice: 0, wantsBreak: false };
   const show = (change: { choice?: number; wantsBreak?: boolean }) =>
     setView({ trip, choice, wantsBreak, ...change });
+
+  const { state: resort, now } = useResortState();
+  const [practising, setPractising] = useState(false);
+  const closed = resort.status === "closed" ? resort : null;
+  const asleep = practising ? null : closed;
+  const words = asleep && moodWords[asleep.mood];
+  const MoodIcon = words?.icon;
+  const notices = resort.status === "normal" ? resort.notices : [];
 
   const result = wantsBreak
     ? recommend(snapshot, trip.plan.preferences, { wantsBreak })
@@ -63,135 +75,178 @@ export function NowScreen() {
 
   return (
     <>
-      <Hero size="home">
-        <Countdown />
-        <h1 className="font-semibold text-lg desk:text-xl">What next?</h1>
-        <h2
-          id="answer"
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-balance font-bold text-4xl leading-tight tracking-tight desk:text-6xl desk:leading-none"
+      <Hero size="home" mood={asleep?.mood}>
+        <div
+          className={`space-y-1 desk:space-y-2 ${resort.status === "checking" ? "settling" : ""}`}
         >
-          {headline}
-        </h2>
+          <Countdown />
+          <h1 className="flex items-center gap-2 font-semibold text-lg desk:text-xl">
+            {MoodIcon && <MoodIcon aria-hidden="true" size={22} className="shrink-0" />}
+            {words?.label ?? "What next?"}
+          </h1>
+          <h2
+            id="answer"
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-balance font-bold text-4xl leading-tight tracking-tight desk:text-6xl desk:leading-none"
+          >
+            {words?.headline ?? headline}
+          </h2>
+        </div>
       </Hero>
-      <PageBody>
-        <section
-          aria-labelledby="answer"
-          className="-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] bg-surface p-[16px] shadow-scene desk:gap-x-12 desk:p-[32px] desk:lg:grid-cols-[1fr_20rem]"
-        >
-          <div className="min-w-0 space-y-3 desk:space-y-5">
-            {chosen?.timing && <TimingTrail evaluation={chosen} />}
-            <p>{body}</p>
-            <Freshness result={result} />
-          </div>
+      <div className={resort.status === "checking" ? "settling" : undefined}>
+        <PageBody>
+          {asleep && words ? (
+            <section aria-labelledby="answer" className={answerCard}>
+              <div className="min-w-0 space-y-3">
+                <p>{words.body}</p>
+                <ParkMoodList parks={asleep.parks} now={now} />
+              </div>
+              <div className="grid content-center gap-2">
+                {asleep.mood !== "sleeping" && <QueueTimesLink />}
+                <Button onClick={act(() => setPractising(true))}>
+                  <Sparkles aria-hidden="true" size={20} /> Try a practice suggestion
+                </Button>
+              </div>
+            </section>
+          ) : (
+            <section aria-labelledby="answer" className={answerCard}>
+              {notices.length > 0 && (
+                <div className="border-line border-b pb-2 desk:lg:col-span-2">
+                  <ParkMoodList parks={notices} now={now} />
+                  <p className="text-muted text-sm">
+                    These hours are real. The suggestion below is practice and does not use them
+                    yet.
+                  </p>
+                </div>
+              )}
+              {closed && (
+                <div className="flex flex-wrap items-center justify-between gap-x-4 border-line border-b pb-2 desk:lg:col-span-2">
+                  <p className="font-semibold">
+                    Practice only. {moodWords[closed.mood].headline}, so this uses a made-up clock.
+                  </p>
+                  <Button variant="quiet" onClick={act(() => setPractising(false))}>
+                    Back to the real parks
+                  </Button>
+                </div>
+              )}
+              <div className="min-w-0 space-y-3 desk:space-y-5">
+                {chosen?.timing && <TimingTrail evaluation={chosen} />}
+                <p>{body}</p>
+                <Freshness result={result} />
+              </div>
 
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(max(7.5rem,40%),1fr))] content-center gap-2 *:first:col-span-full *:last:even:col-span-full">
-            {chosen?.timing && (
-              <>
-                <Button
-                  variant="primary"
-                  onClick={act(() =>
-                    dispatch({
-                      type: "complete-activity",
-                      id: chosen.activity.id,
-                      label: chosen.activity.name,
-                      areaId: chosen.activity.areaId,
-                      finishAt: chosen.timing?.finishAt ?? snapshot.now,
-                    }),
-                  )}
-                >
-                  <Check aria-hidden="true" size={20} /> Done
-                </Button>
-                <Button
-                  onClick={act(() =>
-                    dispatch({
-                      type: "skip-activity",
-                      id: chosen.activity.id,
-                      label: chosen.activity.name,
-                    }),
-                  )}
-                >
-                  <SkipForward aria-hidden="true" size={20} /> Skip today
-                </Button>
-              </>
-            )}
-            {decision.kind === "activity" && decision.ranked.length > 1 && (
-              <Button onClick={act(() => show({ choice: (choice + 1) % decision.ranked.length }))}>
-                <RefreshCw aria-hidden="true" size={20} /> Show another
-              </Button>
-            )}
-            {decision.kind === "head-to-booking" && (
-              <Button
-                variant="primary"
-                onClick={act(() =>
-                  dispatch({
-                    type: "complete-booking",
-                    booking: decision.route.commitment,
-                    arriveAt: decision.route.arriveAt ?? snapshot.now,
-                  }),
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(max(7.5rem,40%),1fr))] content-center gap-2 *:first:col-span-full *:last:even:col-span-full">
+                {chosen?.timing && (
+                  <>
+                    <Button
+                      variant="primary"
+                      onClick={act(() =>
+                        dispatch({
+                          type: "complete-activity",
+                          id: chosen.activity.id,
+                          label: chosen.activity.name,
+                          areaId: chosen.activity.areaId,
+                          finishAt: chosen.timing?.finishAt ?? snapshot.now,
+                        }),
+                      )}
+                    >
+                      <Check aria-hidden="true" size={20} /> Done
+                    </Button>
+                    <Button
+                      onClick={act(() =>
+                        dispatch({
+                          type: "skip-activity",
+                          id: chosen.activity.id,
+                          label: chosen.activity.name,
+                        }),
+                      )}
+                    >
+                      <SkipForward aria-hidden="true" size={20} /> Skip today
+                    </Button>
+                  </>
                 )}
-              >
-                <Check aria-hidden="true" size={20} /> Booking done
-              </Button>
-            )}
-            {decision.kind === "take-a-break" ? (
-              <Button
-                variant="primary"
-                onClick={act(() => dispatch({ type: "finish-break", until: decision.until }))}
-              >
-                <Check aria-hidden="true" size={20} /> Break over
-              </Button>
-            ) : (
-              !wantsBreak && (
-                <Button onClick={act(() => show({ wantsBreak: true }))}>
-                  <Coffee aria-hidden="true" size={20} /> Take a break
-                </Button>
-              )
-            )}
-            {wantsBreak && (
-              <Button onClick={act(() => show({ wantsBreak: false }))}>Back to ideas</Button>
-            )}
-          </div>
-          {decision.kind === "need-height" && (
-            <Link to="/trip" className="inline-block py-2 font-semibold text-accent underline">
-              Add heights on the Trip screen
-            </Link>
+                {decision.kind === "activity" && decision.ranked.length > 1 && (
+                  <Button
+                    onClick={act(() => show({ choice: (choice + 1) % decision.ranked.length }))}
+                  >
+                    <RefreshCw aria-hidden="true" size={20} /> Show another
+                  </Button>
+                )}
+                {decision.kind === "head-to-booking" && (
+                  <Button
+                    variant="primary"
+                    onClick={act(() =>
+                      dispatch({
+                        type: "complete-booking",
+                        booking: decision.route.commitment,
+                        arriveAt: decision.route.arriveAt ?? snapshot.now,
+                      }),
+                    )}
+                  >
+                    <Check aria-hidden="true" size={20} /> Booking done
+                  </Button>
+                )}
+                {decision.kind === "take-a-break" ? (
+                  <Button
+                    variant="primary"
+                    onClick={act(() => dispatch({ type: "finish-break", until: decision.until }))}
+                  >
+                    <Check aria-hidden="true" size={20} /> Break over
+                  </Button>
+                ) : (
+                  !wantsBreak && (
+                    <Button onClick={act(() => show({ wantsBreak: true }))}>
+                      <Coffee aria-hidden="true" size={20} /> Take a break
+                    </Button>
+                  )
+                )}
+                {wantsBreak && (
+                  <Button onClick={act(() => show({ wantsBreak: false }))}>Back to ideas</Button>
+                )}
+              </div>
+              {decision.kind === "need-height" && (
+                <Link to="/trip" className="inline-block py-2 font-semibold text-accent underline">
+                  Add heights on the Trip screen
+                </Link>
+              )}
+            </section>
           )}
-        </section>
 
-        <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
-          <Section title="Where you are" icon={MapPin}>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
-              <DayPicker />
-              <SelectField
-                label="Current area"
-                value={trip.currentAreaId}
-                options={snapshot.areas}
-                onChange={(areaId) => dispatch({ type: "set-area", areaId })}
-              />
-              <SwitchField
-                label="We're tired"
-                description="Favours shorter walks"
-                checked={trip.plan.preferences.tired}
-                onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
-              />
-            </div>
-            <p className="mt-2 text-muted text-sm">
-              Queues, park hours and show times on this page are made up for now, and so is its
-              clock. Done, Booking done and Break over move it forward. The next parade and show at
-              the top are real, and so are the queue times on Rides.
-            </p>
-          </Section>
-          <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />
-        </div>
-        <SparkleHeading>The rest of your day</SparkleHeading>
-        <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
-          <Bookings />
-          <ParkTimes />
-          <ShowTimes />
-        </div>
-      </PageBody>
+          <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
+            <Section title="Where you are" icon={MapPin}>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
+                <DayPicker />
+                <SelectField
+                  label="Current area"
+                  value={trip.currentAreaId}
+                  options={snapshot.areas}
+                  onChange={(areaId) => dispatch({ type: "set-area", areaId })}
+                />
+                <SwitchField
+                  label="We're tired"
+                  description="Favours shorter walks"
+                  checked={trip.plan.preferences.tired}
+                  onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
+                />
+              </div>
+              <p className="mt-2 text-muted text-sm">
+                Queues, park hours and show times on this page are made up for now, and so is its
+                clock. Done, Booking done and Break over move it forward. The next parade and show
+                at the top are real, and so are the queue times on Rides and any sleeping, opening
+                soon or closing soon message.
+              </p>
+            </Section>
+            <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />
+          </div>
+          <SparkleHeading>The rest of your day</SparkleHeading>
+          <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))]">
+            <Bookings />
+            {!asleep && <ParkTimes />}
+            <ShowTimes />
+          </div>
+        </PageBody>
+      </div>
     </>
   );
 }
