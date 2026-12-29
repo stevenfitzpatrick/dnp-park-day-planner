@@ -11,3 +11,8 @@ pre-commit:
       glob: "*.{ts,tsx,js,json,css}"
       run: pnpm exec biome check --write --no-errors-on-unmatched {staged_files}
       stage_fixed: true
+
+commit-msg:
+  commands:
+    conventional:
+      run: sh scripts/check-commit-message.sh {1}

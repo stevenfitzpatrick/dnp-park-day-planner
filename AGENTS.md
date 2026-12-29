@@ -41,6 +41,18 @@ at phone size, and look at a snapshot, a screenshot and the console before calli
 In Claude Code cloud sessions, set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` and
 `PLAYWRIGHT_MCP_SANDBOX=false` first. Do not turn the sandbox off anywhere else.
 
+## Commits
+
+Use [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, for example
+`feat(web): show live park hours` or `fix(engine): count the arrival buffer once`.
+
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- Scope is optional: `web`, `engine`, or another package's short name.
+- Write the summary as an instruction, in lower case, with no full stop.
+- Mark a breaking change with `!` before the colon and explain it in the body.
+
+A commit hook checks the format, and GitHub checks it again on every push and pull request.
+
 ## Working with the owner
 
 Make small commits that each do one thing. Explain significant trade-offs in plain language. Ask
