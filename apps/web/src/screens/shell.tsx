@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { formatDuration } from "../ui/format.ts";
+import { SiteFooter } from "../ui/site-footer.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -31,18 +32,11 @@ export function Shell() {
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet />
       </main>
-      <footer className="gutter border-line border-t pt-4 pb-24 text-muted text-sm desk:py-6">
-        Unofficial fan project. Not affiliated with Disney. This demo uses made-up data, saved only
-        in this browser.
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
 
-/**
- * The same elements serve both layouts. On a phone the two rows dissolve (`contents`) into one
- * compact block and the links become tabs fixed to the bottom of the screen.
- */
 function Header() {
   return (
     <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">

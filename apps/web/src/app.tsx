@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router";
+import { AboutScreen } from "./screens/about.tsx";
 import { NowScreen } from "./screens/now.tsx";
 import { PlaygroundScreen } from "./screens/playground.tsx";
 import { Shell } from "./screens/shell.tsx";
@@ -15,6 +16,7 @@ export function App() {
           <Route path="/today" element={<TodayScreen />} />
           <Route path="/trip" element={<TripScreen />} />
           <Route path="/playground" element={<PlaygroundScreen />} />
+          <Route path="/about" element={<AboutScreen />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Route>
       </Routes>

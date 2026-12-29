@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 export const row =
   "flex flex-wrap items-center justify-between gap-x-3 border-line border-t py-2.5 first:border-t-0 [&>:last-child]:ml-auto";
 
-/** Cards that belong together: a stack on a phone, and one column of the page on a desktop. */
 export function Stack({ children }: { children: ReactNode }) {
   return <div className="min-w-0 space-y-4 desk:space-y-6">{children}</div>;
 }
