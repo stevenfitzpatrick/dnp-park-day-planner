@@ -1,1 +1,67 @@
-# dnp-park-day-planner
+# Park Day Planner
+
+A phone-first planner that answers one question for a family walking around Disneyland Paris:
+**"Where should we go next?"** It names one activity that fits, says why, offers an alternative
+and protects the next booking.
+
+This is a personal project and an AI engineering learning exercise. It is not affiliated with or
+endorsed by Disney.
+
+**Status:** milestone 1, a local demo. Everything on screen is sample data.
+
+## Run it
+
+You need Node 26 and pnpm 12.
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+Open http://localhost:5173. No API keys or accounts are needed.
+
+| Command         | What it does                                           |
+| --------------- | ------------------------------------------------------ |
+| `pnpm check`    | Lint, secret scan, typecheck, unit tests and build     |
+| `pnpm test`     | Unit and component tests                               |
+| `pnpm test:e2e` | Phone-sized browser tests against the production build |
+| `pnpm format`   | Fix formatting                                         |
+
+The first browser test run needs `pnpm --filter @planner/web exec playwright install chromium`. If
+you already have a Chromium, set `PLAYWRIGHT_CHROMIUM_PATH` to it instead.
+
+## Replay the worked example
+
+1. Open **Playground** and press **Reset scenario**. It is 11:15 in Fantasyland, lunch is at 12:15
+   and rain is due at 11:35. The answer is It's a Small World.
+2. Change one thing, then reset before trying the next:
+
+| Change                     | Expected answer                  |
+| -------------------------- | -------------------------------- |
+| Small World status: Closed | Try Dumbo                        |
+| Start of lunch: 11:45      | Head to lunch now                |
+| Small World wait: 31       | Try Dumbo                        |
+| Wait feed working: off     | Wait times are unknown right now |
+
+3. The **Why** section shows the sums, scores and reasons for every ride.
+
+## What is real and what is not
+
+|                                                            | Today                                             |
+| ---------------------------------------------------------- | ------------------------------------------------- |
+| Decision rules, timing sums, park time zone                | Real and tested                                   |
+| Waits, walks, heights, hours, shows, bookings, restaurants | **Invented**                                      |
+| Clock                                                      | Pretend. "Done" moves it forward                  |
+| Storage                                                    | This browser only                                 |
+| Live feeds, map, menus, login, AI                          | Not built yet. See the [roadmap](docs/roadmap.md) |
+
+## Find your way around
+
+- `apps/web`: the screens.
+- `packages/planning-engine`: the decision-maker. No screens, network or storage.
+- [Product brief](docs/product-brief.md), [roadmap](docs/roadmap.md),
+  [decisions](docs/decisions), [data sources](docs/data-sources.md), [security](docs/security.md)
+- [AGENTS.md](AGENTS.md): conventions for coding agents and people.

@@ -1,0 +1,24 @@
+# Data sources
+
+What we know, and how we know it. Checked by calling the services on 29 December 2026.
+
+| Need                              | Source                                             | Finding                                                                                                                                             |
+| --------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Waits, closures                   | [ThemeParks.wiki](https://www.themeparks.wiki/api) | Both parks. 42 of 49 attractions had a wait                                                                                                         |
+| Show times                        | ThemeParks.wiki                                    | 33 of 40 shows had times that day                                                                                                                   |
+| Park hours                        | ThemeParks.wiki                                    | Hours and early access, published about two months ahead                                                                                            |
+| Restaurant status                 | ThemeParks.wiki                                    | 31 of 52 restaurants in the live feed. Missing means unknown, not closed                                                                            |
+| Positions                         | ThemeParks.wiki                                    | All attractions and restaurants, 21 of 50 shows                                                                                                     |
+| Backup waits                      | [Queue-Times](https://queue-times.com/pages/api)   | Lists both parks. Must show "Powered by Queue-Times.com" with a link                                                                                |
+| Weather                           | [Open-Meteo](https://open-meteo.com/en/docs)       | **Not confirmed:** our request hit a daily limit. Cache it and expect failure                                                                       |
+| Map                               | OpenStreetMap data, our own map file               | Standard OSM tiles [may not be saved for offline use](https://operations.osmfoundation.org/policies/tiles/). Licence and attribution still to check |
+| Menus                             | None found                                         | Some official PDFs exist, but no complete current set                                                                                               |
+| Heights, durations, walking times | None found                                         | Curate by hand from official pages and record where each came from                                                                                  |
+
+## Traps
+
+- **An old timestamp may not mean old data.** Operating rides had `lastUpdated` 9 to 12 minutes back
+  in a fresh response. It may record the last change, so judge the feed as a whole too.
+- **"Closed" and "down" are different.** Down may reopen in minutes.
+- Disney's own map artwork and logos are copyrighted. Do not commit them.
+- For allergies, always send people to the restaurant.

@@ -1,0 +1,47 @@
+# Working in this repository
+
+Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for what is next.
+
+## Commands
+
+- `pnpm check` must pass before every push. Run `pnpm test:e2e` too when screens change.
+- In Claude Code cloud sessions Chromium is preinstalled:
+  `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm test:e2e --trace off`.
+
+## Rules that matter
+
+1. **This repository is public.** Never commit secrets, real bookings, trip dates, hotels, names,
+   children's details or locations. Fixtures are synthetic. See `docs/security.md`.
+2. **One planner.** Every recommendation goes through `recommend()` in `packages/planning-engine`.
+   Screens, API routes and AI tools never re-implement a rule or do their own time sums.
+3. **The engine is pure.** No clock, network, storage, React or model calls. Pass `now` in.
+4. **Unknown is not zero.** Missing waits, routes, heights and statuses stay explicit unknowns.
+5. **UTC in data, Europe/Paris on screen.** Convert only through `time.ts`.
+6. **Models explain, code decides.** An AI answer may only use facts the engine returned.
+
+## Code
+
+- TypeScript strict. No `any`, no unchecked casts. Parse outside data with Zod at the boundary.
+- Only `apps/web/src/ui/controls.tsx` imports UI SDK. It is in beta; its docs for the installed
+  version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
+- Pin exact dependency versions. Add a dependency or package only when something uses it.
+- Changing a planning rule means a test, a new `RULE_VERSION` and, if it is a judgement call, a
+  short record in `docs/decisions`.
+
+## Accessibility
+
+Every control has a visible or spoken label and a target of at least 44 px. Status is always words,
+never colour alone. After an action replaces the content, move focus to the new heading.
+
+## Checking your work in a browser
+
+Use the `playwright-cli` skill (`npm install -g @playwright/cli`). Start `pnpm dev`, open the page
+at phone size, and look at a snapshot, a screenshot and the console before calling a screen done.
+
+In Claude Code cloud sessions, set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` and
+`PLAYWRIGHT_MCP_SANDBOX=false` first. Do not turn the sandbox off anywhere else.
+
+## Working with the owner
+
+Make small commits that each do one thing. Explain significant trade-offs in plain language. Ask
+before merging pull requests, deploying, or anything that costs money.

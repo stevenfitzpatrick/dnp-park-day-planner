@@ -1,0 +1,30 @@
+# Security and privacy
+
+The repository is public, so assume everything committed is read by strangers and kept forever.
+
+## Never commit
+
+- API keys, tokens, passwords, database addresses. Real `.env` files are ignored by Git.
+- Real trip details: dates, hotels, bookings, names, children's details, locations.
+
+## What enforces it
+
+- `.gitignore` blocks `.env` files, keys and a `/private` folder.
+- A pre-commit hook refuses `.env` files and scans staged files for secrets.
+- The same secret scan runs on GitHub for every push.
+- **Owner to confirm:** GitHub Settings > Advanced Security > Secret Protection and Push protection are on.
+
+Scanners recognise common key formats. They cannot recognise a hotel name or a birthday, so review
+matters too.
+
+## In the browser
+
+- Everything in `apps/web` is visible to anyone, including any variable starting with `VITE_`.
+  Keys live only on the server, once there is one.
+- Production builds carry a content security policy: our own scripts only, our own origin only.
+- Data read back from storage is validated and discarded if it does not match.
+- Milestone 1 sends nothing anywhere. Do not enter real details until private access exists.
+
+## If a secret leaks
+
+Revoke it with the provider first. Deleting the commit is not enough.

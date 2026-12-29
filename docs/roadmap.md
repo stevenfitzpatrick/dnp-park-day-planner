@@ -1,0 +1,46 @@
+# Roadmap
+
+Each milestone ends in something usable. Features freeze two weeks before travelling.
+
+## 1. Local decision demo (built)
+
+- [x] Pure planner with the worked example as tests
+- [x] Now, Today, Trip and Playground screens on one shared planner
+- [x] Saved in the browser, with undo and reset
+- [x] Public-repo safeguards and automated checks
+
+## 2. Real trip and live data
+
+- [ ] API and database, private access **before** any real trip data
+- [ ] Live waits, closures, hours and show times; cached weather
+- [ ] Trip editor for real bookings, dates and heights
+- [ ] Install on a phone, with bookings and the last answer available offline
+- [ ] Our own park map with current position, kept on the phone
+- [ ] Link from each restaurant to its official page
+
+## 3. AI assistant
+
+- [ ] Evaluation cases first, then prompts
+- [ ] One tool-calling agent over the same planner, with cards built from planner facts
+- [ ] Plain planner answer when the model fails or says something unsupported
+- [ ] Private tracing without family details
+- [ ] Knowledge search over menus and park guides, starting with a shortlist of restaurants
+
+A thin chat over sample data may move ahead of milestone 2. Not yet decided.
+
+## 4. Field readiness
+
+- [ ] Whole-day replanning, shows as candidates
+- [ ] Tests on the family's actual phones and with poor signal
+- [ ] Voice, if everything above is solid
+
+## 5. Experiments
+
+UI agent bridge, model comparisons, booking imports, alerts. Each needs a purpose, an off switch
+and a baseline to beat.
+
+## Open questions
+
+- Exact trip dates (kept out of this repository) and which phones will be used.
+- Are paid queue-skip return times worth entering as bookings?
+- Where do ride durations, walking times and height rules come from, and who checks them?
