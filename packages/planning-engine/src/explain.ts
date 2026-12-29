@@ -3,10 +3,10 @@ import type { Snapshot } from "./model.ts";
 import type { Recommendation } from "./recommend.ts";
 import { formatParisTime } from "./time.ts";
 
-export interface Explanation {
+export type Explanation = {
   headline: string;
   body: string;
-}
+};
 
 const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 

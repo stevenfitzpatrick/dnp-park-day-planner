@@ -32,7 +32,7 @@ export type Issue =
 
 export type ScoreFactor = "favourite" | "disliked" | "wait" | "walk" | "rain" | "repeat";
 
-export interface Timing {
+export type Timing = {
   walkMinutes: number;
   /** Time spent at the gate if the party arrives before opening. */
   gateMinutes: number;
@@ -48,9 +48,9 @@ export interface Timing {
     /** Spare minutes beyond the arrival buffer. Negative means the buffer is missed. */
     spareMinutes: number;
   } | null;
-}
+};
 
-export interface Evaluation {
+export type Evaluation = {
   activity: Activity;
   feasible: boolean;
   issues: Issue[];
@@ -60,7 +60,7 @@ export interface Evaluation {
   walkMinutes: number | null;
   score: number;
   scoreParts: { factor: ScoreFactor; points: number }[];
-}
+};
 
 export function evaluateActivity(
   snapshot: Snapshot,

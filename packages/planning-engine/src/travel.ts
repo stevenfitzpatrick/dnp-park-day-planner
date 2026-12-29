@@ -1,9 +1,9 @@
 import type { TravelLeg } from "./model.ts";
 
-export interface Place {
+export type Place = {
   id: string;
   areaId: string;
-}
+};
 
 /**
  * Prefer a measured leg for the exact places, then fall back to the area-to-area matrix.

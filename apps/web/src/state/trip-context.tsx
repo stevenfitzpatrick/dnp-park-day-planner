@@ -11,13 +11,13 @@ import {
 import { loadTrip, saveTrip } from "./storage.ts";
 import { type Trip, type TripAction, toSnapshot, tripReducer } from "./trip.ts";
 
-interface TripContextValue {
+type TripContextValue = {
   trip: Trip;
   snapshot: Snapshot;
   /** The one shared answer. Now, Today and Playground all read this. */
   recommendation: Recommendation;
   dispatch: Dispatch<TripAction>;
-}
+};
 
 const TripContext = createContext<TripContextValue | null>(null);
 

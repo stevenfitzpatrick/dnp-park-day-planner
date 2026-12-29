@@ -22,6 +22,7 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 ## Code
 
 - TypeScript strict. No `any`, no unchecked casts. Parse outside data with Zod at the boundary.
+- Use `type`, not `interface`. Biome enforces it.
 - Only `apps/web/src/ui/controls.tsx` imports UI SDK. It is in beta; its docs for the installed
   version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
 - Pin exact dependency versions. Add a dependency or package only when something uses it.

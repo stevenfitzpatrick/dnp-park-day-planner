@@ -5,7 +5,7 @@ import { addMinutes, type Instant, minutesBetween } from "./time.ts";
 import { walkMinutes } from "./travel.ts";
 
 /** Going straight to the next booking from here. */
-export interface DirectRoute {
+export type DirectRoute = {
   commitment: Commitment;
   /** Null when we have no walking time. */
   walkMinutes: number | null;
@@ -14,7 +14,7 @@ export interface DirectRoute {
   leaveBy: Instant | null;
   /** Spare minutes beyond the arrival buffer if the party leaves now. */
   spareMinutes: number | null;
-}
+};
 
 export type Decision =
   | { kind: "activity"; ranked: [Evaluation, ...Evaluation[]] }
@@ -23,7 +23,7 @@ export type Decision =
   | { kind: "waits-unknown"; options: Evaluation[] }
   | { kind: "take-a-break"; until: Instant };
 
-export interface Recommendation {
+export type Recommendation = {
   ruleVersion: string;
   evaluatedAt: Instant;
   decision: Decision;
@@ -36,13 +36,13 @@ export interface Recommendation {
     waitsAgeMinutes: number | null;
     weather: "fresh" | "stale" | "unavailable";
   };
-}
+};
 
-export interface RecommendOptions {
+export type RecommendOptions = {
   config?: PlannerConfig;
   /** The family asked to rest rather than ride. */
   wantsBreak?: boolean;
-}
+};
 
 /** The one decision-maker. Pure: same input, same answer. No clock, network or storage. */
 export function recommend(
