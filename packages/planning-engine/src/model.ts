@@ -47,7 +47,6 @@ export type TravelLeg = z.infer<typeof travelLegSchema>;
 
 export const partyMemberSchema = z.object({
   id,
-  /** Never used to guess a height. */
   kind: z.enum(["adult", "child"]),
   label: z.string(),
   /** null = we have not been told. Never inferred from age. */

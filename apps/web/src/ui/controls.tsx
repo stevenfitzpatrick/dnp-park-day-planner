@@ -205,7 +205,6 @@ export function ToggleList({
   );
 }
 
-/** Asks before doing something that cannot be undone. */
 export function ConfirmButton({
   label,
   title,
@@ -240,7 +239,6 @@ export function ConfirmButton({
 const nativeInput =
   "min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface px-3 aria-invalid:border-2 aria-invalid:border-bad";
 
-/** A label, a native control and its error. Phones already have excellent pickers for these. */
 function NativeField({
   label,
   hideLabel = false,
@@ -352,7 +350,6 @@ export function SelectField<T extends string>({
   label: string;
   hideLabel?: boolean;
   value: T;
-  /** Options that share a `group` are listed under that heading. */
   options: { id: T; name: string; group?: string }[];
   error?: string | undefined;
   onChange: (value: T) => void;

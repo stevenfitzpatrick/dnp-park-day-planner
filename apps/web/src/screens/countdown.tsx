@@ -2,7 +2,6 @@ import { daysBetween, parisDate } from "@planner/planning-engine";
 import { Sparkles } from "lucide-react";
 import { useTrip } from "../state/trip-context.tsx";
 
-/** Uses the real date in Paris, unlike the rest of the screen, which runs on the demo clock. */
 export function Countdown() {
   const { trip } = useTrip();
   if (trip.stage !== "own" || !trip.plan.dates) return null;

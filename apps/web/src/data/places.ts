@@ -1,4 +1,3 @@
-/** Real places people book, by the area they are in. Sources are in docs/data-sources.md. */
 export type Place = { id: string; name: string; areaId: string };
 
 const place = (id: string, name: string, areaId: string): Place => ({ id, name, areaId });

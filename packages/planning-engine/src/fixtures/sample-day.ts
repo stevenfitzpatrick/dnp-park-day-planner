@@ -36,7 +36,6 @@ const extraConditions: Record<string, Condition> = {
   crush: { status: "closed", waitMinutes: null },
 };
 
-/** Areas without rides here yet: a walk from anywhere is the walk to a neighbour plus a bit. */
 const addedAreas = [
   {
     id: "world-premiere",

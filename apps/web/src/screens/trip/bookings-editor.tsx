@@ -33,11 +33,9 @@ import { Badge } from "../../ui/layout.tsx";
 type Kind = Booking["kind"];
 
 type KindDetails = {
-  /** On the button that starts a new one. */
   add: string;
   heading: string;
   name: string;
-  /** Places to choose from. Empty when only the family knows the name. */
   places: Place[];
   forPeople: boolean;
   duration: number;
@@ -115,7 +113,6 @@ type Draft = Omit<Booking, "id" | "startsAt"> & {
   id: string | null;
   day: string;
   time: string;
-  /** A listed place, or `ELSEWHERE` to type a name and choose an area. Empty until chosen. */
   choice: string;
 };
 
@@ -140,7 +137,6 @@ const toDraft = ({ startsAt, ...booking }: Booking): Draft => ({
   choice: kinds[booking.kind].places.find((p) => p.id === booking.placeId)?.id ?? ELSEWHERE,
 });
 
-/** `children` are the next steps on the page, hidden while a booking is half written. */
 export function BookingsEditor({ children }: { children?: ReactNode }) {
   const { trip, snapshot, dispatch } = useTrip();
   const { bookings, dates } = trip.plan;
@@ -225,14 +221,12 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
   );
 }
 
-/** "Fantasyland, Disneyland Park", or just the area outside the parks. */
 function placeName({ areas, parks }: Snapshot, areaId: string): string {
   const area = areas.find((a) => a.id === areaId);
   const park = parks.find((p) => p.id === area?.parkId);
   return [area?.name, park?.name].filter(Boolean).join(", ");
 }
 
-/** Places grouped under their park, so nobody has to know which park a restaurant is in. */
 const listedPlaces = ({ areas, parks }: Snapshot, places: Place[]) =>
   [...parks, { id: "resort", name: "Outside the parks" }].flatMap((park) =>
     places

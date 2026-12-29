@@ -74,12 +74,10 @@ export function parisTimeToInstant(date: string, time: string): Instant {
 
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
-/** Whole calendar days from `from` to `to`. Negative when `to` is earlier. */
 export function daysBetween(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / DAY_MS;
 }
 
-/** Every calendar date from `first` to `last`, both included. */
 export function listDays(first: string, last: string): string[] {
   return Array.from({ length: Math.max(0, daysBetween(first, last) + 1) }, (_, i) =>
     new Date(Date.parse(first) + i * DAY_MS).toISOString().slice(0, 10),
@@ -93,7 +91,6 @@ const dayFormat = new Intl.DateTimeFormat("en-GB", {
   month: "long",
 });
 
-/** "Wed 10 June" for a calendar date. */
 export function formatDay(date: string): string {
   return dayFormat.format(Date.parse(date)).replace(",", "");
 }

@@ -26,14 +26,12 @@ import { z } from "zod";
 const tripDatesSchema = z.object({ first: z.iso.date(), last: z.iso.date() });
 export type TripDates = z.infer<typeof tripDatesSchema>;
 
-/** Ages help people tell children apart and plan later. They never stand in for a height. */
 const memberSchema = partyMemberSchema.extend({
   ageYears: z.number().int().nonnegative().nullable(),
 });
 export type Member = z.infer<typeof memberSchema>;
 
 const bookingSchema = commitmentSchema.extend({
-  /** How many people the booking is for. Null when nobody has said. */
   partySize: z.number().int().positive().nullable(),
 });
 export type Booking = z.infer<typeof bookingSchema>;
@@ -42,20 +40,16 @@ export type Booking = z.infer<typeof bookingSchema>;
 const staySchema = z.object({
   hotelId: z.string().nullable(),
   extraMagicTime: z.boolean().nullable(),
-  /** Where the meal plan covers breakfast. */
   breakfast: z.enum(["hotel", "parks", "none"]).nullable(),
   ticket: z.enum(["one-park", "both-parks"]).nullable(),
 });
 export type Stay = z.infer<typeof staySchema>;
 
-/** What the family told us about their visit. Nothing in here comes from the demo day. */
 const planSchema = z.object({
-  /** Null until the family tells us. */
   dates: tripDatesSchema.nullable(),
   arrivesAt: z.iso.datetime().nullable(),
   leavesAt: z.iso.datetime().nullable(),
   stay: staySchema,
-  /** The park chosen for a day, by calendar date. Only asked with a one-park ticket. */
   parkByDay: z.record(z.iso.date(), z.string()),
   party: z.array(memberSchema),
   bookings: z.array(bookingSchema),
@@ -80,10 +74,8 @@ export type ActivityEvent = z.infer<typeof activityEventSchema>;
  */
 export const tripSchema = z.object({
   version: z.literal(2),
-  /** "setup" until the first-visit questions are answered or skipped. */
   stage: z.enum(["setup", "sample", "own"]),
   plan: planSchema,
-  /** The calendar day the demo is pretending it is. */
   day: z.iso.date(),
   now: z.iso.datetime(),
   currentAreaId: z.string(),
@@ -124,7 +116,6 @@ const member = (kind: Member["kind"], number: number): Member => ({
   ageYears: null,
 });
 
-/** A first visit: nothing assumed except two adults, which the second question can change. */
 export const newTrip: Trip = {
   ...sampleTrip,
   stage: "setup",
@@ -145,14 +136,12 @@ const RAIN_DURATION_MINUTES = 85;
 const sameTimeOn = (day: string, instant: string) =>
   parisTimeToInstant(day, formatParisTime(instant));
 
-/** The made-up show times, moved to the day being shown. */
 export const showsOn = (day: string) =>
   sampleShows.map((show) => ({
     ...show,
     startTimes: show.startTimes.map((time) => sameTimeOn(day, time)),
   }));
 
-/** With a one-park ticket either park is possible until the family picks one for the day. */
 function parkIdsOn(plan: Plan, day: string): string[] {
   const chosen = plan.stay.ticket === "one-park" ? plan.parkByDay[day] : undefined;
   return chosen ? [chosen] : sampleSnapshot.ticketedParkIds;
@@ -365,7 +354,6 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
   }
 }
 
-/** Starts at opening, or on arrival if later, inside a park the family can enter. */
 function startDay(trip: Trip, day: string): Trip {
   const isOurs = (parkId: string) => parkIdsOn(trip.plan, day).includes(parkId);
   const opensAt = parksOn(day).find((park) => isOurs(park.id))?.hours?.opensAt;

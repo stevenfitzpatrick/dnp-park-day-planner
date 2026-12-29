@@ -10,7 +10,6 @@ import { PartyFields } from "./trip/party-fields.tsx";
 import { StayFields } from "./trip/stay-fields.tsx";
 import { VisitForm } from "./trip/visit-form.tsx";
 
-/** Navigation states: what brought someone here decides whether to move keyboard focus. */
 export const FROM_SETUP = "from-setup";
 export const FIRST_LOAD = "first-load";
 

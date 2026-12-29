@@ -36,7 +36,6 @@ function findErrors({ first, last }: TripDates, today: string): VisitErrors {
   return {};
 }
 
-/** `children` holds the submit button, so setup and the Trip screen can each word their own. */
 export function VisitForm({ onSaved, children }: { onSaved: () => void; children: ReactNode }) {
   const { trip, dispatch } = useTrip();
   const [draft, setDraft] = useState(() => toDraft(trip.plan));
