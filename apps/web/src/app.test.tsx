@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app.tsx";
+import { resortLive } from "./state/resort-live.ts";
 import { loadTrip, saveTrip } from "./state/storage.ts";
 import { sampleTrip } from "./state/trip.ts";
 
@@ -98,6 +99,36 @@ describe("Next parade and show", () => {
     expect(screen.getByText("Powered by ThemeParks.wiki")).toBeInTheDocument();
   });
 
+  it("shows fireworks as fireworks once the shows and parades are done", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 18, 0), toFake: ["Date"] });
+    const listing = (name: string, externalId: string, time: string) => ({
+      entityType: "SHOW",
+      name,
+      externalId,
+      parkId: "dae968d5-630d-4719-8b06-3d107e944401",
+      status: "OPERATING",
+      showtimes: [{ startTime: `2030-07-05T${time}:00+02:00` }],
+    });
+    const nights = [
+      listing("Example Lake Lights", "P2DS00", "22:50"),
+      listing("Example Castle Lights", "P1GS99", "23:00"),
+    ];
+    const lateShow = listing("Example Late Show", "P1GS00", "21:00");
+    vi.stubGlobal("fetch", async () => Response.json({ liveData: [...nights, lateShow] }));
+    open("/app");
+    expect(await within(header()).findByRole("button", { name: "Show 21:00" })).toBeVisible();
+    expect(within(header()).queryByRole("button", { name: /Fireworks/ })).toBeNull();
+    cleanup();
+    resortLive.forget();
+    vi.stubGlobal("fetch", async () => Response.json({ liveData: nights }));
+    open("/app");
+    fireEvent.click(await within(header()).findByRole("button", { name: "Fireworks 22:50" }));
+    const popover = await screen.findByRole("dialog", { hidden: true });
+    expect(popover).toHaveTextContent("Fireworks, in 2 h 50 min");
+    expect(popover).toHaveTextContent("23:00Example Castle Lights");
+    vi.useRealTimers();
+  });
+
   it("says so when the times cannot be fetched", async () => {
     open("/app");
     expect(await within(header()).findByText("Show times unknown")).toBeVisible();
@@ -108,7 +139,7 @@ describe("Now", () => {
   it("shows the worked example and says its data is made up", async () => {
     open("/app");
     await answer("Try It's a Small World");
-    expect(screen.getByText(/show times on this page are made up/)).toBeVisible();
+    expect(screen.getByText(/still uses made-up queues/)).toBeVisible();
     expect(screen.getByText(/Not affiliated with Disney/)).toBeVisible();
   });
 
@@ -130,6 +161,115 @@ describe("Now", () => {
     await answer("Take a break");
     await user.click(screen.getByRole("button", { name: "Back to ideas" }));
     await answer("Try It's a Small World");
+  });
+});
+
+describe("The rest of the day", () => {
+  const card = (name: string) => {
+    const section = screen.getByRole("heading", { name }).closest("section");
+    if (!section) throw new Error(`No ${name} card`);
+    return section;
+  };
+  const DISNEYLAND = "dae968d5-630d-4719-8b06-3d107e944401";
+  const stubFeeds = (answers: Record<string, unknown>) =>
+    vi.stubGlobal("fetch", async (url: string) => {
+      const key = Object.keys(answers).find((end) => url.endsWith(end));
+      if (!key) throw new Error("Tests have no network");
+      return Response.json(answers[key]);
+    });
+  const hours = (date: string) => ({
+    parks: [
+      {
+        id: DISNEYLAND,
+        schedule: [
+          {
+            type: "OPERATING",
+            openingTime: `${date}T09:30:00+02:00`,
+            closingTime: `${date}T22:00:00+02:00`,
+          },
+        ],
+      },
+    ],
+  });
+  const atFourInTheAfternoon = () =>
+    vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 0), toFake: ["Date"] });
+
+  it("counts today's real hours, shows and bookings from the real time", async () => {
+    atFourInTheAfternoon();
+    const show = (name: string, externalId: string, ...times: string[]) => ({
+      entityType: "SHOW",
+      name,
+      externalId,
+      parkId: DISNEYLAND,
+      status: "OPERATING",
+      showtimes: times.map((time) => ({ startTime: `2030-07-05T${time}:00+02:00` })),
+    });
+    stubFeeds({
+      "/schedule": hours("2030-07-05"),
+      "/live": {
+        liveData: [
+          show("Example Lion Show", "P1GS34", "12:00", "17:30", "18:30"),
+          show("Example Morning Show", "P1GS00", "10:00"),
+        ],
+      },
+    });
+    open("/today");
+    expect(await within(card("Park times")).findByText("09:30 to 22:00")).toBeVisible();
+    expect(card("Park times")).toHaveTextContent("Closes in 6 h");
+    expect(card("Park times")).toHaveTextContent("Disney Adventure WorldHours unknown");
+    expect(card("Show times")).toHaveTextContent("17:30in 1 h 30 minThen 18:30");
+    expect(card("Show times")).toHaveTextContent("1 finished earlier today.");
+    expect(
+      within(card("Show times")).getByRole("link", { name: /Example Lion Show.*official site/ }),
+    ).toHaveAttribute("href", expect.stringMatching(/^https:\/\/www\.disneylandparis\.com\//));
+    expect(card("Your bookings")).toHaveTextContent("Time has passed");
+    vi.useRealTimers();
+  });
+
+  it("shows a later trip day, and says what is not published yet", async () => {
+    atFourInTheAfternoon();
+    const day = "2030-07-08";
+    saveTrip({
+      ...sampleTrip,
+      stage: "own",
+      day,
+      plan: { ...sampleTrip.plan, dates: { first: day, last: day }, bookings: [] },
+    });
+    stubFeeds({
+      "/children": {
+        children: [
+          {
+            id: "a-show",
+            name: "Example Show",
+            entityType: "SHOW",
+            externalId: "P1GS00",
+            parentId: DISNEYLAND,
+          },
+        ],
+      },
+      "a-show/schedule": {
+        schedule: [
+          { description: "Performance Time", openingTime: `${day}T17:30:00+02:00` },
+          { description: "Performance Time", openingTime: "2030-07-05T18:30:00+02:00" },
+        ],
+      },
+      "/schedule": hours(day),
+    });
+    open("/today");
+    expect(await within(card("Park times")).findByText("Opens in 3 days")).toBeVisible();
+    expect(card("Park times")).toHaveTextContent("Disney Adventure WorldNot published yet");
+    expect(await within(card("Show times")).findByText("17:30")).toBeVisible();
+    expect(card("Show times")).toHaveTextContent("Mon 8 July");
+    expect(card("Show times")).not.toHaveTextContent("18:30");
+    vi.useRealTimers();
+  });
+
+  it("never invents times when the feeds fail", async () => {
+    open("/today");
+    expect(await within(card("Park times")).findAllByText("Hours unknown")).toHaveLength(2);
+    expect(
+      await within(card("Show times")).findByText(/show times are not available/),
+    ).toBeVisible();
   });
 });
 
@@ -478,8 +618,6 @@ describe("Today", () => {
     open("/today");
     expect(screen.getByText("Disneyland Park")).toBeVisible();
     expect(screen.getByText("Disney Adventure World")).toBeVisible();
-    expect(screen.getByText("in 4 h 45 min")).toBeVisible();
-    expect(screen.getByText("13:30, 16:00")).toBeVisible();
     expect(screen.getByText("Status unknown")).toBeVisible();
   });
 });

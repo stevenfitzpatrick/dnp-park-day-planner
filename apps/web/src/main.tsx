@@ -8,11 +8,13 @@ import { RouterProvider } from "react-router/dom";
 import { countVisits } from "./analytics.ts";
 import { App } from "./app.tsx";
 import { theme } from "./state/theme.ts";
+import { letTapsThroughTransitions } from "./ui/tap-through.ts";
 import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root");
 theme.restore();
+letTapsThroughTransitions();
 const router = createBrowserRouter([
   {
     path: "*",

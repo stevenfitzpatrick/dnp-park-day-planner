@@ -322,6 +322,25 @@ test("live weather and show times arrive without moving the page", async ({ page
   expect(await places(page)).toEqual(before);
 });
 
+test("a second tap on the menu works while the page is still fading", async ({ page }) => {
+  await page.goto("/app");
+  const middleOf = async (name: string) => {
+    const box = await page.getByRole("link", { name, exact: true }).boundingBox();
+    if (!box) throw new Error(`${name} is not on screen`);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const today = await middleOf("Today");
+  const trip = await middleOf("Trip");
+  await page.addStyleTag({
+    content: "::view-transition-old(root), ::view-transition-new(root) { animation-duration: 20s }",
+  });
+  await page.mouse.click(today.x, today.y);
+  await expect(page).toHaveURL(/today$/);
+  await expect.poll(() => page.evaluate(() => document.activeViewTransition !== null)).toBe(true);
+  await page.mouse.click(trip.x, trip.y);
+  await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeVisible();
+});
+
 test("nothing pale can show behind the edges of the header", async ({ page }) => {
   await page.goto("/app");
   const [behindPage, header] = await page.evaluate(() =>
@@ -361,6 +380,35 @@ test("changing page fades to the top and leaves the header where it was", async 
   await expect(page.getByRole("heading", { level: 1, name: "What next?" })).toBeAttached();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the day cards show real hours and show times in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.route("https://api.themeparks.wiki/**/live", (route) => {
+      const [example] = showsToday().liveData;
+      return route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: {
+          liveData: [
+            { ...example, name: "The Example Show: a Very Long Name", externalId: "P1GS34" },
+          ],
+        },
+      });
+    });
+    await page.goto("/app");
+    const card = (name: string) =>
+      page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+    await expect(card("Park times").getByText(/^Closes in (5 h( 1 min)?|4 h 59 min)$/)).toHaveCount(
+      2,
+    );
+    const link = card("Show times").getByRole("link", { name: /official site$/ });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expectNoAccessibilityProblems(page);
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+  });
+}
 
 test("the next parade and show reach the header, with a credit", async ({ page }) => {
   await page.goto("/app");

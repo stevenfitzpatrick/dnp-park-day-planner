@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import {
+  bookingProgress,
+  describeHours,
+  evenGap,
+  hoursOn,
+  howSoon,
+  parkHoursFor,
+  shownDay,
+  showsOnDay,
+} from "./day-times.ts";
+import { parkHours } from "./park-hours.ts";
+import { bookingsOn, sampleTrip, type Trip } from "./trip.ts";
+
+const paris = (time: string, date = "2030-01-05") =>
+  new Date(`${date}T${time}:00+01:00`).toISOString();
+const performance = (name: string, startsAt: string) => ({
+  code: name,
+  kind: "show" as const,
+  name,
+  park: "Disneyland Park",
+  startsAt,
+});
+const [booking] = sampleTrip.plan.bookings;
+if (!booking) throw new Error("The sample trip needs a booking");
+const ownTrip: Trip = { ...sampleTrip, stage: "own", day: "2030-01-08" };
+
+describe("the day being shown", () => {
+  it("is the picked day on a real trip, and today in Paris for the sample", () => {
+    expect(shownDay(ownTrip, paris("12:00"))).toBe("2030-01-08");
+    expect(shownDay(sampleTrip, "2030-01-05T23:30:00.000Z")).toBe("2030-01-06");
+  });
+
+  it("moves the sample's bookings to it, but never a real one", () => {
+    expect(bookingsOn(sampleTrip, "2030-01-05")[0]?.startsAt).toBe(paris("12:15"));
+    expect(bookingsOn(ownTrip, "2030-01-05")).toEqual([]);
+  });
+});
+
+describe("park hours for a day", () => {
+  const schedule = {
+    park: { id: "p", name: "Park" },
+    days: [{ opensAt: paris("09:30"), closesAt: paris("01:00", "2030-01-06") }],
+    earlyEntry: [{ opensAt: paris("08:30"), closesAt: paris("09:30") }],
+  };
+
+  it("finds the hours and early entry, or nothing if not published", () => {
+    expect(hoursOn(schedule, "2030-01-05")).toMatchObject({ earlyEntryFrom: paris("08:30") });
+    expect(hoursOn(schedule, "2030-01-06")).toBeNull();
+  });
+
+  it("asks for the month only when the shared feed does not reach the day", () => {
+    expect(parkHoursFor("2030-01-05", "2030-01-05")).toBe(parkHours);
+    expect(parkHoursFor("2030-02-01", "2030-01-05")).toBe(parkHours);
+    const later = parkHoursFor("2030-02-20", "2030-01-05");
+    expect(later).not.toBe(parkHours);
+    expect(parkHoursFor("2030-02-21", "2030-01-05")).toBe(later);
+    expect(parkHoursFor("2030-01-04", "2030-01-05")).not.toBe(parkHours);
+  });
+
+  it.each([
+    [paris("09:00"), "Opens in 30 min"],
+    [paris("09:30"), "Closes in 15 h 30 min"],
+    [paris("00:30", "2030-01-06"), "Closes in 30 min"],
+    [paris("01:00", "2030-01-06"), "Closed for the day"],
+    [paris("20:00", "2030-01-04"), "Opens tomorrow"],
+    [paris("20:00", "2030-01-01"), "Opens in 4 days"],
+  ])("at %s says %s", (now, words) => {
+    expect(
+      describeHours({ opensAt: paris("09:30"), closesAt: paris("01:00", "2030-01-06") }, now),
+    ).toBe(words);
+  });
+});
+
+describe("shows on a day", () => {
+  const list = [
+    performance("Early", paris("10:00")),
+    performance("Often", paris("11:00")),
+    performance("Late", paris("13:00")),
+    performance("Often", paris("14:00")),
+    performance("Often", paris("15:00")),
+    performance("Late", paris("13:00", "2030-01-06")),
+  ];
+
+  it("lists what is still to come by next start, and what has finished", () => {
+    const { upcoming, finished } = showsOnDay(list, "2030-01-05", paris("12:00"));
+    expect(upcoming).toMatchObject([
+      { name: "Late", next: paris("13:00"), later: [] },
+      { name: "Often", next: paris("14:00"), later: [paris("15:00")] },
+    ]);
+    expect(finished).toBe(1);
+  });
+
+  it("names a gap only for a long, regular run", () => {
+    const at = (...times: string[]) => times.map((time) => paris(time));
+    expect(evenGap(at("10:00", "10:20", "10:40", "11:00"))).toBe(20);
+    expect(evenGap(at("10:00", "10:20", "10:40"))).toBeNull();
+    expect(evenGap(at("10:00", "10:20", "10:40", "11:30"))).toBeNull();
+  });
+});
+
+describe("bookings against the real time", () => {
+  const lunch = { ...booking, startsAt: paris("12:15"), durationMinutes: 60 };
+
+  it.each([
+    ["12:15", "ahead"],
+    ["12:16", "started"],
+    ["13:15", "over"],
+  ])("at %s is %s", (time, progress) => {
+    expect(bookingProgress(lunch, paris(time))).toBe(progress);
+  });
+
+  it("counts minutes on the day and days before it", () => {
+    expect(howSoon(lunch.startsAt, paris("11:15"))).toBe("in 1 h");
+    expect(howSoon(lunch.startsAt, paris("23:00", "2030-01-04"))).toBe("tomorrow");
+    expect(howSoon(lunch.startsAt, paris("23:00", "2030-01-02"))).toBe("in 3 days");
+  });
+});
