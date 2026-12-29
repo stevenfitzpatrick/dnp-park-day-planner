@@ -1,4 +1,4 @@
-import { formatDay, formatParisTime, minutesBetween } from "@planner/planning-engine";
+import { formatParisTime, minutesBetween } from "@planner/planning-engine";
 import { CalendarDays, Compass, FlaskConical, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
@@ -11,6 +11,7 @@ import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { LiveWeather } from "./live-weather.tsx";
+import { NextPerformances } from "./next-performances.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { FIRST_LOAD, type ShellContext } from "./welcome.tsx";
 
@@ -73,8 +74,8 @@ function Header({ still }: { still: boolean }) {
       </div>
       <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8 desk:pb-2 desk:text-sm">
         <span aria-hidden="true" className="order-1 h-1 w-full desk:hidden" />
-        <PlannerMoment />
         <NextBooking />
+        <NextPerformances />
       </div>
     </header>
   );
@@ -100,21 +101,6 @@ function MainNav() {
         ))}
       </ul>
     </nav>
-  );
-}
-
-function PlannerMoment() {
-  const { trip } = useTrip();
-  const time = formatParisTime(trip.now);
-  return (
-    <div className="order-3 flex flex-col items-end gap-1 text-xs desk:order-none desk:flex-row desk:items-center desk:gap-3">
-      <span className="rounded-full bg-sun px-2.5 py-1 font-bold text-on-sun">
-        Sample data, not live
-      </span>
-      <span className="tabular-nums desk:text-sm">
-        {trip.stage === "own" ? `Plan: ${formatDay(trip.day)}, ${time}` : `Sample day, ${time}`}
-      </span>
-    </div>
   );
 }
 

@@ -21,6 +21,24 @@ const weatherNow = ({
   },
 });
 
+const showsToday = () => {
+  const soon = new Date(Date.now() + 60_000).toISOString();
+  const show = (name: string, externalId: string) => ({
+    entityType: "SHOW",
+    name,
+    externalId,
+    parkId: "ca888437-ebb4-4d50-aed2-d227f7096968",
+    status: "OPERATING",
+    showtimes: [{ startTime: soon }],
+  });
+  return {
+    liveData: [
+      show("Example Winter Lights Street Parade", "P2GS01"),
+      show("Example Musical: a Long Adventure", "P2GS02"),
+    ],
+  };
+};
+
 /**
  * Every test fails on a console error, which includes content security policy violations.
  * Tests start on the sample trip unless they turn `firstVisit` on.
@@ -37,6 +55,12 @@ const test = base.extend<{ page: Page; firstVisit: boolean }>({
       route.fulfill({
         headers: { "access-control-allow-origin": "*" },
         json: weatherNow({ code: 61, isDay: true }),
+      }),
+    );
+    await page.route("https://api.themeparks.wiki/**", (route) =>
+      route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: showsToday(),
       }),
     );
     const problems: string[] = [];
@@ -115,6 +139,17 @@ for (const { name, code, wind, shows, hides } of [
     expect(await overflow(page)).toBe(0);
   });
 }
+
+test("the next parade and show reach the header, with a credit", async ({ page }) => {
+  await page.goto("/app");
+  const header = page.getByRole("banner");
+  await expect(header).toContainText("Next Parade: Example Winter Lights Street Parade at");
+  await expect(header).toContainText("Next Show: Example Musical: a Long Adventure at");
+  await expect(page.getByRole("link", { name: "Powered by ThemeParks.wiki" })).toHaveAttribute(
+    "href",
+    "https://www.themeparks.wiki/",
+  );
+});
 
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");

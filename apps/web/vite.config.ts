@@ -4,9 +4,9 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 /**
- * Production builds only run our own scripts and only talk to our own origin and Open-Meteo. The dev server
- * is exempt because hot reload needs inline scripts. UI SDK injects a small stylesheet, which
- * is why styles (not scripts) allow 'unsafe-inline'.
+ * Production builds only run our own scripts and only talk to our own origin, Open-Meteo and
+ * ThemeParks.wiki. The dev server is exempt because hot reload needs inline scripts. UI SDK
+ * injects a small stylesheet, which is why styles (not scripts) allow 'unsafe-inline'.
  */
 const contentSecurityPolicy = [
   "default-src 'none'",
@@ -14,7 +14,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' https://api.open-meteo.com",
+  "connect-src 'self' https://api.open-meteo.com https://api.themeparks.wiki",
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");

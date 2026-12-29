@@ -21,10 +21,12 @@ matters too.
 
 - Everything in `apps/web` is visible to anyone, including any variable starting with `VITE_`.
   Keys live only on the server, once there is one.
-- Production builds carry a content security policy: our own scripts only, our own origin and
-  `api.open-meteo.com` only.
+- Production builds carry a content security policy: our own scripts only, our own origin,
+  `api.open-meteo.com` and `api.themeparks.wiki` only.
 - The browser asks Open-Meteo for the weather at one fixed point by the resort. Open-Meteo sees the
   visitor's IP address, and nothing about their trip.
+- The browser asks ThemeParks.wiki for the whole resort's live feed. It too sees the visitor's IP
+  address, and nothing about their trip.
 - Data read back from storage is validated and discarded if it does not match.
 - Trip details people enter are saved only in their own browser and sent nowhere. Anyone using that
   browser can read them, and clearing its data deletes them.
