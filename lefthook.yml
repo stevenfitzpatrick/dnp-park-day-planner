@@ -1,0 +1,13 @@
+pre-commit:
+  parallel: true
+  commands:
+    env-files:
+      glob: "{.env,.env.*,**/.env,**/.env.*}"
+      exclude: ["**/.env.example", ".env.example"]
+      run: echo "Refusing to commit environment files:" {staged_files} && exit 1
+    secrets:
+      run: pnpm exec secretlint {staged_files}
+    format:
+      glob: "*.{ts,tsx,js,json,css}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
