@@ -28,6 +28,15 @@ export function AboutScreen() {
               <p>Always check times and safety rules with the park.</p>
             </div>
           </Section>
+          <Section title="What we count">
+            <div className="space-y-3">
+              <p>
+                We use Vercel Web Analytics to see how many people visit. It records the page, the
+                site you came from, your rough location, and your device and browser.
+              </p>
+              <p>It uses no cookies and never sees your trip details.</p>
+            </div>
+          </Section>
         </div>
       </PageBody>
     </>
