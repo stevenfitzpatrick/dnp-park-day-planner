@@ -28,6 +28,7 @@ Open http://localhost:5173. No API keys or accounts are needed.
 | `pnpm check`    | Lint, secret scan, typecheck, unit tests and build     |
 | `pnpm test`     | Unit and component tests                               |
 | `pnpm test:e2e` | Phone-sized browser tests against the production build |
+| `pnpm preview`  | Serve the last `pnpm build` locally                    |
 | `pnpm format`   | Fix formatting                                         |
 
 The first browser test run needs `pnpm --filter @planner/web exec playwright install chromium`. If
