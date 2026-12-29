@@ -3,3 +3,6 @@ packages:
   - packages/*
 allowBuilds:
   lefthook: true
+permissions:
+  "@ui-sdk/core":
+    skills: true
