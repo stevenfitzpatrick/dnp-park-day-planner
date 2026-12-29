@@ -15,6 +15,7 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] Next real parade and show in the header
 - [x] Live queue times and ride closures on the Today screen
 - [x] Sleeping, opening soon and closing soon displays on the Now screen, from real park hours
+- [x] Premier Access, height limit, type and closing time for each ride on the Today screen
 - [ ] Live waits in the planner, live hours and show times; cached weather
 - [x] First-visit setup and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
@@ -50,4 +51,4 @@ and a baseline to beat.
 
 - Exact trip dates (kept out of this repository) and which phones will be used.
 - Are paid queue-skip return times worth entering as bookings?
-- Where do ride durations, walking times and height rules come from, and who checks them?
+- Where do ride durations and walking times come from, and who checks them?

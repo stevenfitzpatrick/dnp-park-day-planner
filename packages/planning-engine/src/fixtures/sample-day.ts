@@ -4,7 +4,8 @@ import { at, referencePreferences, referenceSnapshot } from "./reference.ts";
 
 /**
  * SYNTHETIC. The worked example surrounded by a fuller two-park day for the demo app.
- * Ride names are real; every wait, duration, walk, height rule, show time and booking is invented.
+ * Ride names are real; every wait, duration, walk, show time and booking is invented.
+ * Height rules are real and match the ones listed in the web app.
  */
 const ride = (
   id: string,

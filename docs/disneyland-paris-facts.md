@@ -180,6 +180,66 @@ Checked 29 December 2026. Official: [Premier Access][off-premier]. Reported:
 **For the app:** One is a booking with a time window. Ultimate has no time, so it changes the expected
 queue for a set of rides instead of adding a booking. How long that shorter queue is stays unknown.
 
+### Which rides sell it
+
+Checked 29 December 2026. Reported: [Julie Ears][je-premier] and
+[Dreaming of the Magic][dotm-premier], which agree. The live feed was selling all but Crush's Coaster
+that day, and that ride was closed.
+
+- **Disneyland Park:** Autopia, Big Thunder Mountain, Buzz Lightyear Laser Blast, Indiana Jones, it's a
+  small world, Orbitron (One only), Peter Pan's Flight, Phantom Manor, Pirates of the Caribbean, Star
+  Tours, Star Wars Hyperspace Mountain.
+- **Disney Adventure World:** Avengers Assemble: Flight Force, Cars ROAD TRIP, Crush's Coaster, Frozen
+  Ever After, Raiponce Tangled Spin, Ratatouille, Spider-Man W.E.B. Adventure, Tower of Terror.
+
+**For the app:** the list in `apps/web/src/data/ride-facts.ts` says which rides can sell it. The live
+feed adds whether it is on sale, full for now or finished for the day.
+
+## Height limits
+
+Checked 29 December 2026. Official: the [accessibility map][off-access-map] of March 2026, for Autopia
+only. Reported: [Julie Ears][je-heights], [Mouse Hacking][mh-heights] and the ThemeParks.wiki feed,
+which agree on every limit below. The official ride pages refuse automated readers.
+
+| Minimum | Rides                                                                      |
+| ------- | -------------------------------------------------------------------------- |
+| 81 cm   | Autopia with an adult (132 cm to drive alone), Toy Soldiers Parachute Drop |
+| 102 cm  | Big Thunder Mountain, Star Tours, Tower of Terror                          |
+| 107 cm  | Crush's Coaster                                                            |
+| 120 cm  | Avengers Assemble: Flight Force, RC Racer, Star Wars Hyperspace Mountain   |
+| 140 cm  | Indiana Jones and the Temple of Peril                                      |
+
+- **Sources disagree once:** [DLP Guide][dlpguide-heights] gives 132 cm for Hyperspace Mountain. Its page
+  is undated and leaves out newer rides, so we use 120 cm.
+- Mouse Hacking lists every other ride in the app as having no limit, except Mickey's PhilharMagic,
+  which it does not mention. We found no source for that one, so it stays unknown.
+- Julie Ears also lists Wilderness Explorers Sky Swings at 105 cm. It is not in the live feed yet.
+- Some rides without a height limit still have age advice, which we have not collected.
+
+**For the app:** limits are in `apps/web/src/data/ride-facts.ts`. A ride we have not checked shows its limit
+as unknown, never as none. Always say that the sign at the ride decides.
+
+## Family friendly or thrill ride
+
+Our judgement, made 29 December 2026 with help from [Sortir à Paris][sap-heights]. The resort's own
+labels were not readable.
+
+- **Thrill:** every ride with a height limit except Autopia, a slow car ride.
+- **Family friendly:** everything else. Sortir à Paris warns that a few of these are dark, spin or have
+  small drops: Pirates of the Caribbean, Phantom Manor, Frozen Ever After, Ratatouille, Raiponce Tangled
+  Spin and Slinky Dog Zigzag Spin.
+
+## Ride closing times
+
+Checked 29 December 2026 against the ThemeParks.wiki feed.
+
+- Rides do not all close with the park. With a 22:00 close, most of Fantasyland was listed to 21:00,
+  Cars ROAD TRIP to 20:30, and Casey Jr. and Le Pays des Contes de Fées to 17:00.
+- Opening times for some rides include Extra Magic Time, so they are earlier than most guests can ride.
+
+**For the app:** take closing times live, never from this page, and do not show the opening time as if it
+were for everyone.
+
 ## Shows and fireworks
 
 Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Reported:
@@ -219,4 +279,11 @@ arrival time.
 [off-villages]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/les-villages-nature-paris/
 [off-restaurants]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/restaurants/
 [off-premier]: https://www.disneyholidays.co.uk/disneyland-paris/planning-holiday/disney-premier-access/
+[je-premier]: https://julieears.com/us/guides/disneyland-paris-premier-access/
+[dotm-premier]: https://dreamingofthemagic.com/disneyland-paris-premier-access/
+[je-heights]: https://julieears.com/en/guides/disneyland-paris-height-restrictions/
+[mh-heights]: https://mousehacking.com/blog/disneyland-paris-height-requirements
+[dlpguide-heights]: https://dlpguide.com/planning/advice/ride-restrictions/
+[sap-heights]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/352720-disneyland-paris-with-kids-the-best-attractions-by-age-and-height
+[off-access-map]: https://brochure.disneylandparis.com/HCP/EN/adlp/common/data/catalogue.pdf
 [off-viewing]: https://www.disneylandparis.com/en-usd/entertainment/reserved-viewing-area

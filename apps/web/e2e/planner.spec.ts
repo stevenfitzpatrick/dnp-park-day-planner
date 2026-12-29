@@ -29,7 +29,7 @@ const ridesToday = () => {
       const status = statuses[i % statuses.length];
       return {
         entityType: "ATTRACTION",
-        id: `ride-${i}`,
+        id: REAL_RIDE_IDS[i] ?? `ride-${i}`,
         name: i % 5 === 0 ? `The Example Ride with an Unusually Long Name ${i}` : `Ride ${i}`,
         parkId: parks[i % 2],
         status,
@@ -39,6 +39,21 @@ const ridesToday = () => {
     }),
   };
 };
+
+const REAL_RIDE_IDS = [
+  "852d957c-382e-4afb-bb74-70c9a79055df",
+  "3a1cd3f7-9c42-4f9b-90fa-dab7ba113862",
+];
+
+const hoursToday = () => ({
+  schedule: [
+    {
+      type: "OPERATING",
+      openingTime: new Date(Date.now() - 60_000).toISOString(),
+      closingTime: new Date(Date.now() + 60 * 60_000).toISOString(),
+    },
+  ],
+});
 
 const showsToday = () => {
   const soon = new Date(Date.now() + 60_000).toISOString();
@@ -81,8 +96,9 @@ const OPEN: Hours = [{ opensIn: -300, closesIn: 300 }];
 const WAKING: Hours = [{ opensIn: 35, closesIn: 600 }];
 const CLOSING: Hours = [{ opensIn: -600, closesIn: 25 }];
 const setParkHours = (page: Page, schedule: ReturnType<typeof parkSchedule>) =>
-  page.route("https://api.themeparks.wiki/**/schedule", (route) =>
-    route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: schedule }),
+  page.route(
+    "https://api.themeparks.wiki/**/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule",
+    (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: schedule }),
   );
 
 /**
@@ -106,7 +122,9 @@ const test = base.extend<{ page: Page; firstVisit: boolean }>({
     await page.route("https://api.themeparks.wiki/**", (route) =>
       route.fulfill({
         headers: { "access-control-allow-origin": "*" },
-        json: { liveData: [...showsToday().liveData, ...ridesToday().liveData] },
+        json: route.request().url().endsWith("/schedule")
+          ? hoursToday()
+          : { liveData: [...showsToday().liveData, ...ridesToday().liveData] },
       }),
     );
     await setParkHours(page, parkSchedule(OPEN));
@@ -237,7 +255,10 @@ test("one park closing soon is a notice, not a takeover", async ({ page }) => {
 });
 
 test("slow park hours hold the Now screen back only briefly", async ({ page }) => {
-  await page.route("https://api.themeparks.wiki/**/schedule", () => {});
+  await page.route(
+    "https://api.themeparks.wiki/**/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule",
+    () => {},
+  );
   await page.goto("/app");
   await expect(page.locator(".settling").first()).toHaveCSS("opacity", "1");
   await expect(answer(page, "Try It's a Small World")).toBeVisible();
@@ -249,6 +270,9 @@ test("live queues reach the Today screen, with a park filter and a credit", asyn
     has: page.getByRole("heading", { name: "Queue times" }),
   });
   await expect(queues.getByRole("listitem")).toHaveCount(8);
+  await expect(queues).toContainText("81 cm or taller, 132 cm to drive alone");
+  await expect(queues).toContainText("Premier Access");
+  await expect(queues.getByText(/^Open until/).first()).toBeVisible();
   await queues.getByRole("button", { name: "Show 16 more rides" }).click();
   await expect(queues.getByRole("listitem")).toHaveCount(24);
   await expectNoAccessibilityProblems(page);

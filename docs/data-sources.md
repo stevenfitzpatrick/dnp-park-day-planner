@@ -2,28 +2,33 @@
 
 What we know, and how we know it. Checked by calling the services on 29 December 2026.
 
-| Need                              | Source                                             | Finding                                                                                                                                                                  |
-| --------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Waits, closures                   | [ThemeParks.wiki](https://www.themeparks.wiki/api) | Both parks. 42 of 49 attractions had a wait                                                                                                                              |
-| Show times                        | ThemeParks.wiki                                    | 33 of 40 shows had times that day                                                                                                                                        |
-| Park hours                        | ThemeParks.wiki                                    | Hours and early access, published about two months ahead                                                                                                                 |
-| Restaurant status                 | ThemeParks.wiki                                    | 31 of 52 restaurants in the live feed. Missing means unknown, not closed                                                                                                 |
-| Positions                         | ThemeParks.wiki                                    | All attractions and restaurants, 21 of 50 shows                                                                                                                          |
-| Backup waits                      | [Queue-Times](https://queue-times.com/pages/api)   | Lists both parks. Must show "Powered by Queue-Times.com" with a link                                                                                                     |
-| Weather                           | [Open-Meteo](https://open-meteo.com/en/docs)       | Live in the header and the castle picture, fetched by each visitor's browser. **Not seen working from our cloud sessions**, whose shared address is over the daily limit |
-| Map                               | OpenStreetMap data, our own map file               | Standard OSM tiles [may not be saved for offline use](https://operations.osmfoundation.org/policies/tiles/). Licence and attribution still to check                      |
-| Menus                             | None found                                         | Some official PDFs exist, but no complete current set                                                                                                                    |
-| Heights, durations, walking times | None found                                         | Curate by hand from official pages and record where each came from                                                                                                       |
+| Need                     | Source                                             | Finding                                                                                                                                                                  |
+| ------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Waits, closures          | [ThemeParks.wiki](https://www.themeparks.wiki/api) | Both parks. 42 of 49 attractions had a wait                                                                                                                              |
+| Show times               | ThemeParks.wiki                                    | 33 of 40 shows had times that day                                                                                                                                        |
+| Park hours               | ThemeParks.wiki                                    | Hours and early access, published about two months ahead                                                                                                                 |
+| Restaurant status        | ThemeParks.wiki                                    | 31 of 52 restaurants in the live feed. Missing means unknown, not closed                                                                                                 |
+| Positions                | ThemeParks.wiki                                    | All attractions and restaurants, 21 of 50 shows                                                                                                                          |
+| Backup waits             | [Queue-Times](https://queue-times.com/pages/api)   | Lists both parks. Must show "Powered by Queue-Times.com" with a link                                                                                                     |
+| Weather                  | [Open-Meteo](https://open-meteo.com/en/docs)       | Live in the header and the castle picture, fetched by each visitor's browser. **Not seen working from our cloud sessions**, whose shared address is over the daily limit |
+| Map                      | OpenStreetMap data, our own map file               | Standard OSM tiles [may not be saved for offline use](https://operations.osmfoundation.org/policies/tiles/). Licence and attribution still to check                      |
+| Menus                    | None found                                         | Some official PDFs exist, but no complete current set                                                                                                                    |
+| Ride closing times       | ThemeParks.wiki                                    | Listed for each ride, a month ahead, one request per ride                                                                                                                |
+| Heights, ride type       | Curated by hand                                    | See [the facts file](disneyland-paris-facts.md#height-limits)                                                                                                            |
+| Durations, walking times | None found                                         | Curate by hand from official pages and record where each came from                                                                                                       |
 
 ## Queue times
 
 The Today screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
 page is showing. Checked against the feed on 29 December 2026.
 
+- We show the ordinary (standby) queue only. The feed also has single rider waits. Its paid return time
+  is Premier Access, and we show only whether that is on sale, not the price or the time slot.
+- Closing times need one request per ride, so each is fetched only once its row is shown, then every
+  30 minutes. The feed allows 300 requests a minute from one address.
 - The refresh icon asks again at once, unless the last answer is under a minute old. The
   [terms](https://www.themeparks.wiki/terms) say asking more than every 5 minutes is pointless,
   because quicker requests get a cached answer, so nothing automatic asks more often than that.
-- We show the ordinary (standby) queue only. The feed also has single rider and paid return times.
 - `apps/web/src/data/ride-feed.ts` matches our ride ids to the feed's. A favourite the feed leaves
   out shows as "Status unknown", never as closed.
 - Ten playgrounds and walk-throughs, and the shooting gallery, are left out by hand. Most report a
