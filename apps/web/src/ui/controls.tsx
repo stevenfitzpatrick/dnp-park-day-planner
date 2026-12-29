@@ -3,7 +3,7 @@
  * a breaking release is a change to one file.
  */
 import { Button as SdkButton } from "@ui-sdk/react/button";
-import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import {
   NumberInput,
   NumberInputControl,
@@ -14,7 +14,7 @@ import {
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Minus, Plus } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 const buttonStyles = {
   primary: "bg-night text-white hover:bg-night-soft",
@@ -74,6 +74,11 @@ export function SwitchField({
 const stepButton =
   "grid size-11 shrink-0 place-items-center rounded-lg border border-field bg-white disabled:opacity-40";
 
+/**
+ * An impossible number is shown back with an error and reported as unknown (null). UI SDK would
+ * quietly move it to the nearest limit, so 1100 cm would become 220 cm and pass every height
+ * rule. That is why the limits are kept here and not passed to `NumberInput`.
+ */
 export function NumberField({
   label,
   hideLabel = false,
@@ -93,17 +98,43 @@ export function NumberField({
   step?: number;
   onChange: (value: number | null) => void;
 }) {
+  // What is in the box while it differs from the saved value: mid-edit, or rejected.
+  const [draft, setDraft] = useState<number | null>();
+  const [rejected, setRejected] = useState(false);
+  const shown = draft === undefined ? value : draft;
+  const isAllowed = (n: number | null) => n === null || (n >= min && n <= max);
+  const invalid = rejected && !isAllowed(shown);
+
+  const settle = (next: number | null) => {
+    const allowed = isAllowed(next);
+    setRejected(!allowed);
+    setDraft(allowed ? undefined : next);
+    onChange(allowed ? next : null);
+  };
+
   return (
-    <Field className="flex min-h-12 items-center justify-between gap-3">
+    <Field
+      invalid={invalid}
+      className="flex min-h-12 flex-wrap items-center justify-between gap-x-2"
+    >
       <FieldLabel className={hideLabel ? "sr-only" : "font-medium"}>
         {label} <span className="font-normal text-muted">({unit})</span>
       </FieldLabel>
       <NumberInput
-        value={value}
-        min={min}
-        max={max}
+        value={shown}
         step={step}
-        onValueCommit={(next) => onChange(next)}
+        format={{ useGrouping: false }}
+        onValueChange={(next, details) => {
+          const typed = details.reason === "input-change" || details.reason === "input-commit";
+          if (typed || next === null || isAllowed(next) || !isAllowed(shown)) {
+            setDraft(next);
+            return;
+          }
+          // Stepping stops at a limit, and starts from one when the box is empty.
+          details.cancel();
+          settle(Math.min(max, Math.max(min, next)));
+        }}
+        onValueCommit={settle}
       >
         <NumberInputGroup className="flex items-center gap-1">
           <NumberInputDecrement aria-label={`Decrease ${label}`} className={stepButton}>
@@ -111,13 +142,18 @@ export function NumberField({
           </NumberInputDecrement>
           <NumberInputControl
             placeholder="?"
-            className="h-11 w-16 rounded-lg border border-field bg-white text-center tabular-nums"
+            className="h-11 w-16 rounded-lg border border-field bg-white text-center tabular-nums aria-invalid:border-2 aria-invalid:border-bad"
           />
           <NumberInputIncrement aria-label={`Increase ${label}`} className={stepButton}>
             <Plus aria-hidden="true" size={18} />
           </NumberInputIncrement>
         </NumberInputGroup>
       </NumberInput>
+      {invalid && (
+        <FieldError match role="alert" className="w-full py-1 text-bad text-sm">
+          Not used. Enter a number from {min} to {max}.
+        </FieldError>
+      )}
     </Field>
   );
 }
