@@ -14,18 +14,26 @@ export type Sky =
 export type Weather =
   | { status: "checking" }
   | { status: "unknown" }
-  | { status: "known"; sky: Sky; isDay: boolean; temperatureC: number; measuredAt: number };
+  | {
+      status: "known";
+      sky: Sky;
+      isDay: boolean;
+      windy: boolean | null;
+      temperatureC: number;
+      measuredAt: number;
+    };
 
 const MINUTE = 60_000;
 const REFRESH_EVERY = 15 * MINUTE;
 const RETRY_AFTER = 5 * MINUTE;
 const TOO_OLD = 60 * MINUTE;
 const GIVE_UP_AFTER = 10_000;
+const FRESH_BREEZE_KMH = 29;
 
 const RESORT_WEATHER_URL = `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
   latitude: "48.87",
   longitude: "2.78",
-  current: "temperature_2m,weather_code,is_day",
+  current: "temperature_2m,weather_code,is_day,wind_speed_10m",
   timeformat: "unixtime",
 })}`;
 
@@ -67,6 +75,7 @@ const responseSchema = z.object({
     temperature_2m: z.number(),
     weather_code: z.int(),
     is_day: z.literal([0, 1]),
+    wind_speed_10m: z.number().nullable().catch(null),
   }),
 });
 
@@ -76,7 +85,7 @@ const UNKNOWN: Weather = { status: "unknown" };
 export function parseWeather(body: unknown, now: number): Weather {
   const parsed = responseSchema.safeParse(body);
   if (!parsed.success) return UNKNOWN;
-  const { time, temperature_2m, weather_code, is_day } = parsed.data.current;
+  const { time, temperature_2m, weather_code, is_day, wind_speed_10m } = parsed.data.current;
   const sky = skyByCode.get(weather_code);
   if (!sky) return UNKNOWN;
   return withoutOldNews(
@@ -84,6 +93,7 @@ export function parseWeather(body: unknown, now: number): Weather {
       status: "known",
       sky,
       isDay: is_day === 1,
+      windy: wind_speed_10m === null ? null : wind_speed_10m >= FRESH_BREEZE_KMH,
       temperatureC: temperature_2m,
       measuredAt: time * 1000,
     },

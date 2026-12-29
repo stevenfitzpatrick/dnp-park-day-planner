@@ -9,6 +9,7 @@ const response = (changes: object = {}) => ({
     temperature_2m: 6.6,
     weather_code: 3,
     is_day: 1,
+    wind_speed_10m: 12,
     ...changes,
   },
 });
@@ -27,9 +28,19 @@ describe("reading the weather", () => {
       status: "known",
       sky: "cloudy",
       isDay: true,
+      windy: false,
       temperatureC: 6.6,
       measuredAt: NOW,
     });
+  });
+
+  it.each([
+    [28.9, false],
+    [29, true],
+    [null, null],
+    [undefined, null],
+  ])("reads a wind of %s km/h as windy: %s", (wind_speed_10m, windy) => {
+    expect(parseWeather(response({ wind_speed_10m }), NOW)).toMatchObject({ sky: "cloudy", windy });
   });
 
   it.each([

@@ -9,6 +9,7 @@ import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
+import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { FIRST_LOAD, type ShellContext } from "./welcome.tsx";
@@ -45,7 +46,7 @@ export function Shell() {
       >
         Skip to content
       </a>
-      {settingUp ? <SetupHeader /> : <Header />}
+      {settingUp ? <SetupHeader still={starsPaused} /> : <Header still={starsPaused} />}
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
       </main>
@@ -54,7 +55,7 @@ export function Shell() {
   );
 }
 
-function Header() {
+function Header({ still }: { still: boolean }) {
   return (
     <header className="gutter tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0">
       <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8">
@@ -64,7 +65,10 @@ function Header() {
         <MainNav />
         <div className="contents desk:ml-auto desk:flex desk:flex-wrap desk:items-center desk:gap-x-6">
           <ParisTime />
-          <LiveWeather />
+          <div className="-mr-[11px] flex items-center gap-1 desk:gap-3">
+            <LiveWeather />
+            <ThemeToggle still={still} />
+          </div>
         </div>
       </div>
       <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-8 desk:pb-2 desk:text-sm">

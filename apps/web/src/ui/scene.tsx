@@ -1,58 +1,139 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useSyncExternalStore } from "react";
+import greenFigure from "../assets/scene/duellist-green.svg";
+import greenArm from "../assets/scene/duellist-green-arm.svg";
+import redFigure from "../assets/scene/duellist-red.svg";
+import redArm from "../assets/scene/duellist-red-arm.svg";
+import blueBurst from "../assets/scene/firework-blue.svg";
+import goldBurst from "../assets/scene/firework-gold.svg";
+import pinkBurst from "../assets/scene/firework-pink.svg";
+import { resortWeather, type Weather } from "../state/weather.ts";
+import { WeatherBehind, WeatherInFront } from "./scene-weather.tsx";
 
-type Star = { x: number; y: number; size: number; every: number; delay: number };
+type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
+type Star = { x: number; y: number; size: number; delay: number };
 
 const castleStars: Star[] = [
-  { x: 32.6, y: 21.9, size: 20, every: 7, delay: -1 },
-  { x: 39, y: 34.5, size: 14, every: 9, delay: -6.5 },
-  { x: 58.7, y: 15.2, size: 16, every: 8, delay: -3 },
-  { x: 64, y: 29.5, size: 14, every: 6, delay: -0.5 },
-  { x: 73.8, y: 21.9, size: 22, every: 9, delay: -4.5 },
-  { x: 79.1, y: 38.7, size: 16, every: 7, delay: -5 },
-  { x: 19.8, y: 43.8, size: 18, every: 8, delay: -7 },
-  { x: 88.4, y: 26.9, size: 14, every: 10, delay: -2 },
-  { x: 91.3, y: 52.2, size: 18, every: 7, delay: -3 },
+  { x: 32.6, y: 21.9, size: 20, delay: 3 },
+  { x: 58.7, y: 15.2, size: 16, delay: 19 },
+  { x: 19.8, y: 43.8, size: 18, delay: 35 },
 ];
 
 const skyStars: Star[] = [
-  { x: 47, y: 14, size: 11, every: 8, delay: -2 },
-  { x: 66, y: 18, size: 13, every: 9, delay: -7.5 },
-  { x: 88, y: 16, size: 12, every: 7, delay: -4 },
+  { x: 66, y: 18, size: 13, delay: 27 },
+  { x: 76, y: 30, size: 12, delay: 11 },
 ];
 
-const wideSkyStars: Star[] = [
-  { x: 2, y: 22, size: 12, every: 9, delay: -5.5 },
-  { x: 1.5, y: 68, size: 10, every: 7, delay: -1.5 },
-  { x: 52, y: 78, size: 12, every: 8, delay: -6 },
-  { x: 55, y: 36, size: 9, every: 10, delay: -3.5 },
-  { x: 95, y: 30, size: 12, every: 8, delay: -0.5 },
-  { x: 97, y: 74, size: 10, every: 9, delay: -8 },
+const shootingStars: SceneStyle[] = [
+  { left: "30%", top: "6%", rotate: "14deg", "--delay": "7s" },
+  { left: "82%", top: "4%", rotate: "163deg", "--delay": "37s" },
 ];
 
-function Sparkles({ stars, className = "" }: { stars: Star[]; className?: string }) {
-  return stars.map(({ x, y, size, every, delay }) => {
-    const style: CSSProperties & Record<`--${string}`, string | number> = {
+const bursts = {
+  gold: { "--burst": `url("${goldBurst}")`, "--spark": "#ffd36e" },
+  pink: { "--burst": `url("${pinkBurst}")`, "--spark": "#ff9fce" },
+  blue: { "--burst": `url("${blueBurst}")`, "--spark": "#8fe3ff" },
+};
+type Firework = { x: number; y: number; size: number; delay: number; colour: keyof typeof bursts };
+
+const nightFireworks: Firework[] = [
+  { x: 25.3, y: 37, size: 176, delay: 44, colour: "gold" },
+  { x: 71, y: 30.5, size: 198, delay: 44.9, colour: "pink" },
+  { x: 86.3, y: 59.6, size: 118, delay: 45.7, colour: "blue" },
+];
+const encoreFireworks: Firework[] = [
+  { x: 5, y: 30, size: 150, delay: 46.7, colour: "blue" },
+  { x: 49, y: 24, size: 190, delay: 47.6, colour: "gold" },
+  { x: 13, y: 50, size: 140, delay: 48.6, colour: "pink" },
+  { x: 80, y: 27, size: 190, delay: 49.3, colour: "gold" },
+  { x: 33, y: 27, size: 170, delay: 49.9, colour: "pink" },
+  { x: 62, y: 36, size: 160, delay: 50.3, colour: "blue" },
+];
+
+function Fireworks({ shells, className = "" }: { shells: Firework[]; className?: string }) {
+  return shells.map(({ x, y, size, delay, colour }) => {
+    const style: SceneStyle = {
+      ...bursts[colour],
       left: `${x}%`,
       top: `${y}%`,
       "--size": size,
-      "--every": `${every}s`,
       "--delay": `${delay}s`,
     };
-    return <span key={`${x} ${y}`} className={`sparkle ${className}`} style={style} />;
+    return <span key={delay} className={`firework ${className}`} style={style} />;
   });
 }
 
-export function Scene() {
+function Sparkles({ stars }: { stars: Star[] }) {
+  return stars.map(({ x, y, size, delay }) => {
+    const style: SceneStyle = {
+      left: `${x}%`,
+      top: `${y}%`,
+      "--size": size,
+      "--delay": `${delay}s`,
+    };
+    return <span key={delay} className="sparkle" style={style} />;
+  });
+}
+
+const greenStyle: SceneStyle = {
+  "--figure": `url("${greenFigure}")`,
+  "--arm": `url("${greenArm}")`,
+  "--steps": "duel-green-steps",
+  "--swings": "duel-green-swings",
+  "--blade": "#3fdc6a",
+};
+const redStyle: SceneStyle = {
+  "--figure": `url("${redFigure}")`,
+  "--arm": `url("${redArm}")`,
+  "--steps": "duel-red-steps",
+  "--swings": "duel-red-swings",
+  "--blade": "#ff4040",
+};
+
+function Duel() {
   return (
-    <div aria-hidden="true" className="scene absolute inset-0 -z-10">
-      <div className="absolute inset-x-0 top-0 bottom-(--horizon)">
+    <div className="duel">
+      <div className="duellist" style={greenStyle}>
+        <span className="duel-arm" />
+      </div>
+      <div className="-scale-x-100 absolute inset-0">
+        <div className="duellist" style={redStyle}>
+          <span className="duel-arm" />
+        </div>
+      </div>
+      <span className="duel-spark" />
+    </div>
+  );
+}
+
+export function LiveScene({ duel }: { duel: boolean }) {
+  const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
+  return <Scene duel={duel} weather={weather} />;
+}
+
+export function Scene({ duel, weather }: { duel: boolean; weather?: Weather }) {
+  const known = weather?.status === "known" ? weather : null;
+  return (
+    <div
+      aria-hidden="true"
+      data-windy={known?.windy ?? false}
+      className="scene absolute inset-0 -z-10"
+    >
+      <div className="@container absolute inset-x-0 top-0 bottom-(--horizon)">
         <Sparkles stars={skyStars} />
-        <Sparkles stars={wideSkyStars} className="hidden desk:block" />
+        <span className="moon" />
+        {known && <WeatherBehind {...known} />}
+        {shootingStars.map((style) => (
+          <span key={style.left} className="shooting-star" style={style} />
+        ))}
       </div>
       <div className="scene-castle">
+        <Fireworks shells={nightFireworks} />
+        <Fireworks shells={encoreFireworks} className="firework-encore" />
         <Sparkles stars={castleStars} />
       </div>
+      {duel && <Duel />}
       <div className="scene-hills" />
+      {known && <WeatherInFront {...known} />}
     </div>
   );
 }

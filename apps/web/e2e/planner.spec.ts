@@ -2,13 +2,22 @@ import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../src/state/trip.ts";
 
-const weatherNow = ({ code, isDay }: { code: number; isDay: boolean }) => ({
+const weatherNow = ({
+  code,
+  isDay,
+  wind = 8,
+}: {
+  code: number;
+  isDay: boolean;
+  wind?: number;
+}) => ({
   current: {
     time: Math.floor(Date.now() / 1000),
     interval: 900,
     temperature_2m: 7.4,
     weather_code: code,
     is_day: isDay ? 1 : 0,
+    wind_speed_10m: wind,
   },
 });
 
@@ -85,6 +94,27 @@ test("live weather in the header links to its source, and About credits it", asy
   await expect(about.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
   await expect(about.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
 });
+
+for (const { name, code, wind, shows, hides } of [
+  { name: "clear", code: 0, wind: 8, shows: ".scene-sun", hides: ".scene-cloud" },
+  { name: "snowy", code: 73, wind: 8, shows: ".falling-snow", hides: ".falling-rain" },
+  { name: "foggy", code: 45, wind: 8, shows: ".scene-fog", hides: ".gust" },
+  { name: "windy", code: 3, wind: 40, shows: ".gust", hides: ".scene-sun" },
+]) {
+  test(`the picture turns ${name} with the live weather`, async ({ page }) => {
+    await page.route("https://api.open-meteo.com/**", (route) =>
+      route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: weatherNow({ code, isDay: true, wind }),
+      }),
+    );
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/app");
+    await expect(page.locator(shows).first()).toBeVisible();
+    await expect(page.locator(hides)).toHaveCount(0);
+    expect(await overflow(page)).toBe(0);
+  });
+}
 
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");
@@ -332,7 +362,7 @@ test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
   expect(nav && nav.y + nav.height).toBe(430);
 });
 
-test("the stars move until paused, and never for people who prefer less motion", async ({
+test("the sky moves until paused, and never for people who prefer less motion", async ({
   page,
 }) => {
   const moving = () =>
@@ -344,11 +374,74 @@ test("the stars move until paused, and never for people who prefer less motion",
   await expect.poll(moving).toBe(true);
   await page.getByRole("button", { name: "Pause the stars" }).click();
   await expect.poll(moving).toBe(false);
+  for (const visitor of [".duel", ".shooting-star", ".firework-encore"])
+    await expect(page.locator(visitor).first()).toHaveCSS("display", "none");
   await page.getByRole("button", { name: "Play the stars" }).click();
   await expect.poll(moving).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(moving).toBe(false);
   await expect(page.getByRole("button", { name: "Pause the stars" })).toBeHidden();
+});
+
+test.describe("light and dark", () => {
+  const to = (page: Page, mode: "light" | "dark") =>
+    page.getByRole("button", { name: `Switch to ${mode} mode` });
+  const background = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const [paper, night] = ["rgb(248, 244, 255)", "rgb(13, 16, 48)"];
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`the switch is remembered, with motion set to ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "light", reducedMotion });
+      await page.goto("/app");
+      expect(await background(page)).toBe(paper);
+      await to(page, "dark").focus();
+      await page.keyboard.press("Enter");
+      await expect(to(page, "light")).toBeFocused();
+      await expect(page.locator(".turn")).toHaveCount(reducedMotion === "reduce" ? 0 : 1);
+      expect(await background(page)).toBe(night);
+      await expect(page.locator(".moon")).toHaveCSS("opacity", "1");
+      await expect(page.locator(".turn")).toHaveCount(0);
+      await expectNoAccessibilityProblems(page);
+      await page.reload();
+      await expect(to(page, "light")).toBeVisible();
+      expect(await background(page)).toBe(night);
+      await to(page, "light").click();
+      await expect(to(page, "dark")).toBeVisible();
+      await page.emulateMedia({ colorScheme: "dark" });
+      await expect(to(page, "light")).toBeVisible();
+      expect(await background(page)).toBe(night);
+    });
+  }
+
+  test("light can be chosen on a dark device", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto("/today");
+    await to(page, "light").click();
+    expect(await background(page)).toBe(paper);
+    await expect(page.locator(".moon")).toHaveCSS("opacity", "0");
+    await expectNoAccessibilityProblems(page);
+  });
+
+  test("quick repeat presses settle on the last choice", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/app");
+    await to(page, "dark").click();
+    await to(page, "light").click();
+    await to(page, "dark").click();
+    await expect(page.locator(".turn")).toHaveCount(0);
+    await expect(to(page, "light")).toBeVisible();
+    expect(await background(page)).toBe(night);
+  });
+
+  test("pausing the stars also skips the transition", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/app");
+    await page.getByRole("button", { name: "Pause the stars" }).click();
+    await to(page, "dark").click();
+    expect(await background(page)).toBe(night);
+    await expect(page.locator(".turn")).toHaveCount(0);
+  });
 });
 
 for (const width of [320, 360, 412]) {
