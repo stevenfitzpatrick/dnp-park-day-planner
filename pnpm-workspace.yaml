@@ -6,3 +6,6 @@ allowBuilds:
 permissions:
   "@ui-sdk/core":
     skills: true
+minimumReleaseAge: 4320
+minimumReleaseAgeStrict: true
+trustPolicy: no-downgrade

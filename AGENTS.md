@@ -68,7 +68,7 @@ never colour alone. After an action replaces the content, move focus to the new 
 
 ## Checking your work in a browser
 
-Use the `playwright-cli` skill (`npm install -g @playwright/cli`). Start `pnpm dev`, open the page
+Use the `playwright-cli` skill (`npm install -g @playwright/cli@0.1.27`). Start `pnpm dev`, open the page
 at phone and desktop size, and look at a snapshot, a screenshot and the console before calling a
 screen done. A desktop should feel like a website, not a stretched phone: use the `desk:` variant.
 

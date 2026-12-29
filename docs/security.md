@@ -17,6 +17,17 @@ The repository is public, so assume everything committed is read by strangers an
 Scanners recognise common key formats. They cannot recognise a hotel name or a birthday, so review
 matters too.
 
+## Packages
+
+`pnpm-workspace.yaml` sets the rules, and pnpm checks the whole lockfile against them on install.
+
+- A release must be three days old before we install it. Most malicious releases are caught sooner.
+- A release is refused if it was published with weaker proof of origin than earlier ones.
+- Only packages listed under `allowBuilds` may run code when they install.
+- For an urgent security fix under three days old, add that exact version to
+  `minimumReleaseAgeExclude`, and remove it once the release is three days old.
+- Tools installed outside the lockfile, such as `@playwright/cli`, are pinned where we document them.
+
 ## In the browser
 
 - Everything in `apps/web` is visible to anyone, including any variable starting with `VITE_`.

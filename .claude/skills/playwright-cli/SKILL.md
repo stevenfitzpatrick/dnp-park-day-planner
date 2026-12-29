@@ -448,7 +448,7 @@ npx --no-install playwright --version
 When local version is available, use `npx playwright cli` in all commands. Otherwise, install `playwright-cli` as a global command:
 
 ```bash
-npm install -g @playwright/cli@latest
+npm install -g @playwright/cli@0.1.27
 ```
 
 ## Example: Form submission
