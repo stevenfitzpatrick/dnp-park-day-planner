@@ -36,15 +36,17 @@ export function AboutScreen() {
               <p>
                 The Paris time and the weather in the header are live, and the weather in the castle
                 picture follows it. The weather is for the area around the resort. The next parade
-                and show in the header are today's published times, and can still change. None of
-                this changes the planner's suggestions yet.
+                and show in the header are today's published times, and can still change. The queue
+                times on the Today screen are live too. None of this changes the planner's
+                suggestions yet.
               </p>
               <p>
                 <a href="https://www.themeparks.wiki/" className={textLink}>
                   Powered by ThemeParks.wiki
                 </a>
-                , which supplies the parade and show times. We leave out character meets and
-                reserved viewing areas.
+                , which supplies the queue, parade and show times. We leave out playgrounds,
+                walk-throughs, the shooting gallery, character meets and reserved viewing areas, and
+                shorten some ride names.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>
@@ -62,8 +64,8 @@ export function AboutScreen() {
                 <a href="https://open-meteo.com/en/terms" className={textLink}>
                   keeps logs for up to 90 days
                 </a>
-                . It gets the parade and show times straight from ThemeParks.wiki, which can see
-                your internet address too. Neither is told anything about your trip.
+                . It gets the queue, parade and show times straight from ThemeParks.wiki, which can
+                see your internet address too. Neither is told anything about your trip.
               </p>
             </div>
           </Section>

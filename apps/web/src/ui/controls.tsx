@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import { Button as SdkButton } from "@ui-sdk/react/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import {
   CalendarDay,
   CalendarGrid,
@@ -258,6 +259,52 @@ export function NumberField({
   );
 }
 
+const toggleClass =
+  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent";
+
+export function ToggleChoice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { id: T; name: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <ToggleGroup
+      aria-label={label}
+      deselectable={false}
+      value={[value]}
+      onValueChange={([id]) => {
+        const option = options.find((o) => o.id === id);
+        if (option) onChange(option.id);
+      }}
+      className="flex flex-wrap gap-2"
+    >
+      {options.map((option) => (
+        <Toggle key={option.id} value={option.id} className={toggleClass}>
+          {option.name}
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+export function ShowMore({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Collapsible open={open} onOpenChange={(next) => setOpen(next)}>
+      <CollapsibleTrigger className={`${buttonClass("quiet")} -ml-3`}>
+        {open ? "Show fewer" : label}
+      </CollapsibleTrigger>
+      <CollapsiblePanel>{children}</CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
 export function ToggleList({
   label,
   options,
@@ -278,11 +325,7 @@ export function ToggleList({
       className="flex flex-wrap gap-2"
     >
       {options.map((option) => (
-        <Toggle
-          key={option.id}
-          value={option.id}
-          className="min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent"
-        >
+        <Toggle key={option.id} value={option.id} className={toggleClass}>
           {option.name}
         </Toggle>
       ))}

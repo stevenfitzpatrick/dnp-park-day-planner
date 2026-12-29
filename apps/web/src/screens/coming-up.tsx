@@ -2,11 +2,8 @@ import { formatParisTime, type Instant, minutesBetween } from "@planner/planning
 import { Drama, Flag, type LucideIcon, Utensils } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useCurrentTime } from "../state/clock.ts";
-import {
-  nextPerformance,
-  type PerformanceKind,
-  resortPerformances,
-} from "../state/performances.ts";
+import { nextPerformance, type PerformanceKind } from "../state/performances.ts";
+import { resortLive } from "../state/resort-live.ts";
 import { nextBookingToday } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { DetailsPopover } from "../ui/controls.tsx";
@@ -27,7 +24,7 @@ const emptyWords = {
 
 export function ComingUp() {
   const { trip } = useTrip();
-  const live = useSyncExternalStore(resortPerformances.subscribe, resortPerformances.current);
+  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
   const now = useCurrentTime();
   const booking = nextBookingToday(trip, now);
 

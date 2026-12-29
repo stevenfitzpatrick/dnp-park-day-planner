@@ -8,7 +8,7 @@ This is a personal project and an AI engineering learning exercise. It is not af
 endorsed by Disney.
 
 **Status:** milestone 1, a local demo. The planner runs on sample data. The Paris
-time, weather, and next parade and show in the header are live.
+time, weather, next parade and show in the header, and queue times on Today are live.
 
 ## Run it
 

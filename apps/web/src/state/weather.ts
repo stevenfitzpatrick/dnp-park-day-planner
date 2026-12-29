@@ -93,6 +93,10 @@ export function parseWeather(body: unknown, now: number): KnownWeather | Unknown
 }
 
 export const createWeatherStore = () =>
-  createLiveStore({ url: RESORT_WEATHER_URL, parse: parseWeather });
+  createLiveStore({
+    url: RESORT_WEATHER_URL,
+    refreshEveryMinutes: 15,
+    parse: parseWeather,
+  });
 
 export const resortWeather = createWeatherStore();

@@ -15,10 +15,24 @@ What we know, and how we know it. Checked by calling the services on 29 December
 | Menus                             | None found                                         | Some official PDFs exist, but no complete current set                                                                                                                    |
 | Heights, durations, walking times | None found                                         | Curate by hand from official pages and record where each came from                                                                                                       |
 
+## Queue times
+
+The Today screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
+page is showing. Checked against the feed on 29 December 2026.
+
+- We show the ordinary (standby) queue only. The feed also has single rider and paid return times.
+- `apps/web/src/data/ride-feed.ts` matches our ride ids to the feed's. A favourite the feed leaves
+  out shows as "Status unknown", never as closed.
+- Ten playgrounds and walk-throughs, and the shooting gallery, are left out by hand. Most report a
+  wait of 0 and would fill the top of a shortest-first list.
+- `CLOSED` says nothing about why or for how long. Most rides report it after closing time, and
+  Crush's Coaster had since September. So we say "Closed", not "Closed today".
+- Waits older than 20 minutes are hidden. So is the whole list if rides are reported open but none
+  has changed for an hour, because the feed has probably stuck.
+
 ## Next parade and show
 
-The header reads the resort's live feed from each visitor's browser, every 15 minutes while the page
-is showing. Checked against the feed on 29 December 2026.
+The header reads the same live feed as the queue times, fetched once for both. Checked against the feed on 29 December 2026.
 
 - The feed has no "parade" type. We call a show a parade when its name contains "parade" or
   "cavalcade".

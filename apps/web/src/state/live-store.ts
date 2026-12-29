@@ -3,7 +3,6 @@ export type Live<Known> = { status: "checking" } | Unknown | Known;
 type Reading = { status: "known"; measuredAt: number };
 
 const MINUTE = 60_000;
-const REFRESH_EVERY = 15 * MINUTE;
 const RETRY_AFTER = 5 * MINUTE;
 const TOO_OLD = 60 * MINUTE;
 const GIVE_UP_AFTER = 10_000;
@@ -19,9 +18,11 @@ export function withoutOldNews<Known extends Reading>(
 
 export function createLiveStore<Known extends Reading>({
   url,
+  refreshEveryMinutes,
   parse,
 }: {
   url: string;
+  refreshEveryMinutes: number;
   parse: (body: unknown, now: number) => Known | Unknown;
 }) {
   const listeners = new Set<() => void>();
@@ -60,7 +61,7 @@ export function createLiveStore<Known extends Reading>({
     const arrived = answer.status === "known";
     if (arrived || latest.status !== "known") show(answer);
     else dropOldNews();
-    const wait = arrived ? REFRESH_EVERY : RETRY_AFTER;
+    const wait = arrived ? refreshEveryMinutes * MINUTE : RETRY_AFTER;
     refreshDueAt = Date.now() + wait;
     timer = setTimeout(refreshIfDue, wait);
   };
@@ -74,18 +75,27 @@ export function createLiveStore<Known extends Reading>({
   const start = () => {
     session = new AbortController();
     document.addEventListener("visibilitychange", refreshIfDue, { signal: session.signal });
-    void refresh(session);
+    dropOldNews();
+    const wait = refreshDueAt - Date.now();
+    if (wait <= 0) void refresh(session);
+    else timer = setTimeout(refreshIfDue, wait);
   };
 
   const stop = () => {
     session?.abort();
     session = undefined;
     clearTimeout(timer);
+    if (refreshDueAt === Number.POSITIVE_INFINITY) refreshDueAt = 0;
+  };
+
+  const forget = () => {
     latest = { status: "checking" };
+    refreshDueAt = 0;
   };
 
   return {
     current: () => latest,
+    forget,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       if (listeners.size === 1) start();

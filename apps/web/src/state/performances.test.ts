@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { nextPerformance, parsePerformances } from "./performances.ts";
+import { nextPerformance } from "./performances.ts";
+import { parseResort } from "./resort-live.ts";
 
 const NOW = "2030-01-05T12:00:00.000Z";
 const NOW_MS = Date.parse(NOW);
@@ -13,7 +14,7 @@ const show = (name: string, times: string[], changes: object = {}) => ({
   ...changes,
 });
 const next = (kind: "parade" | "show", liveData: object[], now = NOW) =>
-  nextPerformance(parsePerformances({ liveData }, NOW_MS), kind, now);
+  nextPerformance(parseResort({ liveData }, NOW_MS), kind, now);
 
 describe("the next parade and show", () => {
   const day = [
@@ -70,6 +71,6 @@ describe("the next parade and show", () => {
   });
 
   it("is unknown when the answer is an error message", () => {
-    expect(parsePerformances({ error: "Limit" }, NOW_MS)).toEqual({ status: "unknown" });
+    expect(parseResort({ error: "Limit" }, NOW_MS)).toEqual({ status: "unknown" });
   });
 });
