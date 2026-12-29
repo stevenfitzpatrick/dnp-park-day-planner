@@ -184,9 +184,11 @@ function EvaluationRow({ evaluation, now }: { evaluation: Evaluation; now: strin
       : ({ tone: "warn", label: "Can't tell" } as const);
   return (
     <li className="space-y-1 border-line border-t py-3 first:border-t-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <div className="flex items-start justify-between gap-x-3">
         <p className="font-semibold">{activity.name}</p>
-        <Badge tone={verdict.tone}>{verdict.label}</Badge>
+        <span className="shrink-0">
+          <Badge tone={verdict.tone}>{verdict.label}</Badge>
+        </span>
       </div>
       {issues.length > 0 && (
         <ul className="list-disc pl-5 text-sm">
