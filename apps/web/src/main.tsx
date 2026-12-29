@@ -7,6 +7,7 @@ import { createBrowserRouter, ScrollRestoration } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { countVisits } from "./analytics.ts";
 import { App } from "./app.tsx";
+import { homeScreen } from "./state/home-screen.ts";
 import { theme } from "./state/theme.ts";
 import { letTapsThroughTransitions } from "./ui/tap-through.ts";
 import "./styles.css";
@@ -14,6 +15,7 @@ import "./styles.css";
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root");
 theme.restore();
+homeScreen.listen();
 letTapsThroughTransitions();
 const router = createBrowserRouter([
   {
