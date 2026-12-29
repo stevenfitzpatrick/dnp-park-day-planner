@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { feedIdByRide, notRideIds } from "../data/ride-feed.ts";
-import { arrangeQueues, queuesNow } from "./queues.ts";
+import { arrangeQueues, queuesNow, waitLength } from "./queues.ts";
 import { parseResort } from "./resort-live.ts";
 
 const NOW = Date.UTC(2030, 0, 5, 12);
@@ -93,6 +93,16 @@ describe("reading the queues", () => {
     expect(read(ride({ lastUpdated: ago(300) }), ride({ id: "other" })).status).toBe("known");
     expect(read(ride({ lastUpdated: ago(300), status: "CLOSED" })).status).toBe("known");
   });
+});
+
+it.each([
+  [0, "short"],
+  [20, "short"],
+  [25, "medium"],
+  [45, "medium"],
+  [50, "long"],
+])("calls a wait of %s minutes %s", (minutes, length) => {
+  expect(waitLength(minutes)).toBe(length);
 });
 
 describe("arranging the queues", () => {

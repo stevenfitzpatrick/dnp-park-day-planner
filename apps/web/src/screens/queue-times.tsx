@@ -3,11 +3,18 @@ import { Hourglass } from "lucide-react";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { useCurrentTime } from "../state/clock.ts";
-import { arrangeQueues, type Queue, type QueueStatus, queuesNow } from "../state/queues.ts";
+import {
+  arrangeQueues,
+  MEDIUM_WAIT_UP_TO,
+  type Queue,
+  type QueueStatus,
+  queuesNow,
+  SHORT_WAIT_UP_TO,
+  waitLength,
+} from "../state/queues.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { ShowMore, ToggleChoice } from "../ui/controls.tsx";
-import { formatDuration } from "../ui/format.ts";
 import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
 
 const SHOWN_AT_FIRST = 8;
@@ -61,7 +68,8 @@ function KnownQueues({ rides, checkedAt }: { rides: Queue[]; checkedAt: number }
       <p className="text-muted text-sm">
         Live from the parks, checked at{" "}
         <span className="tabular-nums">{formatParisTime(new Date(checkedAt).toISOString())}</span>.
-        Shortest queue first.
+        Shortest queue first. Green is up to {SHORT_WAIT_UP_TO} min, amber up to {MEDIUM_WAIT_UP_TO}{" "}
+        min, and red is longer.
       </p>
       <ToggleChoice
         label="Park"
@@ -104,19 +112,33 @@ function GroupHeading({ children }: { children: ReactNode }) {
   return <h3 className="pt-1 font-bold text-title">{children}</h3>;
 }
 
-const notOpen = {
-  down: { tone: "warn", label: "Temporarily down" },
-  closed: { tone: "bad", label: "Closed" },
-  refurbishment: { tone: "bad", label: "Being refurbished" },
-  unknown: { tone: "neutral", label: "Status unknown" },
-} as const satisfies Record<Exclude<QueueStatus, "open">, object>;
+const notOpen: Record<Exclude<QueueStatus, "open">, string> = {
+  down: "Temporarily down",
+  closed: "Closed",
+  refurbishment: "Being refurbished",
+  unknown: "Status unknown",
+};
+
+const waitColours = {
+  short: "bg-good-soft text-good",
+  medium: "bg-warn-soft text-warn",
+  long: "bg-bad-soft text-bad",
+};
 
 function Wait({ queue: { status, waitMinutes } }: { queue: Queue }) {
-  if (status !== "open") return <Badge tone={notOpen[status].tone}>{notOpen[status].label}</Badge>;
-  if (waitMinutes === null) return <Badge tone="good">Open, wait unknown</Badge>;
+  if (status !== "open") return <Badge tone="neutral">{notOpen[status]}</Badge>;
+  if (waitMinutes === null) return <Badge tone="neutral">Open, wait unknown</Badge>;
   return (
-    <span className="font-bold tabular-nums">
-      {waitMinutes === 0 ? "No queue" : formatDuration(waitMinutes)}
+    <span
+      className={`inline-block whitespace-nowrap rounded-xl px-3 py-1 font-bold text-sm ${waitColours[waitLength(waitMinutes)]}`}
+    >
+      {waitMinutes === 0 ? (
+        <span className="text-lg">No queue</span>
+      ) : (
+        <>
+          <span className="text-2xl tabular-nums">{waitMinutes}</span> min
+        </>
+      )}
     </span>
   );
 }

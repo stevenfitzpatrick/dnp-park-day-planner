@@ -84,6 +84,14 @@ export function queuesNow(live: ResortLive, now: number): QueuesNow {
     : { status: "known", rides, checkedAt: live.measuredAt };
 }
 
+export const SHORT_WAIT_UP_TO = 20;
+export const MEDIUM_WAIT_UP_TO = 45;
+
+export function waitLength(minutes: number): "short" | "medium" | "long" {
+  if (minutes <= SHORT_WAIT_UP_TO) return "short";
+  return minutes <= MEDIUM_WAIT_UP_TO ? "medium" : "long";
+}
+
 const statusOrder: QueueStatus[] = ["open", "down", "closed", "refurbishment", "unknown"];
 
 const shortestFirst = (a: Queue, b: Queue) =>

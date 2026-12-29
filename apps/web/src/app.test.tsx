@@ -340,7 +340,7 @@ describe("Today", () => {
     expect(rows(card)).toEqual([
       "Quick RideDisneyland Park5 min",
       "DumboDisneyland Park35 min",
-      "Slow RideDisneyland Park1 h 10 min",
+      "Slow RideDisneyland Park70 min",
       "Broken RideDisney Adventure WorldTemporarily down",
       "Shut RideDisney Adventure WorldClosed",
     ]);
