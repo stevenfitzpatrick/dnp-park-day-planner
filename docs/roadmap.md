@@ -12,7 +12,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 ## 2. Real trip and live data
 
 - [ ] API and database, private access **before** any real trip data
-- [ ] Live waits, closures, hours and show times; cached weather
+- [x] Live queue times and ride closures on the Today screen
+- [ ] Live waits in the planner, live hours and show times; cached weather
 - [x] First-visit setup and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
 - [ ] Move the saved trip from the browser to the database

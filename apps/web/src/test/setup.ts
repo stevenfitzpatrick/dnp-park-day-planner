@@ -1,6 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { resortLive } from "../state/resort-live.ts";
+import { resortWeather } from "../state/weather.ts";
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => new EventTarget());
@@ -9,6 +11,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resortLive.forget();
+  resortWeather.forget();
   localStorage.clear();
   delete document.documentElement.dataset.theme;
 });

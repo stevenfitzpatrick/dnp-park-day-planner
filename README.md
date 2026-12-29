@@ -7,7 +7,8 @@ and protects the next booking.
 This is a personal project and an AI engineering learning exercise. It is not affiliated with or
 endorsed by Disney.
 
-**Status:** milestone 1, a local demo. Everything on screen is sample data.
+**Status:** milestone 1, a local demo. The planner runs on sample data. The Paris
+time, weather, and queue times on Today are live.
 
 ## Run it
 

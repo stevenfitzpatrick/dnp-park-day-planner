@@ -178,8 +178,9 @@ export function NowScreen() {
               />
             </div>
             <p className="mt-2 text-muted text-sm">
-              Queues, park hours and show times are made up for now, and so is the clock. Done,
-              Booking done and Break over move it forward.
+              Queues, park hours and show times on this page are made up for now, and so is its
+              clock. Done, Booking done and Break over move it forward. Live queue times are on
+              Today.
             </p>
           </Section>
           <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />

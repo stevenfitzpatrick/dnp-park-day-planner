@@ -21,6 +21,25 @@ const weatherNow = ({
   },
 });
 
+const ridesToday = () => {
+  const parks = ["dae968d5-630d-4719-8b06-3d107e944401", "ca888437-ebb4-4d50-aed2-d227f7096968"];
+  const statuses = ["OPERATING", "OPERATING", "OPERATING", "OPERATING", "DOWN", "CLOSED"];
+  return {
+    liveData: Array.from({ length: 24 }, (_, i) => {
+      const status = statuses[i % statuses.length];
+      return {
+        entityType: "ATTRACTION",
+        id: `ride-${i}`,
+        name: i % 5 === 0 ? `The Example Ride with an Unusually Long Name ${i}` : `Ride ${i}`,
+        parkId: parks[i % 2],
+        status,
+        queue: { STANDBY: { waitTime: status === "OPERATING" ? i * 5 : null } },
+        lastUpdated: new Date().toISOString(),
+      };
+    }),
+  };
+};
+
 /**
  * Every test fails on a console error, which includes content security policy violations.
  * Tests start on the sample trip unless they turn `firstVisit` on.
@@ -37,6 +56,12 @@ const test = base.extend<{ page: Page; firstVisit: boolean }>({
       route.fulfill({
         headers: { "access-control-allow-origin": "*" },
         json: weatherNow({ code: 61, isDay: true }),
+      }),
+    );
+    await page.route("https://api.themeparks.wiki/**", (route) =>
+      route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: ridesToday(),
       }),
     );
     const problems: string[] = [];
@@ -115,6 +140,24 @@ for (const { name, code, wind, shows, hides } of [
     expect(await overflow(page)).toBe(0);
   });
 }
+
+test("live queues reach the Today screen, with a park filter and a credit", async ({ page }) => {
+  await page.goto("/today");
+  const queues = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Queue times" }),
+  });
+  await expect(queues.getByRole("listitem")).toHaveCount(8);
+  await queues.getByRole("button", { name: "Show 16 more rides" }).click();
+  await expect(queues.getByRole("listitem")).toHaveCount(24);
+  await expectNoAccessibilityProblems(page);
+  await queues.getByRole("button", { name: "Disneyland Park" }).click();
+  await expect(queues.getByRole("listitem")).toHaveCount(12);
+  await expect(queues).not.toContainText("Disney Adventure World5 min");
+  await expect(page.getByRole("link", { name: "Powered by ThemeParks.wiki" })).toHaveAttribute(
+    "href",
+    "https://www.themeparks.wiki/",
+  );
+});
 
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");
@@ -448,7 +491,7 @@ for (const width of [320, 360, 412]) {
   test(`times and badges stay level with their names at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Rides not running" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show 16 more rides" })).toBeVisible();
     const drops = await page
       .getByRole("main")
       .getByRole("listitem")

@@ -10,7 +10,15 @@ export function SiteFooter({
 }) {
   return (
     <footer className="gutter border-line border-t pt-3 pb-28 text-muted text-sm desk:flex desk:flex-wrap desk:items-center desk:justify-between desk:gap-x-8 desk:py-4">
-      <p>Unofficial fan project. Not affiliated with Disney.</p>
+      <div>
+        <p>Unofficial fan project. Not affiliated with Disney.</p>
+        <a
+          href="https://www.themeparks.wiki/"
+          className="inline-flex min-h-[44px] items-center underline underline-offset-4"
+        >
+          Powered by ThemeParks.wiki
+        </a>
+      </div>
       <div className="-mx-[12px] flex flex-wrap items-center">
         <Link
           to="/about"

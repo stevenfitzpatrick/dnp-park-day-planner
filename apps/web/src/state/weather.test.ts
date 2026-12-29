@@ -127,4 +127,27 @@ describe("keeping the weather current", () => {
     await pass(60);
     expect(network).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps its answer between screens, and asks again only when it is due", async () => {
+    works();
+    const store = watch();
+    await pass(0);
+    stop();
+    await pass(5);
+    stop = store.subscribe(() => {});
+    expect(store.current().status).toBe("known");
+    await pass(9);
+    expect(network).toHaveBeenCalledTimes(1);
+    await pass(1);
+    expect(network).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again when the first screen closed before an answer came", async () => {
+    works();
+    const store = watch();
+    stop();
+    stop = store.subscribe(() => {});
+    await pass(0);
+    expect(store.current().status).toBe("known");
+  });
 });

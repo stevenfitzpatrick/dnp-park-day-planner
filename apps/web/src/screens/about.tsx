@@ -24,18 +24,27 @@ export function AboutScreen() {
           <Section title="Before you rely on it">
             <div className="space-y-3">
               <p>
-                Queues, park hours, show times and walking times are made up for now, not live. Your
-                trip details are saved only in this browser and are never sent anywhere.
+                The planner's queues, park hours, show times and walking times are made up for now,
+                not live. Your trip details are saved only in this browser and are never sent
+                anywhere.
               </p>
               <p>Always check times and safety rules with the park.</p>
             </div>
           </Section>
-          <Section title="Live time and weather">
+          <Section title="What is live">
             <div className="space-y-3">
               <p>
                 The Paris time and the weather in the header are live, and the weather in the castle
-                picture follows it. The weather is for the area around the resort. Neither changes
-                the planner's suggestions yet.
+                picture follows it. The weather is for the area around the resort. The queue times
+                on the Today screen are live too. None of this changes the planner's suggestions
+                yet.
+              </p>
+              <p>
+                <a href="https://www.themeparks.wiki/" className={textLink}>
+                  Powered by ThemeParks.wiki
+                </a>
+                , which supplies the queue times. We leave out playgrounds, walk-throughs and the
+                shooting gallery, and shorten some ride names.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>
@@ -53,7 +62,8 @@ export function AboutScreen() {
                 <a href="https://open-meteo.com/en/terms" className={textLink}>
                   keeps logs for up to 90 days
                 </a>
-                .
+                . It gets the queue times straight from ThemeParks.wiki, which can see your internet
+                address too. Neither is told anything about your trip.
               </p>
             </div>
           </Section>
