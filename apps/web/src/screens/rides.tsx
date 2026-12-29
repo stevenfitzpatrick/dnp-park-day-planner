@@ -152,6 +152,7 @@ function OpenRides({ rides, checkedAt }: { rides: ArrangedRide[]; checkedAt: num
         <span className="tabular-nums">{formatParisTime(new Date(checkedAt).toISOString())}</span>.
       </p>
       <Link
+        viewTransition
         to="/trip"
         className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
       >

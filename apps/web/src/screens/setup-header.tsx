@@ -12,7 +12,7 @@ export function SetupHeader({ still }: { still: boolean }) {
   const step = setupSteps[current];
   return (
     <header
-      className={`gutter top-0 z-10 bg-night pt-[env(safe-area-inset-top)] text-white ${step ? "setup-bar tall:sticky" : ""}`}
+      className={`gutter header-edge top-0 z-10 bg-night pt-[env(safe-area-inset-top)] text-white ${step ? "setup-bar tall:sticky" : ""}`}
     >
       <div className="flex items-center gap-3">
         <div className="grid min-w-0 flex-1 items-center *:[grid-area:1/1]">

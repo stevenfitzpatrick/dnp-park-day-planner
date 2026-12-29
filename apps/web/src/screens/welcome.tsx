@@ -18,6 +18,7 @@ export type ShellContext = { isPageLoad: boolean };
 export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const { trip, dispatch } = useTrip();
   const navigate = useNavigate();
+  const goTo = (path: string) => navigate(path, { viewTransition: true });
   const { state } = useLocation();
   const { isPageLoad } = useOutletContext<ShellContext>();
   const isFirstLoad = isPageLoad || state === FIRST_LOAD;
@@ -50,7 +51,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
           {step === "visit" && (
             <>
               <Section title="Your dates">
-                <VisitForm onSaved={() => navigate("/welcome/people")}>
+                <VisitForm onSaved={() => goTo("/welcome/people")}>
                   <Actions>
                     <Button type="submit" variant="primary">
                       Next
@@ -73,8 +74,8 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
             <Section title="Your group">
               <PartyFields />
               <Actions>
-                <Button onClick={() => navigate("/welcome")}>Back</Button>
-                <Button variant="primary" onClick={() => navigate("/welcome/stay")}>
+                <Button onClick={() => goTo("/welcome")}>Back</Button>
+                <Button variant="primary" onClick={() => goTo("/welcome/stay")}>
                   Next
                 </Button>
               </Actions>
@@ -84,8 +85,8 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
             <Section title="Your stay">
               <StayFields />
               <Actions>
-                <Button onClick={() => navigate("/welcome/people")}>Back</Button>
-                <Button variant="primary" onClick={() => navigate("/welcome/bookings")}>
+                <Button onClick={() => goTo("/welcome/people")}>Back</Button>
+                <Button variant="primary" onClick={() => goTo("/welcome/bookings")}>
                   Next
                 </Button>
               </Actions>
@@ -95,7 +96,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
             <Section title="Your bookings">
               <BookingsEditor>
                 <Actions>
-                  <Button onClick={() => navigate("/welcome/stay")}>Back</Button>
+                  <Button onClick={() => goTo("/welcome/stay")}>Back</Button>
                   <Button variant="primary" onClick={finish}>
                     See my plan
                   </Button>

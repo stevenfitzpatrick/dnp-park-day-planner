@@ -88,6 +88,7 @@ export function ParkMoodList({ parks, now }: { parks: ParkState[]; now: Instant 
 export function QueueTimesLink() {
   return (
     <Link
+      viewTransition
       to="/rides"
       className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
     >
