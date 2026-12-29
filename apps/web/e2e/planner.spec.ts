@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { parisDate } from "@planner/planning-engine";
 import { test as base, expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../src/state/trip.ts";
 
@@ -837,7 +838,7 @@ for (const path of paths) {
 test.describe("first visit", () => {
   test.use({ firstVisit: true });
   const dayFromNow = (days: number) =>
-    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    parisDate(new Date(Date.now() + days * 86_400_000).toISOString());
   const step = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
   const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 

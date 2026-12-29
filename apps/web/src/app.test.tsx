@@ -1,3 +1,4 @@
+import { parisDate } from "@planner/planning-engine";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -432,7 +433,7 @@ describe("Moving between screens", () => {
 
 describe("First visit", () => {
   const day = (fromToday: number) =>
-    new Date(Date.now() + fromToday * 86_400_000).toISOString().slice(0, 10);
+    parisDate(new Date(Date.now() + fromToday * 86_400_000).toISOString());
   const step = (name: string) => screen.findByRole("heading", { level: 1, name });
   const press = (user: User, name: string) => user.click(screen.getByRole("button", { name }));
   const enterDate = (field: string, date: string) => {
