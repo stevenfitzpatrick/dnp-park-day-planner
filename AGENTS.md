@@ -29,6 +29,12 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - Changing a planning rule means a test, a new `RULE_VERSION` and, if it is a judgement call, a
   short record in `docs/decisions`.
 
+## Web platform guidance
+
+The `modern-web-guidance` skill runs a command-line tool from npm. Use the exact version
+`pnpm dlx modern-web-guidance@1.0.5`, not the `@latest` its instructions show. `.mwgrc` turns off
+its usage reporting to Google. The rules in this file win where the two differ.
+
 ## Accessibility
 
 Every control has a visible or spoken label and a target of at least 44 px. Status is always words,
