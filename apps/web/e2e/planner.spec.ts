@@ -290,6 +290,35 @@ test("the Rides screen lists live queues and closures, with a park filter and a 
   );
 });
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the day cards show real hours and show times in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.route("https://api.themeparks.wiki/**/live", (route) => {
+      const [example] = showsToday().liveData;
+      return route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: {
+          liveData: [
+            { ...example, name: "The Example Show: a Very Long Name", externalId: "P1GS34" },
+          ],
+        },
+      });
+    });
+    await page.goto("/app");
+    const card = (name: string) =>
+      page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+    await expect(card("Park times").getByText(/^Closes in (5 h( 1 min)?|4 h 59 min)$/)).toHaveCount(
+      2,
+    );
+    const link = card("Show times").getByRole("link", { name: /official site$/ });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expectNoAccessibilityProblems(page);
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+  });
+}
+
 test("the next parade and show reach the header, with a credit", async ({ page }) => {
   await page.goto("/app");
   const header = page.getByRole("banner");

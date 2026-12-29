@@ -231,18 +231,17 @@ export function NowScreen() {
                 />
               </div>
               <p className="mt-2 text-muted text-sm">
-                Queues, park hours and show times on this page are made up for now, and so is its
-                clock. Done, Booking done and Break over move it forward. The next parade and show
-                at the top are real, and so are the queue times on Rides and any sleeping, opening
-                soon or closing soon message.
+                The suggestion on this page still uses made-up queues, hours and its own clock,
+                which Done, Booking done and Break over move forward. Park times and show times are
+                real, and count from the real time in Paris.
               </p>
             </Section>
             <History trip={trip} onUndo={act(() => dispatch({ type: "undo" }))} />
           </div>
           <SparkleHeading>The rest of your day</SparkleHeading>
-          <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))]">
+          <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
             <Bookings />
-            {!asleep && <ParkTimes />}
+            <ParkTimes />
             <ShowTimes />
           </div>
         </PageBody>

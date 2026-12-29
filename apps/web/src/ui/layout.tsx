@@ -18,7 +18,7 @@ export function Section({
 }) {
   return (
     <section className="min-w-0 rounded-3xl border border-line bg-surface p-[16px] desk:p-[24px]">
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
         <h2 className="flex items-center gap-2 font-bold text-title text-xl">
           {Icon && <Icon aria-hidden="true" size={22} className="shrink-0" />}
           {title}

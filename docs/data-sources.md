@@ -5,8 +5,8 @@ What we know, and how we know it. Checked by calling the services on 29 December
 | Need                     | Source                                             | Finding                                                                                                                                                                  |
 | ------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Waits, closures          | [ThemeParks.wiki](https://www.themeparks.wiki/api) | Both parks. 42 of 49 attractions had a wait                                                                                                                              |
-| Show times               | ThemeParks.wiki                                    | 33 of 40 shows had times that day                                                                                                                                        |
-| Park hours               | ThemeParks.wiki                                    | Hours and early access, published about two months ahead                                                                                                                 |
+| Show times               | ThemeParks.wiki                                    | 33 of 40 shows had times that day. Later days need one request per show                                                                                                  |
+| Park hours               | ThemeParks.wiki                                    | Hours and early access, about two months ahead through the month addresses                                                                                               |
 | Restaurant status        | ThemeParks.wiki                                    | 31 of 52 restaurants in the live feed. Missing means unknown, not closed                                                                                                 |
 | Positions                | ThemeParks.wiki                                    | All attractions and restaurants, 21 of 50 shows                                                                                                                          |
 | Backup waits             | [Queue-Times](https://queue-times.com/pages/api)   | Lists both parks. Must show "Powered by Queue-Times.com" with a link                                                                                                     |
@@ -45,10 +45,37 @@ The header reads the same live feed as the queue times, fetched once for both. C
 
 - The feed has no "parade" type. We call a show a parade when its name contains "parade" or
   "cavalcade".
+- Two night shows count as fireworks, matched by `externalId`: Disney Tales of Magic
+  ([fireworks, drones and projections](https://attractionsmagazine.com/disneyland-paris-drones-fireworks-projections/))
+  and Disney Cascade of Lights
+  ([mostly water and drones, with small fireworks](https://wdwnt.com/2026/03/full-video-disney-cascade-of-lights-disney-adventure-world-paris/)).
+  So does any show with "firework" in its name. The header shows them only once the day's shows and
+  parades have all started.
 - Character meets and reserved viewing areas are listed as shows. Their `externalId` starts `P1M`,
   `P2M`, `P1RV` or `P2RV`, and we leave them out. This is a pattern we noticed, not a documented rule.
 - The live feed only had that day's times. If it has none for today, the header says the time is
   unknown.
+
+## Park times and show times for the day shown
+
+The cards on Now and Today use the real clock and the day picked in the trip. The sample trip has no
+real date, so its cards show today, and its example bookings move to today. Checked against the feed on
+29 December 2026.
+
+- `/schedule` covers 31 days. `/schedule/2027/02` covers a month, and hours ran to 26 February. March
+  was empty, so we say "Not published yet".
+- Today's shows come from the live feed. For a later day we read each show's own schedule, one request
+  per show (24 to 26), kept for up to 12 hours and asked for only when a later day is on screen.
+- Shows were listed up to 30 days ahead, but some stopped sooner. An empty day means not published
+  yet, never "no shows".
+- If one show's schedule fails, we name it instead of leaving it out silently.
+
+## Links to official show pages
+
+`apps/web/src/data/show-pages.ts` maps a show's `externalId` to its page on disneylandparis.com. We found
+the addresses through a web search on 29 December 2026, because the site refuses automated readers. **We
+have not opened the pages.** They mix the site's English versions, since we kept each address as found.
+Goofy's Imaginary Orchestra had no page, so it has no link.
 
 ## Sleeping, opening soon and closing soon
 
