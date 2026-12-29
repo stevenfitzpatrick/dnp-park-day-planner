@@ -55,13 +55,11 @@
   }
 
   header[data-look^="thread"] {
-    --line: 9px;
-    --star: 18px;
+    --line: 6px;
+    --star: 14px;
 
     &[data-scrolled="true"] {
       --bar: 52px;
-      --line: 6px;
-      --star: 15px;
       margin-bottom: 12px;
 
       & a:has(> .brand-name) {
@@ -115,22 +113,22 @@
   }
 
   header[data-look="thread-star"] nav a[aria-current="page"]::before {
-    right: -4px;
-    left: -4px;
     background: linear-gradient(
       90deg,
       transparent,
-      var(--gold) 32% calc(50% - 11px),
-      transparent calc(50% - 11px) calc(50% + 11px),
-      var(--gold) calc(50% + 11px) 68%,
+      var(--gold) 32% calc(50% - 9px),
+      transparent calc(50% - 9px) calc(50% + 9px),
+      var(--gold) calc(50% + 9px) 68%,
       transparent
     );
   }
 
   header[data-look="thread-shooting"] {
+    --line: 9px;
     --star: 20px;
 
     &[data-scrolled="true"] {
+      --line: 6px;
       --star: 16px;
     }
     & nav a[aria-current="page"] {
