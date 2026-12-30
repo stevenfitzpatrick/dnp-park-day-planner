@@ -19,9 +19,16 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
-  webServer: {
-    command: `pnpm build && pnpm preview --host 127.0.0.1 --port ${port} --strictPort`,
-    port,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: `pnpm build && pnpm preview --host 127.0.0.1 --port ${port} --strictPort`,
+      port,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: "node ../api/src/test/browser-server.ts",
+      port: 4174,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

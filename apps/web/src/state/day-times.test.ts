@@ -9,7 +9,7 @@ import {
   showsOnDay,
 } from "./day-times.ts";
 import { parkHours } from "./park-hours.ts";
-import { bookingsOn, sampleTrip, type Trip } from "./trip.ts";
+import { bookingsOn, sampleTrip } from "./trip.ts";
 
 const paris = (time: string, date = "2030-01-05") =>
   new Date(`${date}T${time}:00+01:00`).toISOString();
@@ -22,12 +22,11 @@ const performance = (name: string, startsAt: string) => ({
 });
 const [booking] = sampleTrip.plan.bookings;
 if (!booking) throw new Error("The sample trip needs a booking");
-const ownTrip: Trip = { ...sampleTrip, stage: "own", day: "2030-01-08" };
 
 describe("bookings on a day", () => {
-  it("moves the sample's bookings to it, but never a real one", () => {
-    expect(bookingsOn(sampleTrip, "2030-01-05")[0]?.startsAt).toBe(paris("12:15"));
-    expect(bookingsOn(ownTrip, "2030-01-05")).toEqual([]);
+  it("leaves out bookings for other days", () => {
+    expect(bookingsOn(sampleTrip, sampleTrip.day)).toEqual(sampleTrip.plan.bookings);
+    expect(bookingsOn(sampleTrip, "2030-01-05")).toEqual([]);
   });
 });
 

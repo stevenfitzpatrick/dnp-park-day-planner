@@ -43,6 +43,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
   if (request.method !== "GET" || origin !== self.location.origin) return;
+  if (pathname.startsWith("/api/")) return;
   if (request.mode === "navigate" && !pathname.includes(".")) event.respondWith(openPage(request));
   else if (APP_FILES.includes(pathname)) event.respondWith(openFile(request, pathname));
 });

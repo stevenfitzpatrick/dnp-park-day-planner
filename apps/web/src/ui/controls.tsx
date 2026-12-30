@@ -475,15 +475,11 @@ export function GuideDialog({
 
 export function Panel({
   title,
-  description,
-  place = "middle",
   open,
   onOpenChange,
   children,
 }: {
   title: string;
-  description?: string;
-  place?: "middle" | "bottom";
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
@@ -493,7 +489,7 @@ export function Panel({
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className={`fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] overflow-y-auto border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] ${place === "bottom" ? "rounded-3xl phone:mb-0 phone:w-full phone:max-w-none phone:rounded-b-none phone:pb-[max(24px,env(safe-area-inset-bottom))]" : "rounded-3xl"}`}
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] overflow-y-auto border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
       >
         <div className="mb-2 flex items-start justify-between gap-3">
           <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
@@ -504,7 +500,6 @@ export function Panel({
             <X aria-hidden="true" size={22} />
           </DialogClose>
         </div>
-        {description && <DialogDescription className="mb-3">{description}</DialogDescription>}
         {children}
       </DialogContent>
     </Dialog>
@@ -784,29 +779,6 @@ export function TextField({ label, value, error, onChange }: InputProps) {
         className={`${inputBox} w-56 px-3`}
       />
     </LabelledField>
-  );
-}
-
-export function EmailField({ label, value, error, onChange }: InputProps) {
-  return (
-    <Field
-      {...(error !== undefined && { invalid: true })}
-      className="group/field flex min-w-0 flex-1 basis-48 flex-col gap-1"
-    >
-      <FieldLabel className="font-medium">{label}</FieldLabel>
-      <Input
-        type="email"
-        value={value}
-        placeholder="name@gmail.com"
-        maxLength={254}
-        autoComplete="off"
-        onValueChange={(next) => onChange(next)}
-        className={`${inputBox} w-full px-3`}
-      />
-      <FieldError {...(error !== undefined && { match: true })} className="text-bad text-sm">
-        {error}
-      </FieldError>
-    </Field>
   );
 }
 

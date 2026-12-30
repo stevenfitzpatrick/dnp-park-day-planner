@@ -3,8 +3,6 @@ import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
-import { HeaderAccount } from "../prototype/designs.tsx";
-import { PreviewBar } from "../prototype/preview-bar.tsx";
 import { useCurrentTime } from "../state/clock.ts";
 import { useScrolled } from "../state/scrolled.ts";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
@@ -13,6 +11,7 @@ import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
+import { HeaderAccount } from "./account.tsx";
 import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
@@ -29,7 +28,7 @@ const tabs = [
 const APP_NAME = "Park Day Planner";
 const pageTitles = new Map([
   ...tabs.map(({ to, label }): [string, string] => [to, label]),
-  ["/trip/open", "Trip"],
+  ["/sign-in", "Sign in"],
   ["/about", "About"],
 ]);
 
@@ -60,7 +59,6 @@ export function Shell() {
       >
         Skip to content
       </a>
-      <PreviewBar />
       {settingUp ? <SetupHeader still={starsPaused} /> : <Header still={starsPaused} />}
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />

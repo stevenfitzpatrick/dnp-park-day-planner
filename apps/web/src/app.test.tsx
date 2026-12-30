@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app.tsx";
+import { forgetAccount } from "./state/account.ts";
 import { homeScreen } from "./state/home-screen.ts";
 import { PARK_HOURS_URL } from "./state/park-hours.ts";
 import { resortLive } from "./state/resort-live.ts";
@@ -13,7 +14,10 @@ beforeAll(() => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 
-beforeEach(() => saveTrip({ ...sampleTrip, stage: "own" }));
+beforeEach(() => {
+  forgetAccount();
+  saveTrip(sampleTrip);
+});
 
 const open = (path: string) => {
   render(
@@ -728,7 +732,7 @@ describe("Rides", () => {
   it("puts favourites first, even one the feed does not mention", async () => {
     const { plan } = sampleTrip;
     const preferences = { ...plan.preferences, favouriteIds: ["crush", "dumbo"] };
-    saveTrip({ ...sampleTrip, stage: "own", plan: { ...plan, preferences } });
+    saveTrip({ ...sampleTrip, plan: { ...plan, preferences } });
     vi.stubGlobal("fetch", async () => Response.json({ liveData: feed }));
     open("/rides");
     const card = await queueCard();
@@ -908,5 +912,67 @@ describe("Today", () => {
     ).toEqual(["Quick service", "Quick service", "Snacks and kiosks"]);
     expect(card.getByText(/No hours listed:/)).toHaveTextContent("No hours listed: Example Stand");
     vi.useRealTimers();
+  });
+});
+
+describe("Signing in", () => {
+  const person = {
+    email: "alex@example.com",
+    name: "Alex Example",
+    isAppOwner: false,
+    canCreateTrips: true,
+  };
+  const answer = (status: number, body: unknown) =>
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url !== "/api/me") throw new Error("Tests have no network");
+      return Response.json(body, { status });
+    });
+  const accountButton = () => screen.queryByRole("button", { name: "Your account, Alex Example" });
+
+  it("never calls the server for someone who hasn't signed in", async () => {
+    const asked = vi.fn((_url: string) => Promise.reject(new Error("Tests have no network")));
+    vi.stubGlobal("fetch", asked);
+    open("/trip");
+    await screen.findByRole("heading", { level: 1, name: "Trip" });
+    expect(asked.mock.calls.filter(([url]) => url.startsWith("/api"))).toEqual([]);
+    expect(accountButton()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [503, "Signing in isn't switched on yet."],
+    [500, /We can't reach the sign-in service/],
+    [403, "Ask whoever invited you if you think this is a mistake."],
+  ])("explains an answer of %i", async (status, words) => {
+    answer(status, { error: "example" });
+    open("/sign-in");
+    expect(await screen.findByText(words)).toBeVisible();
+  });
+
+  it("explains a sign-in that went wrong, and lets them try again", async () => {
+    answer(401, { error: "signed-out" });
+    open("/sign-in?error=server-error");
+    expect(screen.getByRole("heading", { name: "Signing in didn't work" })).toBeVisible();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Sign in with Google" }));
+    expect(await screen.findByText(/We couldn't reach Google/)).toBeVisible();
+  });
+
+  it("remembers someone without signal, and forgets them once access is removed", async () => {
+    answer(200, person);
+    open("/sign-in");
+    expect(await screen.findByText("Signed in as alex@example.com")).toBeVisible();
+    expect(accountButton()).toBeVisible();
+
+    cleanup();
+    forgetAccount();
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("Tests have no network")));
+    open("/app");
+    expect(accountButton()).toBeVisible();
+
+    cleanup();
+    forgetAccount();
+    answer(403, { error: "access-removed" });
+    open("/app");
+    await waitFor(() => expect(accountButton()).not.toBeInTheDocument());
   });
 });

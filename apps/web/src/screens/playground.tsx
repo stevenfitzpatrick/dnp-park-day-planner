@@ -58,17 +58,6 @@ export function PlaygroundScreen() {
                 value={formatParisTime(trip.now)}
                 onChange={(time) => dispatch({ type: "set-time", time })}
               />
-              {trip.stage === "sample" &&
-                trip.plan.bookings.map((booking) => (
-                  <TimeField
-                    key={booking.id}
-                    label={`Start of ${booking.title}`}
-                    value={formatParisTime(booking.startsAt)}
-                    onChange={(time) =>
-                      dispatch({ type: "set-booking-time", id: booking.id, time })
-                    }
-                  />
-                ))}
               <FeedControls trip={trip} />
             </Section>
 

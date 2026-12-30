@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { formatParisTime, parisTimeToInstant } from "@planner/planning-engine";
 import { test as base, expect, type Page } from "@playwright/test";
-import { bookingsOn, sampleTrip, type Trip } from "../src/state/trip.ts";
+import { sampleTrip, type Trip } from "../src/state/trip.ts";
 
 const MIDDAY = Date.parse("2030-01-05T12:00:00+01:00");
 
@@ -105,12 +105,18 @@ const setParkHours = (page: Page, schedule: ReturnType<typeof parkSchedule>) =>
   );
 
 const TODAY = "2030-01-05";
+const sameTime = (instant: string) => parisTimeToInstant(TODAY, formatParisTime(instant));
 const ownTrip: Trip = {
   ...sampleTrip,
-  stage: "own",
-  plan: { ...sampleTrip.plan, bookings: bookingsOn(sampleTrip, TODAY) },
+  plan: {
+    ...sampleTrip.plan,
+    bookings: sampleTrip.plan.bookings.map((booking) => ({
+      ...booking,
+      startsAt: sameTime(booking.startsAt),
+    })),
+  },
   day: TODAY,
-  now: parisTimeToInstant(TODAY, formatParisTime(sampleTrip.now)),
+  now: sameTime(sampleTrip.now),
 };
 
 /**

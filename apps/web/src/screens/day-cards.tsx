@@ -98,9 +98,6 @@ export function Bookings() {
   return (
     <Section title="Your bookings" icon={Utensils} action={label}>
       {bookings.length === 0 && <p className="text-muted">Nothing booked for today.</p>}
-      {bookings.length > 0 && trip.stage !== "own" && (
-        <p className="text-muted text-sm">Examples from the sample trip, not real bookings.</p>
-      )}
       <SplitList>
         {bookings.map((booking) => (
           <SplitRow

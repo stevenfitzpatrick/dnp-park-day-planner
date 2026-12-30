@@ -14,13 +14,11 @@ const withoutAdultHeights = (trip: Trip): Trip => ({
   },
 });
 
-/** Stored data is untrusted: anything missing or unreadable starts the first-visit setup. */
+/** Stored data is untrusted: anything missing or unreadable counts as having no trip. */
 export function loadTrip(): Trip {
   try {
     const parsed = tripSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
-    return parsed.success && parsed.data.stage !== "sample"
-      ? withoutAdultHeights(parsed.data)
-      : newTrip;
+    return parsed.success ? withoutAdultHeights(parsed.data) : newTrip;
   } catch {
     return newTrip;
   }

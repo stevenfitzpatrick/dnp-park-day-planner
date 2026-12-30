@@ -29,25 +29,13 @@ export function Hero({
   );
 }
 
-export function PageTitle({
-  title,
-  above,
-  below,
-  children,
-}: {
-  title: string;
-  above?: ReactNode;
-  below?: ReactNode;
-  children?: ReactNode;
-}) {
+export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <Hero size="page">
-      {above}
       <h1 tabIndex={-1} className="pr-24 font-bold text-3xl desk:text-5xl">
         {title}
       </h1>
       {children && <p className="pr-28 text-pretty desk:pr-0">{children}</p>}
-      {below}
     </Hero>
   );
 }
