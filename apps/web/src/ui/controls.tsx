@@ -19,6 +19,7 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import { Button as SdkButton } from "@ui-sdk/react/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import {
   CalendarDay,
   CalendarGrid,
@@ -86,6 +87,7 @@ import {
   type LucideIcon,
   Minus,
   Plus,
+  SlidersHorizontal,
   Star,
   X,
 } from "lucide-react";
@@ -350,13 +352,35 @@ export function SwitchField({
       <Switch
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
-        className="relative flex h-[32px] w-[56px] shrink-0 items-center rounded-full border border-transparent bg-field p-[3px] after:absolute after:-inset-[7px] motion-safe:transition-colors data-checked:bg-good forced-colors:data-checked:bg-[Highlight]"
+        className="star-switch relative h-[36px] w-[68px] shrink-0 rounded-full after:absolute after:-inset-[5px]"
       >
-        <SwitchThumb className="size-[24px] rounded-full bg-surface motion-safe:transition-transform data-checked:translate-x-[24px] forced-colors:bg-[ButtonText] forced-colors:data-checked:bg-[HighlightText]" />
+        <span aria-hidden="true" className="trails" />
+        <SwitchThumb className="thumb">
+          <Star aria-hidden="true" size={26} strokeWidth={1.9} className="star" />
+        </SwitchThumb>
       </Switch>
     </Field>
   );
 }
+
+export const FilterArea = ({ children }: { children: ReactNode }) => (
+  <Collapsible>{children}</Collapsible>
+);
+
+export function FilterButton({ chosen }: { chosen: number }) {
+  return (
+    <CollapsibleTrigger className="flex min-h-[44px] items-center gap-2 rounded-full border border-field px-3 font-semibold text-accent text-sm desk:px-4 hover:bg-paper data-open:border-accent data-open:bg-paper">
+      <SlidersHorizontal aria-hidden="true" size={18} className="shrink-0 max-[24rem]:hidden" />
+      {chosen > 0 ? `Filter (${chosen})` : "Filter"}
+    </CollapsibleTrigger>
+  );
+}
+
+export const FilterPanel = ({ children }: { children: ReactNode }) => (
+  <CollapsiblePanel className="h-(--collapsible-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+    {children}
+  </CollapsiblePanel>
+);
 
 /** Long labels wrap beside their control, until large text leaves no room and it drops below. */
 const fieldLabel = "flex-1 basis-20 font-medium";

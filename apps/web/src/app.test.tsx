@@ -833,8 +833,35 @@ describe("Rides", () => {
     ]);
     expect(await star("Dumbo")).toHaveAttribute("aria-pressed", "true");
     expect(rows(await cardNamed("Status unknown"))).toEqual([
-      "Crush's CoasterDisney Adventure WorldPremier Access107 cm or tallerThrill rideClosing time unknown",
+      "Crush's CoasterDisney Adventure WorldSingle riderPremier Access107 cm or tallerThrill rideClosing time unknown",
     ]);
+  });
+
+  it("filters the rides, and puts the single rider wait beside the normal one", async () => {
+    const racer = {
+      ...ride("RC Racer", 30, "OPERATING", STUDIO, "15bad9c3-8378-4ac5-ab90-2f8d0ee09d26"),
+      queue: { STANDBY: { waitTime: 30 }, SINGLE_RIDER: { waitTime: 10 } },
+    };
+    vi.stubGlobal("fetch", async () => Response.json({ liveData: [...feed, racer] }));
+    const user = open("/rides");
+    const card = await queueCard();
+    expect(await card.findByText("Single rider 10 min")).toBeVisible();
+    expect(card.queryByRole("switch")).toBeNull();
+    await user.click(card.getByRole("button", { name: "Filter" }));
+    await user.click(card.getByRole("switch", { name: "Single rider (1)" }));
+    expect(card.getByText("1 open ride matches.")).toBeVisible();
+    expect(rows(card)).toEqual([
+      "RC RacerDisney Adventure World30 minSingle rider 10 min120 cm or tallerThrill rideClosing time unknown",
+    ]);
+    expect(screen.queryByRole("heading", { name: "Closed" })).toBeNull();
+    await user.click(card.getByRole("switch", { name: "No height limit (1)" }));
+    expect(card.getByText("No open rides match.")).toBeVisible();
+    await user.click(card.getByRole("button", { name: "Filter (2)" }));
+    expect(card.getByText("No open rides match.")).toBeVisible();
+    await user.click(card.getByRole("button", { name: "Filter (2)" }));
+    await user.click(card.getByRole("switch", { name: "No height limit (1)" }));
+    await user.click(card.getByRole("switch", { name: "Single rider (1)" }));
+    expect(rows(card)).toHaveLength(4);
   });
 
   it("moves a ride into the favourites and back out as soon as its star is pressed", async () => {

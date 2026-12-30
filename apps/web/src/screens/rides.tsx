@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Sparkles,
   Ticket,
+  User,
   Wrench,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -27,15 +28,24 @@ import {
   SHORT_WAIT_UP_TO,
 } from "../state/queues.ts";
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
+import { passesFilters, type RideFilterId, rideFilters } from "../state/ride-filters.ts";
 import { useSteadyReading } from "../state/steady-reading.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { FavouriteToggle, IconButton, TicketChoice } from "../ui/controls.tsx";
+import {
+  FavouriteToggle,
+  FilterArea,
+  FilterButton,
+  FilterPanel,
+  IconButton,
+  SwitchField,
+  TicketChoice,
+} from "../ui/controls.tsx";
 import { glide } from "../ui/glide.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 import { RideDetails } from "./ride-details.tsx";
 import { GroupHeading, RidesLoading, rideRow } from "./ride-row.tsx";
-import { Wait } from "./wait.tsx";
+import { SingleRiderWait, Wait } from "./wait.tsx";
 
 const BOTH_PARKS = "both";
 
@@ -52,6 +62,12 @@ type Starring = {
   choose: (id: string, isFavourite: boolean) => void;
 };
 
+type Filtering = {
+  chosen: RideFilterId[];
+  rides: ArrangedRide[];
+  choose: (id: RideFilterId, isOn: boolean) => void;
+};
+
 const focusStar = (id: string) =>
   document
     .querySelector<HTMLElement>(`[data-glide="${CSS.escape(id)}"] [aria-pressed]`)
@@ -62,6 +78,7 @@ export function RidesScreen() {
   const { rideIds: favouriteIds } = useFavourites();
   const { live, queues, night } = useLiveQueues();
   const [park, setPark] = useState(BOTH_PARKS);
+  const [chosenFilters, setChosenFilters] = useState<RideFilterId[]>([]);
   const [sortedBy, sortBy] = useSteadyReading(live);
   const [justStarred, setJustStarred] = useState<string | null>(null);
   const starring: Starring = {
@@ -89,7 +106,24 @@ export function RidesScreen() {
       favouriteIds,
       parkId: park === BOTH_PARKS ? null : park,
     });
-  const rides = arrange(queues.status === "known" ? queues.rides : []);
+  const everyRide = arrange(queues.status === "known" ? queues.rides : []);
+  const matching = (group: ArrangedRide[]) =>
+    group.filter((ride) => passesFilters(ride, chosenFilters));
+  const rides = {
+    open: matching(everyRide.open),
+    down: matching(everyRide.down),
+    closed: matching(everyRide.closed),
+    unknown: matching(everyRide.unknown),
+  };
+  const filtering: Filtering = {
+    chosen: chosenFilters,
+    rides: Object.values(everyRide).flat(),
+    choose: (id, isOn) =>
+      setChosenFilters((chosen) => [
+        ...chosen.filter((other) => other !== id),
+        ...(isOn ? [id] : []),
+      ]),
+  };
   const open = keepOrder(
     rides.open,
     arrange(sortedBy.status === "known" ? sortedBy.queues.rides : []).open,
@@ -122,6 +156,7 @@ export function RidesScreen() {
             isSorted={isSorted}
             onRefreshed={sortBy}
             starring={starring}
+            filtering={filtering}
           />
           {queues.status === "known" && (
             <>
@@ -148,6 +183,10 @@ export function RidesScreen() {
                     Premier Access is a paid pass for a shorter queue, sold in the resort's own app.
                   </p>
                   <p>
+                    Single rider is a free queue that fills empty seats, so your group is split up.
+                    It can close while the ride stays open.
+                  </p>
+                  <p>
                     We last checked height limits and ride types on 29 December 2026. The sign at
                     the ride has the final say.
                   </p>
@@ -169,6 +208,7 @@ function QueueTimes({
   isSorted,
   onRefreshed,
   starring,
+  filtering,
 }: {
   live: ResortLive;
   queues: QueuesNow;
@@ -177,6 +217,7 @@ function QueueTimes({
   isSorted: boolean;
   onRefreshed: (reading: ResortLive) => void;
   starring: Starring;
+  filtering: Filtering;
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const [result, setResult] = useState<{ outcome: RefreshOutcome; seen: ResortLive }>();
@@ -189,46 +230,78 @@ function QueueTimes({
     onRefreshed(resortLive.current());
     setRefreshing(false);
   };
+  const matches = filtering.chosen.length > 0 && queues.status === "known" && !night;
   return (
-    <Section
-      title="Queue times"
-      icon={Hourglass}
-      roomy
-      action={
-        <IconButton label="Refresh queue times" variant="onCard" onPress={refresh}>
-          <RefreshCw
-            aria-hidden="true"
-            size={20}
-            className={refreshing ? "motion-safe:animate-spin" : ""}
-          />
-        </IconButton>
-      }
-    >
-      <p role="status" className="min-h-5 text-sm font-semibold">
-        {refreshing
-          ? "Checking the queues again."
-          : queues.status === "checking"
-            ? "Checking the queues."
-            : outcome && describeOutcome(outcome, night !== null)}
-      </p>
-      {queues.status === "checking" && <RidesLoading />}
-      {queues.status === "unknown" && (
-        <p className="text-muted">
-          Live queue times aren't available right now. We'll keep trying every few minutes.
+    <FilterArea>
+      <Section
+        title="Queue times"
+        icon={Hourglass}
+        roomy
+        action={
+          <div className="flex items-center gap-1">
+            {queues.status !== "unknown" && <FilterButton chosen={filtering.chosen.length} />}
+            <IconButton label="Refresh queue times" variant="onCard" onPress={refresh}>
+              <RefreshCw
+                aria-hidden="true"
+                size={20}
+                className={refreshing ? "motion-safe:animate-spin" : ""}
+              />
+            </IconButton>
+          </div>
+        }
+      >
+        {queues.status !== "unknown" && <RideFilters filtering={filtering} />}
+        <p role="status" className="min-h-5 text-sm font-semibold">
+          {refreshing
+            ? "Checking the queues again."
+            : queues.status === "checking"
+              ? "Checking the queues."
+              : outcome
+                ? describeOutcome(outcome, night !== null)
+                : matches && describeMatches(rides.length)}
         </p>
-      )}
-      {queues.status === "known" &&
-        (night ? (
-          <ClosedForTheNight night={night} checkedAt={queues.checkedAt} />
-        ) : (
-          <OpenRides
-            rides={rides}
-            checkedAt={queues.checkedAt}
-            isSorted={isSorted}
-            starring={starring}
+        {queues.status === "checking" && <RidesLoading />}
+        {queues.status === "unknown" && (
+          <p className="text-muted">
+            Live queue times aren't available right now. We'll keep trying every few minutes.
+          </p>
+        )}
+        {queues.status === "known" &&
+          (night ? (
+            <ClosedForTheNight night={night} checkedAt={queues.checkedAt} />
+          ) : (
+            <OpenRides
+              rides={rides}
+              checkedAt={queues.checkedAt}
+              isSorted={isSorted}
+              starring={starring}
+              chosenFilters={filtering.chosen}
+            />
+          ))}
+      </Section>
+    </FilterArea>
+  );
+}
+
+const describeMatches = (count: number) =>
+  count === 0
+    ? "No open rides match."
+    : `${count} open ${count === 1 ? "ride matches" : "rides match"}.`;
+
+function RideFilters({ filtering: { chosen, rides, choose } }: { filtering: Filtering }) {
+  return (
+    <FilterPanel>
+      <div className="mt-2 mb-3 grid gap-x-10 rounded-2xl bg-paper px-4 py-2 desk:grid-cols-2">
+        {rideFilters.map(({ id, name, accepts }) => (
+          <SwitchField
+            key={id}
+            label={rides.length > 0 ? `${name} (${rides.filter(accepts).length})` : name}
+            checked={chosen.includes(id)}
+            onChange={(isOn) => choose(id, isOn)}
           />
         ))}
-    </Section>
+      </div>
+    </FilterPanel>
   );
 }
 
@@ -266,12 +339,16 @@ function OpenRides({
   checkedAt,
   isSorted,
   starring,
+  chosenFilters,
 }: {
   rides: ArrangedRide[];
   checkedAt: number;
   isSorted: boolean;
   starring: Starring;
+  chosenFilters: RideFilterId[];
 }) {
+  const isFiltered = chosenFilters.length > 0;
+  const showSingleRider = chosenFilters.includes("single-rider");
   const starred = rides.filter(({ isFavourite }) => isFavourite);
   const others = rides.filter(({ isFavourite }) => !isFavourite);
   return (
@@ -283,7 +360,17 @@ function OpenRides({
         Checked at{" "}
         <span className="tabular-nums">{formatParisTime(new Date(checkedAt).toISOString())}</span>.
       </p>
-      {rides.length === 0 && <p className="font-semibold">No rides are reported open right now.</p>}
+      {showSingleRider && rides.length > 0 && (
+        <p
+          aria-hidden="true"
+          className="flex items-center gap-1.5 font-semibold text-accent text-sm desk:hidden"
+        >
+          <User size={16} className="shrink-0" /> is the single rider wait in minutes.
+        </p>
+      )}
+      {rides.length === 0 && !isFiltered && (
+        <p className="font-semibold">No rides are reported open right now.</p>
+      )}
       {rides.length > 0 && (
         <div>
           <GroupHeading glideId="favourites">Your favourites</GroupHeading>
@@ -292,9 +379,12 @@ function OpenRides({
               rides={starred}
               aside={(ride) => <Wait minutes={ride.waitMinutes} />}
               starring={starring}
+              showSingleRider={showSingleRider}
             />
           ) : (
-            <p className="text-muted text-sm">Tap a ride's star to keep it here.</p>
+            <p className="text-muted text-sm">
+              {isFiltered ? "No open favourites match." : "Tap a ride's star to keep it here."}
+            </p>
           )}
         </div>
       )}
@@ -305,6 +395,7 @@ function OpenRides({
             rides={others}
             aside={(ride) => <Wait minutes={ride.waitMinutes} />}
             starring={starring}
+            showSingleRider={showSingleRider}
           />
         </div>
       )}
@@ -341,40 +432,46 @@ function RideRows({
   rides,
   aside,
   starring,
+  showSingleRider = false,
 }: {
   rides: ArrangedRide[];
   aside: (ride: ArrangedRide) => ReactNode;
   starring: Starring;
+  showSingleRider?: boolean;
 }) {
   const { snapshot } = useTrip();
   const parkName = (id: string | null) => snapshot.parks.find((park) => park.id === id)?.name;
   return (
     <ul>
-      {rides.map((ride) => (
-        <li
-          key={ride.id}
-          data-glide={ride.id}
-          className={`${rideRow.row} ${ride.isFavourite ? "favourite-row" : ""}`}
-        >
-          <div className={rideRow.name}>
-            <p className="font-semibold">{ride.name}</p>
-            <p className="text-muted text-sm">{parkName(ride.parkId)}</p>
-          </div>
-          <div className={rideRow.aside}>
-            {aside(ride)}
-            <FavouriteToggle
-              name={ride.name}
-              pressed={ride.isFavourite}
-              celebrating={ride.id === starring.justStarred}
-              onCelebrated={starring.onCelebrated}
-              onChange={(isFavourite) => starring.choose(ride.id, isFavourite)}
-            />
-          </div>
-          <div className={rideRow.details}>
-            <RideDetails ride={ride} />
-          </div>
-        </li>
-      ))}
+      {rides.map((ride) => {
+        const singleRiderWait = showSingleRider ? (ride.singleRider?.waitMinutes ?? null) : null;
+        return (
+          <li
+            key={ride.id}
+            data-glide={ride.id}
+            className={`${rideRow.row} ${ride.isFavourite ? "favourite-row" : ""}`}
+          >
+            <div className={rideRow.name}>
+              <p className="font-semibold">{ride.name}</p>
+              <p className="text-muted text-sm">{parkName(ride.parkId)}</p>
+            </div>
+            <div className={rideRow.aside}>
+              {aside(ride)}
+              {singleRiderWait !== null && <SingleRiderWait minutes={singleRiderWait} />}
+              <FavouriteToggle
+                name={ride.name}
+                pressed={ride.isFavourite}
+                celebrating={ride.id === starring.justStarred}
+                onCelebrated={starring.onCelebrated}
+                onChange={(isFavourite) => starring.choose(ride.id, isFavourite)}
+              />
+            </div>
+            <div className={rideRow.details}>
+              <RideDetails ride={ride} singleRiderBesideWait={singleRiderWait !== null} />
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
