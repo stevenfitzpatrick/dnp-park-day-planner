@@ -1,10 +1,10 @@
 import { PLAN_VERSION, type Plan, planSchema } from "@planner/trip";
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Access, canOpen, isOwner } from "../access.ts";
 import type { Database } from "../db/database.ts";
-import { trip, user } from "../db/schema.ts";
+import { trip, tripShare, user } from "../db/schema.ts";
 import { type AppEnv, readBody, readId, refuse } from "../http.ts";
 
 const TRIPS_PER_PERSON = 20;
@@ -53,9 +53,19 @@ export async function openOwnTrip(db: Database, access: Access, id: string) {
   return found;
 }
 
+const joinSharedTrips = (db: Database, { email }: Access) =>
+  db
+    .update(tripShare)
+    .set({ joinedAt: new Date() })
+    .where(and(eq(tripShare.email, email), isNull(tripShare.joinedAt)));
+
 export const tripRoutes = (db: Database) =>
   new Hono<AppEnv>()
-    .get("/", async (c) => c.json({ trips: await findTrips(db, c.get("access")) }))
+    .get("/", async (c) => {
+      const access = c.get("access");
+      await joinSharedTrips(db, access);
+      return c.json({ trips: await findTrips(db, access) });
+    })
     .post("/", async (c) => {
       const access = c.get("access");
       if (!access.canCreateTrips) throw refuse(403, "app-invite-needed");

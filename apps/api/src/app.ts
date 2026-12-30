@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { findInvitation } from "./access.ts";
-import { createAuth } from "./auth.ts";
+import { createAuth, deleteUnfinishedSignUps } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db/database.ts";
 import { type AppEnv, refuse } from "./http.ts";
@@ -60,7 +60,10 @@ export function createApp(db: Database, config: Config) {
       }),
     )
     .post("/auth/sign-in/social", (c) => auth.handler(c.req.raw))
-    .get("/auth/callback/google", (c) => auth.handler(c.req.raw))
+    .get("/auth/callback/google", async (c) => {
+      await deleteUnfinishedSignUps(db);
+      return auth.handler(c.req.raw);
+    })
     .post("/auth/sign-out", (c) => auth.handler(c.req.raw))
     .all("/auth/*", (c) => c.json({ error: "not-found" }, 404))
     .route("/", forPeople);

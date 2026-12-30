@@ -58,6 +58,7 @@ CREATE TABLE "trip_share" (
 	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"trip_id" uuid NOT NULL,
 	"email" text NOT NULL,
+	"joined_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "trip_share_trip_id_email_pk" PRIMARY KEY("trip_id","email"),
 	CONSTRAINT "trip_share_id_unique" UNIQUE("id")

@@ -22,6 +22,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   await server.empty();
 });
 
@@ -100,6 +101,33 @@ describe("signing in", () => {
     expect(await statusOf(owner("GET", "/api/me"))).toBe(200);
     vi.setSystemTime(new Date("2030-09-30T12:00:00Z"));
     expect(await statusOf(owner("GET", "/api/me"))).toBe(401);
+  });
+
+  test("recovers when the first visit fails half way", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-01-01T12:00:00Z") });
+    await server.db.execute("alter table account add constraint broken check (false)");
+    const failed = await server.returnFromGoogle({ email: OWNER });
+    await server.db.execute("alter table account drop constraint broken");
+    expect(failed.headers.get("location")).toContain("error=");
+    expect(await server.db.select().from(user)).toHaveLength(1);
+    vi.setSystemTime(new Date("2030-01-01T12:02:00Z"));
+    const owner = await server.signIn(OWNER);
+    expect(await statusOf(owner("GET", "/api/me"))).toBe(200);
+    vi.setSystemTime(new Date("2030-01-01T12:04:00Z"));
+    await server.signIn(OWNER);
+    expect(await statusOf(owner("GET", "/api/me"))).toBe(200);
+  });
+
+  test("logs nothing about the person when their session can't be saved", async () => {
+    const methods = ["debug", "error", "info", "log", "trace", "warn"] as const;
+    const spies = methods.map((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+    await server.db.execute("alter table session add constraint broken check (false)");
+    const response = await server.returnFromGoogle({ email: OWNER });
+    await server.db.execute("alter table session drop constraint broken");
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "server-error" });
+    expect(spies.flatMap((spy) => spy.mock.calls)).toEqual([["Request failed:", "Error"]]);
   });
 
   test("ends the session on sign-out", async () => {
@@ -266,20 +294,33 @@ describe("sharing a trip", () => {
   });
 
   test("shows who has joined", async () => {
-    const { owner } = await tripSharedWith(RELATIVE);
+    const { owner, guest } = await tripSharedWith(RELATIVE);
+    await guest("GET", "/api/trips");
     const response = await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
     expect(await response.json()).toMatchObject({
       owner: { email: OWNER },
       people: [
-        { email: RELATIVE, joined: true },
-        { email: FRIEND, joined: false },
+        { email: RELATIVE, name: `Name of ${RELATIVE}`, joined: true },
+        { email: FRIEND, name: null, joined: false },
       ],
     });
+  });
+
+  test("doesn't reveal that an address already uses the app until they open the trip", async () => {
+    const { owner, friend } = await invitedFriend();
+    await friend("GET", "/api/trips");
+    const added = await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
+    const [person] = (await added.json()).people;
+    expect(person).toEqual({ id: person.id, email: FRIEND, name: null, joined: false });
+    await friend("GET", "/api/trips");
+    const { people } = await (await owner("GET", `/api/trips/${TRIP}/people`)).json();
+    expect(people).toMatchObject([{ name: `Name of ${FRIEND}`, joined: true }]);
   });
 
   test("hides people who haven't joined from everyone but the trip's owner", async () => {
     const { owner, guest } = await tripSharedWith(RELATIVE);
     await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
+    await guest("GET", "/api/trips");
     const { people } = await (await guest("GET", `/api/trips/${TRIP}/people`)).json();
     expect(people).toMatchObject([{ email: RELATIVE }]);
   });

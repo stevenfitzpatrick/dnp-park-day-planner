@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { emailSchema } from "../config.ts";
@@ -18,12 +18,17 @@ async function findPeople(db: Database, tripId: string, role: "owner" | "editor"
     .innerJoin(user, eq(user.id, trip.ownerId))
     .where(eq(trip.id, tripId));
   const shares = await db
-    .select({ id: tripShare.id, email: tripShare.email, name: user.name })
+    .select({
+      id: tripShare.id,
+      email: tripShare.email,
+      name: user.name,
+      joinedAt: tripShare.joinedAt,
+    })
     .from(tripShare)
-    .leftJoin(user, eq(user.email, tripShare.email))
+    .leftJoin(user, and(eq(user.email, tripShare.email), isNotNull(tripShare.joinedAt)))
     .where(eq(tripShare.tripId, tripId))
     .orderBy(asc(tripShare.createdAt));
-  const people = shares.map((share) => ({ ...share, joined: share.name !== null }));
+  const people = shares.map(({ joinedAt, ...share }) => ({ ...share, joined: joinedAt !== null }));
   return {
     owner: owners[0] ?? null,
     people: role === "owner" ? people : people.filter(({ joined }) => joined),

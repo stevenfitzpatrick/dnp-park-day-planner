@@ -1,11 +1,14 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { and, eq, lt, notExists } from "drizzle-orm";
 import { findInvitation } from "./access.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db/database.ts";
 import * as schema from "./db/schema.ts";
 
 const DAY = 60 * 60 * 24;
+
+const UNFINISHED_AFTER_MS = 60_000;
 
 const withoutGoogleTokens = {
   accessToken: null,
@@ -47,9 +50,21 @@ export const createAuth = (db: Database, config: Config) =>
       },
     },
     advanced: { disableOriginCheck: false },
-    onAPIError: { errorURL: `${config.appUrl}/sign-in` },
+    onAPIError: { throw: true, errorURL: `${config.appUrl}/sign-in` },
     telemetry: { enabled: false },
     logger: { log: (level, message) => console[level === "error" ? "error" : "log"](message) },
   });
+
+export async function deleteUnfinishedSignUps(db: Database) {
+  const { user, account } = schema;
+  await db
+    .delete(user)
+    .where(
+      and(
+        lt(user.createdAt, new Date(Date.now() - UNFINISHED_AFTER_MS)),
+        notExists(db.select({ id: account.id }).from(account).where(eq(account.userId, user.id))),
+      ),
+    );
+}
 
 export type Auth = ReturnType<typeof createAuth>;

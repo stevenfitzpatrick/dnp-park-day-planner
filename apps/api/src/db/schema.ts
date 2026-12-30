@@ -121,6 +121,7 @@ export const tripShare = pgTable(
       .notNull()
       .references(() => trip.id, { onDelete: "cascade" }),
     email: text("email").notNull(),
+    joinedAt: moment("joined_at"),
     createdAt: createdAt(),
   },
   (table) => [
