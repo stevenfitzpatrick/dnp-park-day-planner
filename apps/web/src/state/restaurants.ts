@@ -1,6 +1,11 @@
 import { addMinutes, type Instant, parisDate, toMs } from "@planner/planning-engine";
 import { z } from "zod";
-import { landNames, landOf } from "../data/restaurant-lands.ts";
+import {
+  landNames,
+  type RestaurantType,
+  restaurantFacts,
+  restaurantTypes,
+} from "../data/restaurant-facts.ts";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
 import type { ResortLive } from "./resort-live.ts";
 import { type OpenPeriod, parseRideHours } from "./ride-hours.ts";
@@ -9,7 +14,13 @@ const API = "https://api.themeparks.wiki/v1/entity";
 const RESORT = `${API}/e8d0207f-da8a-4048-bec8-117aa946b2c2`;
 const MINUTES_FOR_THE_FEED_TO_SAY_OPEN = 15;
 
-type Restaurant = { id: string; name: string; land: string; periods: OpenPeriod[] };
+type Restaurant = {
+  id: string;
+  name: string;
+  land: string;
+  type: RestaurantType;
+  periods: OpenPeriod[];
+};
 type KnownRestaurants = {
   status: "known";
   restaurants: Restaurant[];
@@ -27,7 +38,12 @@ export type RestaurantState =
   | { kind: "later"; opensAt: Instant }
   | { kind: "planned"; opensAt: Instant; closesAt: Instant };
 export type RestaurantOnDay = { id: string; name: string; state: RestaurantState };
-export type LandOnDay = { name: string; restaurants: RestaurantOnDay[] };
+export type TypeOnDay = {
+  type: RestaurantType;
+  restaurants: RestaurantOnDay[];
+  namesWithoutHours: string[];
+};
+export type LandOnDay = { name: string; types: TypeOnDay[] };
 
 const kindOrder: Record<RestaurantState["kind"], number> = {
   refurbishment: 0,
@@ -72,7 +88,13 @@ const childrenSchema = z.object({
   ),
 });
 const answersSchema = z.array(
-  z.object({ id: z.string(), name: z.string(), land: z.string(), schedule: z.unknown() }),
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    land: z.string(),
+    type: z.enum(restaurantTypes.map(({ type }) => type)),
+    schedule: z.unknown(),
+  }),
 );
 
 const withoutSubtitle = (name: string) => name.replace(/ [–-] .+$/, "");
@@ -80,8 +102,10 @@ const withoutSubtitle = (name: string) => name.replace(/ [–-] .+$/, "");
 export async function askForRestaurantHours(ask: (url: string) => Promise<unknown>) {
   const { children } = childrenSchema.parse(await ask(`${RESORT}/children`));
   const restaurants = children.flatMap(({ id, name, entityType, parentId }) => {
-    const land = landOf(id, parentId ?? "");
-    return entityType === "RESTAURANT" && land ? [{ id, name: withoutSubtitle(name), land }] : [];
+    const facts = restaurantFacts(id, parentId ?? "");
+    return entityType === "RESTAURANT" && facts
+      ? [{ id, name: withoutSubtitle(name), ...facts }]
+      : [];
   });
   return Promise.all(
     restaurants.map(async (restaurant) => ({
@@ -165,7 +189,7 @@ export function restaurantsOnDay(
   live: ResortLive,
   day: string,
   now: Instant,
-): { lands: LandOnDay[]; withoutHours: number } | null {
+): LandOnDay[] | null {
   const isPublished = restaurants.some(({ periods }) =>
     periods.some(({ opensAt }) => parisDate(opensAt) === day),
   );
@@ -185,24 +209,19 @@ export function restaurantsOnDay(
     return isToday ? stateToday(periods, now, isReportedClosed(id)) : stateLater(periods, day);
   };
 
-  const listed = restaurants.flatMap((restaurant) => {
-    const state = stateOf(restaurant);
-    return state
-      ? [{ land: restaurant.land, id: restaurant.id, name: restaurant.name, state }]
-      : [];
-  });
-  return {
-    lands: landNames.flatMap((name) => {
-      const inLand = listed.filter(({ land }) => land === name);
-      return inLand.length === 0
-        ? []
-        : [
-            {
-              name,
-              restaurants: inLand.map(({ land: _, ...restaurant }) => restaurant).sort(byUrgency),
-            },
-          ];
-    }),
-    withoutHours: restaurants.length - listed.length,
-  };
+  const typesIn = (land: string) =>
+    restaurantTypes.flatMap(({ type }): TypeOnDay[] => {
+      const places = restaurants
+        .filter((restaurant) => restaurant.land === land && restaurant.type === type)
+        .map((restaurant) => ({ ...restaurant, state: stateOf(restaurant) }));
+      const listed = places.flatMap(({ id, name, state }) => (state ? [{ id, name, state }] : []));
+      const namesWithoutHours = places.flatMap(({ name, state }) => (state ? [] : [name])).sort();
+      return places.length > 0
+        ? [{ type, restaurants: listed.sort(byUrgency), namesWithoutHours }]
+        : [];
+    });
+
+  return landNames
+    .map((name) => ({ name, types: typesIn(name) }))
+    .filter(({ types }) => types.length > 0);
 }

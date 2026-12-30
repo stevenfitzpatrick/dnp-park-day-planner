@@ -1,13 +1,23 @@
 import { formatParisTime } from "@planner/planning-engine";
-import { Utensils } from "lucide-react";
+import {
+  Coffee,
+  ConciergeBell,
+  IceCreamCone,
+  type LucideIcon,
+  ShoppingBag,
+  Soup,
+  Store,
+  Utensils,
+} from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
 import { resortLive } from "../state/resort-live.ts";
 import {
   type LandOnDay,
-  type RestaurantOnDay,
   type RestaurantState,
   restaurantHours,
   restaurantsOnDay,
+  type TypeOnDay,
 } from "../state/restaurants.ts";
 import { FoldingList } from "../ui/controls.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
@@ -27,18 +37,20 @@ function OpeningHours() {
   const hours = useSyncExternalStore(restaurantHours.subscribe, restaurantHours.current);
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
   if (hours.status === "checking")
-    return <p className="min-h-[52rem] desk:min-h-[49.5rem] text-muted">Checking opening hours</p>;
-  const onDay =
+    return <p className="min-h-[69rem] desk:min-h-[66rem] text-muted">Checking opening hours</p>;
+  const lands =
     hours.status === "known" ? restaurantsOnDay(hours.restaurants, live, day, now) : null;
-  if (hours.status === "unknown" || (!onDay && day === today))
+  if (hours.status === "unknown" || (!lands && day === today))
     return <p className="text-muted">Restaurant opening hours are not available right now.</p>;
-  if (!onDay)
+  if (!lands)
     return (
       <p className="text-muted">
         No opening hours published for this day yet. Look again nearer the day.
       </p>
     );
-  const { lands, withoutHours } = onDay;
+  const someHaveNoHours = lands.some(({ types }) =>
+    types.some(({ namesWithoutHours }) => namesWithoutHours.length > 0),
+  );
   return (
     <div className="arrives">
       <FoldingList
@@ -47,14 +59,13 @@ function OpeningHours() {
           id: land.name,
           title: land.name,
           summary: <Totals land={land} />,
-          content: <RestaurantList restaurants={land.restaurants} />,
+          content: <RestaurantsByType types={land.types} />,
         }))}
       />
       <div className="space-y-2 border-line border-t pt-2.5 text-muted text-sm">
-        {withoutHours > 0 && (
+        {someHaveNoHours && (
           <p>
-            We have no opening hours for {withoutHours} other{" "}
-            {withoutHours === 1 ? "place" : "places, mostly snack stands"}.
+            Many snack stands list no hours, so they may be open or closed. Check the park's app.
           </p>
         )}
         {hours.missingNames.length > 0 && <p>Could not check: {hours.missingNames.join(", ")}.</p>}
@@ -78,8 +89,9 @@ const totals: {
 ];
 
 function Totals({ land }: { land: LandOnDay }) {
+  const restaurants = land.types.flatMap((group) => group.restaurants);
   return totals.map(({ kinds, tone, words }) => {
-    const count = land.restaurants.filter(({ state }) => kinds.includes(state.kind)).length;
+    const count = restaurants.filter(({ state }) => kinds.includes(state.kind)).length;
     return (
       count > 0 && (
         <Badge key={kinds.join()} tone={tone}>
@@ -90,16 +102,53 @@ function Totals({ land }: { land: LandOnDay }) {
   });
 }
 
-function RestaurantList({ restaurants }: { restaurants: RestaurantOnDay[] }) {
+const typeIcons: Record<RestaurantType, LucideIcon> = {
+  table: ConciergeBell,
+  buffet: Soup,
+  quick: ShoppingBag,
+  lounge: Coffee,
+  snacks: IceCreamCone,
+  other: Store,
+};
+
+function RestaurantsByType({ types }: { types: TypeOnDay[] }) {
   return (
-    <ul className="rounded-2xl border border-line bg-paper px-3.5 py-2">
-      {restaurants.map(({ id, name, state }) => (
-        <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1">
-          <span className="flex-1 basis-32 font-semibold">{name}</span>
-          <span className="text-sm tabular-nums">{describe(state)}</span>
-        </li>
+    <div className="divide-y divide-line rounded-2xl border border-line bg-paper px-3.5">
+      {types.map((group) => (
+        <TypeGroup key={group.type} group={group} />
       ))}
-    </ul>
+    </div>
+  );
+}
+
+function TypeGroup({ group: { type, restaurants, namesWithoutHours } }: { group: TypeOnDay }) {
+  const Icon = typeIcons[type];
+  const words = restaurantTypes.find((known) => known.type === type);
+  return (
+    <div className="py-3">
+      <div className="flex gap-2.5">
+        <Icon aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-accent" />
+        <div>
+          <h4 className="font-bold text-accent leading-snug">{words?.name}</h4>
+          <p className="text-muted text-sm">{words?.meaning}</p>
+        </div>
+      </div>
+      {restaurants.length > 0 && (
+        <ul className="pt-1">
+          {restaurants.map(({ id, name, state }) => (
+            <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1">
+              <span className="flex-1 basis-32 font-semibold">{name}</span>
+              <span className="text-sm tabular-nums">{describe(state)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {namesWithoutHours.length > 0 && (
+        <p className="pt-1 text-muted text-sm">
+          No hours listed: <span className="text-ink">{namesWithoutHours.join(", ")}</span>
+        </p>
+      )}
+    </div>
   );
 }
 

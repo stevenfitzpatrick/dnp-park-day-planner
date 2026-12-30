@@ -15,6 +15,7 @@ const place = (id: string, periods: ReturnType<typeof open>[], land = "Fantasyla
   id,
   name: `Example ${id}`,
   land,
+  type: "quick" as const,
   periods,
 });
 const liveAt = (time: string, statuses: Record<string, string>): ResortLive =>
@@ -30,8 +31,8 @@ const liveAt = (time: string, statuses: Record<string, string>): ResortLive =>
   );
 const noLive: ResortLive = { status: "unknown" };
 const states = (onDay: ReturnType<typeof restaurantsOnDay>) =>
-  onDay?.lands.flatMap(({ restaurants }) =>
-    restaurants.map(({ id, state }) => `${id}: ${state.kind}`),
+  onDay?.flatMap(({ types }) =>
+    types.flatMap(({ restaurants }) => restaurants.map(({ id, state }) => `${id}: ${state.kind}`)),
   );
 
 describe("reading restaurant hours", () => {
@@ -51,13 +52,13 @@ describe("reading restaurant hours", () => {
     return { schedule: [] };
   };
 
-  it("places each restaurant in its land and names any it could not check", async () => {
+  it("gives each restaurant its land and type, and names any it could not check", async () => {
     const hours = parseRestaurantHours(await askForRestaurantHours(ask), 1);
     if (hours.status !== "known") throw new Error("Expected known hours");
-    expect(hours.restaurants.map(({ name, land }) => [name, land])).toEqual([
-      ["Example Corner", "Main Street, U.S.A."],
-      ["Café", "Discoveryland"],
-      ["New Place", "Elsewhere in Disneyland Park"],
+    expect(hours.restaurants.map(({ name, land, type }) => [name, land, type])).toEqual([
+      ["Example Corner", "Main Street, U.S.A.", "quick"],
+      ["Café", "Discoveryland", "quick"],
+      ["New Place", "Elsewhere in Disneyland Park", "other"],
     ]);
     expect(hours.missingNames).toEqual(["Diner"]);
   });
@@ -79,7 +80,7 @@ describe("restaurants on a day", () => {
     place("stand", []),
   ];
 
-  it("tells closed all day from not open yet, and leaves out places with no hours", () => {
+  it("tells closed all day from not open yet, and sets apart places with no hours", () => {
     const onDay = restaurantsOnDay(
       restaurants,
       liveAt("12:00", { works: "REFURBISHMENT" }),
@@ -93,7 +94,24 @@ describe("restaurants on a day", () => {
       "later: later",
       "open: open",
     ]);
-    expect(onDay?.withoutHours).toBe(1);
+    expect(onDay?.[0]?.types[0]?.namesWithoutHours).toEqual(["Example stand"]);
+  });
+
+  it("groups a land by type, sit-down places first and snacks last", () => {
+    const hours = [open("09:00", "20:00")];
+    const onDay = restaurantsOnDay(
+      [
+        { ...place("kiosk", []), type: "snacks" },
+        { ...place("counter", hours), type: "quick" },
+        { ...place("waiter", hours), type: "table" },
+      ],
+      noLive,
+      today,
+      at("12:00"),
+    );
+    expect(onDay?.map(({ types }) => types.map(({ type }) => type))).toEqual([
+      ["table", "quick", "snacks"],
+    ]);
   });
 
   it("shows only planned hours on a later day", () => {

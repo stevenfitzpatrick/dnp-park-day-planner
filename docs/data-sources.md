@@ -132,15 +132,21 @@ The card groups restaurants by land, for the day shown. Checked against the feed
 - A restaurant with hours on other days but none on this one counts as closed all day. This is our
   reading, not something the feed says. It matched the ice cream parlours, which only list weekends or
   holidays in January.
-- 21 places, mostly snack stands, list no hours at all. We count them in a note and never call them closed.
+- 21 places, mostly snack stands, list no hours at all. They sit
+  under "No hours listed" and are never called closed.
 - A day past the last published one says "not published yet".
 - The live feed adds two things: `REFURBISHMENT`, and a restaurant that still says closed 15 minutes or
   more after it was due to open, shown as "not open right now". The 15 minutes is our own choice.
-- The feed gives a park but no land. `apps/web/src/data/restaurant-lands.ts` holds the lands for Disneyland
-  Park, checked against [Sortir à Paris](https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/359382-where-to-eat-at-disneyland-park-discover-the-restaurants-and-snack-stops-area-by-area).
+- The feed gives a park but no land or type. `apps/web/src/data/restaurant-facts.ts` holds both. Lands in
+  Disneyland Park were checked against [Sortir à Paris](https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/359382-where-to-eat-at-disneyland-park-discover-the-restaurants-and-snack-stops-area-by-area).
   Plaza Gardens, Victoria's, The Ice Cream Company and Cookie Kitchen were not on that list, so we placed
   them on Main Street from their map positions. A restaurant we have not placed shows under "Elsewhere in
   Disneyland Park".
+- Types come from two fan guides, [Dein DLRP](https://dein-dlrp.de/en/disneyland-paris-holiday/dining.html)
+  and [DLP Tips](https://dlptips.com/dining-2/disneyland-park-restaurants/). See
+  [the facts file](disneyland-paris-facts.md#restaurant-types). A place we have not typed shows under
+  "Other places".
+- "Character Dining at Plaza Gardens Restaurant" is a second entry for Plaza Gardens, so we skip it.
 
 ## Links to official show pages
 

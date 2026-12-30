@@ -67,8 +67,8 @@ export function AboutScreen() {
                 , which supplies the queue, park, restaurant, ride closing, parade and show times.
                 We leave out playgrounds, walk-throughs, the shooting gallery, character meets and
                 reserved viewing areas, and shorten some ride and restaurant names. The feed does
-                not say which land a restaurant is in, so we added that. Show names link to their
-                official pages where we found one.
+                not say which land a restaurant is in or what type it is, so we added those from fan
+                guides. Show names link to their official pages where we found one.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>
