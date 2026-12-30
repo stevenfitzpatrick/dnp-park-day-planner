@@ -299,7 +299,7 @@ test("live weather in the header opens its details and source, and About credits
 
 for (const { name, code, wind, shows, hides } of [
   { name: "clear", code: 0, wind: 8, shows: ".scene-sun", hides: ".scene-cloud" },
-  { name: "snowy", code: 73, wind: 8, shows: ".falling-snow", hides: ".falling-rain" },
+  { name: "snowy", code: 73, wind: 8, shows: ".falling-snow", hides: ".falling-rain-near" },
   { name: "foggy", code: 45, wind: 8, shows: ".scene-fog", hides: ".gust" },
   { name: "windy", code: 3, wind: 40, shows: ".gust", hides: ".scene-sun" },
 ]) {
@@ -341,6 +341,15 @@ test("fireworks burst in front of the clouds, and stars shine behind them", asyn
     }, selector);
   expect(await paintedOverClouds(".firework")).toEqual([true]);
   expect(await paintedOverClouds(".castle-frame .sparkle")).toEqual([false]);
+});
+
+test("rain clouds sit in front of the sunrise and dim it", async ({ page }) => {
+  await setParkHours(page, parkSchedule(WAKING));
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/app");
+  await expect(page.locator(".scene-dawn")).toBeVisible();
+  await expect(page.locator(".scene-dawn ~ * .scene-gloom")).toBeVisible();
+  await expect(page.locator(".scene-dawn ~ * .scene-cloud")).toHaveCount(8);
 });
 
 const EVENING = new Date("2030-01-05T22:30:00Z");

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { Sky, Weather } from "../state/weather.ts";
 
 type WeatherStyle = CSSProperties & Record<`--${string}`, string | number>;
-type Falling = "drizzle" | "rain" | "snow";
+type Falling = "drizzle" | "rain-far" | "rain-near" | "snow";
 type Look = { clouds: number; gloom: number; falling: Falling[] };
 type Known = Extract<Weather, { status: "known" }>;
 
@@ -12,10 +12,10 @@ const looks: Record<Sky, Look> = {
   cloudy: { clouds: 8, gloom: 0.4, falling: [] },
   fog: { clouds: 2, gloom: 0.3, falling: [] },
   drizzle: { clouds: 6, gloom: 0.35, falling: ["drizzle"] },
-  rain: { clouds: 8, gloom: 0.55, falling: ["rain"] },
+  rain: { clouds: 8, gloom: 0.55, falling: ["rain-far", "rain-near"] },
   "icy-rain": { clouds: 8, gloom: 0.5, falling: ["drizzle", "snow"] },
   snow: { clouds: 6, gloom: 0.3, falling: ["snow"] },
-  thunder: { clouds: 8, gloom: 0.7, falling: ["rain"] },
+  thunder: { clouds: 8, gloom: 0.7, falling: ["rain-far", "rain-near"] },
 };
 
 const clouds: WeatherStyle[] = [
@@ -31,7 +31,8 @@ const clouds: WeatherStyle[] = [
 
 const fallingClass: Record<Falling, string> = {
   drizzle: "falling falling-drizzle",
-  rain: "falling falling-rain",
+  "rain-far": "falling falling-rain-far",
+  "rain-near": "falling falling-rain-near",
   snow: "falling falling-snow",
 };
 
