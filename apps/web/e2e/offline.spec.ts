@@ -24,6 +24,7 @@ test("after one visit, every screen opens without signal and keeps the trip", as
   for (const end of ["Arrive", "Leave"]) await page.getByLabel(end, { exact: true }).fill(tomorrow);
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await page.getByRole("button", { name: "Edit preferences" }).click();
   await page.getByRole("button", { name: "Pirates of the Caribbean" }).first().click();
   await context.setOffline(true);
   for (const [path, title] of [
@@ -36,9 +37,7 @@ test("after one visit, every screen opens without signal and keeps the trip", as
     await expect(page).toHaveTitle(`${title} | Park Day Planner`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
-  await expect(
-    page.getByRole("button", { name: "Pirates of the Caribbean" }).first(),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Favourites: Pirates of the Caribbean")).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => [...document.fonts].some(({ status }) => status === "loaded")))
     .toBe(true);

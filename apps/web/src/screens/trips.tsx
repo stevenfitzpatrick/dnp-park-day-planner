@@ -121,19 +121,18 @@ export function SaveOffer() {
   );
 }
 
-export function useSavedWhere(): string {
+export function useSaveNotice(): string | null {
   const { state } = useTrips();
   const { account } = useRememberedAccount();
   const saved = openSaved(state);
   if (!saved) return "Saved on this device only.";
-  if (!hasUnsent(state))
-    return saved.role === "owner" ? "Saved to your account." : "Shared trip, saved.";
+  if (!hasUnsent(state)) return null;
   if (!account) return "Saved on this device. Sign in again to send your changes to your account.";
   if (state.progress === "full")
     return "Saved on this device only. Your account is full, so delete a trip you no longer need.";
-  return state.progress === "waiting"
+  return state.progress === "waiting" || state.progress === "retrying"
     ? "Saved on this device. We'll send it to your account when we can reach it."
-    : "Saving to your account…";
+    : null;
 }
 
 export function LostTrip() {

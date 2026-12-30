@@ -265,7 +265,7 @@ export function NowScreen() {
               {decision.kind === "need-height" && (
                 <Link
                   viewTransition
-                  to="/trip"
+                  to="/trip#people"
                   className="inline-block py-2 font-semibold text-accent underline"
                 >
                   Add heights on the Trip screen

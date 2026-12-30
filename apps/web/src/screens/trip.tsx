@@ -1,32 +1,32 @@
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useRememberedAccount } from "../state/account.ts";
+import { useToday } from "../state/clock.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
 import { libraryIn, openSaved } from "../state/trip-store.ts";
-import { Button, ConfirmButton, NumberField, SwitchField, ToggleList } from "../ui/controls.tsx";
+import { Button, ConfirmButton } from "../ui/controls.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, Stack } from "../ui/layout.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
-import { BookingsEditor } from "./trip/bookings-editor.tsx";
 import { LookAhead } from "./trip/look-ahead.tsx";
-import { PartyFields } from "./trip/party-fields.tsx";
-import { StayFields } from "./trip/stay-fields.tsx";
+import { tripCheer } from "./trip/trip-cheer.ts";
+import { TripPreferences } from "./trip/trip-preferences.tsx";
+import { TripSummary } from "./trip/trip-summary.tsx";
 import { TripWeather } from "./trip/trip-weather.tsx";
-import { VisitForm } from "./trip/visit-form.tsx";
-import { AddTrip, Clashes, LostTrip, SaveOffer, TripList, useSavedWhere } from "./trips.tsx";
+import { YourDays } from "./trip/your-days.tsx";
+import { AddTrip, Clashes, LostTrip, SaveOffer, TripList, useSaveNotice } from "./trips.tsx";
 
 export function TripScreen() {
   const { trip } = useTrip();
   const { state } = useTrips();
   const { account } = useRememberedAccount();
-  const savedWhere = useSavedWhere();
   const hasTrip = trip.stage === "own";
   const open = openSaved(state);
   return (
     <>
       <PageTitle title="Trip">
-        {hasTrip ? <span role="status">{savedWhere}</span> : "Your dates, group and bookings."}
+        {hasTrip ? <TripCheer /> : "Your dates, group and bookings."}
       </PageTitle>
       <PageBody>
         <LostTrip />
@@ -38,6 +38,25 @@ export function TripScreen() {
         )}
         {hasTrip ? <TripEditor key={open?.id} /> : <NoTrip />}
       </PageBody>
+    </>
+  );
+}
+
+function TripCheer() {
+  const { dates } = useTrip().trip.plan;
+  const today = useToday();
+  const notice = useSaveNotice();
+  return (
+    <>
+      {dates && (
+        <span className="flex items-start gap-2 font-semibold text-lg desk:text-2xl">
+          <Sparkles aria-hidden="true" className="mt-0.5 shrink-0 text-sun" />
+          {tripCheer(dates, today)}
+        </span>
+      )}
+      <span role="status" className="block text-sm">
+        {notice}
+      </span>
     </>
   );
 }
@@ -81,8 +100,7 @@ function NoTrip() {
 }
 
 function TripEditor() {
-  const { trip, snapshot, dispatch } = useTrip();
-  const { preferences, dates } = trip.plan;
+  const { dates } = useTrip().trip.plan;
   const [, setBookingDraft] = useBookingDraft();
   const { state, store } = useTrips();
   const open = openSaved(state);
@@ -91,73 +109,16 @@ function TripEditor() {
     setBookingDraft(null);
     setFailed(!(await store.deleteOpen()));
   };
-  const setPreferences = (next: Partial<typeof preferences>) =>
-    dispatch({ type: "set-preferences", change: next });
   return (
     <>
-      {dates && <TripWeather dates={dates} />}
-      <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6">
+      <div className="grid items-start gap-4 desk:grid-cols-[1.25fr_1fr] desk:gap-6">
+        <TripSummary datesReceived={open?.datesReceived} />
         <Stack>
-          <Section title="Dates">
-            <VisitForm key={open?.datesReceived} />
-          </Section>
-
-          <Section title="Bookings">
-            <BookingsEditor />
-          </Section>
-
-          <Section title="Who's going">
-            <PartyFields />
-          </Section>
-        </Stack>
-        <Stack>
-          <Section title="Hotel and tickets">
-            <StayFields />
-          </Section>
-
-          <Section title="Preferences">
-            <NumberField
-              label="Longest queue"
-              unit="min"
-              value={preferences.maxWaitMinutes}
-              min={0}
-              max={180}
-              step={5}
-              onChange={(maxWaitMinutes) => {
-                if (maxWaitMinutes !== null) setPreferences({ maxWaitMinutes });
-              }}
-            />
-            <SwitchField
-              label="Avoid thrill rides"
-              checked={preferences.avoidThrills}
-              onChange={(avoidThrills) => setPreferences({ avoidThrills })}
-            />
-            <SwitchField
-              label="Avoid outdoor rides"
-              checked={preferences.avoidOutdoors}
-              onChange={(avoidOutdoors) => setPreferences({ avoidOutdoors })}
-            />
-          </Section>
-
-          <Section title="Favourites">
-            <ToggleList
-              label="Favourites"
-              options={snapshot.activities}
-              selected={preferences.favouriteIds}
-              onChange={(favouriteIds) => setPreferences({ favouriteIds })}
-            />
-          </Section>
-
-          <Section title="Never suggest">
-            <ToggleList
-              label="Never suggest"
-              options={snapshot.activities}
-              selected={preferences.excludedIds}
-              onChange={(excludedIds) => setPreferences({ excludedIds })}
-            />
-          </Section>
+          <YourDays />
+          <TripPreferences />
         </Stack>
       </div>
+      {dates && <TripWeather dates={dates} />}
       {dates && <LookAhead dates={dates} />}
       {open?.role !== "editor" && (
         <ConfirmButton

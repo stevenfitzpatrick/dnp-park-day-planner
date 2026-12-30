@@ -34,7 +34,7 @@ const pageTitles = new Map([
 ]);
 
 export function Shell() {
-  const { pathname, key } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const [loadedKey] = useState(key);
   const [starsPaused, setStarsPaused] = useState(loadStarsPaused);
   const toggleStars = () => {
@@ -47,7 +47,7 @@ export function Shell() {
   useEffect(() => {
     document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
   }, [title]);
-  const isNewPage = key !== loadedKey && pageTitles.has(pathname);
+  const isNewPage = key !== loadedKey && pageTitles.has(pathname) && !hash;
   useEffect(() => {
     if (isNewPage && key)
       document.querySelector<HTMLElement>("#main h1")?.focus({ preventScroll: true });

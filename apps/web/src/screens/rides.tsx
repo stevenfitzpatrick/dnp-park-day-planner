@@ -200,7 +200,7 @@ function FavouritesLink() {
   return (
     <Link
       viewTransition
-      to="/trip"
+      to="/trip#preferences"
       className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
     >
       {trip.plan.preferences.favouriteIds.length > 0

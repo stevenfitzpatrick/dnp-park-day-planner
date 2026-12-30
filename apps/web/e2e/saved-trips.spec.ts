@@ -37,7 +37,18 @@ const newDevice = async (browser: Browser, email: string) => {
 
 const thrills = (page: Page) => page.getByRole("switch", { name: "Avoid thrill rides" });
 const outdoors = (page: Page) => page.getByRole("switch", { name: "Avoid outdoor rides" });
-const saved = (page: Page) => page.getByText("Saved to your account.", { exact: true });
+const editPreferences = (page: Page) =>
+  page.getByRole("button", { name: "Edit preferences" }).click();
+const reachesAccount = async (page: Page, change: () => Promise<void>) => {
+  const sent = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/trips") &&
+      ["POST", "PUT"].includes(response.request().method()) &&
+      response.ok(),
+  );
+  await change();
+  await sent;
+};
 
 const saveFirstTrip = async (page: Page, email: string) => {
   await openSignIn(page, [email]);
@@ -47,8 +58,10 @@ const saveFirstTrip = async (page: Page, email: string) => {
   );
   await signIn(page, email);
   await page.goto("/trip");
-  await page.getByRole("button", { name: "Save to my account" }).click();
-  await expect(saved(page)).toBeVisible();
+  await reachesAccount(page, () =>
+    page.getByRole("button", { name: "Save to my account" }).click(),
+  );
+  await expect(page.getByText("Saved on this device")).toHaveCount(0);
 };
 
 test("a trip saved on one device opens on another, and changes on both are kept", async ({
@@ -61,21 +74,22 @@ test("a trip saved on one device opens on another, and changes on both are kept"
 
   const other = await newDevice(browser, email);
   await other.goto("/trip");
-  await expect(saved(other)).toBeVisible();
+  await editPreferences(other);
+  await editPreferences(page);
 
   await page.context().setOffline(true);
   await thrills(page).click();
   await expect(page.getByText(/send it to your account when we can reach it/)).toBeVisible();
   const outdoorsBefore = await outdoors(other).isChecked();
   const thrillsNow = await thrills(page).isChecked();
-  await outdoors(other).click();
-  await expect(saved(other)).toBeVisible();
-  await page.context().setOffline(false);
-  await expect(saved(page)).toBeVisible();
+  await reachesAccount(other, () => outdoors(other).click());
+  await reachesAccount(page, () => page.context().setOffline(false));
+  await expect(page.getByText(/send it to your account when we can reach it/)).toHaveCount(0);
   await expect(outdoors(page)).toBeChecked({ checked: !outdoorsBefore });
   await expect(thrills(page)).toBeChecked({ checked: thrillsNow });
 
   await other.reload();
+  await editPreferences(other);
   await expect(thrills(other)).toBeChecked({ checked: thrillsNow });
 });
 
@@ -96,7 +110,7 @@ test("a second trip can be added and opened, and signing out clears them", async
 
   await page.goto("/trip");
   await page.getByRole("button", { name: "Open 1 to 3 February" }).click();
-  await expect(saved(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit dates" })).toBeVisible();
 
   await account.click();
   await panel.getByRole("button", { name: "Sign out" }).click();
@@ -110,7 +124,7 @@ test("a deleted trip goes from every device", async ({ browser, page }) => {
   await saveFirstTrip(page, email);
   const other = await newDevice(browser, email);
   await other.goto("/trip");
-  await expect(saved(other)).toBeVisible();
+  await expect(other.getByRole("button", { name: "Edit dates" })).toBeVisible();
   await page.getByRole("button", { name: "Delete this trip" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByRole("heading", { name: "No trip yet" })).toBeVisible();

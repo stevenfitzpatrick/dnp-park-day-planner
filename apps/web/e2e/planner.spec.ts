@@ -584,12 +584,16 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/trip");
+  await page.getByRole("button", { name: "Edit hotel" }).click();
   const hotel = page.getByRole("combobox", { name: "Hotel" });
   await hotel.click();
   await expect(page.getByRole("option").locator("img")).toHaveCount(7);
   await page.getByRole("option", { name: "Newport Bay Club" }).click();
   await expect(hotel).toHaveText("Newport Bay Club");
   await expect(hotel.locator("img")).toBeVisible();
+  await expectNoAccessibilityProblems(page);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("heading", { name: "Newport Bay Club" })).toBeVisible();
   const picture = page.getByRole("img", { name: "Drawing of Newport Bay Club" });
   const loaded = () =>
     picture.evaluate((img: HTMLImageElement) => (img.naturalWidth > 0 ? img.currentSrc : ""));
@@ -597,6 +601,7 @@ test("the chosen hotel shows its badge and a picture that follows dark mode", as
   await expectNoAccessibilityProblems(page);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(loaded).toContain("newport-bay-night");
+  await expectNoAccessibilityProblems(page);
   expect(await overflow(page)).toBe(0);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
