@@ -1,44 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { expectAccessible, openSignIn, signInAs } from "./accounts.ts";
 
 test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
 
-test.beforeEach(async ({ context, page }, { project, retry, title }) => {
-  const visitor = [...`${project.name}${retry}${title}`].reduce(
-    (sum, c) => sum + c.charCodeAt(0),
-    0,
-  );
-  await context.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${visitor % 250}` });
-  await context.route(/^https:/, (route) => route.abort());
-  await context.route("https://accounts.google.com/**", (route) => {
-    const asked = new URL(route.request().url()).searchParams;
-    const back = (email: string) =>
-      `${asked.get("redirect_uri")}?${new URLSearchParams({ code: email, state: asked.get("state") ?? "" })}`;
-    return route.fulfill({
-      contentType: "text/html",
-      body: ["owner@example.com", "stranger@example.com"]
-        .map((email) => `<p><a href="${back(email).replaceAll("&", "&amp;")}">${email}</a></p>`)
-        .join(""),
-    });
-  });
-  await page.goto("/sign-in");
-  await page.evaluate(() => navigator.serviceWorker.ready);
-});
-
-const signInAs = async (page: Page, email: string) => {
-  await page.getByRole("button", { name: "Sign in with Google" }).click();
-  await page.getByRole("link", { name: email }).click();
-};
-
-const expectAccessible = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map(({ id }) => id)).toEqual([]);
-  const overflow = () =>
-    page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-  expect(await overflow()).toBe(0);
-};
+test.beforeEach(({ page }) => openSignIn(page));
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`an invited person signs in, stays signed in and signs out in ${colorScheme} mode`, async ({
@@ -55,7 +20,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto("/app");
     const account = page.getByRole("button", { name: /Your account/ });
     await account.click();
-    await expect(page.getByRole("dialog", { name: "Your account" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Your trips" })).toBeVisible();
     await expectAccessible(page);
     await page.keyboard.press("Escape");
     await expect(account).toBeFocused();

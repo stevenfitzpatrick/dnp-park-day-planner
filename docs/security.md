@@ -40,13 +40,15 @@ matters too.
 - The browser asks ThemeParks.wiki for the whole resort's live feed. It too sees the visitor's IP
   address, and nothing about their trip.
 - Data read back from storage is validated and discarded if it does not match.
-- Trip details people enter are saved only in their own browser and sent nowhere. Anyone using that
-  browser can read them, and clearing its data deletes them.
+- Trip details stay in the browser unless someone signs in and saves a trip to their account. Anyone
+  using that browser can read them. Signing out takes saved trips off the device, and so does losing
+  access. They stay when a sign-in only expires, so edits made without signal aren't lost.
+- Saved trips on a device belong to one account. If someone else signs in there, the first person's
+  trips are removed, or hidden until they return if they hold edits that haven't been sent.
 - The live site counts visits with
   [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy): page address, referring
   site, rough location, device and browser, with no cookies. Previews and local copies do not. Page
   addresses must therefore never contain trip details, and no custom events may carry them.
-- Do not send trip details to a server until sign-in has been checked on the live app.
 - The name and email address of someone signed in are kept in their browser too, so the app knows them
   without signal. Signing out removes them. Visitors who never sign in never call our server.
 

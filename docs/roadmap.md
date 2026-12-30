@@ -11,8 +11,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 
 ## 2. Real trip and live data
 
-- [x] API and database code: Google sign-in, invitations, saved trips and sharing. Deployed, but off until its settings exist
-- [ ] Sign-in switched on in the live app (built, needs [accounts and keys](sign-in-setup.md)), private access **before** any real trip data
+- [x] API and database code: Google sign-in, invitations, saved trips and sharing
+- [x] Sign-in switched on in the live app ([accounts and keys](sign-in-setup.md))
 - [x] Next real parade and show in the header
 - [x] Live queue times and ride closures on the Rides screen
 - [x] How busy each park is, and its shortest big-ride queue, on the Now screen
@@ -30,7 +30,7 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] "Add a trip" questions and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
 - [x] A picture and small badge for each Disney hotel, in the hotel list and on the Trip screen
-- [ ] Move the saved trip from the browser to the database
+- [x] Save trips to an account, open them on any device, and combine edits made without signal
 - [ ] Share a trip from the Trip screen
 - [ ] Invite other families, with a privacy page and account deletion first
 - [ ] Use arrival, leaving and breakfast answers when planning a day

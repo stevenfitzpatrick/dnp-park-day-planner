@@ -1,13 +1,18 @@
 import { UserRound } from "lucide-react";
 import { useState } from "react";
 import { type Account, signOut, startSignIn, useRememberedAccount } from "../state/account.ts";
-import { useTrip } from "../state/trip-context.tsx";
-import { AccountButton, Button, Panel } from "../ui/controls.tsx";
+import { useTrips } from "../state/trip-context.tsx";
+import { hasUnsent, libraryIn } from "../state/trip-store.ts";
+import { AccountButton, Button, ConfirmButton, Panel } from "../ui/controls.tsx";
 import { GoogleMark } from "../ui/google-mark.tsx";
+import { AddTrip, SaveOffer, TripList } from "./trips.tsx";
 
 export function HeaderAccount() {
   const { account } = useRememberedAccount();
+  const { state } = useTrips();
+  const hasSavedTrips = Boolean(libraryIn(state)?.trips.length);
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   return (
     <>
       <AccountButton onPress={() => setOpen(true)}>
@@ -19,7 +24,7 @@ export function HeaderAccount() {
             >
               {[...account.name][0]?.toUpperCase()}
             </span>
-            <span className="sr-only">Your account, {account.name}</span>
+            <span className="sr-only">Your account and trips, {account.name}</span>
           </>
         ) : (
           <>
@@ -30,11 +35,17 @@ export function HeaderAccount() {
           </>
         )}
       </AccountButton>
-      <Panel title={account ? "Your account" : "Sign in"} open={open} onOpenChange={setOpen}>
+      <Panel title={account ? "Your trips" : "Sign in"} open={open} onOpenChange={setOpen}>
         {account ? (
-          <SignedIn account={account} />
+          <div className="space-y-4">
+            <TripList onPress={close} />
+            <SaveOffer />
+            <AddTrip onPress={close} />
+            <SignedIn account={account} />
+          </div>
         ) : (
           <div className="space-y-3">
+            {hasSavedTrips && <TripList onPress={close} />}
             <p>Only for people who have been invited.</p>
             <SignInWithGoogle />
           </div>
@@ -45,7 +56,7 @@ export function HeaderAccount() {
 }
 
 export function SignedIn({ account }: { account: Account }) {
-  const { trip } = useTrip();
+  const { state } = useTrips();
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const leave = async () => {
@@ -60,16 +71,24 @@ export function SignedIn({ account }: { account: Account }) {
         <p className="font-semibold">{account.name}</p>
         <p className="wrap-anywhere text-muted text-sm">Signed in as {account.email}</p>
       </div>
-      {trip.stage === "own" && (
-        <p>Your trip is only on this device for now. Saving it to your account comes next.</p>
+      {hasUnsent(state) ? (
+        <ConfirmButton
+          label="Sign out"
+          title="Sign out and lose changes?"
+          description="Some changes haven't reached your account yet. Signing out takes your saved trips off this device, and those changes go with them."
+          confirmLabel="Sign out"
+          onConfirm={leave}
+        />
+      ) : (
+        <Button onClick={leave}>{busy ? "Signing out…" : "Sign out"}</Button>
       )}
-      <Button onClick={leave}>{busy ? "Signing out…" : "Sign out"}</Button>
       <Problem>{failed && "We couldn't sign you out. Check your signal and try again."}</Problem>
     </div>
   );
 }
 
 export function SignInWithGoogle() {
+  const { state } = useTrips();
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const start = async () => {
@@ -82,7 +101,14 @@ export function SignInWithGoogle() {
   };
   return (
     <div className="space-y-3">
-      <p>Saving trips to your account and sharing them comes next.</p>
+      {libraryIn(state) ? (
+        <p>
+          You've been signed out. Your trips are still on this device. Sign in again to save
+          changes.
+        </p>
+      ) : (
+        <p>Save your trips to your account, and open them on any device.</p>
+      )}
       <div className="grid desk:flex">
         <Button onClick={start}>
           <GoogleMark /> {busy ? "Opening Google…" : "Sign in with Google"}
