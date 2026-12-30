@@ -11,7 +11,7 @@
       --resting: var(--color-muted);
 
       &[data-scrolled="true"]:not(:hover, :focus-within) :is(.brand-name, nav + div) {
-        opacity: 0.75;
+        opacity: 0.85;
       }
     }
     @media (prefers-reduced-motion: no-preference) {
