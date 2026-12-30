@@ -6,7 +6,6 @@ import {
   hoursOn,
   howSoon,
   parkHoursFor,
-  shownDay,
   showsOnDay,
 } from "./day-times.ts";
 import { parkHours } from "./park-hours.ts";
@@ -25,12 +24,7 @@ const [booking] = sampleTrip.plan.bookings;
 if (!booking) throw new Error("The sample trip needs a booking");
 const ownTrip: Trip = { ...sampleTrip, stage: "own", day: "2030-01-08" };
 
-describe("the day being shown", () => {
-  it("is the picked day on a real trip, and today in Paris for the sample", () => {
-    expect(shownDay(ownTrip, paris("12:00"))).toBe("2030-01-08");
-    expect(shownDay(sampleTrip, "2030-01-05T23:30:00.000Z")).toBe("2030-01-06");
-  });
-
+describe("bookings on a day", () => {
   it("moves the sample's bookings to it, but never a real one", () => {
     expect(bookingsOn(sampleTrip, "2030-01-05")[0]?.startsAt).toBe(paris("12:15"));
     expect(bookingsOn(ownTrip, "2030-01-05")).toEqual([]);

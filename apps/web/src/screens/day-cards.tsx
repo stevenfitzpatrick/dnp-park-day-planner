@@ -12,7 +12,6 @@ import {
   hoursOn,
   howSoon,
   parkHoursFor,
-  shownDay,
   showsOnDay,
 } from "../state/day-times.ts";
 import type { Performance } from "../state/performances.ts";
@@ -27,19 +26,19 @@ import { ShowName } from "../ui/show-name.tsx";
 
 const parks = [...parkByFeedId.values()];
 
-function useDay() {
+export function useDay(picked?: string) {
   const { trip } = useTrip();
   const now = useCurrentTime();
   const today = parisDate(now);
-  const day = shownDay(trip, now);
+  const day = picked ?? today;
   const label = (
     <p className="px-2 py-2 text-muted text-sm">{day === today ? "Today" : formatDay(day)}</p>
   );
   return { trip, now, today, day, label };
 }
 
-export function ParkTimes() {
-  const { trip, now, today, day, label } = useDay();
+export function ParkTimes({ day: picked }: { day?: string }) {
+  const { trip, now, today, day, label } = useDay(picked);
   const store = parkHoursFor(day, today);
   const feed = useSyncExternalStore(store.subscribe, store.current);
   return (
@@ -98,7 +97,7 @@ export function Bookings() {
   const areaName = (id: string) => snapshot.areas.find((area) => area.id === id)?.name;
   return (
     <Section title="Your bookings" icon={Utensils} action={label}>
-      {bookings.length === 0 && <p className="text-muted">Nothing booked for this day.</p>}
+      {bookings.length === 0 && <p className="text-muted">Nothing booked for today.</p>}
       {bookings.length > 0 && trip.stage !== "own" && (
         <p className="text-muted text-sm">Examples from the sample trip, not real bookings.</p>
       )}
@@ -147,17 +146,11 @@ function BookingTime({ booking, now }: { booking: Booking; now: string }) {
   }
 }
 
-export function ShowTimes() {
-  const { now, today, day, label } = useDay();
+export function ShowTimes({ day: picked }: { day?: string }) {
+  const { now, today, day, label } = useDay(picked);
   return (
     <Section title="Show times" icon={Flag} action={label}>
-      {day < today ? (
-        <p className="text-muted">This day has passed.</p>
-      ) : day === today ? (
-        <TodaysShows day={day} now={now} />
-      ) : (
-        <FutureShows day={day} now={now} />
-      )}
+      {day === today ? <TodaysShows day={day} now={now} /> : <FutureShows day={day} now={now} />}
     </Section>
   );
 }

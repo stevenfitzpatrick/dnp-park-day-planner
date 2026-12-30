@@ -213,7 +213,6 @@ export type TripAction =
   | { type: "set-stay"; change: Partial<Stay> }
   | { type: "set-park"; day: string; parkId: string | null }
   | { type: "set-age"; memberId: string; ageYears: number | null }
-  | { type: "set-day"; day: string }
   | { type: "set-party-size"; kind: Member["kind"]; count: number }
   | { type: "save-booking"; booking: Booking }
   | { type: "remove-booking"; id: string }
@@ -255,16 +254,13 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
     case "start-setup":
       return newTrip;
     case "finish-setup":
-      return plan.dates ? { ...trip, stage: "own" } : trip;
+      return plan.dates ? startDay({ ...trip, stage: "own" }, trip.day) : trip;
     case "use-sample":
       return sampleTrip;
     case "set-visit": {
       const { dates, arrivesAt, leavesAt } = action;
       const next = withPlan({ dates, arrivesAt, leavesAt });
-      const inRange = trip.day >= dates.first && trip.day <= dates.last;
-      return plan.dates && inRange && arrivesAt === plan.arrivesAt
-        ? next
-        : startDay(next, inRange ? trip.day : dates.first);
+      return arrivesAt === plan.arrivesAt ? next : startDay(next, trip.day);
     }
     case "clear-visit":
       return withPlan({ dates: null, arrivesAt: null, leavesAt: null });
@@ -273,7 +269,8 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
     case "set-park": {
       const { [action.day]: _, ...otherDays } = plan.parkByDay;
       const parkByDay = action.parkId ? { ...otherDays, [action.day]: action.parkId } : otherDays;
-      return startDay(withPlan({ parkByDay }), action.day);
+      const next = withPlan({ parkByDay });
+      return action.day === trip.day ? startDay(next, trip.day) : next;
     }
     case "set-age":
       return withPlan({
@@ -281,8 +278,6 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
           m.id === action.memberId ? { ...m, ageYears: action.ageYears } : m,
         ),
       });
-    case "set-day":
-      return startDay(trip, action.day);
     case "set-party-size": {
       const group = plan.party.filter((m) => m.kind === action.kind);
       const others = plan.party.filter((m) => m.kind !== action.kind);
@@ -368,6 +363,9 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
     }
   }
 }
+
+export const onToday = (trip: Trip, today: string): Trip =>
+  trip.stage === "own" && trip.day !== today ? startDay(trip, today) : trip;
 
 function startDay(trip: Trip, day: string): Trip {
   const isOurs = (parkId: string) => parkIdsOn(trip.plan, day).includes(parkId);

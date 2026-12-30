@@ -30,7 +30,7 @@ import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
 import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
 import { ParkBusyness } from "./park-busyness.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
-import { DayPicker } from "./trip/day-picker.tsx";
+import { ParkToday } from "./trip/park-choice.tsx";
 import { FROM_SETUP, type ShellContext } from "./welcome.tsx";
 
 const answerCard =
@@ -245,7 +245,7 @@ export function NowScreen() {
           <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
             <Section title="Where you are" icon={MapPin}>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
-                <DayPicker />
+                <ParkToday />
                 <SelectField
                   label="Current area"
                   value={trip.currentAreaId}

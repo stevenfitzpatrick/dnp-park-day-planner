@@ -5,6 +5,7 @@ import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, Stack } from "../ui/layout.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
 import { BookingsEditor } from "./trip/bookings-editor.tsx";
+import { LookAhead } from "./trip/look-ahead.tsx";
 import { PartyFields } from "./trip/party-fields.tsx";
 import { StayFields } from "./trip/stay-fields.tsx";
 import { TripWeather } from "./trip/trip-weather.tsx";
@@ -98,6 +99,7 @@ export function TripScreen() {
             </Section>
           </Stack>
         </div>
+        {isOwnTrip && trip.plan.dates && <LookAhead dates={trip.plan.dates} />}
         {isOwnTrip ? (
           <ConfirmButton
             label="Delete this trip"
