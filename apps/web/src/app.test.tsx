@@ -902,11 +902,11 @@ describe("Today", () => {
     const user = open("/today");
     const card = await restaurantsCard();
     expect(
-      await card.findByRole("button", { name: "Main Street, U.S.A. 1 opens later" }),
+      await card.findByRole("button", { name: "Main Street, U.S.A. 1 opening soon" }),
     ).toHaveAttribute("aria-expanded", "true");
-    expect(card.getByRole("listitem")).toHaveTextContent("Example CornerOpens 11:00");
-    await user.click(card.getByRole("button", { name: "Discoveryland 1 closed all day" }));
-    expect(card.getAllByRole("listitem")[1]).toHaveTextContent("Example CaféNot due to open");
+    expect(card.getByRole("listitem")).toHaveTextContent("Example Corner Opens 11:00Opening soon");
+    await user.click(card.getByRole("button", { name: "Discoveryland 1 closed" }));
+    expect(card.getAllByRole("listitem")[1]).toHaveTextContent("Example Café All dayClosed");
     expect(
       card.getAllByRole("heading", { level: 4 }).map(({ textContent }) => textContent),
     ).toEqual(["Quick service", "Quick service", "Snacks and kiosks"]);
