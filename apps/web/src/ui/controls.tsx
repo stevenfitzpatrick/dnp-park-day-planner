@@ -83,6 +83,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  type LucideIcon,
   Minus,
   Plus,
   Star,
@@ -494,6 +495,46 @@ export function ToggleChoice<T extends string>({
         ))}
       </ToggleGroup>
     </div>
+  );
+}
+
+export function TicketChoice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly { id: T; name: string; icon: LucideIcon }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <ToggleGroup
+      aria-label={label}
+      deselectable={false}
+      value={[value]}
+      onValueChange={([id]) => {
+        const option = options.find((o) => o.id === id);
+        if (option) onChange(option.id);
+      }}
+      className="flex flex-wrap gap-1.5 desk:gap-2"
+    >
+      {options.map(({ id, name, icon: Icon }) => (
+        <Toggle
+          key={id}
+          value={id}
+          className="ticket flex min-h-[60px] flex-1 basis-[6.25rem] items-center gap-1.5 rounded-lg px-[10px] py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
+        >
+          <ToggleIcon className="shrink-0">
+            <Icon className="size-[18px] desk:size-[22px]" />
+          </ToggleIcon>
+          <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-1.5 desk:pl-3">
+            {name}
+          </span>
+        </Toggle>
+      ))}
+    </ToggleGroup>
   );
 }
 

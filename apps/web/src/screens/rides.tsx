@@ -1,10 +1,14 @@
 import { formatParisTime } from "@planner/planning-engine";
 import {
+  Castle,
   CircleQuestionMark,
   CircleSlash,
   Hourglass,
   type LucideIcon,
+  MountainSnow,
   RefreshCw,
+  Sparkles,
+  Ticket,
   Wrench,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -25,7 +29,7 @@ import {
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { useSteadyReading } from "../state/steady-reading.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { FavouriteToggle, IconButton, ToggleChoice } from "../ui/controls.tsx";
+import { FavouriteToggle, IconButton, TicketChoice } from "../ui/controls.tsx";
 import { glide } from "../ui/glide.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
@@ -33,6 +37,11 @@ import { RideDetails } from "./ride-details.tsx";
 import { Wait } from "./wait.tsx";
 
 const BOTH_PARKS = "both";
+
+const parkIcons = new Map([
+  ["disneyland-park", Castle],
+  ["adventure-world", MountainSnow],
+]);
 
 const STAR_LANDS_AFTER = 300;
 
@@ -91,9 +100,16 @@ export function RidesScreen() {
       <PageBody>
         <div className="space-y-4 desk:mx-auto desk:max-w-[46rem] desk:space-y-6">
           {queues.status === "known" && (
-            <ToggleChoice
+            <TicketChoice
               label="Park"
-              options={[{ id: BOTH_PARKS, name: "Both parks" }, ...snapshot.parks]}
+              options={[
+                { id: BOTH_PARKS, name: "Both parks", icon: Sparkles },
+                ...snapshot.parks.map(({ id, name }) => ({
+                  id,
+                  name,
+                  icon: parkIcons.get(id) ?? Ticket,
+                })),
+              ]}
               value={park}
               onChange={setPark}
             />
