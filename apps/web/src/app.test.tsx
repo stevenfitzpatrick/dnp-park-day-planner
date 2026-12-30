@@ -987,6 +987,14 @@ describe("Today", () => {
   });
 
   it("groups restaurants by land and type, opens the first land and unfolds the others", async () => {
+    const [firstAdult, secondAdult] = newTrip.plan.party;
+    if (!firstAdult || !secondAdult) throw new Error("A new trip starts with two adults");
+    const child5 = { ...firstAdult, id: "child-1", kind: "child" as const, ageYears: 5 };
+    saveTrip({
+      ...newTrip,
+      stage: "own",
+      plan: { ...newTrip.plan, party: [firstAdult, secondAdult, child5] },
+    });
     vi.useFakeTimers({ now: Date.UTC(2030, 0, 9, 9, 0), toFake: ["Date"] });
     const answers: Record<string, unknown> = {
       "/children": {
@@ -1026,14 +1034,31 @@ describe("Today", () => {
     expect(
       await card.findByRole("button", { name: "Main Street, U.S.A. 1 opening soon" }),
     ).toHaveAttribute("aria-expanded", "true");
-    expect(card.getByRole("listitem")).toHaveTextContent("Example Corner Opens 11:00Opening soon");
+    expect(card.getByRole("listitem")).toHaveTextContent(
+      "Example Corner Opens 11:00See menuOpening soon",
+    );
     await user.click(card.getByRole("button", { name: "Discoveryland 1 closed" }));
-    expect(card.getAllByRole("listitem")[1]).toHaveTextContent("Example Café All dayClosed");
+    expect(card.getAllByRole("listitem")[1]).toHaveTextContent(
+      "Example Café All daySee menuClosed",
+    );
     expect(
       card.getAllByRole("heading", { level: 4 }).map(({ textContent }) => textContent),
     ).toEqual(["Quick service", "Quick service", "Snacks and kiosks"]);
     expect(card.getByText("No hours listed:").nextElementSibling).toHaveTextContent(
       "Example Stand",
+    );
+    expect(card.getAllByRole("button", { name: /^See menu/ })).toHaveLength(3);
+    await user.click(card.getByRole("button", { name: "See menu for Example Café" }));
+    const menu = within(await screen.findByRole("dialog", { hidden: true }));
+    expect(
+      menu.getByText("Plant-based burger (vegan)", { selector: "li *" }).closest("li"),
+    ).toHaveTextContent("€12");
+    expect(menu.getByText("Rough cost for your group").closest("section")).toHaveTextContent(
+      "About €40.50 to €45.502 adults €30 to €351 child €10.50",
+    );
+    expect(menu.getByText("Open the official menu (PDF, new tab)")).toHaveAttribute(
+      "target",
+      "_blank",
     );
     vi.useRealTimers();
   });

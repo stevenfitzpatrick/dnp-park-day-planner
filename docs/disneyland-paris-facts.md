@@ -255,6 +255,31 @@ Checked 30 December 2026. Reported: [DLP Tips on dining styles][dlptips-types],
   counter with cakes and drinks and no reservations, so we list it with snacks.
 - The Regal View Lounge is a bar for drinks and small plates, apart from the table-service restaurant.
 
+## Restaurant menus and prices
+
+Checked 30 December 2026. Official: the menu PDFs on `media.disneylandparis.com`, one for each place,
+for example [Walt's][menu-walts], [The Lucky Nugget Saloon][menu-nugget], [Colonel Hathi's][menu-hathi],
+[Toad Hall][menu-toad] and [Café Hyperion][menu-hyperion]. Each menu's own link is in its entry in
+`apps/web/src/data/menus/`. The links came from a [fan site's restaurant pages][je-restaurants].
+
+- **Official:** most menus are dated between March and December 2026. Older ones are Walt's, Plaza Gardens
+  and La Grange (October 2025), Silver Spur (December 2025), Speciality Ice Cream (2022), and Earl of
+  Sandwich, Five Guys, Starbucks and Vapiano (2024). A few in Disney Village print no date, so we use the
+  file's own date.
+- **Official:** children's menus are for ages 3 to 11 in the parks. In Disney Village, some stop at 10 or 11.
+- **Official:** at the counters, a set menu is a main, fries or salad and a cold drink, and the children's
+  menu adds a treat. Children's menus cost €10.50 at most of them, and €14 at Nordic Crowns Tavern.
+- **Official:** table-service set menus leave out adults' drinks, except at The Lucky Nugget. Buffets include
+  one drink. Children's menus include a drink.
+- **Official:** Toad Hall, Casey's Corner, Stark Factory and Super Diner have no adult set menu. Walt's,
+  Bistrot Chez Rémy, Auberge de Cendrillon and The Regal View Restaurant sell food only as set menus.
+- **Official:** many menus carry Christmas dishes, which we leave out.
+- We found no official menu for FAN-tastic Food Truck, WEB Food Truck, Annette's Diner or McDonald's.
+- The PDFs' text comes out jumbled and pairs dishes with the wrong prices. Read the page as a picture.
+
+**For the app:** the typed menus are in `apps/web/src/data/menus/`, one file for each land. Check them again
+when the seasons change. An estimate is per meal, with extras left out, and never a promise.
+
 ## Restaurant opening hours
 
 Checked 30 December 2026 against the ThemeParks.wiki feed. Reported: [Disney Food Blog][dfb-plaza] on
@@ -341,4 +366,11 @@ arrival time.
 [dlpguide-heights]: https://dlpguide.com/planning/advice/ride-restrictions/
 [sap-heights]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/352720-disneyland-paris-with-kids-the-best-attractions-by-age-and-height
 [off-access-map]: https://brochure.disneylandparis.com/HCP/EN/adlp/common/data/catalogue.pdf
+[menu-walts]: https://media.disneylandparis.com/d4th/en-gb/images/P1MR10_walts-american-restaurant.pdf
+[menu-nugget]: https://media.disneylandparis.com/d4th/en-gb/images/P1RR03_lucky-nugget-saloon.pdf
+[menu-hathi]: https://media.disneylandparis.com/d4th/en-gb/images/P1AR03_colonel-hathis-pizza-outpost.pdf
+[menu-toad]: https://media.disneylandparis.com/d4th/en-gb/images/P1NR07_toad-hall-restaurant.pdf
+[je-restaurants]: https://julieears.com/en/restaurants/
+[menu-hyperion]: https://media.disneylandparis.com/d4th/en-gb/images/P1DR01_cafe-hyperion.pdf
+[je-toad]: https://julieears.com/en/restaurants/toad-hall-restaurant/
 [off-viewing]: https://www.disneylandparis.com/en-usd/entertainment/reserved-viewing-area
