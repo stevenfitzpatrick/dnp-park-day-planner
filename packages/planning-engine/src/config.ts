@@ -1,5 +1,5 @@
 /** Bump when a rule changes, so a stored recommendation can be traced to the rules behind it. */
-export const RULE_VERSION = "2026-12-30.1";
+export const RULE_VERSION = "2026-12-30.2";
 
 /**
  * The planner's opinions. Scores are in "minute equivalents": a favourite worth 30 is
@@ -11,6 +11,8 @@ export const defaultConfig = {
     disliked: -30,
     /** Per minute of queueing. */
     waitMinute: -1,
+    /** Per minute people usually queue for it, so a popular ride is worth a longer wait. */
+    usualWaitMinute: 0.5,
     /** Per minute walking to the activity. */
     walkMinute: -1,
     /** Multiplies the walking cost when the party is tired. */
