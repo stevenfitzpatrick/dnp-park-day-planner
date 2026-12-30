@@ -66,6 +66,7 @@ afterEach(() => {
   resortForecast.forget();
   forgetRideHours();
   localStorage.clear();
+  sessionStorage.clear();
   favourites.forget();
   delete document.documentElement.dataset.theme;
 });

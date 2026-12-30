@@ -29,6 +29,7 @@ import {
 } from "../state/queues.ts";
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { passesFilters, type RideFilterId, rideFilters } from "../state/ride-filters.ts";
+import { loadRidesView, type RidesView, saveRidesView } from "../state/rides-view.ts";
 import { useSteadyReading } from "../state/steady-reading.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import {
@@ -77,8 +78,14 @@ export function RidesScreen() {
   const { snapshot } = useTrip();
   const { rideIds: favouriteIds } = useFavourites();
   const { live, queues, night } = useLiveQueues();
-  const [park, setPark] = useState(BOTH_PARKS);
-  const [chosenFilters, setChosenFilters] = useState<RideFilterId[]>([]);
+  const [view, setView] = useState(loadRidesView);
+  const parkId = snapshot.parks.some(({ id }) => id === view.parkId) ? view.parkId : null;
+  const chosenFilters = view.filters;
+  const show = (change: Partial<RidesView>) => {
+    const next = { ...view, ...change };
+    setView(next);
+    saveRidesView(next);
+  };
   const [sortedBy, sortBy] = useSteadyReading(live);
   const [justStarred, setJustStarred] = useState<string | null>(null);
   const starring: Starring = {
@@ -104,7 +111,7 @@ export function RidesScreen() {
         parkId: snapshot.areas.find((area) => area.id === areaId)?.parkId ?? null,
       })),
       favouriteIds,
-      parkId: park === BOTH_PARKS ? null : park,
+      parkId,
     });
   const everyRide = arrange(queues.status === "known" ? queues.rides : []);
   const matching = (group: ArrangedRide[]) =>
@@ -119,10 +126,9 @@ export function RidesScreen() {
     chosen: chosenFilters,
     rides: Object.values(everyRide).flat(),
     choose: (id, isOn) =>
-      setChosenFilters((chosen) => [
-        ...chosen.filter((other) => other !== id),
-        ...(isOn ? [id] : []),
-      ]),
+      show({
+        filters: [...chosenFilters.filter((other) => other !== id), ...(isOn ? [id] : [])],
+      }),
   };
   const open = keepOrder(
     rides.open,
@@ -144,8 +150,8 @@ export function RidesScreen() {
                   ...(parkTickets.get(id) ?? { name, icon: Ticket }),
                 })),
               ]}
-              value={park}
-              onChange={setPark}
+              value={parkId ?? BOTH_PARKS}
+              onChange={(id) => show({ parkId: id === BOTH_PARKS ? null : id })}
             />
           )}
           <QueueTimes
