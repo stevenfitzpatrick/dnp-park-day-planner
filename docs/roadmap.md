@@ -19,6 +19,7 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] Extra Magic Time display on the Now screen, with the rides open early and their queues
 - [x] Premier Access, height limit, type and closing time for each ride on the Rides screen
 - [x] Real park hours, show times and countdowns on the Now and Today screens, for the day shown
+- [x] Real restaurant opening hours and closures by land on the Today screen, for the day shown
 - [x] Link from each show and parade to its official page
 - [x] Weather for each day of the trip, with the usual weather where no forecast reaches
 - [ ] Live waits, hours and clock in the planner's suggestions; cached weather

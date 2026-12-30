@@ -4,11 +4,13 @@ import { lastsTheNight } from "./overnight.ts";
 import { parkHours } from "./park-hours.ts";
 import { type Performance, readPerformances } from "./performances.ts";
 import { type QueueReport, readQueues } from "./queues.ts";
+import { type RestaurantStatuses, readRestaurantStatuses } from "./restaurants.ts";
 
 type KnownResort = {
   status: "known";
   queues: QueueReport;
   performances: Performance[] | null;
+  restaurants: RestaurantStatuses;
   measuredAt: number;
 };
 export type ResortLive = Live<KnownResort>;
@@ -26,6 +28,7 @@ export function parseResort(body: unknown, now: number): KnownResort | Unknown {
     status: "known",
     queues: readQueues(liveData),
     performances: readPerformances(liveData),
+    restaurants: readRestaurantStatuses(liveData),
     measuredAt: now,
   };
 }

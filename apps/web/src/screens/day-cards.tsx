@@ -27,7 +27,7 @@ import { ShowName } from "../ui/show-name.tsx";
 
 const parks = [...parkByFeedId.values()];
 
-function useDay() {
+export function useDay() {
   const { trip } = useTrip();
   const now = useCurrentTime();
   const today = parisDate(now);

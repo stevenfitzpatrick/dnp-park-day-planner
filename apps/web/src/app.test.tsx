@@ -821,10 +821,79 @@ describe("Rides", () => {
 });
 
 describe("Today", () => {
-  it("lists both parks, countdowns, shows and restaurants", () => {
+  const CASEYS = "d5c26c67-691b-4250-985f-fdda5e5ac233";
+  const HYPERION = "2683a803-03c4-48b6-9bbd-a7298400a675";
+  const STAND = "ef54a7f3-8276-4879-a431-0b9f9219ac78";
+  const DISNEYLAND = "dae968d5-630d-4719-8b06-3d107e944401";
+  const child = (id: string, name: string) => ({
+    id,
+    name,
+    entityType: "RESTAURANT",
+    parentId: DISNEYLAND,
+  });
+  const restaurantsCard = async () => {
+    const section = (await screen.findByRole("heading", { name: "Restaurants" })).closest(
+      "section",
+    );
+    if (!section) throw new Error("No Restaurants card");
+    return within(section);
+  };
+
+  it("lists both parks and says when restaurant hours cannot be read", async () => {
     open("/today");
     expect(screen.getByText("Disneyland Park")).toBeVisible();
     expect(screen.getByText("Disney Adventure World")).toBeVisible();
-    expect(screen.getByText("Status unknown")).toBeVisible();
+    const card = await restaurantsCard();
+    expect(await card.findByText(/opening hours are not available right now/)).toBeVisible();
+  });
+
+  it("groups restaurants by land and type, opens the first land and unfolds the others", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 9, 9, 0), toFake: ["Date"] });
+    const answers: Record<string, unknown> = {
+      "/children": {
+        children: [
+          child(CASEYS, "Example Corner"),
+          child(HYPERION, "Example Café – a long subtitle"),
+          child(STAND, "Example Stand"),
+        ],
+      },
+      [`${CASEYS}/schedule`]: {
+        schedule: [
+          {
+            type: "OPERATING",
+            openingTime: "2030-01-09T11:00:00+01:00",
+            closingTime: "2030-01-09T21:00:00+01:00",
+          },
+        ],
+      },
+      [`${HYPERION}/schedule`]: {
+        schedule: [
+          {
+            type: "OPERATING",
+            openingTime: "2030-01-10T11:00:00+01:00",
+            closingTime: "2030-01-10T21:00:00+01:00",
+          },
+        ],
+      },
+      [`${STAND}/schedule`]: { schedule: [] },
+    };
+    vi.stubGlobal("fetch", async (url: string) => {
+      const key = Object.keys(answers).find((end) => url.endsWith(end));
+      if (!key) throw new Error("Tests have no network");
+      return Response.json(answers[key]);
+    });
+    const user = open("/today");
+    const card = await restaurantsCard();
+    expect(
+      await card.findByRole("button", { name: "Main Street, U.S.A. 1 opens later" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(card.getByRole("listitem")).toHaveTextContent("Example CornerOpens 11:00");
+    await user.click(card.getByRole("button", { name: "Discoveryland 1 closed all day" }));
+    expect(card.getAllByRole("listitem")[1]).toHaveTextContent("Example CaféNot due to open");
+    expect(
+      card.getAllByRole("heading", { level: 4 }).map(({ textContent }) => textContent),
+    ).toEqual(["Quick service", "Quick service", "Snacks and kiosks"]);
+    expect(card.getByText(/No hours listed:/)).toHaveTextContent("No hours listed: Example Stand");
+    vi.useRealTimers();
   });
 });
