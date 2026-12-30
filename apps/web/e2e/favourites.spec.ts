@@ -124,6 +124,18 @@ test("the page keeps its place while the queues load", async ({ page }) => {
 });
 
 test("the page waits for its lettering, so the header does not change height", async ({ page }) => {
+  await page.addInitScript(() => {
+    const measure = () => {
+      const menu = document.querySelector("header nav");
+      if (menu) {
+        const seen = new Set(document.documentElement.dataset.menuWidths?.split(" "));
+        seen.add(String(menu.getBoundingClientRect().width));
+        document.documentElement.dataset.menuWidths = [...seen].join(" ");
+      }
+      requestAnimationFrame(measure);
+    };
+    measure();
+  });
   const font = Promise.withResolvers<void>();
   await page.route(/cabin-latin-wght.*woff2/, async (route) => {
     await font.promise;
@@ -134,9 +146,9 @@ test("the page waits for its lettering, so the header does not change height", a
   await expect(page.getByRole("banner")).toHaveCount(0);
   font.resolve();
   await expect(page.getByRole("banner")).toBeVisible();
-  expect(await page.evaluate(() => document.fonts.check('1em "Cabin Variable"', "Rides"))).toBe(
-    true,
-  );
+  await expect(page.getByText("Unofficial fan project.")).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator("html")).toHaveAttribute("data-menu-widths", /^[\d.]+$/);
 });
 
 test("the page still opens when its lettering never arrives", async ({ page }) => {

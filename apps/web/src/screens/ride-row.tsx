@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useFavourites } from "../state/favourites.ts";
 import { Bar } from "../ui/layout.tsx";
+import { ROOM_FOR_CLOSING_TIME } from "./ride-details.tsx";
 
 export const rideRow = {
   row: "relative flex flex-wrap items-start justify-end gap-x-2 border-line border-t py-3.5 first:border-t-0",
@@ -74,7 +75,9 @@ function LoadingRows({ count }: { count: number }) {
           <div className={`${rideRow.details} flex flex-wrap gap-x-4 gap-y-1 text-sm`}>
             <Bar width="w-[8rem]" />
             <Bar width="w-[7rem]" />
-            <Bar width="w-[8rem]" />
+            <div className={ROOM_FOR_CLOSING_TIME}>
+              <Bar width="w-[8rem]" />
+            </div>
           </div>
         </div>
       ))}

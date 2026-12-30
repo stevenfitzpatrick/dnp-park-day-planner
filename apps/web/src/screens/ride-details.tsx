@@ -14,6 +14,8 @@ const premierAccessLabels: Record<PremierAccessSale, string> = {
 
 const kindLabels = { family: "Family friendly", thrill: "Thrill ride" };
 
+export const ROOM_FOR_CLOSING_TIME = "min-w-[min(13rem,100%)]";
+
 export function RideDetails({ ride }: { ride: Queue }) {
   const facts = rideFacts.get(ride.id) ?? UNCHECKED_RIDE;
   const { night, isCheckingHours } = useNight();
@@ -51,9 +53,11 @@ export function RideDetails({ ride }: { ride: Queue }) {
         </Detail>
       )}
       {!night && (
-        <Detail icon={Clock}>
-          {nearScreen && !isCheckingHours ? <ClosingTime ride={ride} /> : CHECKING_CLOSING_TIME}
-        </Detail>
+        <div className={ROOM_FOR_CLOSING_TIME}>
+          <Detail icon={Clock}>
+            {nearScreen && !isCheckingHours ? <ClosingTime ride={ride} /> : CHECKING_CLOSING_TIME}
+          </Detail>
+        </div>
       )}
     </div>
   );
