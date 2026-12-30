@@ -9,6 +9,7 @@ import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
+import { Notices } from "../ui/controls.tsx";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { HeaderAccount } from "./account.tsx";
@@ -63,6 +64,7 @@ export function Shell() {
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
       </main>
+      <Notices />
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
     </div>
   );
