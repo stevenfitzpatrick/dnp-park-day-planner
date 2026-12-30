@@ -25,7 +25,14 @@ This is closer to the real buildings than the rest of our artwork, so revisit it
 promoted widely. Draw them ourselves, from looking at the building. Never trace a photo or use an
 image generator, and leave out characters, logos, signs and lettering, such as the Mickey clock on
 the Disneyland Hotel. Use them only to show which hotel we mean, never as the app's icon or in its
-promotion. This does not extend to the castle or to anything inside the parks.
+promotion. This does not extend to the castle or to anything inside the parks, apart from the
+restaurants below.
+
+**Drawings of the restaurants.** The owner decided on 30 December 2026 that the restaurants in the
+parks and Disney Village should have small round badges drawn from their real buildings, beside their
+names. The same limits apply: drawn by us from looking at the building, never traced or generated,
+with no characters, logos, signs or lettering, including those of outside brands such as McDonald's
+and Starbucks. Revisit this with the hotels before the site is promoted widely.
 
 ## Disney content and AI
 
