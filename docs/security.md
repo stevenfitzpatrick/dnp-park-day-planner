@@ -48,6 +48,20 @@ matters too.
   addresses must therefore never contain trip details, and no custom events may carry them.
 - Do not send trip details to a server until private access exists.
 
+## On the server
+
+`apps/api` is not deployed yet. These rules hold from its first release. The reasons are in
+[decision 4](decisions/0004-login-and-saved-trips.md).
+
+- Every trip route goes through `canOpen` in `access.ts`. New routes and AI tools must too. Someone
+  else's trip answers 404, including for the app's owner.
+- Take the person from the session, never from the request.
+- Settings are read once by `readConfig`, which stops the server if one is missing or malformed. They
+  live only in the host's settings, for production only. Previews never use the live database.
+- Changes are accepted only from the app's own address. Never trust `*.vercel.app`: anyone can host
+  there.
+- Log an error's name, never its message. Database errors quote the trip being saved.
+
 ## If a secret leaks
 
 Revoke it with the provider first. Deleting the commit is not enough.
