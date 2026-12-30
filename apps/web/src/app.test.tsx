@@ -833,7 +833,7 @@ describe("Rides", () => {
     ]);
     expect(await star("Dumbo")).toHaveAttribute("aria-pressed", "true");
     expect(rows(await cardNamed("Status unknown"))).toEqual([
-      "Crush's CoasterDisney Adventure WorldSingle riderPremier Access107 cm or tallerThrill rideClosing time unknown",
+      "Crush's CoasterDisney Adventure WorldSingle riderPremier Access107 cm or tallerThrill rideParent swapClosing time unknown",
     ]);
   });
 
@@ -851,7 +851,7 @@ describe("Rides", () => {
     await user.click(card.getByRole("switch", { name: "Single rider (1)" }));
     expect(card.getByText("1 open ride matches.")).toBeVisible();
     expect(rows(card)).toEqual([
-      "RC RacerDisney Adventure World30 minSingle rider 10 min120 cm or tallerThrill rideClosing time unknown",
+      "RC RacerDisney Adventure World30 minSingle rider 10 min120 cm or tallerThrill rideParent swapClosing time unknown",
     ]);
     expect(screen.queryByRole("heading", { name: "Closed" })).toBeNull();
     await user.click(card.getByRole("switch", { name: "No height limit (1)" }));

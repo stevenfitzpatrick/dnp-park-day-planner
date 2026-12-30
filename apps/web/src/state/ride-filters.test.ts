@@ -32,6 +32,7 @@ describe("filtering the rides", () => {
     expect(passing("premier-access")).toEqual([RATATOUILLE, BIG_THUNDER]);
     expect(passing("no-height-limit")).toEqual([RATATOUILLE, DUMBO]);
     expect(passing("thrill")).toEqual([RC_RACER, BIG_THUNDER]);
+    expect(passing("parent-swap")).toEqual([RC_RACER, BIG_THUNDER]);
   });
 
   it("keeps only rides that match every chosen filter", () => {

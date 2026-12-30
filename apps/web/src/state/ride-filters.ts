@@ -9,6 +9,8 @@ export const hasSingleRider = (ride: Queue) =>
 export const hasPremierAccess = (ride: Queue) =>
   ride.premierAccess !== null || factsOf(ride)?.hasPremierAccess === true;
 
+export const hasParentSwap = (ride: Queue) => factsOf(ride)?.hasParentSwap === true;
+
 export const rideFilters = [
   { id: "single-rider", name: "Single rider", accepts: hasSingleRider },
   { id: "premier-access", name: "Premier Access", accepts: hasPremierAccess },
@@ -22,6 +24,7 @@ export const rideFilters = [
     name: "Thrill rides",
     accepts: (ride: Queue) => factsOf(ride)?.kind === "thrill",
   },
+  { id: "parent-swap", name: "Parent swap", accepts: hasParentSwap },
 ] as const;
 
 export type RideFilterId = (typeof rideFilters)[number]["id"];

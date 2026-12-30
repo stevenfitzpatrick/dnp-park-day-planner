@@ -1,4 +1,5 @@
 import {
+  Baby,
   Clock,
   FastForward,
   type LucideIcon,
@@ -12,7 +13,7 @@ import { type RideFacts, rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts
 import { useCurrentTime } from "../state/clock.ts";
 import { useNight } from "../state/live-queues.ts";
 import type { PremierAccessSale, Queue } from "../state/queues.ts";
-import { hasPremierAccess, hasSingleRider } from "../state/ride-filters.ts";
+import { hasParentSwap, hasPremierAccess, hasSingleRider } from "../state/ride-filters.ts";
 import { CHECKING_CLOSING_TIME, describeClosing, rideHours } from "../state/ride-hours.ts";
 
 const premierAccessLabels: Record<PremierAccessSale, string> = {
@@ -72,6 +73,7 @@ export function RideDetails({
           {kindLabels[facts.kind]}
         </Detail>
       )}
+      {hasParentSwap(ride) && <Detail icon={Baby}>Parent swap</Detail>}
       {!night && (
         <div className={ROOM_FOR_CLOSING_TIME}>
           <Detail icon={Clock}>
