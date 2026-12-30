@@ -32,8 +32,9 @@ import { useTrip } from "../state/trip-context.tsx";
 import { FavouriteToggle, IconButton, TicketChoice } from "../ui/controls.tsx";
 import { glide } from "../ui/glide.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
-import { Badge, Section } from "../ui/layout.tsx";
+import { Badge, Section, Stack } from "../ui/layout.tsx";
 import { RideDetails } from "./ride-details.tsx";
+import { GroupHeading, RidesLoading, rideRow } from "./ride-row.tsx";
 import { Wait } from "./wait.tsx";
 
 const BOTH_PARKS = "both";
@@ -98,8 +99,8 @@ export function RidesScreen() {
     <>
       <PageTitle title="Rides" />
       <PageBody>
-        <div className="space-y-4 desk:mx-auto desk:max-w-[46rem] desk:space-y-6">
-          {queues.status === "known" && (
+        <Stack>
+          {queues.status !== "unknown" && (
             <TicketChoice
               label="Park"
               options={[
@@ -154,7 +155,7 @@ export function RidesScreen() {
               </Section>
             </>
           )}
-        </div>
+        </Stack>
       </PageBody>
     </>
   );
@@ -205,9 +206,11 @@ function QueueTimes({
       <p role="status" className="min-h-5 text-sm font-semibold">
         {refreshing
           ? "Checking the queues again."
-          : outcome && describeOutcome(outcome, night !== null)}
+          : queues.status === "checking"
+            ? "Checking the queues."
+            : outcome && describeOutcome(outcome, night !== null)}
       </p>
-      {queues.status === "checking" && <p className="text-muted">Checking the queues.</p>}
+      {queues.status === "checking" && <RidesLoading />}
       {queues.status === "unknown" && (
         <p className="text-muted">
           Live queue times aren't available right now. We'll keep trying every few minutes.
@@ -271,7 +274,7 @@ function OpenRides({
   const starred = rides.filter(({ isFavourite }) => isFavourite);
   const others = rides.filter(({ isFavourite }) => !isFavourite);
   return (
-    <div className="space-y-2">
+    <div className="arrives space-y-2">
       <p className="text-muted text-sm">
         {isSorted
           ? "Open rides, shortest queue first."
@@ -345,18 +348,18 @@ function RideRows({
   const { snapshot } = useTrip();
   const parkName = (id: string | null) => snapshot.parks.find((park) => park.id === id)?.name;
   return (
-    <ul>
+    <ul className={rideRow.list}>
       {rides.map((ride) => (
         <li
           key={ride.id}
           data-glide={ride.id}
-          className={`relative flex flex-wrap items-start justify-end gap-x-2 border-line border-t py-3.5 first:border-t-0 ${ride.isFavourite ? "favourite-row" : ""}`}
+          className={`${rideRow.row} ${ride.isFavourite ? "favourite-row" : ""}`}
         >
-          <div className="min-w-0 flex-1 basis-[6rem]">
+          <div className={rideRow.name}>
             <p className="font-semibold">{ride.name}</p>
             <p className="text-muted text-sm">{parkName(ride.parkId)}</p>
           </div>
-          <div className="mr-[-10px] flex max-w-full items-center gap-1">
+          <div className={rideRow.aside}>
             {aside(ride)}
             <FavouriteToggle
               name={ride.name}
@@ -366,19 +369,11 @@ function RideRows({
               onChange={(isFavourite) => starring.choose(ride.id, isFavourite)}
             />
           </div>
-          <div className="basis-full pt-1.5">
+          <div className={rideRow.details}>
             <RideDetails ride={ride} />
           </div>
         </li>
       ))}
     </ul>
-  );
-}
-
-function GroupHeading({ glideId, children }: { glideId: string; children: ReactNode }) {
-  return (
-    <h3 data-glide={glideId} className="pt-1 font-bold text-title">
-      {children}
-    </h3>
   );
 }

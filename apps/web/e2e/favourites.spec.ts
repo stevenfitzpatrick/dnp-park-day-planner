@@ -4,9 +4,10 @@ import { signIn } from "./trips.ts";
 
 test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
 
-const showRides = async (page: Page) => {
-  await page.context().route("https://api.themeparks.wiki/v1/entity/*/live", (route) =>
-    route.fulfill({
+const showRides = async (page: Page, whenReady: () => Promise<void> = async () => {}) => {
+  await page.context().route("https://api.themeparks.wiki/v1/entity/*/live", async (route) => {
+    await whenReady();
+    await route.fulfill({
       headers: { "access-control-allow-origin": "*" },
       json: {
         liveData: [
@@ -21,8 +22,8 @@ const showRides = async (page: Page) => {
           lastUpdated: new Date().toISOString(),
         })),
       },
-    }),
-  );
+    });
+  });
   await page.goto("/rides");
 };
 const star = (page: Page, name = "Big Thunder Mountain") =>
@@ -103,3 +104,30 @@ for (const width of [320, 360, 412])
     );
     expect(new Set(tops).size).toBe(1);
   });
+
+test("the page keeps its place and full width while the queues load", async ({ page }) => {
+  await page.goto("/today");
+  const width = () =>
+    page
+      .getByRole("main")
+      .locator("section")
+      .last()
+      .evaluate((card) => card.getBoundingClientRect().right);
+  const otherPage = await width();
+  const answer = Promise.withResolvers<void>();
+  await showRides(page, () => answer.promise);
+  await expect(page.getByText("Checking the queues.")).toBeVisible();
+  await expect(page.getByRole("contentinfo")).not.toBeInViewport();
+  const places = async () =>
+    Promise.all(
+      [
+        page.getByRole("group", { name: "Park" }),
+        page.getByRole("button", { name: "Refresh queue times" }),
+      ].map((part) => part.boundingBox()),
+    );
+  const loading = await places();
+  expect(await width()).toBe(otherPage);
+  answer.resolve();
+  await expect(star(page)).toBeVisible();
+  expect(await places()).toEqual(loading);
+});

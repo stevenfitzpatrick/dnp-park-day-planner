@@ -30,6 +30,10 @@ export function Section({
   );
 }
 
+export function Bar({ width }: { width: string }) {
+  return <span className={`skeleton-bar ${width}`} />;
+}
+
 export function SplitList({ children }: { children: ReactNode }) {
   return (
     <div className="@container">
