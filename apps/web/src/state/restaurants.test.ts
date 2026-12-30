@@ -72,15 +72,16 @@ describe("reading restaurant hours", () => {
 describe("restaurants on a day", () => {
   const today = "2030-01-09";
   const restaurants = [
-    place("open", [open("09:00", "20:00")]),
-    place("later", [open("14:00", "20:00")]),
     place("finished", [open("09:00", "11:00")]),
+    place("later", [open("14:00", "20:00")]),
+    place("soon", [open("13:00", "20:00")]),
+    place("open", [open("09:00", "20:00")]),
     place("winter", [open("09:00", "20:00", "2030-01-10")]),
     place("works", []),
     place("stand", []),
   ];
 
-  it("tells closed all day from not open yet, and sets apart places with no hours", () => {
+  it("lists open places first and closed ones last, apart from places with no hours", () => {
     const onDay = restaurantsOnDay(
       restaurants,
       liveAt("12:00", { works: "REFURBISHMENT" }),
@@ -88,11 +89,12 @@ describe("restaurants on a day", () => {
       at("12:00"),
     );
     expect(states(onDay)).toEqual([
-      "works: refurbishment",
-      "winter: closed",
-      "finished: finished",
-      "later: later",
       "open: open",
+      "soon: soon",
+      "later: later",
+      "finished: finished",
+      "winter: closed",
+      "works: refurbishment",
     ]);
     expect(onDay?.[0]?.types[0]?.namesWithoutHours).toEqual(["Example stand"]);
   });
@@ -117,10 +119,11 @@ describe("restaurants on a day", () => {
   it("shows only planned hours on a later day", () => {
     const onDay = restaurantsOnDay(restaurants, noLive, "2030-01-10", at("12:00"));
     expect(states(onDay)).toEqual([
+      "winter: planned",
       "finished: closed",
       "later: closed",
       "open: closed",
-      "winter: planned",
+      "soon: closed",
     ]);
   });
 
@@ -129,12 +132,19 @@ describe("restaurants on a day", () => {
   });
 
   it("believes a closed report only once the feed has had time to catch up", () => {
-    const [first] = restaurants;
-    if (!first) throw new Error("No restaurant");
+    const first = place("open", [open("09:00", "20:00")]);
     const reported = (time: string) =>
       states(restaurantsOnDay([first], liveAt(time, { open: "CLOSED" }), today, at(time)));
     expect(reported("09:10")).toEqual(["open: open"]);
     expect(reported("09:15")).toEqual(["open: not-open-now"]);
+  });
+
+  it("counts a place as opening soon from an hour before it opens", () => {
+    const lunch = place("lunch", [open("12:00", "20:00")]);
+    const stateAt = (time: string) => states(restaurantsOnDay([lunch], noLive, today, at(time)));
+    expect(stateAt("10:59")).toEqual(["lunch: later"]);
+    expect(stateAt("11:00")).toEqual(["lunch: soon"]);
+    expect(stateAt("12:00")).toEqual(["lunch: open"]);
   });
 
   it("keeps a restaurant open past midnight until its hours end", () => {

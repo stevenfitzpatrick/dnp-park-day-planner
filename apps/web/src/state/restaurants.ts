@@ -1,4 +1,10 @@
-import { addMinutes, type Instant, parisDate, toMs } from "@planner/planning-engine";
+import {
+  addMinutes,
+  type Instant,
+  minutesBetween,
+  parisDate,
+  toMs,
+} from "@planner/planning-engine";
 import { z } from "zod";
 import {
   landNames,
@@ -7,6 +13,7 @@ import {
   restaurantTypes,
 } from "../data/restaurant-facts.ts";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
+import { SOON_MINUTES } from "./park-hours.ts";
 import type { ResortLive } from "./resort-live.ts";
 import { type OpenPeriod, parseRideHours } from "./ride-hours.ts";
 
@@ -35,7 +42,7 @@ export type RestaurantStatuses = ReadonlyMap<string, RestaurantStatus>;
 export type RestaurantState =
   | { kind: "refurbishment" | "closed" }
   | { kind: "not-open-now" | "open" | "finished"; closesAt: Instant }
-  | { kind: "later"; opensAt: Instant }
+  | { kind: "soon" | "later"; opensAt: Instant }
   | { kind: "planned"; opensAt: Instant; closesAt: Instant };
 export type RestaurantOnDay = { id: string; name: string; state: RestaurantState };
 export type TypeOnDay = {
@@ -46,13 +53,14 @@ export type TypeOnDay = {
 export type LandOnDay = { name: string; types: TypeOnDay[] };
 
 const kindOrder: Record<RestaurantState["kind"], number> = {
-  refurbishment: 0,
-  closed: 1,
-  "not-open-now": 2,
-  finished: 3,
-  later: 4,
-  open: 5,
-  planned: 6,
+  open: 0,
+  planned: 1,
+  soon: 2,
+  later: 3,
+  "not-open-now": 4,
+  finished: 5,
+  closed: 6,
+  refurbishment: 7,
 };
 
 const statusByFeedWord: ReadonlyMap<string, RestaurantStatus> = new Map([
@@ -160,7 +168,11 @@ function stateToday(
     .filter(({ opensAt }) => parisDate(opensAt) === parisDate(now))
     .toSorted((a, b) => toMs(a.opensAt) - toMs(b.opensAt));
   const next = today.find(({ opensAt }) => toMs(opensAt) > toMs(now));
-  if (next) return { kind: "later", opensAt: next.opensAt };
+  if (next)
+    return {
+      kind: minutesBetween(now, next.opensAt) <= SOON_MINUTES ? "soon" : "later",
+      opensAt: next.opensAt,
+    };
   const last = today.at(-1);
   return last ? { kind: "finished", closesAt: last.closesAt } : { kind: "closed" };
 }
@@ -179,7 +191,7 @@ function stateLater(periods: OpenPeriod[], day: string): RestaurantState {
 const timeOf = (state: RestaurantState) =>
   "opensAt" in state ? toMs(state.opensAt) : "closesAt" in state ? toMs(state.closesAt) : 0;
 
-const byUrgency = (a: RestaurantOnDay, b: RestaurantOnDay) =>
+const openFirst = (a: RestaurantOnDay, b: RestaurantOnDay) =>
   kindOrder[a.state.kind] - kindOrder[b.state.kind] ||
   timeOf(a.state) - timeOf(b.state) ||
   a.name.localeCompare(b.name);
@@ -217,7 +229,7 @@ export function restaurantsOnDay(
       const listed = places.flatMap(({ id, name, state }) => (state ? [{ id, name, state }] : []));
       const namesWithoutHours = places.flatMap(({ name, state }) => (state ? [] : [name])).sort();
       return places.length > 0
-        ? [{ type, restaurants: listed.sort(byUrgency), namesWithoutHours }]
+        ? [{ type, restaurants: listed.sort(openFirst), namesWithoutHours }]
         : [];
     });
 

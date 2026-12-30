@@ -1,26 +1,32 @@
 import { formatParisTime } from "@planner/planning-engine";
 import {
+  CalendarCheck,
+  Check,
+  Clock,
   Coffee,
   ConciergeBell,
+  Hourglass,
   IceCreamCone,
   type LucideIcon,
   ShoppingBag,
   Soup,
   Store,
   Utensils,
+  X,
 } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
 import { resortLive } from "../state/resort-live.ts";
 import {
   type LandOnDay,
+  type RestaurantOnDay,
   type RestaurantState,
   restaurantHours,
   restaurantsOnDay,
   type TypeOnDay,
 } from "../state/restaurants.ts";
 import { FoldingList } from "../ui/controls.tsx";
-import { Badge, Section } from "../ui/layout.tsx";
+import { Section } from "../ui/layout.tsx";
 import { useDay } from "./day-cards.tsx";
 
 export function Restaurants({ day: picked }: { day?: string }) {
@@ -37,7 +43,9 @@ function OpeningHours({ day }: { day: string }) {
   const hours = useSyncExternalStore(restaurantHours.subscribe, restaurantHours.current);
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
   if (hours.status === "checking")
-    return <p className="min-h-[69rem] desk:min-h-[66rem] text-muted">Checking opening hours</p>;
+    return (
+      <p className="min-h-[77.125rem] desk:min-h-[72.75rem] text-muted">Checking opening hours</p>
+    );
   const lands =
     hours.status === "known" ? restaurantsOnDay(hours.restaurants, live, day, now) : null;
   if (hours.status === "unknown" || (!lands && day === today))
@@ -75,28 +83,80 @@ function OpeningHours({ day }: { day: string }) {
   );
 }
 
-const totals: {
-  kinds: RestaurantState["kind"][];
-  tone: "good" | "warn" | "bad" | "neutral";
-  words: (count: number) => string;
-}[] = [
-  { kinds: ["refurbishment", "closed"], tone: "bad", words: (n) => `${n} closed all day` },
-  { kinds: ["not-open-now"], tone: "bad", words: (n) => `${n} not open right now` },
-  { kinds: ["finished"], tone: "warn", words: (n) => `${n} done for today` },
-  { kinds: ["later"], tone: "neutral", words: (n) => `${n} ${n === 1 ? "opens" : "open"} later` },
-  { kinds: ["open"], tone: "good", words: (n) => `${n} open now` },
-  { kinds: ["planned"], tone: "good", words: (n) => `${n} due to open` },
-];
+type Status = "open" | "planned" | "soon" | "later" | "closed";
+
+const statuses: Record<
+  Status,
+  { name: string; count: (n: number) => string; icon: LucideIcon; look: string }
+> = {
+  open: {
+    name: "Open",
+    count: (n) => `${n} open`,
+    icon: Check,
+    look: "border-good bg-good text-surface",
+  },
+  planned: {
+    name: "Due to open",
+    count: (n) => `${n} due to open`,
+    icon: CalendarCheck,
+    look: "border-good bg-good-soft text-good",
+  },
+  soon: {
+    name: "Opening soon",
+    count: (n) => `${n} opening soon`,
+    icon: Hourglass,
+    look: "border-warn bg-warn-soft text-warn",
+  },
+  later: {
+    name: "Later",
+    count: (n) => `${n} later`,
+    icon: Clock,
+    look: "border-field bg-surface text-muted",
+  },
+  closed: {
+    name: "Closed",
+    count: (n) => `${n} closed`,
+    icon: X,
+    look: "border-bad bg-bad-soft text-bad",
+  },
+};
+const statusOrder: Status[] = ["open", "planned", "soon", "later", "closed"];
+
+function statusOf({ kind }: RestaurantState): Status {
+  switch (kind) {
+    case "refurbishment":
+    case "closed":
+    case "not-open-now":
+    case "finished":
+      return "closed";
+    default:
+      return kind;
+  }
+}
+
+function StatusPill({ status, children }: { status: Status; children: string }) {
+  const { icon: Icon, look } = statuses[status];
+  return (
+    <span
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-bold text-xs ${look}`}
+    >
+      <Icon aria-hidden="true" size={13} strokeWidth={3} className="shrink-0" />
+      {children}
+    </span>
+  );
+}
 
 function Totals({ land }: { land: LandOnDay }) {
-  const restaurants = land.types.flatMap((group) => group.restaurants);
-  return totals.map(({ kinds, tone, words }) => {
-    const count = restaurants.filter(({ state }) => kinds.includes(state.kind)).length;
+  const inLand = land.types.flatMap(({ restaurants }) =>
+    restaurants.map(({ state }) => statusOf(state)),
+  );
+  return statusOrder.map((status) => {
+    const count = inLand.filter((other) => other === status).length;
     return (
       count > 0 && (
-        <Badge key={kinds.join()} tone={tone}>
-          {words(count)}
-        </Badge>
+        <StatusPill key={status} status={status}>
+          {statuses[status].count(count)}
+        </StatusPill>
       )
     );
   });
@@ -123,23 +183,17 @@ function RestaurantsByType({ types }: { types: TypeOnDay[] }) {
 
 function TypeGroup({ group: { type, restaurants, namesWithoutHours } }: { group: TypeOnDay }) {
   const Icon = typeIcons[type];
-  const words = restaurantTypes.find((known) => known.type === type);
+  const name = restaurantTypes.find((known) => known.type === type)?.name;
   return (
     <div className="py-3">
-      <div className="flex gap-2.5">
-        <Icon aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-accent" />
-        <div>
-          <h4 className="font-bold text-accent leading-snug">{words?.name}</h4>
-          <p className="text-muted text-sm">{words?.meaning}</p>
-        </div>
+      <div className="flex items-center gap-2.5">
+        <Icon aria-hidden="true" size={20} className="shrink-0 text-accent" />
+        <h4 className="font-bold text-accent leading-snug">{name}</h4>
       </div>
       {restaurants.length > 0 && (
         <ul className="pt-1">
-          {restaurants.map(({ id, name, state }) => (
-            <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1">
-              <span className="flex-1 basis-32 font-semibold">{name}</span>
-              <span className="text-sm tabular-nums">{describe(state)}</span>
-            </li>
+          {restaurants.map((restaurant) => (
+            <RestaurantRow key={restaurant.id} restaurant={restaurant} />
           ))}
         </ul>
       )}
@@ -152,20 +206,38 @@ function TypeGroup({ group: { type, restaurants, namesWithoutHours } }: { group:
   );
 }
 
+function RestaurantRow({ restaurant: { name, state } }: { restaurant: RestaurantOnDay }) {
+  const status = statusOf(state);
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
+      <span className="flex-1 basis-32">
+        <span
+          className={`block leading-snug ${status === "closed" ? "text-muted" : "font-semibold"}`}
+        >
+          {name}
+        </span>{" "}
+        <span className="block text-muted text-sm tabular-nums">{describe(state)}</span>
+      </span>
+      <StatusPill status={status}>{statuses[status].name}</StatusPill>
+    </li>
+  );
+}
+
 function describe(state: RestaurantState): string {
   switch (state.kind) {
     case "refurbishment":
       return "Being refurbished";
     case "closed":
-      return "Not due to open";
+      return "All day";
     case "not-open-now":
       return `Due to be open until ${formatParisTime(state.closesAt)}`;
+    case "soon":
     case "later":
       return `Opens ${formatParisTime(state.opensAt)}`;
     case "open":
       return `Until ${formatParisTime(state.closesAt)}`;
     case "finished":
-      return `Closed at ${formatParisTime(state.closesAt)}`;
+      return `Since ${formatParisTime(state.closesAt)}`;
     case "planned":
       return `${formatParisTime(state.opensAt)} to ${formatParisTime(state.closesAt)}`;
   }

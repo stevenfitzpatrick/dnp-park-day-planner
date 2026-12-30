@@ -117,13 +117,13 @@ const feedIdsByLandAndType: Record<
   },
 };
 
-export const restaurantTypes: { type: RestaurantType; name: string; meaning: string }[] = [
-  { type: "table", name: "Table service", meaning: "Sit down, order from a waiter" },
-  { type: "buffet", name: "Buffet", meaning: "Sit down, help yourself" },
-  { type: "quick", name: "Quick service", meaning: "Order at the counter" },
-  { type: "lounge", name: "Lounge", meaning: "Sit down for drinks and small plates" },
-  { type: "snacks", name: "Snacks and kiosks", meaning: "Stands, treats and ice cream" },
-  { type: "other", name: "Other places", meaning: "We don't know the type yet" },
+export const restaurantTypes: { type: RestaurantType; name: string }[] = [
+  { type: "table", name: "Table service" },
+  { type: "buffet", name: "Buffet" },
+  { type: "quick", name: "Quick service" },
+  { type: "lounge", name: "Lounge" },
+  { type: "snacks", name: "Snacks and kiosks" },
+  { type: "other", name: "Other places" },
 ];
 
 const typeCalled = (word: string) =>
