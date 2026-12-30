@@ -60,6 +60,7 @@ export function StayFields() {
   return (
     <div className="space-y-4">
       <SelectField
+        labelAbove
         label="Hotel"
         value={stay.hotelId ?? ""}
         options={stays}
