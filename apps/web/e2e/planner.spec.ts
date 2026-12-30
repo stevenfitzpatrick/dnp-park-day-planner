@@ -299,7 +299,7 @@ test("live weather in the header opens its details and source, and About credits
 
 for (const { name, code, wind, shows, hides } of [
   { name: "clear", code: 0, wind: 8, shows: ".scene-sun", hides: ".scene-cloud" },
-  { name: "snowy", code: 73, wind: 8, shows: ".falling-snow", hides: ".falling-rain" },
+  { name: "snowy", code: 73, wind: 8, shows: ".falling-snow", hides: ".falling-rain-near" },
   { name: "foggy", code: 45, wind: 8, shows: ".scene-fog", hides: ".gust" },
   { name: "windy", code: 3, wind: 40, shows: ".gust", hides: ".scene-sun" },
 ]) {

@@ -546,7 +546,7 @@
 
 @utility falling {
   position: absolute;
-  inset: -260px -30%;
+  inset: calc(var(--tile) * -1) -30%;
   background: var(--drops);
   rotate: 8deg;
 
@@ -564,10 +564,16 @@
   --speed: 1.8s;
 }
 
-@utility falling-rain {
-  --drops: url("./assets/scene/rain.svg");
-  --tile: 240px;
-  --speed: 1s;
+@utility falling-rain-near {
+  --drops: url("./assets/scene/rain-near.svg");
+  --tile: 360px;
+  --speed: 1.1s;
+}
+
+@utility falling-rain-far {
+  --drops: url("./assets/scene/rain-far.svg");
+  --tile: 280px;
+  --speed: 1.4s;
 }
 
 @utility falling-snow {
