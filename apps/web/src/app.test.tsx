@@ -932,7 +932,9 @@ describe("Today", () => {
     expect(
       card.getAllByRole("heading", { level: 4 }).map(({ textContent }) => textContent),
     ).toEqual(["Quick service", "Quick service", "Snacks and kiosks"]);
-    expect(card.getByText(/No hours listed:/)).toHaveTextContent("No hours listed: Example Stand");
+    expect(card.getByText("No hours listed:").nextElementSibling).toHaveTextContent(
+      "Example Stand",
+    );
     vi.useRealTimers();
   });
 });

@@ -101,7 +101,7 @@ describe("restaurants on a day", () => {
       "winter: closed",
       "works: refurbishment",
     ]);
-    expect(onDay?.[0]?.types[0]?.namesWithoutHours).toEqual(["Example stand"]);
+    expect(onDay?.[0]?.types[0]?.withoutHours).toMatchObject([{ name: "Example stand" }]);
   });
 
   it("groups a land by type, sit-down places first and snacks last", () => {
@@ -169,8 +169,12 @@ describe("Disney Village", () => {
 
   it("shows Annette's Diner as being refurbished only until it may reopen", () => {
     expect(states([villageOnDay("2027-02-28")])).toEqual(["Annette's Diner: refurbishment"]);
-    expect(dinersOn("2027-02-28")?.namesWithoutHours).not.toContain("Annette's Diner");
+    expect(dinersOn("2027-02-28")?.withoutHours.map(({ name }) => name)).not.toContain(
+      "Annette's Diner",
+    );
     expect(states([villageOnDay("2027-03-01")])).toEqual([]);
-    expect(dinersOn("2027-03-01")?.namesWithoutHours).toContain("Annette's Diner");
+    expect(dinersOn("2027-03-01")?.withoutHours.map(({ name }) => name)).toContain(
+      "Annette's Diner",
+    );
   });
 });

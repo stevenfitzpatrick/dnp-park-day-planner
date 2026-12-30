@@ -50,7 +50,7 @@ export type RestaurantOnDay = { id: string; name: string; state: RestaurantState
 export type TypeOnDay = {
   type: RestaurantType;
   restaurants: RestaurantOnDay[];
-  namesWithoutHours: string[];
+  withoutHours: { id: string; name: string }[];
 };
 export type LandOnDay = { name: string; types: TypeOnDay[]; hasHours: boolean };
 
@@ -229,10 +229,10 @@ export function restaurantsOnDay(
         .filter((restaurant) => restaurant.land === land && restaurant.type === type)
         .map((restaurant) => ({ ...restaurant, state: stateOf(restaurant) }));
       const listed = places.flatMap(({ id, name, state }) => (state ? [{ id, name, state }] : []));
-      const namesWithoutHours = places.flatMap(({ name, state }) => (state ? [] : [name])).sort();
-      return places.length > 0
-        ? [{ type, restaurants: listed.sort(openFirst), namesWithoutHours }]
-        : [];
+      const withoutHours = places
+        .flatMap(({ id, name, state }) => (state ? [] : [{ id, name }]))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return places.length > 0 ? [{ type, restaurants: listed.sort(openFirst), withoutHours }] : [];
     });
 
   return landNames
@@ -252,7 +252,9 @@ export function villageOnDay(day: string): LandOnDay {
             restaurants: places
               .filter(isShut)
               .map(({ name }) => ({ id: name, name, state: { kind: "refurbishment" } })),
-            namesWithoutHours: places.filter((place) => !isShut(place)).map(({ name }) => name),
+            withoutHours: places
+              .filter((place) => !isShut(place))
+              .map(({ name }) => ({ id: name, name })),
           },
         ];
   });
