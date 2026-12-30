@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../src/state/trip.ts";
 
+const MIDDAY = Date.parse("2030-01-05T12:00:00+01:00");
+
 const weatherNow = ({
   code,
   isDay,
@@ -12,7 +14,7 @@ const weatherNow = ({
   wind?: number;
 }) => ({
   current: {
-    time: Math.floor(Date.now() / 1000),
+    time: MIDDAY / 1000,
     interval: 900,
     temperature_2m: 7.4,
     weather_code: code,
@@ -34,7 +36,7 @@ const ridesToday = () => {
         parkId: parks[i % 2],
         status,
         queue: { STANDBY: { waitTime: status === "OPERATING" ? i * 5 : null } },
-        lastUpdated: new Date().toISOString(),
+        lastUpdated: new Date(MIDDAY).toISOString(),
       };
     }),
   };
@@ -49,14 +51,14 @@ const hoursToday = () => ({
   schedule: [
     {
       type: "OPERATING",
-      openingTime: new Date(Date.now() - 60_000).toISOString(),
-      closingTime: new Date(Date.now() + 60 * 60_000).toISOString(),
+      openingTime: new Date(MIDDAY - 60_000).toISOString(),
+      closingTime: new Date(MIDDAY + 60 * 60_000).toISOString(),
     },
   ],
 });
 
 const showsToday = () => {
-  const soon = new Date(Date.now() + 60_000).toISOString();
+  const soon = new Date(MIDDAY + 60_000).toISOString();
   const show = (name: string, externalId: string) => ({
     entityType: "SHOW",
     name,
@@ -79,7 +81,7 @@ const PARK_IDS = {
 };
 type Hours = { opensIn: number; closesIn: number }[];
 const parkSchedule = (disneyland: Hours, adventureWorld: Hours = disneyland) => {
-  const fromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  const fromNow = (minutes: number) => new Date(MIDDAY + minutes * 60_000).toISOString();
   const park = (id: string, hours: Hours) => ({
     id,
     schedule: hours.map(({ opensIn, closesIn }) => ({
@@ -108,6 +110,7 @@ const setParkHours = (page: Page, schedule: ReturnType<typeof parkSchedule>) =>
 const test = base.extend<{ page: Page; firstVisit: boolean }>({
   firstVisit: [false, { option: true }],
   page: async ({ page, firstVisit }, use) => {
+    await page.clock.setFixedTime(MIDDAY);
     if (!firstVisit)
       await page.addInitScript((trip) => {
         if (!localStorage.getItem("park-day-planner:trip"))
@@ -156,12 +159,12 @@ test("the ride list holds its order until it is refreshed", async ({ page }) => 
           parkId: "dae968d5-630d-4719-8b06-3d107e944401",
           status: "OPERATING",
           queue: { STANDBY: { waitTime } },
-          lastUpdated: new Date().toISOString(),
+          lastUpdated: new Date(MIDDAY).toISOString(),
         })),
       },
     }),
   );
-  await page.clock.install();
+  await page.clock.install({ time: MIDDAY });
   await page.goto("/rides");
   const names = page.getByRole("main").getByText(/^Ride \d$/);
   await expect(names).toHaveText(["Ride 0", "Ride 1"]);
@@ -671,11 +674,12 @@ test("changing page fades to the top and leaves the header where it was", async 
       return start(update);
     };
   });
+  await transitionsToFinish(page);
   await page.getByRole("link", { name: "Trip", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeInViewport();
   await expect(page.locator("html")).toHaveAttribute("data-faded", "yes");
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  expect((await places(page)).slice(1, -1)).toEqual(headerParts);
+  await expect.poll(async () => (await places(page)).slice(1, -1)).toEqual(headerParts);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "What next?" })).toBeAttached();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
@@ -702,7 +706,7 @@ test("how busy the parks are arrives without moving what is below it", async ({ 
           parkId: "dae968d5-630d-4719-8b06-3d107e944401",
           status: "OPERATING",
           queue: { STANDBY: { waitTime } },
-          lastUpdated: new Date().toISOString(),
+          lastUpdated: new Date(MIDDAY).toISOString(),
         })),
       },
     });
@@ -801,15 +805,18 @@ test("playground changes reach the Now screen", async ({ page }) => {
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const expectNoAccessibilityProblems = async (page: Page) => {
-  await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
-  await expect
+const transitionsToFinish = (page: Page) =>
+  expect
     .poll(() =>
       page.evaluate(
         () => document.getAnimations().filter((motion) => motion instanceof CSSTransition).length,
       ),
     )
     .toBe(0);
+
+const expectNoAccessibilityProblems = async (page: Page) => {
+  await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
+  await transitionsToFinish(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
 };
@@ -837,7 +844,7 @@ for (const path of paths) {
 test.describe("first visit", () => {
   test.use({ firstVisit: true });
   const dayFromNow = (days: number) =>
-    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    new Date(MIDDAY + days * 86_400_000).toISOString().slice(0, 10);
   const step = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
   const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -911,8 +918,7 @@ test.describe("first visit", () => {
       await calendar.locator('[aria-current="date"]').click();
       await expect(calendar).toBeVisible();
       await button(page, "Next month").click();
-      const lastDay = calendar.locator("[data-value]:not([data-outside])").nth(9);
-      await lastDay.click();
+      await calendar.locator("[data-value]:not([data-outside])").first().click();
       await expect(calendar).toBeHidden();
       for (const end of ["Arrive", "Leave"])
         await expect(page.getByLabel(end, { exact: true })).toHaveValue(/^\d\d\/\d\d\/\d{4}$/);
@@ -1063,6 +1069,49 @@ test("navigation is at the bottom on a phone and in the header on a desktop", as
   const { height } = page.viewportSize() ?? { height: 0 };
   if (project.name === "phone") expect(navBox.y + navBox.height).toBe(height - 16);
   else expect(navBox.y + navBox.height).toBeLessThanOrEqual(mainBox.y);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the desktop menu marks the current page and scrolls without a jump in ${colorScheme} mode`, async ({
+    page,
+  }, { project }) => {
+    test.skip(project.name === "phone", "Phone tabs sit at the bottom");
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/rides");
+    const header = page.getByRole("banner");
+    const link = page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Rides" });
+    const layout = () =>
+      page.evaluate(() => ({
+        page: document.documentElement.scrollHeight,
+        header: document.querySelector("header")?.offsetHeight,
+        heading: (document.querySelector("h1")?.getBoundingClientRect().top ?? 0) + scrollY,
+      }));
+    const mark = () => link.evaluate((tab) => getComputedStyle(tab, "::after").backgroundImage);
+    expect(await mark()).toContain(colorScheme === "light" ? "svg" : "none");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    const atTop = await layout();
+    await page.mouse.wheel(0, 300);
+    await expect(header).toHaveAttribute("data-scrolled", "true");
+    await expectNoAccessibilityProblems(page);
+    expect(await layout()).toEqual(atTop);
+  });
+}
+
+test("the desktop menu underlines the current page in high contrast", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name === "phone", "Phone tabs sit at the bottom");
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/rides");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Rides" })).toHaveCSS(
+    "text-decoration-line",
+    "underline",
+  );
+  await expect(menu.getByRole("link", { name: "Trip" })).toHaveCSS("text-decoration-line", "none");
 });
 
 test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {

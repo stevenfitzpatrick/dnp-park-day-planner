@@ -1,6 +1,7 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@fontsource-variable/cabin";
+@import "./menu.css";
 
 /* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
@@ -58,6 +59,17 @@
 
 /* Wide enough for the whole header to share one row. */
 @custom-variant one-row (@media (min-width: 75em) and (min-height: 30em));
+
+@custom-variant light {
+  :root[data-theme="light"] & {
+    @slot;
+  }
+  @media not (prefers-color-scheme: dark) {
+    :root:not([data-theme]) & {
+      @slot;
+    }
+  }
+}
 
 @custom-variant dark {
   :root[data-theme="dark"] & {
