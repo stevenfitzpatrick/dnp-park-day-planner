@@ -517,6 +517,11 @@ describe("Adding a trip", () => {
     expect(screen.queryByText(/until you arrive/)).not.toBeInTheDocument();
     expect(screen.queryByText(/made-up/)).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Your bookings" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Live queues, park times and shows/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See live queue times" })).toHaveAttribute(
+      "href",
+      "/rides",
+    );
   });
 
   it("goes back to the Trip screen when adding is cancelled", async () => {
@@ -669,7 +674,9 @@ describe("How busy it is now", () => {
     expect(card.getByText("140 cm or taller")).toBeVisible();
     expect(card.getByText("40 min")).toBeVisible();
     expect(card.getByText("Rides closed")).toBeVisible();
-    expect(card.queryByRole("link")).toBeNull();
+    expect(card.getAllByRole("link").map((link) => link.textContent.trim())).toEqual([
+      "See live queue times",
+    ]);
   });
 
   it("says unknown, not quiet, when the feed cannot be reached", async () => {

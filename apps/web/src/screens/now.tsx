@@ -18,8 +18,12 @@ import {
   Star,
   Undo2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
+import { parkHours } from "../state/park-hours.ts";
+import { queuesNow } from "../state/queues.ts";
+import { resortLive } from "../state/resort-live.ts";
+import { rideIdea } from "../state/ride-idea.ts";
 import type { Trip, TripAction } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
@@ -30,6 +34,7 @@ import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
 import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
 import { ParkBusyness } from "./park-busyness.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
+import { RideIdeaCard } from "./ride-idea-card.tsx";
 import { ParkToday } from "./trip/park-choice.tsx";
 
 const answerCard =
@@ -55,6 +60,14 @@ export function NowScreen() {
   const notices = resort.status === "normal" ? resort.notices : [];
 
   const hasTrip = trip.stage === "own";
+  const [passedOver, setPassedOver] = useState<string[]>([]);
+  const hours = useSyncExternalStore(parkHours.subscribe, parkHours.current);
+  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
+  const queues = queuesNow(live, Date.parse(now));
+  const idea = hasTrip ? null : rideIdea(queues, hours, now, passedOver);
+  const findingIdea =
+    !hasTrip && (resort.status === "checking" || (!closed && queues.status === "checking"));
+  const settling = resort.status === "checking" || findingIdea ? "settling" : "";
 
   const result = wantsBreak
     ? recommend(snapshot, trip.plan.preferences, { wantsBreak })
@@ -85,16 +98,16 @@ export function NowScreen() {
     });
   const undo = act(() => dispatch({ type: "undo" }));
 
+  const generalHeadline = findingIdea ? "Finding you a ride" : "What’s on in the parks";
+
   return (
     <>
       <Hero size="home" mood={magicTime ? "opening-soon" : asleep?.mood}>
-        <div
-          className={`space-y-1 desk:space-y-2 ${resort.status === "checking" ? "settling" : ""}`}
-        >
+        <div className={`space-y-1 desk:space-y-2 ${settling}`}>
           <Countdown />
           <h1 tabIndex={-1} className="flex items-center gap-2 font-semibold text-lg desk:text-xl">
             {MoodIcon && <MoodIcon aria-hidden="true" size={22} className="shrink-0" />}
-            {words?.label ?? (hasTrip ? "What next?" : "Right now")}
+            {words?.label ?? (hasTrip || idea || findingIdea ? "What next?" : "Right now")}
           </h1>
           <h2
             id="answer"
@@ -102,11 +115,11 @@ export function NowScreen() {
             tabIndex={-1}
             className="text-balance font-bold text-4xl leading-tight tracking-tight desk:text-6xl desk:leading-none"
           >
-            {words?.headline ?? (hasTrip ? headline : "What’s on in the parks")}
+            {words?.headline ?? (hasTrip ? headline : (idea?.headline ?? generalHeadline))}
           </h2>
         </div>
       </Hero>
-      <div className={resort.status === "checking" ? "settling" : undefined}>
+      <div className={settling}>
         <PageBody>
           {magicTime ? (
             <section aria-labelledby="answer" className={answerCard}>
@@ -120,25 +133,37 @@ export function NowScreen() {
                 <p>{moodWords[asleep.mood].body}</p>
                 <ParkMoodList parks={asleep.parks} now={now} />
               </div>
-              <div className="grid content-center gap-2">
-                {asleep.mood !== "sleeping" && <QueueTimesLink />}
-                {hasTrip && (
-                  <Button onClick={act(() => setPractising(true))}>
-                    <Sparkles aria-hidden="true" size={20} /> Try a practice suggestion
-                  </Button>
-                )}
-              </div>
+              {(asleep.mood === "opening-soon" || hasTrip) && (
+                <div className="grid content-center gap-2">
+                  {asleep.mood === "opening-soon" && <QueueTimesLink />}
+                  {hasTrip && (
+                    <Button onClick={act(() => setPractising(true))}>
+                      <Sparkles aria-hidden="true" size={20} /> Try a practice suggestion
+                    </Button>
+                  )}
+                </div>
+              )}
+            </section>
+          ) : idea ? (
+            <section aria-labelledby="answer" className={answerCard}>
+              {notices.length > 0 && (
+                <div className="border-line border-b pb-2 desk:lg:col-span-2">
+                  <ParkMoodList parks={notices} now={now} />
+                </div>
+              )}
+              <RideIdeaCard
+                idea={idea}
+                onShowAnother={(passOver) => act(() => setPassedOver(passOver))()}
+              />
+            </section>
+          ) : findingIdea ? (
+            <section aria-labelledby="answer" className={answerCard}>
+              <p className="min-h-[15rem] text-muted desk:min-h-[9rem]">
+                Checking the live queues.
+              </p>
             </section>
           ) : !hasTrip ? (
-            <section aria-labelledby="answer" className={answerCard}>
-              <div className="min-w-0 space-y-3">
-                <p>Live queues, park times and shows, all as they are today.</p>
-                {notices.length > 0 && <ParkMoodList parks={notices} now={now} />}
-              </div>
-              <div className="grid content-center">
-                <QueueTimesLink />
-              </div>
-            </section>
+            <div className="desk:h-2" />
           ) : (
             <section aria-labelledby="answer" className={answerCard}>
               {justRecorded && (

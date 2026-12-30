@@ -283,3 +283,63 @@ describe("ranking", () => {
     expect(ranked(recommend(reversed, preferences))).toEqual(ranked(recommend(legs, preferences)));
   });
 });
+
+describe("with no location, like someone browsing from home", () => {
+  const browsing = (usual: Record<string, number>, change: Partial<Snapshot> = {}): Snapshot => ({
+    ...reference,
+    currentAreaId: null,
+    travel: [],
+    party: [],
+    commitments: [],
+    weather: { status: "unknown" },
+    activities: reference.activities.map((activity) => ({
+      ...activity,
+      durationMinutes: null,
+      exposure: "unknown",
+      usualWaitMinutes: usual[activity.id] ?? null,
+    })),
+    ...change,
+  });
+  const patient = { ...preferences, maxWaitMinutes: 60 };
+
+  it("ranks by the wait alone, without promising a walk or a finish time", () => {
+    const snapshot = browsing({});
+    const result = recommend(snapshot, patient);
+    expect(ranked(result)).toEqual(["dumbo", "small-world", "peter-pan"]);
+    expect(timing(result, "dumbo")).toBeNull();
+    expect(explain(result, snapshot).body).toBe(
+      "The posted wait is 10 minutes. Next best is It's a Small World, at 10 minutes.",
+    );
+  });
+
+  it("finds a popular ride worth a longer wait", () => {
+    const snapshot = browsing({ "peter-pan": 90, "small-world": 11 });
+    const result = recommend(snapshot, patient);
+    expect(ranked(result)).toEqual(["peter-pan", "small-world", "dumbo"]);
+    expect(explain(result, snapshot).body).toMatch(
+      "The posted wait is 40 minutes, compared with about 90 minutes usually.",
+    );
+  });
+
+  it("says when the wait is old", () => {
+    const snapshot = browsing({}, { waitsObservedAt: at("11:05") });
+    expect(explain(recommend(snapshot, patient), snapshot).body).toMatch(
+      "The wait was 10 minutes when last seen, 10 minutes ago.",
+    );
+  });
+
+  it("still applies the queue limit, park hours and unknown waits", () => {
+    expect(ranked(recommend(browsing({ "peter-pan": 90 }), preferences))).not.toContain(
+      "peter-pan",
+    );
+    const closed = recommend(browsing({}, { now: at("22:05") }), patient);
+    expect(issues(closed, "dumbo")).toContain("outside-park-hours");
+    const noWaits = recommend(browsing({}, { waitsObservedAt: null }), patient);
+    expect(noWaits.decision.kind).toBe("waits-unknown");
+  });
+
+  it("needs the walk and the ride's length once a location is given", () => {
+    const result = recommend(browsing({}, { currentAreaId: "fantasyland" }), patient);
+    expect(issues(result, "dumbo")).toEqual(["route-unknown", "duration-unknown"]);
+  });
+});

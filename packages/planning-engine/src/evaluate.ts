@@ -1,7 +1,7 @@
 import type { PlannerConfig } from "./config.ts";
 import type { Activity, Commitment, PartyMember, Preferences, Snapshot } from "./model.ts";
 import { addMinutes, type Instant, minutesBetween, toMs } from "./time.ts";
-import { walkMinutes } from "./travel.ts";
+import { placeOfArea, walkMinutes } from "./travel.ts";
 
 /** Facts that rule an activity out. */
 export type RejectionCode =
@@ -24,13 +24,15 @@ export type UnknownCode =
   | "height-unknown"
   | "restriction-unknown"
   | "route-unknown"
+  | "duration-unknown"
   | "hours-unknown";
 
 export type Issue =
   | { type: "rejection"; code: RejectionCode; detail: string }
   | { type: "unknown"; code: UnknownCode; detail: string };
 
-export type ScoreFactor = "favourite" | "disliked" | "wait" | "walk" | "rain" | "repeat";
+export type ScoreFactor =
+  "favourite" | "disliked" | "wait" | "usual-wait" | "walk" | "rain" | "repeat";
 
 export type Timing = {
   walkMinutes: number;
@@ -56,6 +58,8 @@ export type Evaluation = {
   issues: Issue[];
   /** Null whenever any part of the sum is unknown: no precise promise without the facts. */
   timing: Timing | null;
+  /** Known even when the walk or the ride's length is not. */
+  waitMinutes: number | null;
   /** Known even when the wait is not. */
   walkMinutes: number | null;
   score: number;
@@ -99,9 +103,14 @@ export function evaluateActivity(
       );
   }
 
-  const here = { id: snapshot.currentAreaId, areaId: snapshot.currentAreaId };
+  const here = placeOfArea(snapshot.currentAreaId);
   const walk = walkMinutes(snapshot.travel, here, activity);
-  if (walk === null) unknown("route-unknown", "No walking time to this ride");
+  const duration = activity.durationMinutes;
+  // Someone who has not said where they are is choosing a ride, not timing a day.
+  if (here !== null) {
+    if (walk === null) unknown("route-unknown", "No walking time to this ride");
+    if (duration === null) unknown("duration-unknown", "Ride length not known");
+  }
 
   const area = snapshot.areas.find((a) => a.id === activity.areaId);
   const park = snapshot.parks.find((p) => p.id === area?.parkId);
@@ -119,11 +128,11 @@ export function evaluateActivity(
   }
 
   let timing: Timing | null = null;
-  if (walk !== null && park?.hours && (!nextCommitment || onward !== null)) {
-    // With an unknown wait this is the best possible case, used only to reject what cannot fit.
+  if ((walk !== null || here === null) && park?.hours && (!nextCommitment || onward !== null)) {
+    // With anything unknown this is the best possible case, used only to reject what cannot fit.
     const candidate = calculateTiming(
       snapshot.now,
-      { walk, wait: wait ?? 0, duration: activity.durationMinutes, onward: onward ?? 0 },
+      { walk: walk ?? 0, wait: wait ?? 0, duration: duration ?? 0, onward: onward ?? 0 },
       park.hours.opensAt,
       nextCommitment,
     );
@@ -134,15 +143,16 @@ export function evaluateActivity(
         "misses-booking",
         `Reaches ${nextCommitment?.title} ${-candidate.booking.spareMinutes} min after your target arrival`,
       );
-    if (wait !== null) timing = candidate;
+    if (walk !== null && wait !== null && duration !== null) timing = candidate;
   }
 
-  const scoreParts = scoreActivity(snapshot, preferences, config, activity, walk, timing);
+  const scoreParts = scoreActivity(snapshot, preferences, config, activity, { walk, wait }, timing);
   return {
     activity,
     feasible: issues.length === 0,
     issues,
     timing,
+    waitMinutes: wait,
     walkMinutes: walk,
     score: scoreParts.reduce((sum, part) => sum + part.points, 0),
     scoreParts,
@@ -212,7 +222,7 @@ function scoreActivity(
   preferences: Preferences,
   { weights, rainMarginMinutes }: PlannerConfig,
   activity: Activity,
-  walk: number | null,
+  { walk, wait }: { walk: number | null; wait: number | null },
   timing: Timing | null,
 ): Evaluation["scoreParts"] {
   const parts: Evaluation["scoreParts"] = [];
@@ -224,8 +234,11 @@ function scoreActivity(
   if (snapshot.completedActivityIds.includes(activity.id)) add("repeat", weights.repeat);
   if (walk !== null)
     add("walk", walk * weights.walkMinute * (preferences.tired ? weights.tiredWalkMultiplier : 1));
+  if (wait !== null) {
+    add("wait", (wait + (timing?.gateMinutes ?? 0)) * weights.waitMinute);
+    add("usual-wait", (activity.usualWaitMinutes ?? 0) * weights.usualWaitMinute);
+  }
   if (timing) {
-    add("wait", (timing.waitMinutes + timing.gateMinutes) * weights.waitMinute);
     if (activity.exposure === "outdoor" && rainOverlaps(snapshot, timing, rainMarginMinutes))
       add("rain", weights.rainExposure);
   }

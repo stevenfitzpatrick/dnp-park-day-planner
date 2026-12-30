@@ -73,6 +73,17 @@ standby queues in the shared live feed.
   Mickey's PhilharMagic is left out because it had no 2026 average.
 - A "big ride" is one we class as a thrill ride, or one whose usual queue is 40 minutes or more.
 
+## A next ride without a trip
+
+With no trip saved, the Now screen still suggests a ride, from the same live queues, park hours and
+usual waits as above. [Decision 6](decisions/0006-suggesting-without-a-trip.md) explains the ranking.
+
+- Only rides with a usual wait are candidates, so the railway, riverboat, street vehicles and Mickey's
+  PhilharMagic are never suggested.
+- Only parks open now by their published hours count. With no hours or no live queues we suggest nothing.
+- It knows nothing about the visitor, so it shows the height limit instead of checking it, and does
+  not allow for walking or rain.
+
 ## Weather for each trip day
 
 The Trip screen lists every day of the visitor's own trip.

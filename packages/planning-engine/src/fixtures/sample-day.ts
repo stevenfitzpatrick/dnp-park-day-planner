@@ -15,7 +15,16 @@ const ride = (
   exposure: Activity["exposure"],
   minHeightCm: Activity["minHeightCm"] = null,
   intensity: Activity["intensity"] = "gentle",
-): Activity => ({ id, name, areaId, durationMinutes, exposure, minHeightCm, intensity });
+): Activity => ({
+  id,
+  name,
+  areaId,
+  durationMinutes,
+  exposure,
+  minHeightCm,
+  intensity,
+  usualWaitMinutes: null,
+});
 
 const extraActivities: Activity[] = [
   ride("carousel", "Le Carrousel de Lancelot", "fantasyland", 3, "outdoor"),
