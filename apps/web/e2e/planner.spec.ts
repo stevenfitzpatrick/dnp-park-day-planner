@@ -897,7 +897,7 @@ test.describe("first visit", () => {
       await check();
       await button(page, "See my plan").click();
       await expect(page.getByText("20 days until you arrive")).toBeVisible();
-      await expect(page.getByText("Example Bistro").first()).toBeVisible();
+      await expect(page.getByText("Nothing booked for today.")).toBeVisible();
       await check();
     });
   }

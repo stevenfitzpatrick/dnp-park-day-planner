@@ -1,3 +1,4 @@
+import { parisDate } from "@planner/planning-engine";
 import { useSyncExternalStore } from "react";
 
 const MINUTE = 60_000;
@@ -25,4 +26,10 @@ export function onEachMinute(listener: () => void): () => void {
 
 export function useCurrentTime(): string {
   return new Date(useSyncExternalStore(onEachMinute, currentMinute)).toISOString();
+}
+
+export function useToday(): string {
+  return useSyncExternalStore(onEachMinute, () =>
+    parisDate(new Date(currentMinute()).toISOString()),
+  );
 }

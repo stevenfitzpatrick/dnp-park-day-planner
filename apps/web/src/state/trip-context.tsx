@@ -3,13 +3,15 @@ import {
   createContext,
   type Dispatch,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
   useReducer,
 } from "react";
+import { useToday } from "./clock.ts";
 import { loadTrip, saveTrip } from "./storage.ts";
-import { type Trip, type TripAction, toSnapshot, tripReducer } from "./trip.ts";
+import { onToday, type Trip, type TripAction, toSnapshot, tripReducer } from "./trip.ts";
 
 type TripContextValue = {
   trip: Trip;
@@ -21,13 +23,19 @@ type TripContextValue = {
 
 const TripContext = createContext<TripContextValue | null>(null);
 
+const reduceOnToday = (trip: Trip, { action, today }: { action: TripAction; today: string }) =>
+  tripReducer(onToday(trip, today), action);
+
 export function TripProvider({ children }: { children: ReactNode }) {
-  const [trip, dispatch] = useReducer(tripReducer, undefined, loadTrip);
+  const today = useToday();
+  const [stored, send] = useReducer(reduceOnToday, undefined, loadTrip);
+  const trip = useMemo(() => onToday(stored, today), [stored, today]);
+  const dispatch = useCallback((action: TripAction) => send({ action, today }), [today]);
   useEffect(() => saveTrip(trip), [trip]);
   const value = useMemo(() => {
     const snapshot = toSnapshot(trip);
     return { trip, snapshot, recommendation: recommend(snapshot, trip.plan.preferences), dispatch };
-  }, [trip]);
+  }, [trip, dispatch]);
   return <TripContext value={value}>{children}</TripContext>;
 }
 
