@@ -1,7 +1,7 @@
 import { Utensils } from "lucide-react";
 import type { ReactNode } from "react";
 import { restaurantNameFor } from "../data/restaurant-facts.ts";
-import { HotelBadge, RoundIcon } from "./hotel-art.tsx";
+import { RoundIcon } from "./hotel-art.tsx";
 
 const files = import.meta.glob<string>("../assets/restaurants/*.svg", {
   eager: true,
@@ -46,25 +46,12 @@ export function RestaurantBadge({ place: { id, name } }: { place: NamedPlace }) 
   );
 }
 
-const hotelByRestaurant = new Map([
-  ["downtown-restaurant", "new-york"],
-  ["manhattan-restaurant", "new-york"],
-  ["royal-banquet", "disneyland-hotel"],
-  ["table-de-lumiere", "disneyland-hotel"],
-  ["yacht-club", "newport-bay"],
-]);
-const longerNames = new Map([
+const listedNames = new Map([
   ["agrabah-cafe", "Agrabah Café Restaurant"],
   ["billy-bobs", "Billy Bob's Country Western Saloon"],
+  ["royal-banquet", "Royal Banquet"],
 ]);
 
 export function BookingPlaceBadge({ place }: { place: NamedPlace }) {
-  const hotelId = hotelByRestaurant.get(place.id);
-  if (hotelId)
-    return (
-      <SameSize>
-        <HotelBadge hotelId={hotelId} />
-      </SameSize>
-    );
-  return <RestaurantBadge place={{ ...place, name: longerNames.get(place.id) ?? place.name }} />;
+  return <RestaurantBadge place={{ ...place, name: listedNames.get(place.id) ?? place.name }} />;
 }

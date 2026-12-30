@@ -121,7 +121,7 @@ export const restaurantTypes: { type: RestaurantType; name: string }[] = [
   { type: "table", name: "Table service" },
   { type: "buffet", name: "Buffet" },
   { type: "quick", name: "Quick service" },
-  { type: "lounge", name: "Lounge" },
+  { type: "lounge", name: "Bars and lounges" },
   { type: "snacks", name: "Snacks and kiosks" },
   { type: "other", name: "Other places" },
 ];
@@ -167,10 +167,10 @@ export function restaurantFacts(id: string, parkFeedId: string) {
   );
 }
 
-type VillagePlace = { name: string; type: RestaurantType; closedBefore?: string };
+export type TypedInPlace = { name: string; type: RestaurantType; closedBefore?: string };
 
 export const DISNEY_VILLAGE = "Disney Village";
-export const villageRestaurants: VillagePlace[] = [
+export const villageRestaurants: TypedInPlace[] = [
   { name: "Annette's Diner", type: "table", closedBefore: "2027-03-01" },
   { name: "Brasserie Rosalie", type: "table" },
   { name: "Casa Giulia", type: "table" },

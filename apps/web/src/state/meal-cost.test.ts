@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hotelRestaurants } from "../data/hotel-restaurants.ts";
 import { allMenus, menuFor, menuNames } from "../data/menus/index.ts";
 import { parkRestaurantNames, villageRestaurants } from "../data/restaurant-facts.ts";
 import { formatPrice, mealCost } from "./meal-cost.ts";
@@ -60,7 +61,10 @@ it("counts everyone at one price where there is no children's menu", () => {
 });
 
 describe("the menus", () => {
-  const listed = [...parkRestaurantNames, ...villageRestaurants.map(({ name }) => name)];
+  const listed = [
+    ...parkRestaurantNames,
+    ...[...villageRestaurants, ...hotelRestaurants].map(({ name }) => name),
+  ];
 
   it("use the names in the restaurant list", () => {
     expect(menuNames.filter((name) => !listed.includes(name))).toEqual([]);
@@ -72,6 +76,9 @@ describe("the menus", () => {
       "WEB Food Truck",
       "Annette's Diner",
       "McDonald's",
+      "La Forêt Secrète",
+      "Starbucks at Hotel Cheyenne",
+      "Starbucks at Hotel Santa Fe",
     ]);
   });
 

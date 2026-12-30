@@ -19,6 +19,7 @@ import { Fragment, useSyncExternalStore } from "react";
 import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
 import { resortLive } from "../state/resort-live.ts";
 import {
+  hotelsByType,
   type LandOnDay,
   type RestaurantOnDay,
   type RestaurantState,
@@ -28,6 +29,7 @@ import {
   villageOnDay,
 } from "../state/restaurants.ts";
 import { FoldingList } from "../ui/controls.tsx";
+import { HotelBadge, HotelPicture } from "../ui/hotel-art.tsx";
 import { Section } from "../ui/layout.tsx";
 import { RestaurantBadge } from "../ui/restaurant-art.tsx";
 import { useDay } from "./day-cards.tsx";
@@ -38,6 +40,7 @@ export function Restaurants({ day: picked }: { day?: string }) {
   return (
     <Section title="Restaurants" icon={Utensils} action={label}>
       <OpeningHours day={day} />
+      <InTheHotels />
     </Section>
   );
 }
@@ -97,6 +100,31 @@ function OpeningHours({ day }: { day: string }) {
         )}
         {lands && day > today && <p>Planned hours, which can change.</p>}
       </div>
+    </div>
+  );
+}
+
+const hotelSections = hotelsByType.map(({ hotel, count, types }) => ({
+  id: hotel.id,
+  title: hotel.name,
+  icon: <HotelBadge hotelId={hotel.id} />,
+  summary: <span className="text-muted text-sm">{count} places to eat or drink</span>,
+  content: (
+    <div className="grid items-start gap-3 desk:grid-cols-2">
+      <HotelPicture hotel={hotel} />
+      <RestaurantsByType types={types} listNames />
+    </div>
+  ),
+}));
+
+function InTheHotels() {
+  return (
+    <div className="mt-4 border-line border-t pt-4">
+      <h3 className="font-bold text-title text-xl">In the Disney hotels</h3>
+      <p className="pt-1 pb-2 text-muted text-sm">
+        We have no live hours for these. Many of the menus say when meals are served.
+      </p>
+      <FoldingList label="Restaurants by hotel" startOpen={false} sections={hotelSections} />
     </div>
   );
 }

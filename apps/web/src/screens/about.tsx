@@ -77,12 +77,13 @@ export function AboutScreen() {
                 We leave out playgrounds, walk-throughs, the shooting gallery, character meets and
                 reserved viewing areas, and shorten some ride and restaurant names. The feed does
                 not say which land a restaurant is in or what type it is, so we added those from fan
-                guides. Disney Village is not in the feed at all: we typed in its restaurants from
-                fan guides on 30 December 2026, without opening hours. The menus are typed in too,
-                in our own words, from the restaurants' own published menus, and each one shows its
-                date. We leave out Christmas dishes, and found no official menu for the two food
-                trucks, Annette's Diner or McDonald's. Show names link to their official pages where
-                we found one.
+                guides. Disney Village and the hotels are not in the feed at all: we typed in their
+                restaurants from fan guides on 30 December 2026, without opening hours. The menus
+                are typed in too, in our own words, from the restaurants' own published menus, and
+                each one shows its date. We leave out Christmas dishes, and found no official menu
+                for the two food trucks, Annette's Diner, McDonald's, La Forêt Secrète or the
+                Starbucks in two of the hotels. Show names link to their official pages where we
+                found one.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>

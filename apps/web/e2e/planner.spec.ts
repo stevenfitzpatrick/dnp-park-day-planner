@@ -1627,6 +1627,26 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   await expect(seeMenu).toBeFocused();
 });
 
+test("hotel restaurants fold open by hotel and fit a small phone at 200% text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { name: "In the Disney hotels" })).toBeVisible();
+  await page.getByRole("button", { name: /^Hotel Cheyenne/ }).press("Enter");
+  await expect(page.getByRole("img", { name: "Drawing of Hotel Cheyenne" })).toBeVisible();
+  await expect(page.getByText("Chuck Wagon Café")).toBeVisible();
+  await expectNoAccessibilityProblems(page);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+  const seeMenu = page.getByRole("button", { name: "See menu for Chuck Wagon Café" });
+  await seeMenu.click();
+  const menu = page.getByRole("dialog", { name: "Chuck Wagon Café" });
+  await expect(menu.getByRole("heading", { name: "Set menus" })).toBeVisible();
+  await expectNoAccessibilityProblems(page);
+  expect(await menu.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+});
+
 test.describe("Today on a wide screen", () => {
   test.skip(({ isMobile }) => isMobile, "Phones have no side menu");
   const menuOf = (page: Page) => page.getByRole("navigation", { name: "On this page" });
