@@ -1,6 +1,6 @@
 import type { Member } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
-import { NumberField } from "../../ui/controls.tsx";
+import { NumberField } from "../../ui/date-and-number-fields.tsx";
 
 const TYPICAL_CHILD_HEIGHT_CM = 110;
 

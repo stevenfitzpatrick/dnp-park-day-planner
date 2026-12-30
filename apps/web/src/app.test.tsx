@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { App } from "./app.tsx";
+import { App, everyScreenReady } from "./app.tsx";
 import { forgetAccount } from "./state/account.ts";
 import { favourites } from "./state/favourites.ts";
 import { homeScreen } from "./state/home-screen.ts";
@@ -11,7 +11,8 @@ import { resortLive } from "./state/resort-live.ts";
 import { loadTrip, saveTrip } from "./state/storage.ts";
 import { newTrip, sampleTrip } from "./state/trip.ts";
 
-beforeAll(() => {
+beforeAll(async () => {
+  await everyScreenReady();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 

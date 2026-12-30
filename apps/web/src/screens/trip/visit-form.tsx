@@ -9,7 +9,7 @@ import { type ReactNode, type SubmitEvent, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Plan, TripDates } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
-import { DateRangeField, TimeField } from "../../ui/controls.tsx";
+import { DateRangeField, TimeField } from "../../ui/date-and-number-fields.tsx";
 import { focusFirstError } from "../../ui/focus.ts";
 
 const saveMessages = { unchanged: "", saved: "Saved", unsaved: "Not saved yet." };

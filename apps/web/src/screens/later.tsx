@@ -1,0 +1,66 @@
+import { type ComponentType, lazy, Suspense, useState } from "react";
+import { Button } from "../ui/controls.tsx";
+import { PageBody, PageTitle } from "../ui/hero.tsx";
+import { Section } from "../ui/layout.tsx";
+
+function DidNotLoad() {
+  return (
+    <>
+      <PageTitle title="This page didn't load" />
+      <PageBody>
+        <Section title="Try again">
+          <p className="mb-3">Check your signal, then load the page again.</p>
+          <Button variant="primary" onClick={() => window.location.reload()}>
+            Load again
+          </Button>
+        </Section>
+      </PageBody>
+    </>
+  );
+}
+
+type LaterScreen<Props extends object> = {
+  name: string;
+  current: () => ComponentType<Props>;
+  isReady: () => Promise<boolean>;
+};
+
+/** A screen kept out of the first download. */
+export function later<Props extends object>(
+  name: string,
+  load: () => Promise<ComponentType<Props>>,
+): LaterScreen<Props> {
+  let loaded: ComponentType<Props> | undefined;
+  const loadScreen = async () => {
+    loaded ??= await load();
+    return loaded;
+  };
+  const Loading = lazy(async () => ({
+    default: await loadScreen().catch((): ComponentType<Props> => DidNotLoad),
+  }));
+  return {
+    name,
+    current: () => loaded ?? Loading,
+    isReady: () =>
+      loadScreen().then(
+        () => true,
+        () => false,
+      ),
+  };
+}
+
+type LaterProps<Props extends object> = { screen: LaterScreen<Props>; given: NoInfer<Props> };
+
+/** Opens without a gap once the screen has loaded. */
+export function Later<Props extends object>({ screen, given }: LaterProps<Props>) {
+  return <LoadedOrLoading key={screen.name} screen={screen} given={given} />;
+}
+
+function LoadedOrLoading<Props extends object>({ screen, given }: LaterProps<Props>) {
+  const [Screen] = useState(screen.current);
+  return (
+    <Suspense>
+      <Screen {...given} />
+    </Suspense>
+  );
+}

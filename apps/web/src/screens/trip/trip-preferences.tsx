@@ -1,5 +1,6 @@
 import { useTrip } from "../../state/trip-context.tsx";
-import { NumberField, SwitchField, ToggleList } from "../../ui/controls.tsx";
+import { SwitchField, ToggleList } from "../../ui/controls.tsx";
+import { NumberField } from "../../ui/date-and-number-fields.tsx";
 import { DoneButton, EditablePart } from "./editable-part.tsx";
 
 export function TripPreferences() {
