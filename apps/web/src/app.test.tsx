@@ -8,7 +8,7 @@ import { homeScreen } from "./state/home-screen.ts";
 import { PARK_HOURS_URL } from "./state/park-hours.ts";
 import { resortLive } from "./state/resort-live.ts";
 import { loadTrip, saveTrip } from "./state/storage.ts";
-import { sampleTrip } from "./state/trip.ts";
+import { newTrip, sampleTrip } from "./state/trip.ts";
 
 beforeAll(() => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -936,6 +936,21 @@ describe("Signing in", () => {
     await screen.findByRole("heading", { level: 1, name: "Trip" });
     expect(asked.mock.calls.filter(([url]) => url.startsWith("/api"))).toEqual([]);
     expect(accountButton()).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Sign in" }));
+    const panel = await screen.findByRole("dialog", { hidden: true });
+    expect(within(panel).getByText("Only for people who have been invited.")).toBeInTheDocument();
+    expect(within(panel).getByText("Sign in with Google")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["mentions", sampleTrip, 1],
+    ["doesn't mention", newTrip, 0],
+  ])("%s the trip on this device when signed in", async (_, trip, times) => {
+    saveTrip(trip);
+    answer(200, person);
+    open("/sign-in");
+    await screen.findByText("Signed in as alex@example.com");
+    expect(screen.queryAllByText(/only on this device/)).toHaveLength(times);
   });
 
   it.each([
@@ -954,7 +969,7 @@ describe("Signing in", () => {
     expect(screen.getByRole("heading", { name: "Signing in didn't work" })).toBeVisible();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Sign in with Google" }));
-    expect(await screen.findByText(/We couldn't reach Google/)).toBeVisible();
+    expect(await screen.findByText(/We couldn't open Google's sign-in/)).toBeVisible();
   });
 
   it("remembers someone without signal, and forgets them once access is removed", async () => {

@@ -68,8 +68,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     await context.setOffline(false);
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(account).toHaveCount(0);
-    await page.goto("/sign-in");
+    await page.keyboard.press("Escape");
+    const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+    await expect(signIn).toBeFocused();
+    await signIn.click();
     await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+    await expectAccessible(page);
   });
 }
 

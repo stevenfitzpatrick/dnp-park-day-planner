@@ -83,7 +83,7 @@ function Header({ still }: { still: boolean }) {
         <div className="contents desk:flex desk:basis-full desk:flex-wrap desk:items-center desk:justify-end desk:gap-x-3 one-row:ml-auto one-row:basis-auto">
           <ComingUp />
           <ParisTime />
-          <div className="-mr-[11px] flex flex-1 basis-36 items-center justify-end gap-1 desk:flex-none desk:basis-auto desk:gap-2">
+          <div className="flex flex-1 basis-36 items-center justify-end gap-1 desk:flex-none desk:basis-auto desk:gap-2">
             <LiveWeather />
             <ThemeToggle still={still} />
             <HeaderAccount />
@@ -139,7 +139,7 @@ function ParisTime() {
         className="rounded-[3px] border border-white/80"
       />
       <span>
-        Paris time{" "}
+        <span className="max-[399px]:sr-only">Paris time</span>{" "}
         <time dateTime={now} className="clock-face font-bold">
           {formatParisTime(now)}
         </time>
