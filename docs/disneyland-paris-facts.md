@@ -268,6 +268,25 @@ Plaza Gardens.
 
 **For the app:** take the hours live, never from this page.
 
+## Disney Village restaurants
+
+Checked 30 December 2026. Reported: [DLand Tables' list][dlt-village],
+[Magically Different Mouse on 2026][mdm-2026] and [Julie Ears' Village guide][je-village]. Official
+news from November 2025: [Disney Village projects][off-village-news].
+
+- **Annette's Diner** has been closed for refurbishment since 5 January 2026. Its reopening was given as
+  early 2027 and lately as spring 2027.
+- **Rainforest Cafe** closed for good on 15 November 2026.
+- **Casa Giulia** (table service) and its counter, Giulia Express, opened on 1 December 2026.
+- **Vapiano** is counter service. Work inside was reported to run from late 2026 into 2027. One site says
+  it closes for this, two say it stays open.
+- Billy Bob's building has two buffets, Billy Bob's Buffet and La Grange, as well as the saloon bar.
+- Le Comptoir is Brasserie Rosalie's takeaway counter.
+- **Opening hours:** the guides give exact hours for only two places, and none of them is live.
+
+**For the app:** the list is typed in by hand, so check it again when the Village changes. We treat
+Annette's as closed until 1 March 2027, our own cautious guess, and as unknown after that.
+
 ## Shows and fireworks
 
 Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Reported:
@@ -299,6 +318,10 @@ arrival time.
 [dlrp-characters]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/dining-with-disney-characters.html
 [mftuk-hours]: https://mickeyfromthe.uk/article/disneyland-paris-opening-times-full-park-hours-guide
 [mftuk-viewing]: https://mickeyfromthe.uk/reviews/disneyland-paris-reserved-viewing-area-review
+[dlt-village]: https://dlandtables.com/guides/restaurants-disney-village
+[mdm-2026]: https://magicallydifferentmouse.com/2026/12/25/what-happened-in-disneyland-paris-in-2026/
+[je-village]: https://julieears.com/en/guides/disney-village/
+[off-village-news]: https://news.disneylandparis.com/en/a-host-of-new-projects-at-disney-village-in-the-coming-months/
 [dfb-plaza]: https://www.disneyfoodblog.com/2026/04/14/a-popular-disney-restaurant-is-getting-a-major-refurbishment-and-will-be-closed-until-2027/
 [dining-emt]: https://www.disneydining.com/disney-extra-magic-time-cut-cj1/
 [sap-premier]: https://www.sortiraparis.com/en/what-to-visit-in-paris/walks/articles/351578-disney-premier-access-at-disneyland-paris-prices-and-how-the-skip-the-line-passes-work

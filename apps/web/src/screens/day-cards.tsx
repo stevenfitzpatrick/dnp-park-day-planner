@@ -172,12 +172,10 @@ export function useTodaysShows() {
   return { status: live.status, performances, day: today, now };
 }
 
-export const NO_SHOW_TIMES = "Today's show times are not available right now.";
-
-export function TodaysShows({ wide = false }: { wide?: boolean }) {
+function TodaysShows({ wide = false }: { wide?: boolean }) {
   const { status, ...shows } = useTodaysShows();
-  if (status === "checking") return <CheckingShows />;
-  return <ShowList {...shows} wide={wide} none={NO_SHOW_TIMES} />;
+  if (status === "checking") return <CheckingShows wide={wide} />;
+  return <ShowList {...shows} wide={wide} none="Today's show times are not available right now." />;
 }
 
 function FutureShows({ day, now }: DayProps) {
@@ -202,30 +200,30 @@ function FutureShows({ day, now }: DayProps) {
   );
 }
 
-export function CheckingShows() {
-  return <p className="min-h-[24rem] text-muted">Checking show times</p>;
+function CheckingShows({ wide = false }: { wide?: boolean }) {
+  return (
+    <p className={`${wide ? "min-h-[46rem]" : "min-h-[24rem]"} text-muted`}>Checking show times</p>
+  );
 }
 
-export function ShowList({
+function ShowList({
   performances,
   day,
   now,
   none,
   note,
   wide = false,
-  underPark = false,
 }: DayProps & {
   performances: Performance[];
   none: string;
   note?: string;
   wide?: boolean;
-  underPark?: boolean;
 }) {
   const { upcoming, finished } = showsOnDay(performances, day, now);
   if (upcoming.length === 0 && finished === 0) return <p className="text-muted">{none}</p>;
   const half = Math.ceil(upcoming.length / 2);
   const row = (show: DayShow) => (
-    <ShowRow key={`${show.code} ${show.name}`} show={show} now={now} underPark={underPark} />
+    <ShowRow key={`${show.code} ${show.name}`} show={show} now={now} />
   );
   return (
     <>
@@ -242,23 +240,17 @@ export function ShowList({
       ) : (
         <SplitList>{upcoming.map(row)}</SplitList>
       )}
-      <FinishedShows count={finished} />
+      {finished > 0 && (
+        <p className="border-line border-t pt-2.5 text-muted text-sm">
+          {finished} finished earlier today.
+        </p>
+      )}
       {note && <p className="mt-2 text-muted text-sm">{note}</p>}
     </>
   );
 }
 
-export function FinishedShows({ count }: { count: number }) {
-  return (
-    count > 0 && (
-      <p className="border-line border-t pt-2.5 text-muted text-sm">
-        {count} finished earlier today.
-      </p>
-    )
-  );
-}
-
-function ShowRow({ show, now, underPark }: { show: DayShow; now: string; underPark: boolean }) {
+function ShowRow({ show, now }: { show: DayShow; now: string }) {
   return (
     <SplitRow
       aside={
@@ -272,24 +264,16 @@ function ShowRow({ show, now, underPark }: { show: DayShow; now: string; underPa
       below={show.later.length > 0 && <LaterTimes show={show} />}
     >
       <ShowName code={show.code} name={show.name} />
-      <ShowPlace show={show} underPark={underPark} />
+      <p className="text-muted text-sm">
+        {show.kind === "fireworks" && (
+          <span className="font-semibold text-ink">
+            <FireworkIcon aria-hidden="true" size={16} className="mr-1 inline" />
+            Fireworks,{" "}
+          </span>
+        )}
+        {show.park ?? "Park unknown"}
+      </p>
     </SplitRow>
-  );
-}
-
-export function ShowPlace({ show, underPark = false }: { show: DayShow; underPark?: boolean }) {
-  const isFireworks = show.kind === "fireworks";
-  if (underPark && !isFireworks) return null;
-  return (
-    <p className="text-muted text-sm">
-      {isFireworks && (
-        <span className="font-semibold text-ink">
-          <FireworkIcon aria-hidden="true" size={16} className="mr-1 inline" />
-          {underPark ? "Fireworks" : "Fireworks, "}
-        </span>
-      )}
-      {!underPark && (show.park ?? "Park unknown")}
-    </p>
   );
 }
 

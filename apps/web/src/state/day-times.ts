@@ -90,56 +90,6 @@ export function showsOnDay(performances: Performance[], day: string, now: Instan
   return { upcoming: upcoming.sort((a, b) => toMs(a.next) - toMs(b.next)), finished };
 }
 
-const HALF_AN_HOUR = 30;
-const ROOM_AFTER_THE_LAST_SHOW = 15;
-const PERCENT_A_TIME_TAKES_UP = 8.5;
-
-export type TimelineMark = { instant: Instant; at: number; row: number };
-export type TimelineShow = { show: DayShow; marks: TimelineMark[]; gap: number | null };
-
-export function showTimeline(shows: DayShow[], now: Instant) {
-  const times = shows.flatMap(({ next, later }) => [next, ...later]);
-  const last = times.toSorted((a, b) => toMs(a) - toMs(b)).at(-1);
-  if (!last) return null;
-  const minutePastHalfHour = Math.floor(toMs(now) / 60_000) % HALF_AN_HOUR;
-  const start = addMinutes(now, -minutePastHalfHour);
-  const length = minutesBetween(start, last) + ROOM_AFTER_THE_LAST_SHOW;
-  const placeOf = (instant: Instant) => (100 * minutesBetween(start, instant)) / length;
-
-  const firstHour = Math.ceil(toMs(start) / 3_600_000);
-  const lastHour = Math.floor(toMs(last) / 3_600_000);
-  const hourGap = Math.ceil((PERCENT_A_TIME_TAKES_UP * length) / 100 / 60);
-  const hours = Array.from({ length: Math.max(0, lastHour - firstHour + 1) }, (_, i) =>
-    new Date((firstHour + i) * 3_600_000).toISOString(),
-  )
-    .filter((_, i) => i % hourGap === 0)
-    .map((instant) => ({ instant, at: placeOf(instant) }));
-
-  const markTimes = (instants: Instant[]) => {
-    const rowEnds: number[] = [];
-    return instants.map((instant): TimelineMark => {
-      const at = placeOf(instant);
-      const free = rowEnds.findIndex((end) => at - end >= PERCENT_A_TIME_TAKES_UP);
-      const row = free === -1 ? rowEnds.length : free;
-      rowEnds[row] = at;
-      return { instant, at, row };
-    });
-  };
-  return {
-    nowAt: placeOf(now),
-    hours,
-    shows: shows.map((show): TimelineShow => {
-      const gap = evenGap([show.next, ...show.later]);
-      const final = show.later.at(-1);
-      return {
-        show,
-        gap,
-        marks: markTimes(gap && final ? [show.next, final] : [show.next, ...show.later]),
-      };
-    }),
-  };
-}
-
 export function evenGap(times: Instant[]): number | null {
   const gaps = times.slice(1).map((time, i) => minutesBetween(times[i] ?? time, time));
   const [gap] = gaps;

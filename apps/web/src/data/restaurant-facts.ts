@@ -146,9 +146,6 @@ export const landNames = [
   ...places.filter((name) => !isLand(name)),
 ];
 
-const disneylandPark = [...parkByFeedId.values()].find(({ id }) => id === DISNEYLAND_PARK);
-export const parkOfLand = (land: string) => (isLand(land) ? disneylandPark?.name : land);
-
 export function restaurantFacts(id: string, parkFeedId: string) {
   const park = parkByFeedId.get(parkFeedId);
   if (!park || id === DUPLICATE_OF_PLAZA_GARDENS) return null;
@@ -159,3 +156,25 @@ export function restaurantFacts(id: string, parkFeedId: string) {
     }
   );
 }
+
+type VillagePlace = { name: string; type: RestaurantType; closedBefore?: string };
+
+export const DISNEY_VILLAGE = "Disney Village";
+export const villageRestaurants: VillagePlace[] = [
+  { name: "Annette's Diner", type: "table", closedBefore: "2027-03-01" },
+  { name: "Brasserie Rosalie", type: "table" },
+  { name: "Casa Giulia", type: "table" },
+  { name: "Sports Bar & Lounge", type: "table" },
+  { name: "The Royal Pub", type: "table" },
+  { name: "The Steakhouse", type: "table" },
+  { name: "Billy Bob's Buffet", type: "buffet" },
+  { name: "La Grange at Billy Bob's", type: "buffet" },
+  { name: "Earl of Sandwich", type: "quick" },
+  { name: "Five Guys", type: "quick" },
+  { name: "Giulia Express", type: "quick" },
+  { name: "Le Comptoir", type: "quick" },
+  { name: "McDonald's", type: "quick" },
+  { name: "Vapiano", type: "quick" },
+  { name: "Billy Bob's Country Western Saloon", type: "lounge" },
+  { name: "Starbucks Coffee", type: "snacks" },
+];

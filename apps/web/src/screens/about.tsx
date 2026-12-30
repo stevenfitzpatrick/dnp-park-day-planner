@@ -68,7 +68,9 @@ export function AboutScreen() {
                 We leave out playgrounds, walk-throughs, the shooting gallery, character meets and
                 reserved viewing areas, and shorten some ride and restaurant names. The feed does
                 not say which land a restaurant is in or what type it is, so we added those from fan
-                guides. Show names link to their official pages where we found one.
+                guides. Disney Village is not in the feed at all: we typed in its restaurants from
+                fan guides on 30 December 2026, without opening hours. Show names link to their
+                official pages where we found one.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>

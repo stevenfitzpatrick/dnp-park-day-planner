@@ -2,6 +2,7 @@ import { formatParisTime } from "@planner/planning-engine";
 import {
   CalendarCheck,
   Check,
+  CircleQuestionMark,
   Clock,
   Coffee,
   ConciergeBell,
@@ -15,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { parkOfLand, type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
+import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
 import { resortLive } from "../state/resort-live.ts";
 import {
   type LandOnDay,
@@ -24,18 +25,17 @@ import {
   restaurantHours,
   restaurantsOnDay,
   type TypeOnDay,
+  villageOnDay,
 } from "../state/restaurants.ts";
 import { FoldingList } from "../ui/controls.tsx";
 import { Section } from "../ui/layout.tsx";
 import { useDay } from "./day-cards.tsx";
 
-type Arrangement = { side?: boolean; unfolded?: "first" | "all" | "none"; park?: string };
-
-export function Restaurants({ day: picked, ...arrangement }: { day?: string } & Arrangement) {
+export function Restaurants({ day: picked }: { day?: string }) {
   const { day, label } = useDay(picked);
   return (
     <Section title="Restaurants" icon={Utensils} action={label}>
-      <OpeningHours day={day} {...arrangement} />
+      <OpeningHours day={day} />
     </Section>
   );
 }
@@ -49,59 +49,70 @@ export function useRestaurantsOn(day: string) {
   return { hours, lands };
 }
 
-const heightWhileChecking = {
-  first: "min-h-[77.125rem] desk:min-h-[72.75rem]",
-  all: "min-h-[64rem]",
-  none: "min-h-[14rem]",
-};
-
-export function OpeningHours({
-  day,
-  side = false,
-  unfolded = "first",
-  park,
-}: { day: string } & Arrangement) {
+function OpeningHours({ day }: { day: string }) {
   const { today } = useDay();
-  const { hours, lands: everywhere } = useRestaurantsOn(day);
+  const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
-    return <p className={`${heightWhileChecking[unfolded]} text-muted`}>Checking opening hours</p>;
-  if (hours.status === "unknown" || (!everywhere && day === today))
-    return <p className="text-muted">Restaurant opening hours are not available right now.</p>;
-  if (!everywhere)
     return (
-      <p className="text-muted">
-        No opening hours published for this day yet. Look again nearer the day.
+      <p className="min-h-[81.5625rem] desk:min-h-[77.1875rem] text-muted">
+        Checking opening hours
       </p>
     );
-  const lands = everywhere.filter(({ name }) => !park || parkOfLand(name) === park);
-  const someHaveNoHours = lands.some(({ types }) =>
+  const someHaveNoHours = lands?.some(({ types }) =>
     types.some(({ namesWithoutHours }) => namesWithoutHours.length > 0),
   );
   return (
-    <div className="arrives @container/section">
+    <div className="arrives">
+      {!lands && (
+        <p className="border-line border-b pb-2.5 text-muted">
+          {hours.status === "unknown" || day === today
+            ? "Restaurant opening hours in the parks are not available right now."
+            : "No opening hours published for the parks on this day yet. Look again nearer the day."}
+        </p>
+      )}
       <FoldingList
-        label={park ? `Restaurants in ${park}` : "Restaurants by land"}
-        sideBySide={side}
-        unfolded={unfolded}
-        sections={lands.map((land) => ({
+        label="Restaurants by land"
+        startOpen={lands !== null}
+        sections={[...(lands ?? []), villageOnDay(day)].map((land) => ({
           id: land.name,
           title: land.name,
           summary: <Totals land={land} />,
-          content: <RestaurantsByType types={land.types} />,
+          content: land.hasHours ? (
+            <RestaurantsByType types={land.types} />
+          ) : (
+            <WithoutHours types={land.types} />
+          ),
         }))}
       />
-      <div
-        className={`space-y-2 text-muted text-sm ${side ? "pt-4" : "border-line border-t pt-2.5"}`}
-      >
+      <div className="space-y-2 border-line border-t pt-2.5 text-muted text-sm empty:hidden">
         {someHaveNoHours && (
           <p>
             Many snack stands list no hours, so they may be open or closed. Check the park's app.
           </p>
         )}
-        {hours.missingNames.length > 0 && <p>Could not check: {hours.missingNames.join(", ")}.</p>}
-        {day > today && <p>Planned hours, which can change.</p>}
+        {hours.status === "known" && hours.missingNames.length > 0 && (
+          <p>Could not check: {hours.missingNames.join(", ")}.</p>
+        )}
+        {lands && day > today && <p>Planned hours, which can change.</p>}
       </div>
     </div>
+  );
+}
+
+function WithoutHours({ types }: { types: TypeOnDay[] }) {
+  return (
+    <>
+      <p className="pb-3 text-muted text-sm">
+        We have no opening hours for Disney Village.{" "}
+        <a
+          href="https://www.disneylandparis.com/en-usd/destinations/disney-village"
+          className="-my-3 inline-block min-h-[44px] py-3 text-accent underline underline-offset-4"
+        >
+          See the official page
+        </a>
+      </p>
+      <RestaurantsByType types={types} listNames />
+    </>
   );
 }
 
@@ -169,19 +180,32 @@ function StatusPill({ status, children }: { status: Status; children: string }) 
 }
 
 function Totals({ land }: { land: LandOnDay }) {
+  const unknown = land.hasHours
+    ? 0
+    : land.types.reduce((total, { namesWithoutHours }) => total + namesWithoutHours.length, 0);
   const inLand = land.types.flatMap(({ restaurants }) =>
     restaurants.map(({ state }) => statusOf(state)),
   );
-  return statusOrder.map((status) => {
-    const count = inLand.filter((other) => other === status).length;
-    return (
-      count > 0 && (
-        <StatusPill key={status} status={status}>
-          {statuses[status].count(count)}
-        </StatusPill>
-      )
-    );
-  });
+  return (
+    <>
+      {unknown > 0 && (
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-field bg-surface px-2.5 py-0.5 font-bold text-muted text-xs">
+          <CircleQuestionMark aria-hidden="true" size={13} strokeWidth={3} className="shrink-0" />
+          {unknown} with no hours
+        </span>
+      )}
+      {statusOrder.map((status) => {
+        const count = inLand.filter((other) => other === status).length;
+        return (
+          count > 0 && (
+            <StatusPill key={status} status={status}>
+              {statuses[status].count(count)}
+            </StatusPill>
+          )
+        );
+      })}
+    </>
+  );
 }
 
 const typeIcons: Record<RestaurantType, LucideIcon> = {
@@ -193,17 +217,29 @@ const typeIcons: Record<RestaurantType, LucideIcon> = {
   other: Store,
 };
 
-function RestaurantsByType({ types }: { types: TypeOnDay[] }) {
+function RestaurantsByType({
+  types,
+  listNames = false,
+}: {
+  types: TypeOnDay[];
+  listNames?: boolean;
+}) {
   return (
     <div className="divide-y divide-line rounded-2xl border border-line bg-paper px-3.5">
       {types.map((group) => (
-        <TypeGroup key={group.type} group={group} />
+        <TypeGroup key={group.type} group={group} listNames={listNames} />
       ))}
     </div>
   );
 }
 
-function TypeGroup({ group: { type, restaurants, namesWithoutHours } }: { group: TypeOnDay }) {
+function TypeGroup({
+  group: { type, restaurants, namesWithoutHours },
+  listNames,
+}: {
+  group: TypeOnDay;
+  listNames: boolean;
+}) {
   const Icon = typeIcons[type];
   const name = restaurantTypes.find((known) => known.type === type)?.name;
   return (
@@ -219,7 +255,16 @@ function TypeGroup({ group: { type, restaurants, namesWithoutHours } }: { group:
           ))}
         </ul>
       )}
-      {namesWithoutHours.length > 0 && (
+      {listNames && namesWithoutHours.length > 0 && (
+        <ul className="pt-1">
+          {namesWithoutHours.map((name) => (
+            <li key={name} className="py-1.5 font-semibold leading-snug">
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!listNames && namesWithoutHours.length > 0 && (
         <p className="pt-1 text-muted text-sm">
           No hours listed: <span className="text-ink">{namesWithoutHours.join(", ")}</span>
         </p>

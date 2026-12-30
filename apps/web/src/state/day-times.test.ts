@@ -7,7 +7,6 @@ import {
   howSoon,
   parkHoursFor,
   showsOnDay,
-  showTimeline,
 } from "./day-times.ts";
 import { parkHours } from "./park-hours.ts";
 import { bookingsOn, sampleTrip } from "./trip.ts";
@@ -108,44 +107,5 @@ describe("bookings against the real time", () => {
     expect(howSoon(lunch.startsAt, paris("11:15"))).toBe("in 1 h");
     expect(howSoon(lunch.startsAt, paris("23:00", "2030-01-04"))).toBe("tomorrow");
     expect(howSoon(lunch.startsAt, paris("23:00", "2030-01-02"))).toBe("in 3 days");
-  });
-});
-
-describe("show timeline", () => {
-  const timelineOf = (now: string, ...times: string[]) =>
-    showTimeline(
-      showsOnDay(
-        times.map((time) => performance("Lion", paris(time))),
-        "2030-01-05",
-        paris(now),
-      ).upcoming,
-      paris(now),
-    );
-
-  it("places now, the hours and each time along the day", () => {
-    const timeline = timelineOf("15:25", "16:00", "18:45");
-    expect(timeline?.nowAt).toBeCloseTo((100 * 25) / 240);
-    expect(timeline?.hours.map(({ instant }) => instant)).toEqual(
-      ["15:00", "16:00", "17:00", "18:00"].map((time) => paris(time)),
-    );
-    expect(timeline?.shows[0]?.marks).toEqual([
-      { instant: paris("16:00"), at: 25, row: 0 },
-      { instant: paris("18:45"), at: 93.75, row: 0 },
-    ]);
-  });
-
-  it("drops a time to a second row when it would cover the one before", () => {
-    const marks = timelineOf("09:00", "10:00", "10:40", "11:30", "22:00")?.shows[0]?.marks;
-    expect(marks?.map(({ row }) => row)).toEqual([0, 1, 0, 0]);
-  });
-
-  it("shows only the ends of a show that repeats evenly", () => {
-    const [show] = timelineOf("10:00", "11:00", "11:30", "12:00", "12:30")?.shows ?? [];
-    expect(show?.gap).toBe(30);
-    expect(show?.marks.map(({ instant }) => instant)).toEqual([paris("11:00"), paris("12:30")]);
-  });
-
-  it("has nothing to draw once the shows are over", () => {
-    expect(timelineOf("23:00", "11:00")).toBeNull();
   });
 });
