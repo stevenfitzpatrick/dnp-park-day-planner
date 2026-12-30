@@ -150,6 +150,16 @@ export async function signOut(): Promise<boolean> {
   }
 }
 
+export async function deleteAccount(): Promise<boolean> {
+  try {
+    const response = await send("/me", {}, "DELETE");
+    if (response.ok) show({ answer: "left", account: null });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function forgetAccount() {
   state = undefined;
   isAsking = false;

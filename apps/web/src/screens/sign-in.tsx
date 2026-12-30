@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import { type AccountState, useAccount } from "../state/account.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
+import { focusPageHeading } from "../ui/focus.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 import { SignedIn, SignInWithGoogle } from "./account.tsx";
@@ -69,7 +70,7 @@ export function SignInScreen() {
 }
 
 function Body({ answer, account }: AccountState) {
-  if (account) return <SignedIn account={account} />;
+  if (account) return <SignedIn account={account} onDeleted={focusPageHeading} />;
   switch (answer) {
     case "checking":
       return <p role="status">Checking whether you're signed in…</p>;
