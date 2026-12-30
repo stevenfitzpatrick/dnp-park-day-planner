@@ -129,7 +129,8 @@ The card groups restaurants by land, for the day shown. Checked against the feed
 
 - `CLOSED` in the live feed often only means outside today's hours. At 09:45, 26 restaurants said closed
   and all of them had hours for later that day. So we read each restaurant's own schedule, one request
-  each, every hour while the Today screen is showing, and work out open, later or finished ourselves.
+  each, every hour while the Today screen is showing, and work out open, opening soon,
+  later or closed ourselves. "Soon" is the 60 minutes the park hours use.
 - A restaurant with hours on other days but none on this one counts as closed all day. This is our
   reading, not something the feed says. It matched the ice cream parlours, which only list weekends or
   holidays in January.
@@ -137,7 +138,7 @@ The card groups restaurants by land, for the day shown. Checked against the feed
   under "No hours listed" and are never called closed.
 - A day past the last published one says "not published yet".
 - The live feed adds two things: `REFURBISHMENT`, and a restaurant that still says closed 15 minutes or
-  more after it was due to open, shown as "not open right now". The 15 minutes is our own choice.
+  more after it was due to open, shown as closed with "Due to be open until". The 15 minutes is our own choice.
 - The feed gives a park but no land or type. `apps/web/src/data/restaurant-facts.ts` holds both. Lands in
   Disneyland Park were checked against [Sortir à Paris](https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/359382-where-to-eat-at-disneyland-park-discover-the-restaurants-and-snack-stops-area-by-area).
   Plaza Gardens, Victoria's, The Ice Cream Company and Cookie Kitchen were not on that list, so we placed
