@@ -2,6 +2,7 @@ import { newTrip, type Trip, tripSchema } from "./trip.ts";
 
 const KEY = "park-day-planner:trip";
 export const THEME_KEY = "park-day-planner:theme";
+const TODAY_LAYOUT_KEY = "park-day-planner:today-layout";
 const STARS_KEY = "park-day-planner:stars";
 
 export type Theme = "light" | "dark";
@@ -62,6 +63,22 @@ export function saveTheme(theme: Theme | null): void {
   try {
     if (theme) localStorage.setItem(THEME_KEY, theme);
     else localStorage.removeItem(THEME_KEY);
+  } catch {
+    return;
+  }
+}
+
+export function loadTodayLayout(): string | null {
+  try {
+    return localStorage.getItem(TODAY_LAYOUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveTodayLayout(layout: string): void {
+  try {
+    localStorage.setItem(TODAY_LAYOUT_KEY, layout);
   } catch {
     return;
   }

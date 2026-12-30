@@ -1465,3 +1465,58 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
 });
+
+test.describe("trying Today's layouts on a wide screen", () => {
+  test.skip(({ isMobile }) => isMobile, "Phones keep one layout");
+  const layouts = [
+    "1. Shows on the left",
+    "2. Tabs",
+    "3. Side menu",
+    "4. One column per park",
+    "5. Day timeline",
+  ];
+  const tryLayout = async (page: Page, name: string) => {
+    await page.goto("/today");
+    await page.getByRole("button", { name }).click();
+  };
+
+  for (const name of layouts) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      test(`${name} is accessible and fits in ${colorScheme} mode`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await tryLayout(page, name);
+        await expectNoAccessibilityProblems(page);
+        for (const width of [1280, 768]) {
+          await page.setViewportSize({ width, height: 800 });
+          expect(await overflow(page)).toBe(0);
+        }
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.addStyleTag({ content: "html { font-size: 200% }" });
+        expect(await overflow(page)).toBe(0);
+      });
+    }
+  }
+
+  test("the choice is still there after a reload", async ({ page }) => {
+    await tryLayout(page, "2. Tabs");
+    await page.reload();
+    await page.getByRole("tab", { name: /^Restaurants/ }).click();
+    await expect(page.getByRole("heading", { name: "Restaurants" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Show times" })).toBeHidden();
+  });
+
+  test("the side menu jumps to a part and marks it", async ({ page }) => {
+    await tryLayout(page, "3. Side menu");
+    const menu = page.getByRole("navigation", { name: "On this page" });
+    for (const [link, title] of [
+      ["Park times", "Park times"],
+      ["Restaurants", "Restaurants"],
+      ["Shows", "Show times"],
+    ] as const) {
+      await menu.getByRole("link", { name: link }).click();
+      await expect(page.getByRole("heading", { name: title })).toBeFocused();
+      await expect(page.getByRole("heading", { name: title })).toBeInViewport();
+      await expect(menu.locator('[aria-current="location"]')).toContainText(link);
+    }
+  });
+});

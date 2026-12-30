@@ -24,7 +24,7 @@ import { formatDuration } from "../ui/format.ts";
 import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
 import { ShowName } from "../ui/show-name.tsx";
 
-const parks = [...parkByFeedId.values()];
+export const parks = [...parkByFeedId.values()];
 
 export function useDay(picked?: string) {
   const { trip } = useTrip();
@@ -38,46 +38,57 @@ export function useDay(picked?: string) {
 }
 
 export function ParkTimes({ day: picked }: { day?: string }) {
-  const { trip, now, today, day, label } = useDay(picked);
-  const store = parkHoursFor(day, today);
-  const feed = useSyncExternalStore(store.subscribe, store.current);
+  const { label } = useDay(picked);
   return (
     <Section title="Park times" icon={Clock} action={label}>
       <SplitList>
-        {parks.map(({ id, name }) => {
-          const schedule =
-            feed.status === "known" ? feed.parks.find(({ park }) => park.id === id) : undefined;
-          const hours = schedule && hoursOn(schedule, day);
-          const earlyEntryFrom =
-            trip.plan.stay.extraMagicTime === false ? null : hours?.earlyEntryFrom;
-          return (
-            <SplitRow
-              key={id}
-              aside={
-                hours ? (
-                  <TwoLines detail={describeHours(hours, now)}>
-                    {formatParisTime(hours.opensAt)} to {formatParisTime(hours.closesAt)}
-                  </TwoLines>
-                ) : feed.status === "checking" ? (
-                  <TwoLines detail="One moment">Checking</TwoLines>
-                ) : feed.status === "known" && day > today ? (
-                  <TwoLines detail="Look again nearer the day">Not published yet</TwoLines>
-                ) : (
-                  <TwoLines detail="Not available right now">Hours unknown</TwoLines>
-                )
-              }
-            >
-              <p className="font-semibold">{name}</p>
-              {earlyEntryFrom && (
-                <p className="text-muted text-sm">
-                  Early access from {formatParisTime(earlyEntryFrom)}
-                </p>
-              )}
-            </SplitRow>
-          );
-        })}
+        {parks.map(({ id, name }) => (
+          <SplitRow key={id} aside={<ParkHoursOnDay parkId={id} day={picked} />}>
+            <p className="font-semibold">{name}</p>
+            <EarlyAccess parkId={id} day={picked} />
+          </SplitRow>
+        ))}
       </SplitList>
     </Section>
+  );
+}
+
+function useHoursOnDay(parkId: string, picked?: string) {
+  const { trip, now, today, day } = useDay(picked);
+  const store = parkHoursFor(day, today);
+  const feed = useSyncExternalStore(store.subscribe, store.current);
+  const schedule =
+    feed.status === "known" ? feed.parks.find(({ park }) => park.id === parkId) : undefined;
+  return {
+    trip,
+    now,
+    status: feed.status,
+    isAhead: day > today,
+    hours: schedule && hoursOn(schedule, day),
+  };
+}
+
+type ParkOnDay = { parkId: string; day?: string | undefined };
+
+export function ParkHoursOnDay({ parkId, day }: ParkOnDay) {
+  const { now, status, isAhead, hours } = useHoursOnDay(parkId, day);
+  if (hours)
+    return (
+      <TwoLines detail={describeHours(hours, now)}>
+        {formatParisTime(hours.opensAt)} to {formatParisTime(hours.closesAt)}
+      </TwoLines>
+    );
+  if (status === "checking") return <TwoLines detail="One moment">Checking</TwoLines>;
+  if (status === "known" && isAhead)
+    return <TwoLines detail="Look again nearer the day">Not published yet</TwoLines>;
+  return <TwoLines detail="Not available right now">Hours unknown</TwoLines>;
+}
+
+export function EarlyAccess({ parkId, day }: ParkOnDay) {
+  const { trip, hours } = useHoursOnDay(parkId, day);
+  if (!hours?.earlyEntryFrom || trip.plan.stay.extraMagicTime === false) return null;
+  return (
+    <p className="text-muted text-sm">Early access from {formatParisTime(hours.earlyEntryFrom)}</p>
   );
 }
 
@@ -143,29 +154,30 @@ function BookingTime({ booking, now }: { booking: Booking; now: string }) {
   }
 }
 
-export function ShowTimes({ day: picked }: { day?: string }) {
+export function ShowTimes({ day: picked, wide = false }: { day?: string; wide?: boolean }) {
   const { now, today, day, label } = useDay(picked);
   return (
     <Section title="Show times" icon={Flag} action={label}>
-      {day === today ? <TodaysShows day={day} now={now} /> : <FutureShows day={day} now={now} />}
+      {day === today ? <TodaysShows wide={wide} /> : <FutureShows day={day} now={now} />}
     </Section>
   );
 }
 
 type DayProps = { day: string; now: string };
 
-function TodaysShows({ day, now }: DayProps) {
+export function useTodaysShows() {
+  const { now, today } = useDay();
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
-  if (live.status === "checking") return <CheckingShows />;
   const performances = live.status === "known" ? (live.performances ?? []) : [];
-  return (
-    <ShowList
-      performances={performances}
-      day={day}
-      now={now}
-      none="Today's show times are not available right now."
-    />
-  );
+  return { status: live.status, performances, day: today, now };
+}
+
+export const NO_SHOW_TIMES = "Today's show times are not available right now.";
+
+export function TodaysShows({ wide = false }: { wide?: boolean }) {
+  const { status, ...shows } = useTodaysShows();
+  if (status === "checking") return <CheckingShows />;
+  return <ShowList {...shows} wide={wide} none={NO_SHOW_TIMES} />;
 }
 
 function FutureShows({ day, now }: DayProps) {
@@ -190,56 +202,94 @@ function FutureShows({ day, now }: DayProps) {
   );
 }
 
-function CheckingShows() {
+export function CheckingShows() {
   return <p className="min-h-[24rem] text-muted">Checking show times</p>;
 }
 
-function ShowList({
+export function ShowList({
   performances,
   day,
   now,
   none,
   note,
-}: DayProps & { performances: Performance[]; none: string; note?: string }) {
+  wide = false,
+  underPark = false,
+}: DayProps & {
+  performances: Performance[];
+  none: string;
+  note?: string;
+  wide?: boolean;
+  underPark?: boolean;
+}) {
   const { upcoming, finished } = showsOnDay(performances, day, now);
   if (upcoming.length === 0 && finished === 0) return <p className="text-muted">{none}</p>;
+  const half = Math.ceil(upcoming.length / 2);
+  const row = (show: DayShow) => (
+    <ShowRow key={`${show.code} ${show.name}`} show={show} now={now} underPark={underPark} />
+  );
   return (
     <>
       {upcoming.length === 0 && <p className="text-muted">Nothing more today.</p>}
-      <SplitList>
-        {upcoming.map((show) => (
-          <SplitRow
-            key={`${show.code} ${show.name}`}
-            aside={
-              <>
-                <p className="font-bold tabular-nums">{formatParisTime(show.next)}</p>
-                {parisDate(show.next) === parisDate(now) && (
-                  <p className="text-muted text-sm">{howSoon(show.next, now)}</p>
-                )}
-              </>
-            }
-            below={show.later.length > 0 && <LaterTimes show={show} />}
-          >
-            <ShowName code={show.code} name={show.name} />
-            <p className="text-muted text-sm">
-              {show.kind === "fireworks" && (
-                <span className="font-semibold text-ink">
-                  <FireworkIcon aria-hidden="true" size={16} className="mr-1 inline" />
-                  Fireworks,{" "}
-                </span>
-              )}
-              {show.park ?? "Park unknown"}
-            </p>
-          </SplitRow>
-        ))}
-      </SplitList>
-      {finished > 0 && (
-        <p className="border-line border-t pt-2.5 text-muted text-sm">
-          {finished} finished earlier today.
-        </p>
+      {wide && upcoming.length > 1 ? (
+        <div className="@container">
+          <div className="grid items-start gap-x-12 @min-[40rem]:grid-cols-2">
+            <SplitList>{upcoming.slice(0, half).map(row)}</SplitList>
+            <div className="border-line border-t @min-[40rem]:border-t-0">
+              <SplitList>{upcoming.slice(half).map(row)}</SplitList>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <SplitList>{upcoming.map(row)}</SplitList>
       )}
+      <FinishedShows count={finished} />
       {note && <p className="mt-2 text-muted text-sm">{note}</p>}
     </>
+  );
+}
+
+export function FinishedShows({ count }: { count: number }) {
+  return (
+    count > 0 && (
+      <p className="border-line border-t pt-2.5 text-muted text-sm">
+        {count} finished earlier today.
+      </p>
+    )
+  );
+}
+
+function ShowRow({ show, now, underPark }: { show: DayShow; now: string; underPark: boolean }) {
+  return (
+    <SplitRow
+      aside={
+        <>
+          <p className="font-bold tabular-nums">{formatParisTime(show.next)}</p>
+          {parisDate(show.next) === parisDate(now) && (
+            <p className="text-muted text-sm">{howSoon(show.next, now)}</p>
+          )}
+        </>
+      }
+      below={show.later.length > 0 && <LaterTimes show={show} />}
+    >
+      <ShowName code={show.code} name={show.name} />
+      <ShowPlace show={show} underPark={underPark} />
+    </SplitRow>
+  );
+}
+
+export function ShowPlace({ show, underPark = false }: { show: DayShow; underPark?: boolean }) {
+  const isFireworks = show.kind === "fireworks";
+  if (underPark && !isFireworks) return null;
+  return (
+    <p className="text-muted text-sm">
+      {isFireworks && (
+        <span className="font-semibold text-ink">
+          <FireworkIcon aria-hidden="true" size={16} className="mr-1 inline" />
+          {underPark ? "Fireworks" : "Fireworks, "}
+        </span>
+      )}
+      {!underPark && (show.park ?? "Park unknown")}
+    </p>
   );
 }
 

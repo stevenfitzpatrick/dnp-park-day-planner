@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
+import { parkOfLand, type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
 import { resortLive } from "../state/resort-live.ts";
 import {
   type LandOnDay,
@@ -29,40 +29,60 @@ import { FoldingList } from "../ui/controls.tsx";
 import { Section } from "../ui/layout.tsx";
 import { useDay } from "./day-cards.tsx";
 
-export function Restaurants({ day: picked }: { day?: string }) {
+type Arrangement = { side?: boolean; unfolded?: "first" | "all" | "none"; park?: string };
+
+export function Restaurants({ day: picked, ...arrangement }: { day?: string } & Arrangement) {
   const { day, label } = useDay(picked);
   return (
     <Section title="Restaurants" icon={Utensils} action={label}>
-      <OpeningHours day={day} />
+      <OpeningHours day={day} {...arrangement} />
     </Section>
   );
 }
 
-function OpeningHours({ day }: { day: string }) {
-  const { now, today } = useDay();
+export function useRestaurantsOn(day: string) {
+  const { now } = useDay();
   const hours = useSyncExternalStore(restaurantHours.subscribe, restaurantHours.current);
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
-  if (hours.status === "checking")
-    return (
-      <p className="min-h-[77.125rem] desk:min-h-[72.75rem] text-muted">Checking opening hours</p>
-    );
   const lands =
     hours.status === "known" ? restaurantsOnDay(hours.restaurants, live, day, now) : null;
-  if (hours.status === "unknown" || (!lands && day === today))
+  return { hours, lands };
+}
+
+const heightWhileChecking = {
+  first: "min-h-[77.125rem] desk:min-h-[72.75rem]",
+  all: "min-h-[64rem]",
+  none: "min-h-[14rem]",
+};
+
+export function OpeningHours({
+  day,
+  side = false,
+  unfolded = "first",
+  park,
+}: { day: string } & Arrangement) {
+  const { today } = useDay();
+  const { hours, lands: everywhere } = useRestaurantsOn(day);
+  if (hours.status === "checking")
+    return <p className={`${heightWhileChecking[unfolded]} text-muted`}>Checking opening hours</p>;
+  if (hours.status === "unknown" || (!everywhere && day === today))
     return <p className="text-muted">Restaurant opening hours are not available right now.</p>;
-  if (!lands)
+  if (!everywhere)
     return (
       <p className="text-muted">
         No opening hours published for this day yet. Look again nearer the day.
       </p>
     );
+  const lands = everywhere.filter(({ name }) => !park || parkOfLand(name) === park);
   const someHaveNoHours = lands.some(({ types }) =>
     types.some(({ namesWithoutHours }) => namesWithoutHours.length > 0),
   );
   return (
-    <div className="arrives">
+    <div className="arrives @container/section">
       <FoldingList
-        label="Restaurants by land"
+        label={park ? `Restaurants in ${park}` : "Restaurants by land"}
+        sideBySide={side}
+        unfolded={unfolded}
         sections={lands.map((land) => ({
           id: land.name,
           title: land.name,
@@ -70,7 +90,9 @@ function OpeningHours({ day }: { day: string }) {
           content: <RestaurantsByType types={land.types} />,
         }))}
       />
-      <div className="space-y-2 border-line border-t pt-2.5 text-muted text-sm">
+      <div
+        className={`space-y-2 text-muted text-sm ${side ? "pt-4" : "border-line border-t pt-2.5"}`}
+      >
         {someHaveNoHours && (
           <p>
             Many snack stands list no hours, so they may be open or closed. Check the park's app.

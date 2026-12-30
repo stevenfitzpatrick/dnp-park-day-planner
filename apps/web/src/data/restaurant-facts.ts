@@ -146,6 +146,9 @@ export const landNames = [
   ...places.filter((name) => !isLand(name)),
 ];
 
+const disneylandPark = [...parkByFeedId.values()].find(({ id }) => id === DISNEYLAND_PARK);
+export const parkOfLand = (land: string) => (isLand(land) ? disneylandPark?.name : land);
+
 export function restaurantFacts(id: string, parkFeedId: string) {
   const park = parkByFeedId.get(parkFeedId);
   if (!park || id === DUPLICATE_OF_PLAZA_GARDENS) return null;

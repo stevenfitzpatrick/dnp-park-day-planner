@@ -66,6 +66,7 @@ import {
   SelectValueIcon,
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { TimeInput } from "@ui-sdk/react/time-input";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import {
@@ -74,6 +75,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  type LucideIcon,
   Minus,
   Plus,
   X,
@@ -175,16 +177,40 @@ export function DetailsPopover({
 
 export function FoldingList({
   label,
+  sideBySide = false,
+  unfolded = "first",
   sections,
 }: {
   label: string;
+  sideBySide?: boolean;
+  unfolded?: "first" | "all" | "none";
   sections: { id: string; title: string; summary: ReactNode; content: ReactNode }[];
 }) {
-  const [first] = sections;
+  const ids = sections.map(({ id }) => id);
+  const open = ids.slice(0, { first: 1, all: ids.length, none: 0 }[unfolded]);
   return (
-    <Accordion multiple aria-label={label} defaultValue={first ? [first.id] : []}>
+    <Accordion
+      multiple
+      aria-label={label}
+      defaultValue={open}
+      className={
+        sideBySide
+          ? unfolded === "all"
+            ? "gap-4 *:mb-4 *:break-inside-avoid @min-[28rem]/section:columns-2 @min-[44rem]/section:columns-3"
+            : "grid items-start gap-4 @min-[28rem]/section:grid-cols-2 @min-[44rem]/section:grid-cols-3"
+          : ""
+      }
+    >
       {sections.map(({ id, title, summary, content }) => (
-        <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
+        <AccordionItem
+          key={id}
+          value={id}
+          className={
+            sideBySide
+              ? "min-w-0 rounded-2xl border border-line px-4 py-1"
+              : "border-line border-t first:border-t-0"
+          }
+        >
           <AccordionHeader>
             <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl py-2.5 text-left">
               <span className="min-w-0">
@@ -204,6 +230,55 @@ export function FoldingList({
         </AccordionItem>
       ))}
     </Accordion>
+  );
+}
+
+export const topicClass =
+  "flex min-h-[56px] min-w-0 items-center gap-3 rounded-[18px] px-4 py-2 text-left text-accent hover:bg-paper";
+
+export type TopicLook = { name: string; detail: string; icon: LucideIcon };
+
+export function TopicName({ name, detail, icon: Icon }: TopicLook) {
+  return (
+    <>
+      <Icon aria-hidden="true" size={22} className="shrink-0" />
+      <span className="min-w-0">
+        <span className="block font-bold text-lg leading-snug">{name}</span>{" "}
+        <span className="block text-sm">{detail}</span>
+      </span>
+    </>
+  );
+}
+
+export function TopicTabs({
+  label,
+  topics,
+}: {
+  label: string;
+  topics: (TopicLook & { id: string; content: ReactNode })[];
+}) {
+  return (
+    <Tabs {...(topics[0] && { defaultValue: topics[0].id })}>
+      <TabsList
+        aria-label={label}
+        className="mb-6 grid auto-cols-fr grid-flow-col gap-1.5 rounded-3xl border border-line bg-surface p-1.5"
+      >
+        {topics.map(({ id, content, ...look }) => (
+          <TabsTab
+            key={id}
+            value={id}
+            className={`${topicClass} data-selected:bg-accent data-selected:bg-linear-to-r data-selected:from-accent data-selected:to-accent-end data-selected:text-on-accent forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]`}
+          >
+            <TopicName {...look} />
+          </TabsTab>
+        ))}
+      </TabsList>
+      {topics.map(({ id, content }) => (
+        <TabsPanel key={id} value={id} className="arrives rounded-3xl">
+          {content}
+        </TabsPanel>
+      ))}
+    </Tabs>
   );
 }
 
