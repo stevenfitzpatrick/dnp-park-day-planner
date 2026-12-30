@@ -15,7 +15,8 @@ export type Account = z.infer<typeof accountSchema>;
 
 const googleSchema = z.object({ url: z.url().startsWith(GOOGLE) });
 
-type Answer = "checking" | "signed-in" | "signed-out" | "removed" | "not-ready" | "unreachable";
+type Answer =
+  "checking" | "signed-in" | "signed-out" | "left" | "removed" | "not-ready" | "unreachable";
 export type AccountState = { answer: Answer; account: Account | null };
 
 function loadAccount(): Account | null {
@@ -36,12 +37,12 @@ function saveAccount(account: Account | null) {
   }
 }
 
-const call = (path: string, init?: RequestInit) =>
+export const call = (path: string, init?: RequestInit) =>
   fetch(`/api${path}`, { ...init, signal: AbortSignal.timeout(GIVE_UP_AFTER) });
 
-const send = (path: string, body: unknown) =>
+export const send = (path: string, body: unknown, method = "POST") =>
   call(path, {
-    method: "POST",
+    method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -56,19 +57,19 @@ const listeners = new Set<() => void>();
 let state: AccountState | undefined;
 let isAsking = false;
 
-const current = (): AccountState => {
+export const currentAccount = (): AccountState => {
   state ??= { answer: "checking", account: loadAccount() };
   return state;
 };
 
 const show = (next: AccountState) => {
-  if (next.account !== current().account) saveAccount(next.account);
+  if (next.account !== currentAccount().account) saveAccount(next.account);
   state = next;
   for (const listener of listeners) listener();
 };
 
 async function whoIsThis(): Promise<AccountState> {
-  const remembered = current().account;
+  const remembered = currentAccount().account;
   try {
     const response = await call("/me");
     if (response.ok)
@@ -81,14 +82,14 @@ async function whoIsThis(): Promise<AccountState> {
   }
 }
 
-async function check() {
+export async function checkAccount() {
   if (isAsking) return;
   isAsking = true;
   show(await whoIsThis());
   isAsking = false;
 }
 
-const subscribe = (listener: () => void) => {
+export const onAccountChange = (listener: () => void) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -96,18 +97,19 @@ const subscribe = (listener: () => void) => {
 };
 
 const subscribeIfRemembered = (listener: () => void) => {
-  if (current().account && current().answer === "checking") void check();
-  return subscribe(listener);
+  if (currentAccount().account && currentAccount().answer === "checking") void checkAccount();
+  return onAccountChange(listener);
 };
 
 const subscribeAndCheck = (listener: () => void) => {
-  void check();
-  return subscribe(listener);
+  void checkAccount();
+  return onAccountChange(listener);
 };
 
 /** Only asks the server about someone who has signed in here before, so other visitors never call it. */
-export const useRememberedAccount = () => useSyncExternalStore(subscribeIfRemembered, current);
-export const useAccount = () => useSyncExternalStore(subscribeAndCheck, current);
+export const useRememberedAccount = () =>
+  useSyncExternalStore(subscribeIfRemembered, currentAccount);
+export const useAccount = () => useSyncExternalStore(subscribeAndCheck, currentAccount);
 
 export async function startSignIn(): Promise<boolean> {
   try {
@@ -127,7 +129,7 @@ export async function startSignIn(): Promise<boolean> {
 export async function signOut(): Promise<boolean> {
   try {
     const response = await send("/auth/sign-out", {});
-    if (response.ok) show({ answer: "signed-out", account: null });
+    if (response.ok) show({ answer: "left", account: null });
     return response.ok;
   } catch {
     return false;

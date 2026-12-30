@@ -11,6 +11,10 @@ it. The API is `apps/api`: Hono, Drizzle and PostgreSQL on Neon.
   anyone else.
 - **A trip's plan is one JSON document with a revision number.** Saving names the revision it was
   based on, and gets a 409 with the newer plan if that has moved on. The phone combines the two.
+  Edits to different things are both kept. If the trip's dates or one booking changed in two places,
+  the trip shows the version already saved and asks which to keep.
+- **Saving is a choice for a trip already on the device,** and automatic for one added while signed
+  in.
 - **The phone chooses a trip's ID**, so sending the same new trip twice saves it once.
 - **Google's tokens and picture are never stored.** An adult's height is never stored either.
 - **Only three Better Auth routes are served:** starting sign-in, coming back from Google and signing

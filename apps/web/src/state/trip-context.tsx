@@ -5,13 +5,13 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useReducer,
+  useState,
+  useSyncExternalStore,
 } from "react";
 import { useToday } from "./clock.ts";
-import { loadTrip, saveTrip } from "./storage.ts";
-import { onToday, type Trip, type TripAction, toSnapshot, tripReducer } from "./trip.ts";
+import { onToday, type Trip, type TripAction, toSnapshot } from "./trip.ts";
+import { createTripStore, openTripIn, type TripState, type TripStore } from "./trip-store.ts";
 
 type TripContextValue = {
   trip: Trip;
@@ -22,25 +22,39 @@ type TripContextValue = {
 };
 
 const TripContext = createContext<TripContextValue | null>(null);
-
-const reduceOnToday = (trip: Trip, { action, today }: { action: TripAction; today: string }) =>
-  tripReducer(onToday(trip, today), action);
+const TripsContext = createContext<{ state: TripState; store: TripStore } | null>(null);
 
 export function TripProvider({ children }: { children: ReactNode }) {
   const today = useToday();
-  const [stored, send] = useReducer(reduceOnToday, undefined, loadTrip);
-  const trip = useMemo(() => onToday(stored, today), [stored, today]);
-  const dispatch = useCallback((action: TripAction) => send({ action, today }), [today]);
-  useEffect(() => saveTrip(trip), [trip]);
+  const [store] = useState(createTripStore);
+  const state = useSyncExternalStore(store.subscribe, store.current);
+  const open = openTripIn(state);
+  const trip = useMemo(() => onToday(open, today), [open, today]);
+  const dispatch = useCallback(
+    (action: TripAction) => store.dispatch(action, today),
+    [store, today],
+  );
   const value = useMemo(() => {
     const snapshot = toSnapshot(trip);
     return { trip, snapshot, recommendation: recommend(snapshot, trip.plan.preferences), dispatch };
   }, [trip, dispatch]);
-  return <TripContext value={value}>{children}</TripContext>;
+  const trips = useMemo(() => ({ state, store }), [state, store]);
+  return (
+    <TripsContext value={trips}>
+      <TripContext value={value}>{children}</TripContext>
+    </TripsContext>
+  );
 }
 
 export function useTrip(): TripContextValue {
   const value = useContext(TripContext);
   if (!value) throw new Error("useTrip must be used inside TripProvider");
+  return value;
+}
+
+/** Every trip on this device and in the account, rather than only the open one. */
+export function useTrips() {
+  const value = useContext(TripsContext);
+  if (!value) throw new Error("useTrips must be used inside TripProvider");
   return value;
 }

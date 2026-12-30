@@ -27,8 +27,12 @@ export function AboutScreen() {
               <p>
                 Once you add a trip, the planner's suggestions use queues, park hours, show times
                 and walking times that are made up for now, not live. Without a trip, the ride it
-                suggests is picked from the live queues. Your trip details are saved only in this
-                browser and are never sent anywhere.
+                suggests is picked from the live queues.
+              </p>
+              <p>
+                Your trip details stay in this browser, unless you sign in and save a trip to your
+                account. Then we keep it in a private database, with your name and email address.
+                Deleting the trip removes it from there too.
               </p>
               <p>
                 We looked up the height limits by hand and mostly from fan guides, because Disney's

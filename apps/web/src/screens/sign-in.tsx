@@ -1,9 +1,10 @@
 import { Link, useSearchParams } from "react-router";
 import { type AccountState, useAccount } from "../state/account.ts";
-import { useTrip } from "../state/trip-context.tsx";
+import { useTrip, useTrips } from "../state/trip-context.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 import { SignedIn, SignInWithGoogle } from "./account.tsx";
+import { SaveOffer } from "./trips.tsx";
 
 const NOT_INVITED = {
   title: "This Google account hasn't been invited",
@@ -27,6 +28,7 @@ function problemWith(error: string | null, answer: AccountState["answer"]) {
 export function SignInScreen() {
   const { answer, account } = useAccount();
   const { trip } = useTrip();
+  const { state } = useTrips();
   const [params] = useSearchParams();
   const problem = account ? null : problemWith(params.get("error"), answer);
   return (
@@ -42,6 +44,11 @@ export function SignInScreen() {
           <Section title={account ? "You're signed in" : "Your Google account"}>
             <Body answer={answer} account={account} />
           </Section>
+          {account && state.local.stage === "own" && (
+            <Section title="Save your trip?">
+              <SaveOffer />
+            </Section>
+          )}
           {account && (
             <p>
               <Link

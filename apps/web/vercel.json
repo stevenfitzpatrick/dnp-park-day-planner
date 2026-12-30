@@ -3,7 +3,24 @@
   "buildCommand": "pnpm --filter @planner/api build && pnpm build && pnpm --filter @planner/api db:migrate",
   "regions": ["lhr1"],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/([^.]*)", "destination": "/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/([^.]*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        }
+      ]
+    }
   ]
 }

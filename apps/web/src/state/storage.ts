@@ -1,6 +1,6 @@
 import { newTrip, type Trip, tripSchema } from "./trip.ts";
 
-const KEY = "park-day-planner:trip";
+export const TRIP_KEY = "park-day-planner:trip";
 export const THEME_KEY = "park-day-planner:theme";
 const STARS_KEY = "park-day-planner:stars";
 
@@ -17,7 +17,7 @@ const withoutAdultHeights = (trip: Trip): Trip => ({
 /** Stored data is untrusted: anything missing or unreadable counts as having no trip. */
 export function loadTrip(): Trip {
   try {
-    const parsed = tripSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
+    const parsed = tripSchema.safeParse(JSON.parse(localStorage.getItem(TRIP_KEY) ?? "null"));
     return parsed.success ? withoutAdultHeights(parsed.data) : newTrip;
   } catch {
     return newTrip;
@@ -27,7 +27,7 @@ export function loadTrip(): Trip {
 /** Private browsing or a full disk must not break the app; it just won't remember. */
 export function saveTrip(trip: Trip): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(trip));
+    localStorage.setItem(TRIP_KEY, JSON.stringify(trip));
   } catch {
     // Nothing useful to do.
   }

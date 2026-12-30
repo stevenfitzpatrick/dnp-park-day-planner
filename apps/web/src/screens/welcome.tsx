@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate, useNavigate, useOutletContext } from "react-router";
+import { useRememberedAccount } from "../state/account.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button } from "../ui/controls.tsx";
 import { focusOnMount } from "../ui/focus.ts";
@@ -15,6 +16,7 @@ export type ShellContext = { isPageLoad: boolean };
 
 export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const { trip, dispatch } = useTrip();
+  const { account } = useRememberedAccount();
   const navigate = useNavigate();
   const goTo = (path: string) => navigate(path, { viewTransition: true });
   const { isPageLoad } = useOutletContext<ShellContext>();
@@ -54,7 +56,11 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
                   </Actions>
                 </VisitForm>
               </Section>
-              <p className="text-muted text-sm">Your trip is saved on this phone only.</p>
+              <p className="text-muted text-sm">
+                {account?.canCreateTrips
+                  ? "Your trip is saved to your account when you finish."
+                  : "Your trip is saved on this device only."}
+              </p>
             </>
           )}
           {step === "people" && (

@@ -1,7 +1,7 @@
 import { commitmentSchema, partyMemberSchema, preferencesSchema } from "@planner/planning-engine";
 import { z } from "zod";
 
-const tripDatesSchema = z.object({ first: z.iso.date(), last: z.iso.date() });
+export const tripDatesSchema = z.object({ first: z.iso.date(), last: z.iso.date() });
 export type TripDates = z.infer<typeof tripDatesSchema>;
 
 const memberSchema = partyMemberSchema.extend({
@@ -9,7 +9,7 @@ const memberSchema = partyMemberSchema.extend({
 });
 export type Member = z.infer<typeof memberSchema>;
 
-const bookingSchema = commitmentSchema.extend({
+export const bookingSchema = commitmentSchema.extend({
   partySize: z.number().int().positive().nullable(),
 });
 export type Booking = z.infer<typeof bookingSchema>;

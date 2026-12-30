@@ -1,0 +1,216 @@
+import { formatDay, formatParisTime, parisDate } from "@planner/planning-engine";
+import { CalendarDays, Plus } from "lucide-react";
+import { useNavigate } from "react-router";
+import { useRememberedAccount } from "../state/account.ts";
+import { useToday } from "../state/clock.ts";
+import type { Clash } from "../state/combine.ts";
+import type { Booking, Plan, Trip } from "../state/trip.ts";
+import { useTrip, useTrips } from "../state/trip-context.tsx";
+import { subjectOf } from "../state/trip-library.ts";
+import { hasUnsent, isBlank, libraryIn, openSaved } from "../state/trip-store.ts";
+import { Button } from "../ui/controls.tsx";
+import { Badge, Section } from "../ui/layout.tsx";
+import { useBookingDraft } from "./trip/booking-draft.tsx";
+
+const shortDay = (day: string) => formatDay(day).replace(/^\w+ /, "");
+
+function tripName({ dates }: Pick<Plan, "dates">): string {
+  if (!dates) return "Trip without dates";
+  const [first, last] = [shortDay(dates.first), shortDay(dates.last)];
+  if (first === last) return first;
+  const [day, month] = first.split(" ");
+  return last.endsWith(` ${month}`) ? `${day} to ${last}` : `${first} to ${last}`;
+}
+
+const DEVICE = "device";
+
+function useTripChoice() {
+  const { store } = useTrips();
+  const navigate = useNavigate();
+  const [, setBookingDraft] = useBookingDraft();
+  return (id: string | null, path: string) => {
+    setBookingDraft(null);
+    store.open(id);
+    navigate(path, { viewTransition: true });
+  };
+}
+
+export function TripList({ onPress }: { onPress?: () => void }) {
+  const { state } = useTrips();
+  const choose = useTripChoice();
+  const openId = openSaved(state)?.id ?? null;
+  const own = (trip: Trip, id: string | null, about: string) => ({ id, trip, about });
+  const listed = [
+    ...(state.local.stage === "own" ? [own(state.local, null, "On this device only")] : []),
+    ...(libraryIn(state)?.trips ?? []).map(({ id, trip, role }) =>
+      own(trip, id, role === "owner" ? "Saved to your account" : "Shared with you"),
+    ),
+  ];
+  if (listed.length === 0) return <p className="py-2 text-muted">No trips yet.</p>;
+  return (
+    <ul>
+      {listed.map(({ id, trip, about }) => (
+        <li
+          key={id ?? DEVICE}
+          className="flex min-h-[64px] items-center gap-3 border-line border-t py-2 first:border-t-0"
+        >
+          <CalendarDays aria-hidden="true" size={22} className="shrink-0 text-accent" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{tripName(trip.plan)}</p>
+            <p className="text-muted text-sm">{about}</p>
+          </div>
+          {openId === id ? (
+            <Badge tone="good">Open now</Badge>
+          ) : (
+            <Button
+              onClick={() => {
+                onPress?.();
+                choose(id, "/trip");
+              }}
+            >
+              <span>
+                Open <span className="sr-only">{tripName(trip.plan)}</span>
+              </span>
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function AddTrip({ onPress }: { onPress?: () => void }) {
+  const { state } = useTrips();
+  const { account } = useRememberedAccount();
+  const choose = useTripChoice();
+  if (account && !account.canCreateTrips)
+    return (
+      <p className="text-muted text-sm">
+        You can open trips shared with you. Adding your own to your account needs an invite to the
+        app.
+      </p>
+    );
+  if (state.local.stage === "own") return null;
+  return (
+    <Button
+      onClick={() => {
+        onPress?.();
+        choose(null, "/welcome");
+      }}
+    >
+      <Plus aria-hidden="true" size={20} />
+      {isBlank(state.local) ? "Add a trip" : "Carry on adding a trip"}
+    </Button>
+  );
+}
+
+export function SaveOffer() {
+  const { state, store } = useTrips();
+  const { account } = useRememberedAccount();
+  if (!account?.canCreateTrips || state.local.stage !== "own") return null;
+  return (
+    <div className="space-y-3">
+      <p>
+        Your trip for {tripName(state.local.plan)} is only on this device. Save it to your account
+        to open it on your other devices too.
+      </p>
+      <Button variant="primary" onClick={store.saveToAccount}>
+        Save to my account
+      </Button>
+    </div>
+  );
+}
+
+export function useSavedWhere(): string {
+  const { state } = useTrips();
+  const { account } = useRememberedAccount();
+  const saved = openSaved(state);
+  if (!saved) return "Saved on this device only.";
+  if (!hasUnsent(state))
+    return saved.role === "owner" ? "Saved to your account." : "Shared trip, saved.";
+  if (!account) return "Saved on this device. Sign in again to send your changes to your account.";
+  if (state.progress === "full")
+    return "Saved on this device only. Your account is full, so delete a trip you no longer need.";
+  return state.progress === "waiting"
+    ? "Saved on this device. We'll send it to your account when we can reach it."
+    : "Saving to your account…";
+}
+
+export function LostTrip() {
+  const { state } = useTrips();
+  if (!state.lostTrip) return null;
+  return (
+    <Section title="That trip has gone">
+      <p>It was deleted, or it's no longer shared with you.</p>
+    </Section>
+  );
+}
+
+export function Clashes() {
+  const { trip } = useTrip();
+  const today = useToday();
+  const { state, store } = useTrips();
+  const clashes = openSaved(state)?.clashes ?? [];
+  if (clashes.length === 0) return null;
+  return (
+    <Section title="Changed in two places">
+      <p>This was changed here and somewhere else at the same time. Which should we keep?</p>
+      <ul>
+        {clashes.map((clash) => {
+          const { subject, mine, theirs } = describeClash(clash, trip.plan);
+          return (
+            <li
+              key={subjectOf(clash)}
+              className="space-y-2 border-line border-t py-3 first:border-t-0"
+            >
+              <p className="font-semibold">{subject}</p>
+              <p>Changed here: {mine}</p>
+              <p>Changed somewhere else: {theirs}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => store.keepMine(clash, today)}>
+                  <span>
+                    Keep the one from here<span className="sr-only"> for {subject}</span>
+                  </span>
+                </Button>
+                <Button onClick={() => store.keepTheirs(clash)}>
+                  <span>
+                    Keep the other one<span className="sr-only"> for {subject}</span>
+                  </span>
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+const describeBooking = (booking: Booking | null | undefined) =>
+  booking
+    ? `${booking.title}, ${formatDay(parisDate(booking.startsAt))}, ${formatParisTime(booking.startsAt)}, ${booking.durationMinutes} minutes${booking.partySize === null ? "" : `, for ${booking.partySize}`}`
+    : "removed";
+
+const describeVisit = ({
+  dates,
+  arrivesAt,
+  leavesAt,
+}: Pick<Plan, "dates" | "arrivesAt" | "leavesAt">) =>
+  [
+    dates ? tripName({ dates }) : "no dates",
+    arrivesAt && `arriving ${formatParisTime(arrivesAt)}`,
+    leavesAt && `leaving ${formatParisTime(leavesAt)}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+function describeClash(clash: Clash, plan: Plan) {
+  if (clash.about === "dates")
+    return { subject: "Trip dates", mine: describeVisit(clash.mine), theirs: describeVisit(plan) };
+  const theirs = plan.bookings.find(({ id }) => id === clash.id);
+  return {
+    subject: (theirs ?? clash.mine)?.title ?? "Booking",
+    mine: describeBooking(clash.mine),
+    theirs: describeBooking(theirs),
+  };
+}

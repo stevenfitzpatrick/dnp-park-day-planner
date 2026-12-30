@@ -948,7 +948,8 @@ describe("Signing in", () => {
       if (url !== "/api/me") throw new Error("Tests have no network");
       return Response.json(body, { status });
     });
-  const accountButton = () => screen.queryByRole("button", { name: "Your account, Alex Example" });
+  const accountButton = () =>
+    screen.queryByRole("button", { name: "Your account and trips, Alex Example" });
 
   it("never calls the server for someone who hasn't signed in", async () => {
     const asked = vi.fn((_url: string) => Promise.reject(new Error("Tests have no network")));
