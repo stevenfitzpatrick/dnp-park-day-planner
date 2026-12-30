@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import { parseResort, type ResortLive } from "./resort-live.ts";
+import { askForRestaurantHours, parseRestaurantHours, restaurantsOnDay } from "./restaurants.ts";
+
+const DISNEYLAND = "dae968d5-630d-4719-8b06-3d107e944401";
+const ADVENTURE_WORLD = "ca888437-ebb4-4d50-aed2-d227f7096968";
+const CASEYS = "d5c26c67-691b-4250-985f-fdda5e5ac233";
+const HYPERION = "2683a803-03c4-48b6-9bbd-a7298400a675";
+const at = (time: string, day = "2030-01-09") => new Date(`${day}T${time}:00+01:00`).toISOString();
+const open = (from: string, until: string, day?: string) => ({
+  opensAt: at(from, day),
+  closesAt: at(until, day),
+});
+const place = (id: string, periods: ReturnType<typeof open>[], land = "Fantasyland") => ({
+  id,
+  name: `Example ${id}`,
+  land,
+  periods,
+});
+const liveAt = (time: string, statuses: Record<string, string>): ResortLive =>
+  parseResort(
+    {
+      liveData: Object.entries(statuses).map(([id, status]) => ({
+        entityType: "RESTAURANT",
+        id,
+        status,
+      })),
+    },
+    Date.parse(at(time)),
+  );
+const noLive: ResortLive = { status: "unknown" };
+const states = (onDay: ReturnType<typeof restaurantsOnDay>) =>
+  onDay?.lands.flatMap(({ restaurants }) =>
+    restaurants.map(({ id, state }) => `${id}: ${state.kind}`),
+  );
+
+describe("reading restaurant hours", () => {
+  const children = {
+    children: [
+      { id: CASEYS, name: "Example Corner", entityType: "RESTAURANT", parentId: DISNEYLAND },
+      { id: HYPERION, name: "Café – a subtitle", entityType: "RESTAURANT", parentId: DISNEYLAND },
+      { id: "new", name: "New Place", entityType: "RESTAURANT", parentId: DISNEYLAND },
+      { id: "diner", name: "Diner", entityType: "RESTAURANT", parentId: ADVENTURE_WORLD },
+      { id: "ride", name: "Ride", entityType: "ATTRACTION", parentId: DISNEYLAND },
+      { id: "far", name: "Far Away", entityType: "RESTAURANT", parentId: "another-park" },
+    ],
+  };
+  const ask = async (url: string) => {
+    if (url.endsWith("/children")) return children;
+    if (url.includes("/diner/")) throw new Error("Not found");
+    return { schedule: [] };
+  };
+
+  it("places each restaurant in its land and names any it could not check", async () => {
+    const hours = parseRestaurantHours(await askForRestaurantHours(ask), 1);
+    if (hours.status !== "known") throw new Error("Expected known hours");
+    expect(hours.restaurants.map(({ name, land }) => [name, land])).toEqual([
+      ["Example Corner", "Main Street, U.S.A."],
+      ["Café", "Discoveryland"],
+      ["New Place", "Elsewhere in Disneyland Park"],
+    ]);
+    expect(hours.missingNames).toEqual(["Diner"]);
+  });
+
+  it("is unknown when nothing could be read", async () => {
+    expect(parseRestaurantHours(null, 1)).toEqual({ status: "unknown" });
+    expect(parseRestaurantHours([], 1)).toEqual({ status: "unknown" });
+  });
+});
+
+describe("restaurants on a day", () => {
+  const today = "2030-01-09";
+  const restaurants = [
+    place("open", [open("09:00", "20:00")]),
+    place("later", [open("14:00", "20:00")]),
+    place("finished", [open("09:00", "11:00")]),
+    place("winter", [open("09:00", "20:00", "2030-01-10")]),
+    place("works", []),
+    place("stand", []),
+  ];
+
+  it("tells closed all day from not open yet, and leaves out places with no hours", () => {
+    const onDay = restaurantsOnDay(
+      restaurants,
+      liveAt("12:00", { works: "REFURBISHMENT" }),
+      today,
+      at("12:00"),
+    );
+    expect(states(onDay)).toEqual([
+      "works: refurbishment",
+      "winter: closed",
+      "finished: finished",
+      "later: later",
+      "open: open",
+    ]);
+    expect(onDay?.withoutHours).toBe(1);
+  });
+
+  it("shows only planned hours on a later day", () => {
+    const onDay = restaurantsOnDay(restaurants, noLive, "2030-01-10", at("12:00"));
+    expect(states(onDay)).toEqual([
+      "finished: closed",
+      "later: closed",
+      "open: closed",
+      "winter: planned",
+    ]);
+  });
+
+  it("does not call every restaurant closed when a day has no hours published", () => {
+    expect(restaurantsOnDay(restaurants, noLive, "2030-03-01", at("12:00"))).toBeNull();
+  });
+
+  it("believes a closed report only once the feed has had time to catch up", () => {
+    const [first] = restaurants;
+    if (!first) throw new Error("No restaurant");
+    const reported = (time: string) =>
+      states(restaurantsOnDay([first], liveAt(time, { open: "CLOSED" }), today, at(time)));
+    expect(reported("09:10")).toEqual(["open: open"]);
+    expect(reported("09:15")).toEqual(["open: not-open-now"]);
+  });
+
+  it("keeps a restaurant open past midnight until its hours end", () => {
+    const late = place("late", [
+      { opensAt: at("11:00"), closesAt: at("00:30", "2030-01-10") },
+      open("11:00", "21:00", "2030-01-10"),
+    ]);
+    const stateAt = (time: string) =>
+      states(restaurantsOnDay([late], noLive, "2030-01-10", at(time, "2030-01-10")));
+    expect(stateAt("00:10")).toEqual(["late: open"]);
+    expect(stateAt("00:40")).toEqual(["late: later"]);
+  });
+});

@@ -46,8 +46,9 @@ export function AboutScreen() {
                 weather for the month until then. The next parade and show in the header are today's
                 published times, and can still change. The queue times on the Rides screen are live
                 too, with each ride's planned closing time, and so are the park hours, show times
-                and countdowns on the Now and Today screens. None of this changes the planner's
-                suggestions yet.
+                and countdowns on the Now and Today screens. The Today screen also has each
+                restaurant's planned opening hours, with live refurbishments and closures. None of
+                this changes the planner's suggestions yet.
               </p>
               <p>
                 How busy each park is on the Now screen is our own estimate, not a visitor count. We
@@ -63,10 +64,11 @@ export function AboutScreen() {
                 <a href="https://www.themeparks.wiki/" className={textLink}>
                   Powered by ThemeParks.wiki
                 </a>
-                , which supplies the queue, park, ride closing, parade and show times. We leave out
-                playgrounds, walk-throughs, the shooting gallery, character meets and reserved
-                viewing areas, and shorten some ride names. Show names link to their official pages
-                where we found one.
+                , which supplies the queue, park, restaurant, ride closing, parade and show times.
+                We leave out playgrounds, walk-throughs, the shooting gallery, character meets and
+                reserved viewing areas, and shorten some ride and restaurant names. The feed does
+                not say which land a restaurant is in, so we added that. Show names link to their
+                official pages where we found one.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>
@@ -101,9 +103,9 @@ export function AboutScreen() {
                 <a href="https://open-meteo.com/en/terms" className={textLink}>
                   keeps logs for up to 90 days
                 </a>
-                . It gets the queue, park, ride closing, parade and show times straight from
-                ThemeParks.wiki, which can see your internet address too. Neither is told anything
-                about your trip.
+                . It gets the queue, park, restaurant, ride closing, parade and show times straight
+                from ThemeParks.wiki, which can see your internet address too. Neither is told
+                anything about your trip.
               </p>
             </div>
           </Section>

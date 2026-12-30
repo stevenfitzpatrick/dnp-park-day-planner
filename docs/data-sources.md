@@ -7,7 +7,7 @@ What we know, and how we know it. Checked by calling the services on 29 December
 | Waits, closures          | [ThemeParks.wiki](https://www.themeparks.wiki/api) | Both parks. 42 of 49 attractions had a wait                                                                                                                              |
 | Show times               | ThemeParks.wiki                                    | 33 of 40 shows had times that day. Later days need one request per show                                                                                                  |
 | Park hours               | ThemeParks.wiki                                    | Hours and early access, about two months ahead through the month addresses                                                                                               |
-| Restaurant status        | ThemeParks.wiki                                    | 31 of 52 restaurants in the live feed. Missing means unknown, not closed                                                                                                 |
+| Restaurant hours         | ThemeParks.wiki                                    | A month ahead for 31 of 52 restaurants, one request each. Missing means unknown, not closed                                                                              |
 | Positions                | ThemeParks.wiki                                    | All attractions and restaurants, 21 of 50 shows                                                                                                                          |
 | Backup waits             | [Queue-Times](https://queue-times.com/pages/api)   | Lists both parks. Must show "Powered by Queue-Times.com" with a link                                                                                                     |
 | Weather                  | [Open-Meteo](https://open-meteo.com/en/docs)       | Live in the header and the castle picture, fetched by each visitor's browser. **Not seen working from our cloud sessions**, whose shared address is over the daily limit |
@@ -121,6 +121,26 @@ real date, so its cards show today, and its example bookings move to today. Chec
 - Shows were listed up to 30 days ahead, but some stopped sooner. An empty day means not published
   yet, never "no shows".
 - If one show's schedule fails, we name it instead of leaving it out silently.
+
+## Restaurants on the Today screen
+
+The card groups restaurants by land, for the day shown. Checked against the feed on 30 December 2026.
+
+- `CLOSED` in the live feed often only means outside today's hours. At 09:45, 26 restaurants said closed
+  and all of them had hours for later that day. So we read each restaurant's own schedule, one request
+  each, every hour while the Today screen is showing, and work out open, later or finished ourselves.
+- A restaurant with hours on other days but none on this one counts as closed all day. This is our
+  reading, not something the feed says. It matched the ice cream parlours, which only list weekends or
+  holidays in January.
+- 21 places, mostly snack stands, list no hours at all. We count them in a note and never call them closed.
+- A day past the last published one says "not published yet".
+- The live feed adds two things: `REFURBISHMENT`, and a restaurant that still says closed 15 minutes or
+  more after it was due to open, shown as "not open right now". The 15 minutes is our own choice.
+- The feed gives a park but no land. `apps/web/src/data/restaurant-lands.ts` holds the lands for Disneyland
+  Park, checked against [Sortir à Paris](https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/359382-where-to-eat-at-disneyland-park-discover-the-restaurants-and-snack-stops-area-by-area).
+  Plaza Gardens, Victoria's, The Ice Cream Company and Cookie Kitchen were not on that list, so we placed
+  them on Main Street from their map positions. A restaurant we have not placed shows under "Elsewhere in
+  Disneyland Park".
 
 ## Links to official show pages
 

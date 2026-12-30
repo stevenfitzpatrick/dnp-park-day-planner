@@ -1,0 +1,208 @@
+import { addMinutes, type Instant, parisDate, toMs } from "@planner/planning-engine";
+import { z } from "zod";
+import { landNames, landOf } from "../data/restaurant-lands.ts";
+import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
+import type { ResortLive } from "./resort-live.ts";
+import { type OpenPeriod, parseRideHours } from "./ride-hours.ts";
+
+const API = "https://api.themeparks.wiki/v1/entity";
+const RESORT = `${API}/e8d0207f-da8a-4048-bec8-117aa946b2c2`;
+const MINUTES_FOR_THE_FEED_TO_SAY_OPEN = 15;
+
+type Restaurant = { id: string; name: string; land: string; periods: OpenPeriod[] };
+type KnownRestaurants = {
+  status: "known";
+  restaurants: Restaurant[];
+  missingNames: string[];
+  measuredAt: number;
+};
+export type RestaurantHours = Live<KnownRestaurants>;
+
+export type RestaurantStatus = "open" | "closed" | "refurbishment";
+export type RestaurantStatuses = ReadonlyMap<string, RestaurantStatus>;
+
+export type RestaurantState =
+  | { kind: "refurbishment" | "closed" }
+  | { kind: "not-open-now" | "open" | "finished"; closesAt: Instant }
+  | { kind: "later"; opensAt: Instant }
+  | { kind: "planned"; opensAt: Instant; closesAt: Instant };
+export type RestaurantOnDay = { id: string; name: string; state: RestaurantState };
+export type LandOnDay = { name: string; restaurants: RestaurantOnDay[] };
+
+const kindOrder: Record<RestaurantState["kind"], number> = {
+  refurbishment: 0,
+  closed: 1,
+  "not-open-now": 2,
+  finished: 3,
+  later: 4,
+  open: 5,
+  planned: 6,
+};
+
+const statusByFeedWord: ReadonlyMap<string, RestaurantStatus> = new Map([
+  ["OPERATING", "open"],
+  ["CLOSED", "closed"],
+  ["DOWN", "closed"],
+  ["REFURBISHMENT", "refurbishment"],
+]);
+const liveRestaurantSchema = z.object({
+  entityType: z.literal("RESTAURANT"),
+  id: z.string(),
+  status: z.string(),
+});
+
+export function readRestaurantStatuses(liveData: unknown[]): RestaurantStatuses {
+  return new Map(
+    liveData.flatMap((entry) => {
+      const { data } = liveRestaurantSchema.safeParse(entry);
+      const status = statusByFeedWord.get(data?.status ?? "");
+      return data && status ? [[data.id, status] as const] : [];
+    }),
+  );
+}
+
+const childrenSchema = z.object({
+  children: z.array(
+    z.looseObject({
+      id: z.string(),
+      name: z.string().min(1),
+      entityType: z.string(),
+      parentId: z.string().nullish(),
+    }),
+  ),
+});
+const answersSchema = z.array(
+  z.object({ id: z.string(), name: z.string(), land: z.string(), schedule: z.unknown() }),
+);
+
+const withoutSubtitle = (name: string) => name.replace(/ [–-] .+$/, "");
+
+export async function askForRestaurantHours(ask: (url: string) => Promise<unknown>) {
+  const { children } = childrenSchema.parse(await ask(`${RESORT}/children`));
+  const restaurants = children.flatMap(({ id, name, entityType, parentId }) => {
+    const land = landOf(id, parentId ?? "");
+    return entityType === "RESTAURANT" && land ? [{ id, name: withoutSubtitle(name), land }] : [];
+  });
+  return Promise.all(
+    restaurants.map(async (restaurant) => ({
+      ...restaurant,
+      schedule: await ask(`${API}/${encodeURIComponent(restaurant.id)}/schedule`).catch(() => null),
+    })),
+  );
+}
+
+export function parseRestaurantHours(body: unknown, now: number): KnownRestaurants | Unknown {
+  const answers = answersSchema.safeParse(body);
+  if (!answers.success) return UNKNOWN;
+  const read = answers.data.map(({ schedule, ...restaurant }) => ({
+    restaurant,
+    hours: parseRideHours(schedule, now),
+  }));
+  const restaurants = read.flatMap(({ restaurant, hours }) =>
+    hours.status === "known" ? [{ ...restaurant, periods: hours.periods }] : [],
+  );
+  if (restaurants.length === 0) return UNKNOWN;
+  return {
+    status: "known",
+    restaurants,
+    missingNames: read.flatMap(({ restaurant, hours }) =>
+      hours.status === "known" ? [] : [restaurant.name],
+    ),
+    measuredAt: now,
+  };
+}
+
+export const restaurantHours = createLiveStore({
+  url: askForRestaurantHours,
+  refreshEveryMinutes: 60,
+  keepForMinutes: 12 * 60,
+  parse: parseRestaurantHours,
+});
+
+function stateToday(
+  periods: OpenPeriod[],
+  now: Instant,
+  isReportedClosed: (since: Instant) => boolean,
+): RestaurantState {
+  const running = periods.find(
+    ({ opensAt, closesAt }) => toMs(opensAt) <= toMs(now) && toMs(now) < toMs(closesAt),
+  );
+  if (running)
+    return {
+      kind: isReportedClosed(running.opensAt) ? "not-open-now" : "open",
+      closesAt: running.closesAt,
+    };
+  const today = periods
+    .filter(({ opensAt }) => parisDate(opensAt) === parisDate(now))
+    .toSorted((a, b) => toMs(a.opensAt) - toMs(b.opensAt));
+  const next = today.find(({ opensAt }) => toMs(opensAt) > toMs(now));
+  if (next) return { kind: "later", opensAt: next.opensAt };
+  const last = today.at(-1);
+  return last ? { kind: "finished", closesAt: last.closesAt } : { kind: "closed" };
+}
+
+function stateLater(periods: OpenPeriod[], day: string): RestaurantState {
+  const onDay = periods
+    .filter(({ opensAt }) => parisDate(opensAt) === day)
+    .toSorted((a, b) => toMs(a.opensAt) - toMs(b.opensAt));
+  const [first] = onDay;
+  const last = onDay.at(-1);
+  return first && last
+    ? { kind: "planned", opensAt: first.opensAt, closesAt: last.closesAt }
+    : { kind: "closed" };
+}
+
+const timeOf = (state: RestaurantState) =>
+  "opensAt" in state ? toMs(state.opensAt) : "closesAt" in state ? toMs(state.closesAt) : 0;
+
+const byUrgency = (a: RestaurantOnDay, b: RestaurantOnDay) =>
+  kindOrder[a.state.kind] - kindOrder[b.state.kind] ||
+  timeOf(a.state) - timeOf(b.state) ||
+  a.name.localeCompare(b.name);
+
+export function restaurantsOnDay(
+  restaurants: Restaurant[],
+  live: ResortLive,
+  day: string,
+  now: Instant,
+): { lands: LandOnDay[]; withoutHours: number } | null {
+  const isPublished = restaurants.some(({ periods }) =>
+    periods.some(({ opensAt }) => parisDate(opensAt) === day),
+  );
+  if (!isPublished) return null;
+
+  const isToday = day === parisDate(now);
+  const statusOf = (id: string) => (live.status === "known" ? live.restaurants.get(id) : undefined);
+  const isReportedClosed = (id: string) => (since: Instant) =>
+    live.status === "known" &&
+    statusOf(id) === "closed" &&
+    live.measuredAt >= toMs(addMinutes(since, MINUTES_FOR_THE_FEED_TO_SAY_OPEN));
+
+  const stateOf = ({ id, periods }: Restaurant): RestaurantState | null => {
+    const isBeingRefurbished = statusOf(id) === "refurbishment";
+    if (isBeingRefurbished && (isToday || periods.length === 0)) return { kind: "refurbishment" };
+    if (periods.length === 0) return null;
+    return isToday ? stateToday(periods, now, isReportedClosed(id)) : stateLater(periods, day);
+  };
+
+  const listed = restaurants.flatMap((restaurant) => {
+    const state = stateOf(restaurant);
+    return state
+      ? [{ land: restaurant.land, id: restaurant.id, name: restaurant.name, state }]
+      : [];
+  });
+  return {
+    lands: landNames.flatMap((name) => {
+      const inLand = listed.filter(({ land }) => land === name);
+      return inLand.length === 0
+        ? []
+        : [
+            {
+              name,
+              restaurants: inLand.map(({ land: _, ...restaurant }) => restaurant).sort(byUrgency),
+            },
+          ];
+    }),
+    withoutHours: restaurants.length - listed.length,
+  };
+}

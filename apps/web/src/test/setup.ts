@@ -6,6 +6,7 @@ import { forgetMonthsOfParkHours } from "../state/day-times.ts";
 import { earlyRideHours } from "../state/early-ride-hours.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { resortLive } from "../state/resort-live.ts";
+import { restaurantHours } from "../state/restaurants.ts";
 import { forgetRideHours } from "../state/ride-hours.ts";
 import { showSchedules } from "../state/show-schedules.ts";
 import { resortWeather } from "../state/weather.ts";
@@ -55,6 +56,7 @@ afterEach(() => {
   earlyRideHours.forget();
   forgetMonthsOfParkHours();
   showSchedules.forget();
+  restaurantHours.forget();
   resortLive.forget();
   resortWeather.forget();
   resortForecast.forget();
