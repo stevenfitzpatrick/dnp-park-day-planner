@@ -258,7 +258,7 @@ describe("The rest of the day", () => {
     vi.useRealTimers();
   });
 
-  it("shows a later trip day, and says what is not published yet", async () => {
+  it("keeps Today on today before a trip, and looks ahead on the Trip screen", async () => {
     atFourInTheAfternoon();
     const day = "2030-07-08";
     saveTrip({
@@ -287,7 +287,13 @@ describe("The rest of the day", () => {
       },
       "/schedule": hours(day),
     });
-    open("/today");
+    const user = open("/today");
+    expect(screen.getByText("Fri 5 July")).toBeVisible();
+    for (const name of ["Park times", "Show times", "Your bookings", "Restaurants"])
+      expect(card(name)).not.toHaveTextContent("Mon 8 July");
+    await user.click(screen.getByRole("link", { name: "Trip" }));
+    await screen.findByRole("heading", { name: "Look ahead" });
+    expect(card("Restaurants")).toHaveTextContent("Mon 8 July");
     expect(await within(card("Park times")).findByText("Opens in 3 days")).toBeVisible();
     expect(card("Park times")).toHaveTextContent("Disney Adventure WorldNot published yet");
     expect(await within(card("Show times")).findByText("17:30")).toBeVisible();
@@ -494,7 +500,7 @@ describe("First visit", () => {
     await press(user, "See my plan");
 
     expect(await screen.findByText("10 days until you arrive")).toBeVisible();
-    expect(screen.getAllByText("Bistrot Chez Rémy").length).toBeGreaterThan(0);
+    expect(screen.getByText("Nothing booked for today.")).toBeVisible();
 
     await user.click(screen.getByRole("link", { name: "Trip" }));
     await press(user, "Remove Bistrot Chez Rémy");
@@ -530,7 +536,7 @@ describe("First visit", () => {
     await step("Who's going?");
     await press(user, "Skip");
     expect(await screen.findByText("1 day until you arrive")).toBeVisible();
-    expect(screen.getByText("Nothing booked for this day.")).toBeVisible();
+    expect(screen.getByText("Nothing booked for today.")).toBeVisible();
   });
 
   it("keeps dates picked on the first step when it is skipped", async () => {

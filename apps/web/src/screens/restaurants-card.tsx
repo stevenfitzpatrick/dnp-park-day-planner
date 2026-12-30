@@ -23,17 +23,17 @@ import { FoldingList } from "../ui/controls.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 import { useDay } from "./day-cards.tsx";
 
-export function Restaurants() {
-  const { today, day, label } = useDay();
+export function Restaurants({ day: picked }: { day?: string }) {
+  const { day, label } = useDay(picked);
   return (
     <Section title="Restaurants" icon={Utensils} action={label}>
-      {day < today ? <p className="text-muted">This day has passed.</p> : <OpeningHours />}
+      <OpeningHours day={day} />
     </Section>
   );
 }
 
-function OpeningHours() {
-  const { now, today, day } = useDay();
+function OpeningHours({ day }: { day: string }) {
+  const { now, today } = useDay();
   const hours = useSyncExternalStore(restaurantHours.subscribe, restaurantHours.current);
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
   if (hours.status === "checking")

@@ -12,6 +12,7 @@ import {
   type Booking,
   newTrip,
   nextBookingToday,
+  onToday,
   sampleTrip,
   type Trip,
   type TripAction,
@@ -72,7 +73,7 @@ describe("a family's own trip", () => {
     leavesAt: null,
   } as const;
   const run = (...actions: TripAction[]) => actions.reduce(tripReducer, newTrip);
-  const ownTrip = run(visit, { type: "finish-setup" });
+  const ownTrip = onToday(run(visit, { type: "finish-setup" }), first);
   const dinner: Booking = {
     id: "dinner",
     kind: "meal",
@@ -90,24 +91,34 @@ describe("a family's own trip", () => {
     expect(ownTrip.stage).toBe("own");
   });
 
-  it("starts at opening on the first day, or on arrival if that is later", () => {
-    expect(ownTrip.now).toBe(parisTimeToInstant(first, "09:30"));
-    const arrivesAt = parisTimeToInstant(first, "14:00");
-    const late = run({ ...visit, arrivesAt });
-    expect(late.now).toBe(arrivesAt);
-    expect(tripReducer(late, { type: "set-day", day: middle }).now).toBe(
-      parisTimeToInstant(middle, "09:30"),
-    );
+  it("stays on today's date however far off the trip is, and starts afresh each day", () => {
+    const today = "2027-01-04";
+    const waiting = onToday(run(visit, { type: "finish-setup" }), today);
+    expect(waiting).toMatchObject({ day: today, now: parisTimeToInstant(today, "09:30") });
+    const moved = tripReducer(waiting, { ...visit, dates: { first: middle, last } });
+    expect(moved.day).toBe(today);
+    const skipped = tripReducer(waiting, { type: "skip-activity", id: "dumbo", label: "Dumbo" });
+    expect(onToday(skipped, today)).toBe(skipped);
+    expect(onToday(skipped, "2027-01-05")).toMatchObject({ day: "2027-01-05", events: [] });
+    expect(onToday(sampleTrip, today)).toBe(sampleTrip);
   });
 
-  it("plans only around the bookings on the day shown", () => {
+  it("starts at opening, or on arrival if that is later that day", () => {
+    expect(ownTrip.now).toBe(parisTimeToInstant(first, "09:30"));
+    const arrivesAt = parisTimeToInstant(first, "14:00");
+    const late = tripReducer(ownTrip, { ...visit, arrivesAt });
+    expect(late.now).toBe(arrivesAt);
+    expect(onToday(late, middle).now).toBe(parisTimeToInstant(middle, "09:30"));
+  });
+
+  it("plans only around today's bookings", () => {
     const booked = tripReducer(ownTrip, { type: "save-booking", booking: dinner });
     expect(toSnapshot(booked).commitments).toEqual([]);
-    const next = tripReducer(booked, { type: "set-day", day: middle });
+    const next = onToday(booked, middle);
     expect(toSnapshot(next).commitments.map((c) => c.id)).toEqual(["dinner"]);
   });
 
-  it("shows a booking on its own day by the real clock, whatever day is being planned", () => {
+  it("shows a booking on its own day by the real clock", () => {
     const booked = tripReducer(ownTrip, { type: "save-booking", booking: dinner });
     const at = (day: string, time: string) =>
       nextBookingToday(booked, parisTimeToInstant(day, time));
@@ -160,7 +171,10 @@ describe("a family's own trip", () => {
     });
     expect(parks(chosen)).toEqual(["adventure-world"]);
     expect(chosen.currentAreaId).toBe("worlds-of-pixar");
-    expect(parks(tripReducer(chosen, { type: "set-day", day: middle }))).toHaveLength(2);
+    expect(parks(onToday(chosen, middle))).toHaveLength(2);
+    const ahead = tripReducer(chosen, { type: "set-park", day: middle, parkId: "disneyland-park" });
+    expect(ahead).toMatchObject({ day: first, currentAreaId: "worlds-of-pixar" });
+    expect(parks(onToday(ahead, middle))).toEqual(["disneyland-park"]);
   });
 
   it("hides early access only when the family has said they don't have it", () => {
@@ -173,13 +187,12 @@ describe("a family's own trip", () => {
   });
 
   it("resets the demo day without touching the plan", () => {
-    const trip = run(
-      visit,
+    const actions: TripAction[] = [
       { type: "save-booking", booking: dinner },
-      { type: "finish-setup" },
       { type: "set-time", time: "15:00" },
       { type: "reset" },
-    );
+    ];
+    const trip = actions.reduce(tripReducer, ownTrip);
     expect(trip.now).toBe(ownTrip.now);
     expect(trip.plan.bookings).toEqual([dinner]);
   });

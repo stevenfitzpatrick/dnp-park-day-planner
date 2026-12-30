@@ -108,9 +108,10 @@ The header reads the same live feed as the queue times, fetched once for both. C
 - The live feed only had that day's times. If it has none for today, the header says the time is
   unknown.
 
-## Park times and show times for the day shown
+## Park times and show times for a day
 
-The cards on Now and Today use the real clock and the day picked in the trip. The sample trip has no
+The cards on Now and Today use the real clock and always show today in Paris, whatever the dates of
+the trip. The Trip screen has the same cards for a chosen day of a real trip. The sample trip has no
 real date, so its cards show today, and its example bookings move to today. Checked against the feed on
 29 December 2026.
 

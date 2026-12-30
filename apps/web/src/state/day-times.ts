@@ -14,13 +14,10 @@ import {
   parkHours,
 } from "./park-hours.ts";
 import type { Performance } from "./performances.ts";
-import type { Booking, Trip } from "./trip.ts";
+import type { Booking } from "./trip.ts";
 
 const DAYS_IN_THE_SHARED_FEED = 28;
 const EVEN_GAPS_WORTH_NAMING = 3;
-
-export const shownDay = (trip: Trip, now: Instant) =>
-  trip.stage === "own" ? trip.day : parisDate(now);
 
 const monthStores = new Map<string, ReturnType<typeof createParkHoursStore>>();
 
