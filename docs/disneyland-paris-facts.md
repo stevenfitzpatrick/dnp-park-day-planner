@@ -242,6 +242,32 @@ Checked 29 December 2026 against the ThemeParks.wiki feed.
 **For the app:** take closing times live, never from this page, and do not show the opening time as if it
 were for everyone.
 
+## Restaurant types
+
+Checked 30 December 2026. Reported: [DLP Tips on dining styles][dlptips-types],
+[Dein DLRP's restaurant table][dlrp-dining] and [its Victoria's page][dlrp-victorias].
+
+- **Table service:** a waiter takes your order. **Buffet:** a set price, help yourself. **Quick service:**
+  order, pay and collect at the counter. Character dining can be a buffet or table service.
+- The guides put snack stands with quick service. We split out snack stands, food trucks, bakeries and ice
+  cream, which is our own choice.
+- The guides disagree on Victoria's. Dein DLRP's table says table service, but its own page describes a
+  counter with cakes and drinks and no reservations, so we list it with snacks.
+- The Regal View Lounge is a bar for drinks and small plates, apart from the table-service restaurant.
+
+## Restaurant opening hours
+
+Checked 30 December 2026 against the ThemeParks.wiki feed. Reported: [Disney Food Blog][dfb-plaza] on
+Plaza Gardens.
+
+- Restaurants keep their own hours. With the parks open 09:00 to 22:00, most opened between 11:00 and
+  12:00, and five had closed by 17:00.
+- Some places are seasonal. In January The Ice Cream Company and The Gibson Girl Ice Cream Parlour had
+  hours on only some days, and Toad Hall listed none from 13 January.
+- **Reported:** Plaza Gardens is closed for refurbishment until 2027.
+
+**For the app:** take the hours live, never from this page.
+
 ## Shows and fireworks
 
 Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Reported:
@@ -266,10 +292,14 @@ arrival time.
 [dlrp-emt]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/services/extra-magic-time.html
 [dlrp-hotel-breakfast]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/breakfast-at-disneyland/breakfast-at-the-disney-hotels.html
 [dlrp-breakfast]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/breakfast-at-disneyland.html
+[dlptips-types]: https://dlptips.com/disneyland-paris-dining-table-vs-buffet-vs-quick-service/
+[dlrp-dining]: https://dein-dlrp.de/en/disneyland-paris-holiday/dining.html
+[dlrp-victorias]: https://www.dein-dlrp.de/en/disneyland-resort-paris/disneyland-park/main-street-usa/victorias-home-style-restaurant.html
 [dlrp-tables]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/book-a-table.html
 [dlrp-characters]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/dining-with-disney-characters.html
 [mftuk-hours]: https://mickeyfromthe.uk/article/disneyland-paris-opening-times-full-park-hours-guide
 [mftuk-viewing]: https://mickeyfromthe.uk/reviews/disneyland-paris-reserved-viewing-area-review
+[dfb-plaza]: https://www.disneyfoodblog.com/2026/04/14/a-popular-disney-restaurant-is-getting-a-major-refurbishment-and-will-be-closed-until-2027/
 [dining-emt]: https://www.disneydining.com/disney-extra-magic-time-cut-cj1/
 [sap-premier]: https://www.sortiraparis.com/en/what-to-visit-in-paris/walks/articles/351578-disney-premier-access-at-disneyland-paris-prices-and-how-the-skip-the-line-passes-work
 [je-shows]: https://julieears.com/en/guides/disneyland-paris-guaranteed-access-shows/

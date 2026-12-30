@@ -6,6 +6,7 @@ import type { TripDates } from "../../state/trip.ts";
 import { SelectField } from "../../ui/controls.tsx";
 import { Section, Stack } from "../../ui/layout.tsx";
 import { ParkTimes, ShowTimes } from "../day-cards.tsx";
+import { Restaurants } from "../restaurants-card.tsx";
 import { ParkChoice } from "./park-choice.tsx";
 
 export function LookAhead({ dates }: { dates: TripDates }) {
@@ -18,7 +19,7 @@ export function LookAhead({ dates }: { dates: TripDates }) {
     <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6">
       <Stack>
         <Section title="Look ahead" icon={CalendarDays}>
-          <p className="text-muted">Park hours and show times for each day of your trip.</p>
+          <p className="text-muted">Park, restaurant and show times for each day of your trip.</p>
           {days.length > 1 && (
             <SelectField
               label="Day of your trip"
@@ -30,6 +31,7 @@ export function LookAhead({ dates }: { dates: TripDates }) {
           <ParkChoice label="Park that day" day={day} />
         </Section>
         <ParkTimes day={day} />
+        <Restaurants day={day} />
       </Stack>
       <ShowTimes day={day} />
     </div>

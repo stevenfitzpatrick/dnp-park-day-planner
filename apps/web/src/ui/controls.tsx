@@ -3,6 +3,13 @@
  * a breaking release is a change to one file.
  */
 import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@ui-sdk/react/accordion";
+import {
   AlertDialog,
   AlertDialogBackdrop,
   AlertDialogClose,
@@ -162,6 +169,40 @@ export function DetailsPopover({
         {children}
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function FoldingList({
+  label,
+  sections,
+}: {
+  label: string;
+  sections: { id: string; title: string; summary: ReactNode; content: ReactNode }[];
+}) {
+  const [first] = sections;
+  return (
+    <Accordion multiple aria-label={label} defaultValue={first ? [first.id] : []}>
+      {sections.map(({ id, title, summary, content }) => (
+        <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
+          <AccordionHeader>
+            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl py-2.5 text-left">
+              <span className="min-w-0">
+                <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
+                <span className="mt-1 flex flex-wrap gap-1.5">{summary}</span>
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                size={22}
+                className="shrink-0 text-accent motion-safe:transition-transform group-data-open:rotate-180"
+              />
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+            <div className="pb-3">{content}</div>
+          </AccordionPanel>
+        </AccordionItem>
+      ))}
+    </Accordion>
   );
 }
 

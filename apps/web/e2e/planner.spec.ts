@@ -1413,3 +1413,38 @@ for (const width of [320, 360, 412]) {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
   });
 }
+
+test("restaurants fold open by land and fit a small phone at 200% text", async ({ page }) => {
+  const restaurants = [
+    ["d5c26c67-691b-4250-985f-fdda5e5ac233", "Example Corner with an Unusually Long Name"],
+    ["2683a803-03c4-48b6-9bbd-a7298400a675", "Example Café"],
+  ];
+  const headers = { "access-control-allow-origin": "*" };
+  await page.route("https://api.themeparks.wiki/**/children", (route) =>
+    route.fulfill({
+      headers,
+      json: {
+        children: restaurants.map(([id, name]) => ({
+          id,
+          name,
+          entityType: "RESTAURANT",
+          parentId: PARK_IDS.disneyland,
+        })),
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/today");
+  const later = page.getByRole("button", { name: /^Discoveryland/ });
+  await expect(page.getByRole("button", { name: /^Main Street/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(page.getByText("Example Café")).toHaveCount(0);
+  await later.press("Enter");
+  await expect(page.getByText("Example Café")).toBeVisible();
+  await expect(later).toBeFocused();
+  await expectNoAccessibilityProblems(page);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+});

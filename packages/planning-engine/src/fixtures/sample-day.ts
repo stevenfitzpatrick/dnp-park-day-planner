@@ -158,14 +158,3 @@ export const sampleSnapshot: Snapshot = {
 };
 
 export const samplePreferences: Preferences = referencePreferences;
-
-export const sampleRestaurants: {
-  id: string;
-  name: string;
-  areaId: string;
-  status: Condition["status"];
-}[] = [
-  { id: "sample-bistro", name: "Sample Bistro", areaId: "main-street", status: "open" },
-  { id: "sample-grill", name: "Sample Grill", areaId: "frontierland", status: "closed" },
-  { id: "sample-cafe", name: "Sample Café", areaId: "discoveryland", status: "unknown" },
-];
