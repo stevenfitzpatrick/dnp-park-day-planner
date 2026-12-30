@@ -5,7 +5,7 @@ import { describeSky, resortWeather, type Weather } from "../state/weather.ts";
 import { DetailsPopover } from "../ui/controls.tsx";
 import { WeatherIcon } from "../ui/weather-icon.tsx";
 
-export function LiveWeather({ short = false }: { short?: boolean }) {
+export function LiveWeather() {
   const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
   return (
     <div className="grid min-w-0 justify-items-end text-sm *:[grid-area:1/1]">
@@ -16,13 +16,13 @@ export function LiveWeather({ short = false }: { short?: boolean }) {
         {describeSky("partly-cloudy", true)}
       </span>
       <div className="flex justify-end desk:w-0 desk:min-w-full">
-        <Reading weather={weather} short={short} />
+        <Reading weather={weather} />
       </div>
     </div>
   );
 }
 
-function Reading({ weather, short }: { weather: Weather; short: boolean }) {
+function Reading({ weather }: { weather: Weather }) {
   if (weather.status === "checking")
     return (
       <span className="flex min-h-[44px] items-center">
@@ -50,7 +50,7 @@ function Reading({ weather, short }: { weather: Weather; short: boolean }) {
           <span>
             <span className="sr-only">Live resort weather: </span>
             <strong className="block text-balance leading-tight">
-              {Math.round(temperatureC)}°C <span className={short ? "sr-only" : ""}>{words}</span>
+              {Math.round(temperatureC)}°C {words}
             </strong>
           </span>
         </>
