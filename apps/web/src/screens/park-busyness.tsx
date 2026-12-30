@@ -1,4 +1,4 @@
-import { ChartNoAxesColumnIncreasing } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumnIncreasing, Hourglass } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { parkByFeedId } from "../data/ride-feed.ts";
@@ -13,6 +13,7 @@ import {
 import { useCurrentTime } from "../state/clock.ts";
 import { queuesNow } from "../state/queues.ts";
 import { resortLive } from "../state/resort-live.ts";
+import { ButtonLink } from "../ui/controls.tsx";
 import { Section } from "../ui/layout.tsx";
 import { describeHeight } from "./ride-details.tsx";
 
@@ -47,6 +48,12 @@ export function ParkBusyness() {
             bigRide={shortestBigRide(queues, park.id)}
           />
         ))}
+      </div>
+      <div className="mt-2 grid desk:mt-4 desk:justify-items-start">
+        <ButtonLink to="/rides">
+          <Hourglass aria-hidden="true" size={20} className="text-accent" /> See live queue times
+          <ArrowRight aria-hidden="true" size={20} className="text-accent" />
+        </ButtonLink>
       </div>
     </Section>
   );

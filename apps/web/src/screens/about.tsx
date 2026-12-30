@@ -25,9 +25,10 @@ export function AboutScreen() {
           <Section title="Before you rely on it">
             <div className="space-y-3">
               <p>
-                The planner's own queues, park hours, show times and walking times are made up for
-                now, not live. Your trip details are saved only in this browser and are never sent
-                anywhere.
+                Once you add a trip, the planner's suggestions use queues, park hours, show times
+                and walking times that are made up for now, not live. Without a trip, the ride it
+                suggests is picked from the live queues. Your trip details are saved only in this
+                browser and are never sent anywhere.
               </p>
               <p>
                 We looked up the height limits by hand and mostly from fan guides, because Disney's
@@ -48,7 +49,7 @@ export function AboutScreen() {
                 too, with each ride's planned closing time, and so are the park hours, show times
                 and countdowns on the Now and Today screens. The Today screen also has each
                 restaurant's planned opening hours, with live refurbishments and closures. None of
-                this changes the planner's suggestions yet.
+                this changes the suggestions for your trip yet.
               </p>
               <p>
                 How busy each park is on the Now screen is our own estimate, not a visitor count. We
