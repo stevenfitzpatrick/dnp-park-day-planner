@@ -1,27 +1,12 @@
 /*
  * The desktop menu: a gold thread and star in light mode, a spotlight in dark mode.
- * The scrolled bar only looks slimmer, so the page never has to lay itself out again.
+ * The bar keeps one height. A bar that shrinks shows the pale page behind it on the way back to the top.
  */
 @utility menu-header {
   @variant desk {
     --ease: 260ms cubic-bezier(0.3, 0.9, 0.4, 1);
     --resting: --alpha(var(--color-white) / 87%);
 
-    @variant one-row {
-      @variant light {
-        clip-path: inset(-4rem 0 -1px);
-
-        &[data-scrolled="true"] {
-          clip-path: inset(-4rem 0 12px);
-
-          & a:has(> .brand-name),
-          & nav,
-          & nav + div {
-            translate: 0 -6px;
-          }
-        }
-      }
-    }
     @variant dark {
       --resting: var(--color-muted);
 
@@ -31,15 +16,9 @@
     }
     @media (prefers-reduced-motion: no-preference) {
       :root:not([data-turn]) & {
-        transition: clip-path var(--ease);
-
-        & a:has(> .brand-name),
         & .brand-name,
-        & nav,
         & nav + div {
-          transition:
-            translate var(--ease),
-            opacity var(--ease);
+          transition: opacity var(--ease);
         }
       }
     }
@@ -50,11 +29,17 @@
   @variant desk {
     position: relative;
     isolation: isolate;
+    --mark-gap: 3px;
     min-height: 64px;
     padding-inline: 16px;
     color: var(--resting);
     white-space: nowrap;
     outline-offset: -4px;
+
+    @variant one-row {
+      --mark-gap: 5px;
+      min-height: 72px;
+    }
 
     &::before,
     &::after {
@@ -64,7 +49,7 @@
     @variant light {
       &::before {
         right: 4px;
-        bottom: 6px;
+        bottom: calc(var(--mark-gap) + 6px);
         left: 4px;
         height: 2px;
         background: linear-gradient(90deg, transparent, var(--color-sun) 30% 70%, transparent);
@@ -89,19 +74,13 @@
         scale: 1;
       }
       &[aria-current="page"]::after {
-        bottom: 0;
+        bottom: var(--mark-gap);
         left: calc(50% - 7px);
         width: 14px;
         height: 14px;
         background: url("./assets/scene/sparkle-gold.svg") center / contain no-repeat;
         content: "";
         filter: drop-shadow(0 0 5px --alpha(var(--color-sun) / 75%));
-      }
-      @variant one-row {
-        [data-scrolled="true"] &::before,
-        [data-scrolled="true"] &::after {
-          translate: 0 -6px;
-        }
       }
     }
     @variant dark {
@@ -154,7 +133,6 @@
           transition:
             opacity var(--ease),
             scale var(--ease),
-            translate var(--ease),
             right var(--ease),
             left var(--ease);
         }
