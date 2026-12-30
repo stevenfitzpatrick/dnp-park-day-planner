@@ -648,3 +648,8 @@
     padding: 18px;
   }
 }
+.look-3 .nw .bt .b {
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 15px;
+}

@@ -36,6 +36,7 @@ export type Idea = {
 export type Moment = {
   id: string;
   name: string;
+  time: string;
   closed?: boolean;
   where: string;
   booking?: string;
@@ -180,6 +181,7 @@ const lateFireworks = fireworks(
 export const moments: [Moment, ...Moment[]] = [
   {
     id: "ride",
+    time: "14:20",
     name: "Afternoon, no trip saved",
     where: "Anywhere in the parks",
     ideas: [
@@ -208,6 +210,7 @@ export const moments: [Moment, ...Moment[]] = [
   },
   {
     id: "rain",
+    time: "11:15",
     name: "Rain, with a trip and a lunch booking",
     where: "You’re in Fantasyland",
     booking: "Lunch at 12:15. Leave by 11:53.",
@@ -246,6 +249,7 @@ export const moments: [Moment, ...Moment[]] = [
   },
   {
     id: "parade",
+    time: "17:05",
     name: "Parade in 25 minutes",
     where: "Anywhere in the parks",
     ideas: [
@@ -289,6 +293,7 @@ export const moments: [Moment, ...Moment[]] = [
   },
   {
     id: "lunch",
+    time: "12:10",
     name: "Lunchtime",
     where: "Anywhere in the parks",
     ideas: [
@@ -312,6 +317,7 @@ export const moments: [Moment, ...Moment[]] = [
   },
   {
     id: "fireworks",
+    time: "20:45",
     name: "Fireworks in 45 minutes",
     where: "Anywhere in the parks",
     ideas: [
@@ -355,6 +361,7 @@ export const moments: [Moment, ...Moment[]] = [
   },
   {
     id: "closed",
+    time: "23:10",
     name: "Parks closed for the night",
     closed: true,
     where: "Both parks",
