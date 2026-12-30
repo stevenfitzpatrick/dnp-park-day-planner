@@ -96,6 +96,16 @@ export const appInvite = pgTable("app_invite", {
   createdAt: createdAt(),
 });
 
+export const favouriteRide = pgTable(
+  "favourite_ride",
+  {
+    userId: userId(),
+    rideId: uuid("ride_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.rideId] })],
+);
+
 export const trip = pgTable(
   "trip",
   {

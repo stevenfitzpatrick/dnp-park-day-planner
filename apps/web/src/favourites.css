@@ -1,0 +1,124 @@
+/*
+ * The frame is drawn behind the row and takes no space, so a row keeps its size when starred.
+ */
+@utility favourite-row {
+  position: relative;
+  isolation: isolate;
+
+  &,
+  & + li {
+    border-color: transparent;
+  }
+
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: 3px -10px;
+    border: 2px solid transparent;
+    border-radius: 18px;
+    background:
+      linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+      linear-gradient(
+        100deg,
+        var(--color-sunset-start),
+        var(--color-sunset-middle),
+        var(--color-sunset-end)
+      )
+      border-box;
+    content: "";
+  }
+  @media (forced-colors: active) {
+    &::before {
+      border-color: Highlight;
+    }
+  }
+}
+
+@utility favourite-star {
+  &[data-pressed] .star {
+    fill: var(--color-sun);
+  }
+  & .shooting,
+  & .burst {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  & .shooting {
+    right: 50%;
+    bottom: 50%;
+    width: 90px;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, transparent, var(--color-sunset-end));
+    rotate: 28deg;
+    transform-origin: 100% 50%;
+  }
+  & .burst {
+    inset: calc(50% - 44px);
+    fill: var(--color-sunset-end);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-celebrating="true"] {
+      & .star {
+        animation: favourite-star 1100ms both;
+      }
+      & .shooting {
+        animation: favourite-shooting 420ms ease-in both;
+      }
+      & .burst {
+        animation: favourite-burst 900ms 400ms cubic-bezier(0.15, 0.7, 0.3, 1) both;
+      }
+    }
+  }
+}
+
+@keyframes favourite-star {
+  0%,
+  30% {
+    rotate: -144deg;
+    scale: 0.6;
+  }
+  60% {
+    rotate: 10deg;
+    scale: 1.45;
+  }
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+@keyframes favourite-shooting {
+  0% {
+    opacity: 0;
+    translate: -120px -64px;
+  }
+  30%,
+  90% {
+    opacity: 1;
+  }
+  90% {
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+
+@keyframes favourite-burst {
+  0% {
+    opacity: 0;
+    rotate: -60deg;
+    scale: 0.3;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}

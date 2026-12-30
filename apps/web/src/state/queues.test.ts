@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedIdByRide, notRideIds } from "../data/ride-feed.ts";
+import { notRideIds } from "../data/ride-feed.ts";
 import { arrangeRides, keepOrder, queuesNow, waitLength } from "./queues.ts";
 import { parseResort } from "./resort-live.ts";
 
@@ -129,6 +129,8 @@ describe("arranging the rides", () => {
   });
   const dumbo = { id: "dumbo", name: "Dumbo", parkId: "disneyland-park" };
   const crush = { id: "crush", name: "Crush's Coaster", parkId: "adventure-world" };
+  const dumboFeedId = "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9";
+  const crushFeedId = "f0d4b531-e291-471b-9527-00410c2bbd65";
   const arrange = (changes: Partial<Parameters<typeof arrangeRides>[0]>) =>
     arrangeRides({
       queues: [],
@@ -167,8 +169,8 @@ describe("arranging the rides", () => {
 
   it("marks favourites and uses our name for them, keeping one the feed leaves out", () => {
     const { open, unknown } = arrange({
-      queues: [queue("other", 5), queue(feedIdByRide.dumbo ?? "", 35)],
-      favouriteIds: ["crush", "dumbo"],
+      queues: [queue("other", 5), queue(dumboFeedId, 35)],
+      favouriteIds: [crushFeedId, dumboFeedId],
     });
     expect(open).toMatchObject([
       { name: "other", isFavourite: false },
@@ -183,9 +185,9 @@ describe("arranging the rides", () => {
     const { closed } = arrange({
       queues: [
         queue("a-ride", null, { status: "closed" }),
-        queue(feedIdByRide.dumbo ?? "", null, { status: "closed" }),
+        queue(dumboFeedId, null, { status: "closed" }),
       ],
-      favouriteIds: ["dumbo"],
+      favouriteIds: [dumboFeedId],
     });
     expect(closed.map(({ name }) => name)).toEqual(["Dumbo", "a-ride"]);
   });
@@ -193,7 +195,7 @@ describe("arranging the rides", () => {
   it("filters every group by park", () => {
     const { open, unknown } = arrange({
       queues: [queue("here", 5, { parkId: "adventure-world" }), queue("there", 5)],
-      favouriteIds: ["crush", "dumbo"],
+      favouriteIds: [crushFeedId, dumboFeedId],
       parkId: "adventure-world",
     });
     expect(ids(open)).toEqual(["here"]);

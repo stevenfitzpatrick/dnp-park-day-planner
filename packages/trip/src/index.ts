@@ -23,7 +23,7 @@ const staySchema = z.object({
 });
 export type Stay = z.infer<typeof staySchema>;
 
-export const PLAN_VERSION = 1;
+export const PLAN_VERSION = 2;
 
 export const planSchema = z.object({
   dates: tripDatesSchema.nullable(),
@@ -33,6 +33,6 @@ export const planSchema = z.object({
   parkByDay: z.record(z.iso.date(), z.string()),
   party: z.array(memberSchema),
   bookings: z.array(bookingSchema),
-  preferences: preferencesSchema,
+  preferences: preferencesSchema.omit({ favouriteIds: true }),
 });
 export type Plan = z.infer<typeof planSchema>;

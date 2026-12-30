@@ -25,20 +25,16 @@ export function TripPreferences() {
 
 function Chosen() {
   const { trip, snapshot } = useTrip();
-  const { maxWaitMinutes, avoidThrills, avoidOutdoors, favouriteIds, excludedIds } =
-    trip.plan.preferences;
-  const namesOf = (ids: string[]) =>
-    snapshot.activities
-      .filter(({ id }) => ids.includes(id))
-      .map(({ name }) => name)
-      .join(", ");
-  const [favourites, excluded] = [namesOf(favouriteIds), namesOf(excludedIds)];
+  const { maxWaitMinutes, avoidThrills, avoidOutdoors, excludedIds } = trip.plan.preferences;
+  const excluded = snapshot.activities
+    .filter(({ id }) => excludedIds.includes(id))
+    .map(({ name }) => name)
+    .join(", ");
   return (
     <ul className="space-y-1">
       <li>Queues up to {maxWaitMinutes} minutes</li>
       {avoidThrills && <li>No thrill rides</li>}
       {avoidOutdoors && <li>No outdoor rides</li>}
-      <li>{favourites ? `Favourites: ${favourites}` : "No favourites chosen"}</li>
       {excluded && <li>Never suggest: {excluded}</li>}
     </ul>
   );
@@ -71,13 +67,6 @@ function PreferenceFields() {
         label="Avoid outdoor rides"
         checked={preferences.avoidOutdoors}
         onChange={(avoidOutdoors) => setPreferences({ avoidOutdoors })}
-      />
-      <h3 className="pt-2 font-bold">Favourites</h3>
-      <ToggleList
-        label="Favourites"
-        options={snapshot.activities}
-        selected={preferences.favouriteIds}
-        onChange={(favouriteIds) => setPreferences({ favouriteIds })}
       />
       <h3 className="pt-2 font-bold">Never suggest</h3>
       <ToggleList

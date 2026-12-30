@@ -8,7 +8,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Link } from "react-router";
+import { flushSync } from "react-dom";
+import { favourites, useFavourites } from "../state/favourites.ts";
 import { useLiveQueues } from "../state/live-queues.ts";
 import type { RefreshOutcome } from "../state/live-store.ts";
 import type { Night } from "../state/overnight.ts";
@@ -24,19 +25,49 @@ import {
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { useSteadyReading } from "../state/steady-reading.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { IconButton, ToggleChoice } from "../ui/controls.tsx";
+import { FavouriteToggle, IconButton, ToggleChoice } from "../ui/controls.tsx";
+import { glide } from "../ui/glide.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
-import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
+import { Badge, Section } from "../ui/layout.tsx";
 import { RideDetails } from "./ride-details.tsx";
 import { Wait } from "./wait.tsx";
 
 const BOTH_PARKS = "both";
 
+const STAR_LANDS_AFTER = 300;
+
+type Starring = {
+  justStarred: string | null;
+  onCelebrated: () => void;
+  choose: (id: string, isFavourite: boolean) => void;
+};
+
+const focusStar = (id: string) =>
+  document
+    .querySelector<HTMLElement>(`[data-glide="${CSS.escape(id)}"] [aria-pressed]`)
+    ?.focus({ preventScroll: true });
+
 export function RidesScreen() {
-  const { trip, snapshot } = useTrip();
+  const { snapshot } = useTrip();
+  const { rideIds: favouriteIds } = useFavourites();
   const { live, queues, night } = useLiveQueues();
   const [park, setPark] = useState(BOTH_PARKS);
   const [sortedBy, sortBy] = useSteadyReading(live);
+  const [justStarred, setJustStarred] = useState<string | null>(null);
+  const starring: Starring = {
+    justStarred,
+    onCelebrated: () => setJustStarred(null),
+    choose: (id, isFavourite) => {
+      const rearrange = () => {
+        flushSync(() => {
+          setJustStarred(isFavourite ? id : null);
+          favourites.choose(id, isFavourite);
+        });
+        focusStar(id);
+      };
+      glide(rearrange, { lead: id, delay: isFavourite ? STAR_LANDS_AFTER : 0 });
+    },
+  };
   const arrange = (reading: Queue[]) =>
     arrangeRides({
       queues: reading,
@@ -45,7 +76,7 @@ export function RidesScreen() {
         name,
         parkId: snapshot.areas.find((area) => area.id === areaId)?.parkId ?? null,
       })),
-      favouriteIds: trip.plan.preferences.favouriteIds,
+      favouriteIds,
       parkId: park === BOTH_PARKS ? null : park,
     });
   const rides = arrange(queues.status === "known" ? queues.rides : []);
@@ -58,48 +89,58 @@ export function RidesScreen() {
     <>
       <PageTitle title="Rides" />
       <PageBody>
-        {queues.status === "known" && (
-          <ToggleChoice
-            label="Park"
-            options={[
-              { id: BOTH_PARKS, name: "Both parks" },
-              ...snapshot.parks.map(({ id, name }) => ({ id, name })),
-            ]}
-            value={park}
-            onChange={setPark}
+        <div className="space-y-4 desk:mx-auto desk:max-w-[46rem] desk:space-y-6">
+          {queues.status === "known" && (
+            <ToggleChoice
+              label="Park"
+              options={[{ id: BOTH_PARKS, name: "Both parks" }, ...snapshot.parks]}
+              value={park}
+              onChange={setPark}
+            />
+          )}
+          <QueueTimes
+            live={live}
+            queues={queues}
+            night={night}
+            rides={open}
+            isSorted={isSorted}
+            onRefreshed={sortBy}
+            starring={starring}
           />
-        )}
-        <QueueTimes
-          live={live}
-          queues={queues}
-          night={night}
-          rides={open}
-          isSorted={isSorted}
-          onRefreshed={sortBy}
-        />
-        {queues.status === "known" && (
-          <>
-            <NotOpen title="Temporarily down" icon={Wrench} rides={rides.down} />
-            <NotOpen title="Closed" icon={CircleSlash} rides={rides.closed} />
-            <NotOpen title="Status unknown" icon={CircleQuestionMark} rides={rides.unknown} />
-            <Section title="About this list">
-              <div className="space-y-2 text-muted text-sm">
-                <p>
-                  Green queues are up to {SHORT_WAIT_UP_TO} min, amber up to {MEDIUM_WAIT_UP_TO}{" "}
-                  min, and red is longer.
-                </p>
-                <p>
-                  Premier Access is a paid pass for a shorter queue, sold in the resort's own app.
-                </p>
-                <p>
-                  We last checked height limits and ride types on 29 December 2026. The sign at the
-                  ride has the final say.
-                </p>
-              </div>
-            </Section>
-          </>
-        )}
-      </PageBody>{" "}
+          {queues.status === "known" && (
+            <>
+              <NotOpen
+                title="Temporarily down"
+                icon={Wrench}
+                rides={rides.down}
+                starring={starring}
+              />
+              <NotOpen title="Closed" icon={CircleSlash} rides={rides.closed} starring={starring} />
+              <NotOpen
+                title="Status unknown"
+                icon={CircleQuestionMark}
+                rides={rides.unknown}
+                starring={starring}
+              />
+              <Section title="About this list">
+                <div className="space-y-2 text-muted text-sm">
+                  <p>
+                    Green queues are up to {SHORT_WAIT_UP_TO} min, amber up to {MEDIUM_WAIT_UP_TO}{" "}
+                    min, and red is longer.
+                  </p>
+                  <p>
+                    Premier Access is a paid pass for a shorter queue, sold in the resort's own app.
+                  </p>
+                  <p>
+                    We last checked height limits and ride types on 29 December 2026. The sign at
+                    the ride has the final say.
+                  </p>
+                </div>
+              </Section>
+            </>
+          )}
+        </div>
+      </PageBody>
     </>
   );
 }
@@ -111,6 +152,7 @@ function QueueTimes({
   rides,
   isSorted,
   onRefreshed,
+  starring,
 }: {
   live: ResortLive;
   queues: QueuesNow;
@@ -118,6 +160,7 @@ function QueueTimes({
   rides: ArrangedRide[];
   isSorted: boolean;
   onRefreshed: (reading: ResortLive) => void;
+  starring: Starring;
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const [result, setResult] = useState<{ outcome: RefreshOutcome; seen: ResortLive }>();
@@ -159,7 +202,12 @@ function QueueTimes({
         (night ? (
           <ClosedForTheNight night={night} checkedAt={queues.checkedAt} />
         ) : (
-          <OpenRides rides={rides} checkedAt={queues.checkedAt} isSorted={isSorted} />
+          <OpenRides
+            rides={rides}
+            checkedAt={queues.checkedAt}
+            isSorted={isSorted}
+            starring={starring}
+          />
         ))}
     </Section>
   );
@@ -190,23 +238,7 @@ function ClosedForTheNight({
           : "Live queue times start again before the parks open."}{" "}
         Checked at {formatParisTime(new Date(checkedAt).toISOString())}.
       </p>
-      <FavouritesLink />
     </div>
-  );
-}
-
-function FavouritesLink() {
-  const { trip } = useTrip();
-  return (
-    <Link
-      viewTransition
-      to="/trip#preferences"
-      className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
-    >
-      {trip.plan.preferences.favouriteIds.length > 0
-        ? "Change your favourites"
-        : "Choose favourites to see them first"}
-    </Link>
   );
 }
 
@@ -214,12 +246,14 @@ function OpenRides({
   rides,
   checkedAt,
   isSorted,
+  starring,
 }: {
   rides: ArrangedRide[];
   checkedAt: number;
   isSorted: boolean;
+  starring: Starring;
 }) {
-  const favourites = rides.filter(({ isFavourite }) => isFavourite);
+  const starred = rides.filter(({ isFavourite }) => isFavourite);
   const others = rides.filter(({ isFavourite }) => !isFavourite);
   return (
     <div className="space-y-2">
@@ -230,18 +264,29 @@ function OpenRides({
         Checked at{" "}
         <span className="tabular-nums">{formatParisTime(new Date(checkedAt).toISOString())}</span>.
       </p>
-      <FavouritesLink />
       {rides.length === 0 && <p className="font-semibold">No rides are reported open right now.</p>}
-      {favourites.length > 0 && (
+      {rides.length > 0 && (
         <div>
-          <GroupHeading>Your favourites</GroupHeading>
-          <RideRows rides={favourites} aside={(ride) => <Wait minutes={ride.waitMinutes} />} />
+          <GroupHeading glideId="favourites">Your favourites</GroupHeading>
+          {starred.length > 0 ? (
+            <RideRows
+              rides={starred}
+              aside={(ride) => <Wait minutes={ride.waitMinutes} />}
+              starring={starring}
+            />
+          ) : (
+            <p className="text-muted text-sm">Tap a ride's star to keep it here.</p>
+          )}
         </div>
       )}
       {others.length > 0 && (
         <div>
-          {favourites.length > 0 && <GroupHeading>Other rides</GroupHeading>}
-          <RideRows rides={others} aside={(ride) => <Wait minutes={ride.waitMinutes} />} />
+          <GroupHeading glideId="others">Other rides</GroupHeading>
+          <RideRows
+            rides={others}
+            aside={(ride) => <Wait minutes={ride.waitMinutes} />}
+            starring={starring}
+          />
         </div>
       )}
     </div>
@@ -252,22 +297,22 @@ function NotOpen({
   title,
   icon,
   rides,
+  starring,
 }: {
   title: string;
   icon: LucideIcon;
   rides: ArrangedRide[];
+  starring: Starring;
 }) {
   if (rides.length === 0) return null;
   return (
     <Section title={title} icon={icon}>
       <RideRows
         rides={rides}
-        aside={({ status, isFavourite }) => (
-          <span className="flex flex-wrap gap-1.5 @min-[15rem]:justify-end">
-            {isFavourite && <Badge tone="neutral">Your favourite</Badge>}
-            {status === "refurbishment" && <Badge tone="neutral">Being refurbished</Badge>}
-          </span>
-        )}
+        aside={({ status }) =>
+          status === "refurbishment" && <Badge tone="neutral">Being refurbished</Badge>
+        }
+        starring={starring}
       />
     </Section>
   );
@@ -276,33 +321,49 @@ function NotOpen({
 function RideRows({
   rides,
   aside,
+  starring,
 }: {
   rides: ArrangedRide[];
   aside: (ride: ArrangedRide) => ReactNode;
+  starring: Starring;
 }) {
   const { snapshot } = useTrip();
   const parkName = (id: string | null) => snapshot.parks.find((park) => park.id === id)?.name;
-  const half = Math.ceil(rides.length / 2);
-  const list = (part: ArrangedRide[]) => (
-    <SplitList>
-      {part.map((ride) => (
-        <SplitRow key={ride.id} aside={aside(ride)} below={<RideDetails ride={ride} />}>
-          <p className="font-semibold">{ride.name}</p>
-          <p className="text-muted text-sm">{parkName(ride.parkId)}</p>
-        </SplitRow>
-      ))}
-    </SplitList>
-  );
   return (
-    <div className="desk:grid desk:grid-cols-2 desk:items-start desk:gap-x-12">
-      {list(rides.slice(0, half))}
-      {rides.length > half && (
-        <div className="border-line border-t desk:border-t-0">{list(rides.slice(half))}</div>
-      )}
-    </div>
+    <ul>
+      {rides.map((ride) => (
+        <li
+          key={ride.id}
+          data-glide={ride.id}
+          className={`relative flex flex-wrap items-start justify-end gap-x-2 border-line border-t py-3.5 first:border-t-0 ${ride.isFavourite ? "favourite-row" : ""}`}
+        >
+          <div className="min-w-0 flex-1 basis-[6rem]">
+            <p className="font-semibold">{ride.name}</p>
+            <p className="text-muted text-sm">{parkName(ride.parkId)}</p>
+          </div>
+          <div className="mr-[-10px] flex max-w-full items-center gap-1">
+            {aside(ride)}
+            <FavouriteToggle
+              name={ride.name}
+              pressed={ride.isFavourite}
+              celebrating={ride.id === starring.justStarred}
+              onCelebrated={starring.onCelebrated}
+              onChange={(isFavourite) => starring.choose(ride.id, isFavourite)}
+            />
+          </div>
+          <div className="basis-full pt-1.5">
+            <RideDetails ride={ride} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function GroupHeading({ children }: { children: ReactNode }) {
-  return <h3 className="pt-1 font-bold text-title">{children}</h3>;
+function GroupHeading({ glideId, children }: { glideId: string; children: ReactNode }) {
+  return (
+    <h3 data-glide={glideId} className="pt-1 font-bold text-title">
+      {children}
+    </h3>
+  );
 }

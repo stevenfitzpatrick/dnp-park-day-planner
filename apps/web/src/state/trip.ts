@@ -6,7 +6,6 @@ import {
   formatParisTime,
   type Instant,
   minutesBetween,
-  type Preferences,
   parisDate,
   parisTimeToInstant,
   parisTimeToInstantOrNull,
@@ -61,6 +60,8 @@ export const tripSchema = z.object({
 });
 export type Trip = z.infer<typeof tripSchema>;
 
+const { favouriteIds: _, ...planPreferences } = samplePreferences;
+
 export const sampleTrip: Trip = {
   version: 2,
   stage: "own",
@@ -72,7 +73,7 @@ export const sampleTrip: Trip = {
     parkByDay: {},
     party: sampleSnapshot.party.map((person) => ({ ...person, ageYears: null })),
     bookings: sampleSnapshot.commitments.map((booking) => ({ ...booking, partySize: null })),
-    preferences: samplePreferences,
+    preferences: planPreferences,
   },
   day: SAMPLE_DATE,
   now: sampleSnapshot.now,
@@ -102,7 +103,7 @@ export const newTrip: Trip = {
     parkByDay: {},
     party: [member("adult", 1), member("adult", 2)],
     bookings: [],
-    preferences: { ...samplePreferences, tired: false },
+    preferences: { ...planPreferences, tired: false },
   },
 };
 
@@ -167,7 +168,7 @@ export function toSnapshot(trip: Trip): Snapshot {
 export function nextBookingToday(trip: Trip, now: Instant): Recommendation["nextBooking"] {
   if (trip.stage !== "own") return null;
   const today = toSnapshot({ ...trip, day: parisDate(now), now });
-  return recommend(today, trip.plan.preferences).nextBooking;
+  return recommend(today, { ...trip.plan.preferences, favouriteIds: [] }).nextBooking;
 }
 
 export type TripAction =
@@ -185,7 +186,7 @@ export type TripAction =
   | { type: "set-time"; time: string }
   | { type: "set-area"; areaId: string }
   | { type: "set-height"; memberId: string; heightCm: number | null }
-  | { type: "set-preferences"; change: Partial<Preferences> }
+  | { type: "set-preferences"; change: Partial<Plan["preferences"]> }
   | { type: "set-condition"; id: string; change: Partial<Condition> }
   | { type: "set-waits"; change: Partial<Trip["waits"]> }
   | { type: "set-weather"; available: boolean }

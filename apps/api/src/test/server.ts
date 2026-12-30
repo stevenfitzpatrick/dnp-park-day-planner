@@ -23,7 +23,6 @@ export const plan: Plan = {
   ],
   bookings: [],
   preferences: {
-    favouriteIds: [],
     dislikedIds: [],
     excludedIds: [],
     maxWaitMinutes: 30,
