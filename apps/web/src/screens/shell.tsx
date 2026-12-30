@@ -77,12 +77,12 @@ function Header({ still }: { still: boolean }) {
       data-scrolled={scrolled}
       className="gutter header-edge menu-header folding-header z-10 flex flex-wrap items-center bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0"
     >
-      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-5">
+      <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-5 one-row:gap-x-4">
         <div className="folding-top order-1 flex-1 desk:order-none desk:flex-none">
           <Brand compact />
         </div>
         <MainNav />
-        <div className="contents desk:flex desk:basis-full desk:flex-wrap desk:items-center desk:justify-end desk:gap-x-3 one-row:ml-auto one-row:basis-auto">
+        <div className="contents desk:flex desk:basis-full desk:flex-wrap desk:items-center desk:justify-end desk:gap-x-3 one-row:ml-auto one-row:basis-auto one-row:gap-x-2">
           <ComingUp />
           <div className="folding-row order-3 flex min-h-[44px] w-full items-center justify-between gap-3 desk:order-none desk:w-auto">
             <ParisTime />

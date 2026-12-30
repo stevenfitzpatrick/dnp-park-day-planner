@@ -4,9 +4,10 @@ import { signIn } from "./trips.ts";
 
 test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
 
-const showRides = async (page: Page) => {
-  await page.context().route("https://api.themeparks.wiki/v1/entity/*/live", (route) =>
-    route.fulfill({
+const showRides = async (page: Page, whenReady: () => Promise<void> = async () => {}) => {
+  await page.context().route("https://api.themeparks.wiki/v1/entity/*/live", async (route) => {
+    await whenReady();
+    await route.fulfill({
       headers: { "access-control-allow-origin": "*" },
       json: {
         liveData: [
@@ -21,8 +22,8 @@ const showRides = async (page: Page) => {
           lastUpdated: new Date().toISOString(),
         })),
       },
-    }),
-  );
+    });
+  });
   await page.goto("/rides");
 };
 const star = (page: Page, name = "Big Thunder Mountain") =>
@@ -103,3 +104,55 @@ for (const width of [320, 360, 412])
     );
     expect(new Set(tops).size).toBe(1);
   });
+
+test("the page keeps its place while the queues load", async ({ page }) => {
+  const answer = Promise.withResolvers<void>();
+  await showRides(page, () => answer.promise);
+  await expect(page.getByText("Checking the queues.")).toBeVisible();
+  await expect(page.getByRole("contentinfo")).not.toBeInViewport();
+  const places = async () =>
+    Promise.all(
+      [
+        page.getByRole("group", { name: "Park" }),
+        page.getByRole("button", { name: "Refresh queue times" }),
+      ].map((part) => part.boundingBox()),
+    );
+  const loading = await places();
+  answer.resolve();
+  await expect(star(page)).toBeVisible();
+  expect(await places()).toEqual(loading);
+});
+
+test("the page waits for its lettering, so the header does not change height", async ({ page }) => {
+  await page.addInitScript(() => {
+    const measure = () => {
+      const menu = document.querySelector("header nav");
+      if (menu) {
+        const seen = new Set(document.documentElement.dataset.menuWidths?.split(" "));
+        seen.add(String(menu.getBoundingClientRect().width));
+        document.documentElement.dataset.menuWidths = [...seen].join(" ");
+      }
+      requestAnimationFrame(measure);
+    };
+    measure();
+  });
+  const font = Promise.withResolvers<void>();
+  await page.route(/cabin-latin-wght.*woff2/, async (route) => {
+    await font.promise;
+    await route.continue();
+  });
+  await page.goto("/rides", { waitUntil: "commit" });
+  await page.waitForFunction(() => document.fonts.status === "loading");
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  font.resolve();
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByText("Unofficial fan project.")).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator("html")).toHaveAttribute("data-menu-widths", /^[\d.]+$/);
+});
+
+test("the page still opens when its lettering never arrives", async ({ page }) => {
+  await page.route(/woff2/, (route) => route.abort());
+  await page.goto("/rides");
+  await expect(page.getByRole("banner")).toBeVisible();
+});

@@ -813,6 +813,21 @@ test("closing times are asked for only as rides come near the screen", async ({ 
   await expect.poll(() => asked.size).toBe(24);
 });
 
+test("closing times arrive without changing the length of the list", async ({ page }) => {
+  const { promise: hoursMayAnswer, resolve: answerHours } = Promise.withResolvers<void>();
+  await page.route("https://api.themeparks.wiki/v1/entity/*/schedule", async (route) => {
+    if (!route.request().url().includes(RESORT_ID)) await hoursMayAnswer;
+    await route.fallback();
+  });
+  await page.goto("/rides");
+  await expect(page.getByText("Ride 23", { exact: true })).toBeAttached();
+  const length = () => page.getByRole("main").evaluate((main) => main.scrollHeight);
+  const before = await length();
+  answerHours();
+  await expect(page.getByText(/^(Open until|Planned hours end)/).first()).toBeVisible();
+  expect(await length()).toBe(before);
+});
+
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");
   const current = page.getByLabel("Current answer");
@@ -1262,6 +1277,7 @@ test("the phone tabs shrink to the current one on the way down and return on the
   await expect(page).toHaveURL(/today$/);
 
   await page.goto("/rides");
+  await expect(page.getByText("Ride 23", { exact: true })).toBeAttached();
   await scrollTo(100_000);
   await expect.poll(width).toBe(full);
 });

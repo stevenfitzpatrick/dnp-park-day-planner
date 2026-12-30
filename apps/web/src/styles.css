@@ -4,6 +4,7 @@
 @import "./menu.css";
 @import "./favourites.css";
 @import "./tickets.css";
+@import "./skeleton.css";
 
 /* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
