@@ -15,7 +15,7 @@ import {
   Utensils,
   X,
 } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { Fragment, useSyncExternalStore } from "react";
 import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
 import { resortLive } from "../state/resort-live.ts";
 import {
@@ -198,9 +198,10 @@ function Totals({ land }: { land: LandOnDay }) {
         const count = inLand.filter((other) => other === status).length;
         return (
           count > 0 && (
-            <StatusPill key={status} status={status}>
-              {statuses[status].count(count)}
-            </StatusPill>
+            <Fragment key={status}>
+              {" "}
+              <StatusPill status={status}>{statuses[status].count(count)}</StatusPill>
+            </Fragment>
           )
         );
       })}
