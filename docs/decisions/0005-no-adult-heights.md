@@ -1,4 +1,4 @@
-# 4. Do not ask for adults' heights
+# 5. Do not ask for adults' heights
 
 **Decision.** The planner asks for and checks children's heights only. It takes every adult to be tall
 enough for every ride. Adult heights saved by earlier versions are dropped when the trip is opened.
