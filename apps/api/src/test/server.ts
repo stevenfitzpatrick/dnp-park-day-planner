@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { vi } from "vitest";
 import { createApp } from "../app.ts";
 import * as schema from "../db/schema.ts";
+import { type GoogleProfile, googleAnswering } from "./google.ts";
 
 export const APP_URL = "https://planner.example";
 export const OWNER = "owner@example.com";
@@ -32,36 +33,13 @@ export const plan: Plan = {
   },
 };
 
-type GoogleProfile = { email: string; verified?: boolean };
 type Send = (method: string, path: string, body?: unknown) => Promise<Response>;
 
-const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-
-function answerAsGoogle({ email, verified = true }: GoogleProfile) {
-  const seconds = Math.floor(Date.now() / 1000);
-  const claims = {
-    iss: "https://accounts.google.com",
-    aud: "client-id",
-    sub: `google-${email}`,
-    email,
-    email_verified: verified,
-    name: `Name of ${email}`,
-    picture: "https://pictures.example/face.png",
-    iat: seconds,
-    exp: seconds + 3600,
-  };
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const url = new Request(input).url;
-    if (url !== "https://oauth2.googleapis.com/token") throw new Error(`Unexpected call: ${url}`);
-    return Response.json({
-      access_token: "google-access-token",
-      refresh_token: "google-refresh-token",
-      expires_in: 3600,
-      token_type: "Bearer",
-      id_token: `${encode({ alg: "RS256", kid: "key" })}.${encode(claims)}.signature`,
-    });
-  });
-}
+const answerAsGoogle = (profile: GoogleProfile) =>
+  vi.stubGlobal(
+    "fetch",
+    googleAnswering(() => profile),
+  );
 
 const cookiesFrom = (response: Response) =>
   response.headers.getSetCookie().map((cookie) => cookie.split(";")[0] ?? "");

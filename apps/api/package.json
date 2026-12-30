@@ -7,9 +7,11 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node migrate.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
@@ -23,6 +25,7 @@
     "@electric-sql/pglite": "0.6.4",
     "@types/node": "26.6.12",
     "drizzle-kit": "0.31.11",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   }
 }
