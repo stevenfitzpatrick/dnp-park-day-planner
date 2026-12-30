@@ -1266,6 +1266,40 @@ test("the phone tabs shrink to the current one on the way down and return on the
   await expect.poll(width).toBe(full);
 });
 
+test("the phone tabs stay in one row while they shrink and return", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name !== "phone", "Desktop tabs sit in the header");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/rides");
+  await expect(page.getByText("Ride 23", { exact: true })).toBeAttached();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const resting = await nav.evaluate((bar) => bar.clientHeight);
+  const heightsWhileScrollingTo = (y: number) =>
+    nav.evaluate(async (bar, top) => {
+      const resized = new Promise<void>((done) => {
+        bar.addEventListener("transitionend", (event) => {
+          if (!(event instanceof TransitionEvent)) return;
+          if (event.target === bar && event.propertyName === "width") done();
+        });
+      });
+      const heights = new Set<number>();
+      let watching = true;
+      const watch = () => {
+        heights.add(bar.clientHeight);
+        if (watching) requestAnimationFrame(watch);
+      };
+      window.scrollTo(0, top);
+      watch();
+      await resized;
+      watching = false;
+      return [...heights];
+    }, y);
+
+  expect(await heightsWhileScrollingTo(600)).toEqual([resting]);
+  expect(await heightsWhileScrollingTo(400)).toEqual([resting]);
+});
+
 test("the phone tabs change size at once for people who prefer less motion", async ({ page }, {
   project,
 }) => {
