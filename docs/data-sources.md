@@ -102,6 +102,19 @@ The Trip screen lists every day of the visitor's own trip.
   figures agree with the sheet's yearly averages.
 - **Not seen working from our cloud sessions**, for the same daily limit as the header weather.
 
+## Weather for the next opening
+
+While both parks are closed, the Now screen shows the weather for the next day either park opens.
+After midnight in Paris that is today. It uses the same daily forecast as the Trip screen.
+
+- The packing tips are fixed wording in `apps/web/src/state/opening-weather.ts`, not a planner
+  suggestion.
+- "Rain is possible" covers a wet sky with under a 40% chance of rain, and a dry sky with 40% or more.
+- Hats and gloves are for a high of 8° or less, a warm layer for a low of 7° or less, and sun cream
+  and water for a high of 27° or more. These limits and the 40% are our own judgement.
+- When the forecast fails we say so and show what is usual for the month.
+- With no known opening time we show no weather.
+
 ## Next parade and show
 
 The header reads the same live feed as the queue times, fetched once for both. Checked against the feed on 29 December 2026.
