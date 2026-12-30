@@ -31,6 +31,7 @@ describe("reading the queues", () => {
           status: "open",
           waitMinutes: 25,
           premierAccess: null,
+          singleRider: null,
         },
       ],
     });
@@ -65,6 +66,21 @@ describe("reading the queues", () => {
   ])("reads Premier Access that is %s, even without a standby wait", (state, expected) => {
     expect(read(ride({ queue: { PAID_RETURN_TIME: { state } } }))).toMatchObject({
       rides: [{ waitMinutes: null, premierAccess: expected }],
+    });
+  });
+
+  it.each([
+    ["a wait", { waitTime: 10 }, { waitMinutes: 10 }],
+    ["no wait", { waitTime: null }, { waitMinutes: null }],
+    ["a wait that makes no sense", { waitTime: -5 }, { waitMinutes: null }],
+  ])("reads a single rider queue with %s", (_, SINGLE_RIDER, singleRider) => {
+    expect(read(ride({ queue: { SINGLE_RIDER } }))).toMatchObject({ rides: [{ singleRider }] });
+  });
+
+  it("drops the single rider wait of a ride that isn't open", () => {
+    const queue = { SINGLE_RIDER: { waitTime: 10 } };
+    expect(read(ride({ status: "DOWN", queue }))).toMatchObject({
+      rides: [{ singleRider: { waitMinutes: null } }],
     });
   });
 
@@ -125,6 +141,7 @@ describe("arranging the rides", () => {
     status: "open" as const,
     waitMinutes,
     premierAccess: null,
+    singleRider: null,
     ...changes,
   });
   const dumbo = { id: "dumbo", name: "Dumbo", parkId: "disneyland-park" };

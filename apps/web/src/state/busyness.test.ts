@@ -22,6 +22,7 @@ const open = (id: string, waitMinutes: number | null, parkId = PARK): Queue => (
   status: "open",
   waitMinutes,
   premierAccess: null,
+  singleRider: null,
 });
 const shut = (id: string, status: Queue["status"] = "closed"): Queue => ({
   ...open(id, null),

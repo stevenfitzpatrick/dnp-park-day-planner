@@ -197,6 +197,24 @@ that day, and that ride was closed.
 **For the app:** the list in `apps/web/src/data/ride-facts.ts` says which rides can sell it. The live
 feed adds whether it is on sale, full for now or finished for the day.
 
+## Single rider
+
+Checked 30 December 2026. Reported: [Sortir à Paris][sap-single], [Ayther][ayther-single] and
+[DLP Tips][dlptips-single]. They and the ThemeParks.wiki feed agree on the same nine rides. We found no
+official page that automated readers can open.
+
+- **Disneyland Park:** Indiana Jones, Star Wars Hyperspace Mountain.
+- **Disney Adventure World:** Avengers Assemble: Flight Force, Crush's Coaster, Frozen Ever After,
+  Ratatouille, RC Racer, Spider-Man W.E.B. Adventure, Toy Soldiers Parachute Drop.
+- It is free, needs no booking and is separate from Premier Access. It fills empty seats, so a group is
+  split up and nobody chooses a seat.
+- Height limits still apply. Under-7s must ride beside someone aged 15 or over, so it does not suit them.
+- The queue can close while its ride stays open.
+- Crush's Coaster has been closed since September 2026 and is not expected back before summer 2027.
+
+**For the app:** the list is in `apps/web/src/data/ride-facts.ts`, and the live feed adds the wait. A
+ride with the queue but no wait shows the wait as unknown, because the queue may be closed.
+
 ## Height limits
 
 Checked 29 December 2026. Official: the [accessibility map][off-access-map] of March 2026, for Autopia
@@ -361,6 +379,9 @@ arrival time.
 [off-premier]: https://www.disneyholidays.co.uk/disneyland-paris/planning-holiday/disney-premier-access/
 [je-premier]: https://julieears.com/us/guides/disneyland-paris-premier-access/
 [dotm-premier]: https://dreamingofthemagic.com/disneyland-paris-premier-access/
+[sap-single]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/guides/352144-disneyland-paris-which-rides-offer-single-rider-lines-to-bypass-the-queue
+[ayther-single]: https://ayther.fr/single-rider-a-disneyland-paris-la-liste-2026/
+[dlptips-single]: https://dlptips.com/single-rider-lines-at-disneyland-paris/
 [je-heights]: https://julieears.com/en/guides/disneyland-paris-height-restrictions/
 [mh-heights]: https://mousehacking.com/blog/disneyland-paris-height-requirements
 [dlpguide-heights]: https://dlpguide.com/planning/advice/ride-restrictions/

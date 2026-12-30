@@ -69,6 +69,32 @@ test("the favourites and tickets are accessible in light and dark mode", async (
   await expect(page.getByText("No rides are reported open right now.")).toBeVisible();
 });
 
+test("the filter count keeps the heading on one line at 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await showRides(page);
+  const filter = page.getByRole("button", { name: /^Filter/ });
+  await filter.click();
+  const top = (await filter.boundingBox())?.y;
+  await page.getByRole("switch", { name: /^Premier Access/ }).click();
+  await expect(filter).toHaveText("Filter (1)");
+  expect((await filter.boundingBox())?.y).toBe(top);
+  const heading = await page.getByRole("heading", { name: "Queue times" }).boundingBox();
+  expect(heading?.y).toBeGreaterThan(top ?? 0);
+});
+
+test("the open filters are accessible in light and dark mode", async ({ page }) => {
+  await page.context().route(/^https:/, (route) => route.abort());
+  await showRides(page);
+  await page.getByRole("button", { name: "Filter" }).click();
+  await page.getByRole("switch", { name: /^Premier Access/ }).click();
+  await expect(page.getByText("1 open ride matches.")).toBeVisible();
+  await expect(star(page, "Dumbo")).toHaveCount(0);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expectAccessible(page);
+  }
+});
+
 test("favourites join the account on signing in, and leave on signing out", async ({
   browser,
   page,
