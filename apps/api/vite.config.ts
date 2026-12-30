@@ -7,4 +7,5 @@ export default defineConfig({
     rolldownOptions: { output: { entryFileNames: "[name].mjs", codeSplitting: false } },
   },
   ssr: { noExternal: true },
+  test: { hookTimeout: 30_000 },
 });

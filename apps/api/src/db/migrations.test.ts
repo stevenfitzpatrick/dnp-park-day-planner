@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 
 const BIG_THUNDER = "852d957c-382e-4afb-bb74-70c9a79055df";
 const DUMBO = "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9";
@@ -8,8 +8,16 @@ const DUMBO = "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9";
 const migration = (name: string) =>
   readFile(new URL(`../../migrations/${name}.sql`, import.meta.url), "utf8");
 
+let db: PGlite;
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.waitReady;
+});
+
+afterAll(() => db.close());
+
 test("favourites picked on a trip move to the person who created it", async () => {
-  const db = new PGlite();
   await db.exec(await migration("0000_accounts_and_trips"));
   for (const person of ["alex", "sam"])
     await db.query(
@@ -31,5 +39,4 @@ test("favourites picked on a trip move to the person who created it", async () =
     { user_id: "alex", ride_id: DUMBO },
     { user_id: "alex", ride_id: BIG_THUNDER },
   ]);
-  await db.close();
 });
