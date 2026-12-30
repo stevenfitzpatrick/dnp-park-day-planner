@@ -131,3 +131,25 @@ test("the page keeps its place and full width while the queues load", async ({ p
   await expect(star(page)).toBeVisible();
   expect(await places()).toEqual(loading);
 });
+
+test("the page waits for its lettering, so the header does not change height", async ({ page }) => {
+  const font = Promise.withResolvers<void>();
+  await page.route(/cabin-latin-wght.*woff2/, async (route) => {
+    await font.promise;
+    await route.continue();
+  });
+  await page.goto("/rides", { waitUntil: "commit" });
+  await page.waitForFunction(() => document.fonts.status === "loading");
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  font.resolve();
+  await expect(page.getByRole("banner")).toBeVisible();
+  expect(await page.evaluate(() => document.fonts.check('1em "Cabin Variable"', "Rides"))).toBe(
+    true,
+  );
+});
+
+test("the page still opens when its lettering never arrives", async ({ page }) => {
+  await page.route(/woff2/, (route) => route.abort());
+  await page.goto("/rides");
+  await expect(page.getByRole("banner")).toBeVisible();
+});

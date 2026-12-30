@@ -11,6 +11,7 @@ import { welcomeBack } from "./screens/welcome-back.ts";
 import { homeScreen } from "./state/home-screen.ts";
 import { saveAppOnDevice } from "./state/saved-app.ts";
 import { theme } from "./state/theme.ts";
+import { firstFont } from "./ui/first-font.ts";
 import { letTapsThroughTransitions } from "./ui/tap-through.ts";
 import "./styles.css";
 
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
     ),
   },
 ]);
+await firstFont();
 createRoot(root).render(
   <StrictMode>
     <RouterProvider router={router} />
