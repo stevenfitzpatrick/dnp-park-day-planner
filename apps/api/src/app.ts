@@ -1,0 +1,78 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
+import { findInvitation } from "./access.ts";
+import { createAuth, deleteUnfinishedSignUps } from "./auth.ts";
+import type { Config } from "./config.ts";
+import type { Database } from "./db/database.ts";
+import { type AppEnv, refuse } from "./http.ts";
+import { inviteRoutes } from "./routes/invites.ts";
+import { deleteAccount, meRoutes } from "./routes/me.ts";
+import { peopleRoutes } from "./routes/people.ts";
+import { tripRoutes } from "./routes/trips.ts";
+
+const LARGEST_BODY = 64 * 1024;
+
+export function createApp(db: Database, config: Config) {
+  const auth = createAuth(db, config);
+
+  const forPeople = new Hono<AppEnv>()
+    .use(async (c, next) => {
+      const { response, headers } = await auth.api.getSession({
+        headers: c.req.raw.headers,
+        returnHeaders: true,
+      });
+      for (const cookie of headers.getSetCookie()) c.header("set-cookie", cookie, { append: true });
+      if (!response) throw refuse(401, "signed-out");
+      const { id, email, name } = response.user;
+      c.set("person", { userId: id, email, name });
+      await next();
+    })
+    .delete("/me", async (c) => {
+      await deleteAccount(db, c.get("person"));
+      return c.body(null, 204);
+    })
+    .use(async (c, next) => {
+      const person = c.get("person");
+      const invitation = await findInvitation(db, config.ownerEmail, person.email);
+      if (!invitation) throw refuse(403, "access-removed");
+      c.set("access", { ...person, ...invitation });
+      await next();
+    })
+    .route("/me", meRoutes())
+    .route("/trips", tripRoutes(db))
+    .route("/trips", peopleRoutes(db))
+    .route("/invites", inviteRoutes(db));
+
+  const app = new Hono()
+    .basePath("/api")
+    .use(async (c, next) => {
+      const changesSomething = !["GET", "HEAD"].includes(c.req.method);
+      if (changesSomething && c.req.header("origin") !== config.appUrl)
+        throw refuse(403, "wrong-origin");
+      await next();
+      c.header("cache-control", "no-store");
+    })
+    .use(
+      bodyLimit({
+        maxSize: LARGEST_BODY,
+        onError: (c) => c.json({ error: "too-large" }, 413),
+      }),
+    )
+    .post("/auth/sign-in/social", (c) => auth.handler(c.req.raw))
+    .get("/auth/callback/google", async (c) => {
+      await deleteUnfinishedSignUps(db);
+      return auth.handler(c.req.raw);
+    })
+    .post("/auth/sign-out", (c) => auth.handler(c.req.raw))
+    .all("/auth/*", (c) => c.json({ error: "not-found" }, 404))
+    .route("/", forPeople);
+
+  app.notFound((c) => c.json({ error: "not-found" }, 404));
+  app.onError((error, c) => {
+    if (error instanceof HTTPException) return error.getResponse();
+    console.error("Request failed:", error.name);
+    return c.json({ error: "server-error" }, 500);
+  });
+  return app;
+}

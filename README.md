@@ -63,6 +63,8 @@ you already have a Chromium, set `PLAYWRIGHT_CHROMIUM_PATH` to it instead.
 ## Find your way around
 
 - `apps/web`: the screens.
+- `apps/api`: sign-in, saved trips, sharing and invitations. Built and tested, not yet deployed.
+- `packages/trip`: the shape of a saved trip, shared by the screens and the API.
 - `packages/planning-engine`: the decision-maker. No screens, network or storage.
 - [Product brief](docs/product-brief.md), [roadmap](docs/roadmap.md),
   [decisions](docs/decisions), [data sources](docs/data-sources.md),

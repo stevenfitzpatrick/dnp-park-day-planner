@@ -2,7 +2,6 @@ import {
   addMinutes,
   type Commitment,
   type Condition,
-  commitmentSchema,
   conditionSchema,
   formatParisTime,
   type Instant,
@@ -11,8 +10,6 @@ import {
   parisDate,
   parisTimeToInstant,
   parisTimeToInstantOrNull,
-  partyMemberSchema,
-  preferencesSchema,
   type Recommendation,
   recommend,
   type Snapshot,
@@ -23,41 +20,17 @@ import {
   samplePreferences,
   sampleSnapshot,
 } from "@planner/planning-engine/fixtures";
+import {
+  type Booking,
+  type Member,
+  type Plan,
+  planSchema,
+  type Stay,
+  type TripDates,
+} from "@planner/trip";
 import { z } from "zod";
 
-const tripDatesSchema = z.object({ first: z.iso.date(), last: z.iso.date() });
-export type TripDates = z.infer<typeof tripDatesSchema>;
-
-const memberSchema = partyMemberSchema.extend({
-  ageYears: z.number().int().nonnegative().nullable(),
-});
-export type Member = z.infer<typeof memberSchema>;
-
-const bookingSchema = commitmentSchema.extend({
-  partySize: z.number().int().positive().nullable(),
-});
-export type Booking = z.infer<typeof bookingSchema>;
-
-/** Null always means "not told", never "no". */
-const staySchema = z.object({
-  hotelId: z.string().nullable(),
-  extraMagicTime: z.boolean().nullable(),
-  breakfast: z.enum(["hotel", "parks", "none"]).nullable(),
-  ticket: z.enum(["one-park", "both-parks"]).nullable(),
-});
-export type Stay = z.infer<typeof staySchema>;
-
-const planSchema = z.object({
-  dates: tripDatesSchema.nullable(),
-  arrivesAt: z.iso.datetime().nullable(),
-  leavesAt: z.iso.datetime().nullable(),
-  stay: staySchema,
-  parkByDay: z.record(z.iso.date(), z.string()),
-  party: z.array(memberSchema),
-  bookings: z.array(bookingSchema),
-  preferences: preferencesSchema,
-});
-export type Plan = z.infer<typeof planSchema>;
+export type { Booking, Member, Plan, Stay, TripDates };
 
 const activityEventSchema = z.object({
   type: z.enum(["done", "skipped", "booking-done", "break"]),
