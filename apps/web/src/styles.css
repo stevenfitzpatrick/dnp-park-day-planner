@@ -556,13 +556,13 @@
 @utility falling-drizzle {
   --drops: url("./assets/scene/drizzle.svg");
   --tile: 240px;
-  --speed: 1.1s;
+  --speed: 1.8s;
 }
 
 @utility falling-rain {
   --drops: url("./assets/scene/rain.svg");
   --tile: 240px;
-  --speed: 0.55s;
+  --speed: 1s;
 }
 
 @utility falling-snow {
