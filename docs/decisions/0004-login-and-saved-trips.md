@@ -22,6 +22,9 @@ it. The API is `apps/api`: Hono, Drizzle and PostgreSQL on Neon.
 **Why Better Auth and not our own.** Sessions and Google's sign-in steps are easy to get subtly
 wrong. It has needed security fixes, so keep it up to date and keep its unused features off.
 
+**One function, built by us.** Vercel compiles each package's TypeScript but not the imports between
+our packages, so `apps/api` is bundled into one file and `apps/web/api/index.js` only points at it.
+
 **Cost.** A few database reads per request. Neon's HTTP driver has no multi-step transactions, so
 each change must be safe if it stops half way: remove access first, then tidy up. A first
 sign-in that stops half way leaves a person with no Google account attached, who could never sign in

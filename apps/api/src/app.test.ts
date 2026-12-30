@@ -125,8 +125,7 @@ describe("signing in", () => {
     await server.db.execute("alter table session add constraint broken check (false)");
     const response = await server.returnFromGoogle({ email: OWNER });
     await server.db.execute("alter table session drop constraint broken");
-    expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "server-error" });
+    expect(response.headers.get("location")).toBe(`${APP_URL}/sign-in?error=server-error`);
     expect(spies.flatMap((spy) => spy.mock.calls)).toEqual([["Request failed:", "Error"]]);
   });
 

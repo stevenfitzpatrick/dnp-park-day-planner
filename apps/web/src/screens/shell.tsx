@@ -1,7 +1,7 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
 import { useCurrentTime } from "../state/clock.ts";
 import { useScrolled } from "../state/scrolled.ts";
@@ -11,11 +11,12 @@ import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
+import { HeaderAccount } from "./account.tsx";
 import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { setupSteps } from "./setup-steps.ts";
-import { FIRST_LOAD, FROM_SETUP, type ShellContext } from "./welcome.tsx";
+import type { ShellContext } from "./welcome.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -27,11 +28,12 @@ const tabs = [
 const APP_NAME = "Park Day Planner";
 const pageTitles = new Map([
   ...tabs.map(({ to, label }): [string, string] => [to, label]),
+  ["/sign-in", "Sign in"],
   ["/about", "About"],
 ]);
 
 export function Shell() {
-  const { pathname, key, state } = useLocation();
+  const { pathname, key } = useLocation();
   const [loadedKey] = useState(key);
   const [starsPaused, setStarsPaused] = useState(loadStarsPaused);
   const toggleStars = () => {
@@ -39,18 +41,16 @@ export function Shell() {
     saveStarsPaused(!starsPaused);
   };
   const { trip } = useTrip();
-  const settingUp = trip.stage === "setup";
+  const settingUp = trip.stage === "setup" && pathname.startsWith("/welcome");
   const title = pageTitles.get(pathname) ?? setupSteps.find(({ path }) => path === pathname)?.title;
   useEffect(() => {
     document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
   }, [title]);
-  const isNewPage = key !== loadedKey && pageTitles.has(pathname) && state !== FROM_SETUP;
+  const isNewPage = key !== loadedKey && pageTitles.has(pathname);
   useEffect(() => {
     if (isNewPage && key)
       document.querySelector<HTMLElement>("#main h1")?.focus({ preventScroll: true });
   }, [isNewPage, key]);
-  if (settingUp && !pathname.startsWith("/welcome") && pathname !== "/about")
-    return <Navigate to="/welcome" replace state={key === "default" ? FIRST_LOAD : null} />;
   return (
     <div data-stars={starsPaused ? "paused" : "moving"} className="shell flex min-h-dvh flex-col">
       <a
@@ -86,6 +86,7 @@ function Header({ still }: { still: boolean }) {
           <div className="-mr-[11px] flex flex-1 basis-36 items-center justify-end gap-1 desk:flex-none desk:basis-auto desk:gap-2">
             <LiveWeather />
             <ThemeToggle still={still} />
+            <HeaderAccount />
           </div>
         </div>
       </div>

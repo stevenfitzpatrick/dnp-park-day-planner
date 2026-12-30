@@ -36,6 +36,7 @@ const csp: Plugin = {
 export default defineConfig({
   plugins: [react(), tailwindcss(), csp, savedApp()],
   define: { "import.meta.env.VERCEL_ENV": JSON.stringify(process.env.VERCEL_ENV ?? "") },
+  preview: { proxy: { "/api": "http://127.0.0.1:4174" } },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],

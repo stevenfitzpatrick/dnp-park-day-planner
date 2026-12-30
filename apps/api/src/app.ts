@@ -13,6 +13,9 @@ import { tripRoutes } from "./routes/trips.ts";
 
 const LARGEST_BODY = 64 * 1024;
 
+const logFailure = (error: unknown) =>
+  console.error("Request failed:", error instanceof Error ? error.name : "unknown");
+
 export function createApp(db: Database, config: Config) {
   const auth = createAuth(db, config);
 
@@ -61,8 +64,13 @@ export function createApp(db: Database, config: Config) {
     )
     .post("/auth/sign-in/social", (c) => auth.handler(c.req.raw))
     .get("/auth/callback/google", async (c) => {
-      await deleteUnfinishedSignUps(db);
-      return auth.handler(c.req.raw);
+      try {
+        await deleteUnfinishedSignUps(db);
+        return await auth.handler(c.req.raw);
+      } catch (error) {
+        logFailure(error);
+        return c.redirect(`${config.appUrl}/sign-in?error=server-error`);
+      }
     })
     .post("/auth/sign-out", (c) => auth.handler(c.req.raw))
     .all("/auth/*", (c) => c.json({ error: "not-found" }, 404))
@@ -71,7 +79,7 @@ export function createApp(db: Database, config: Config) {
   app.notFound((c) => c.json({ error: "not-found" }, 404));
   app.onError((error, c) => {
     if (error instanceof HTTPException) return error.getResponse();
-    console.error("Request failed:", error.name);
+    logFailure(error);
     return c.json({ error: "server-error" }, 500);
   });
   return app;

@@ -46,18 +46,22 @@ matters too.
   [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy): page address, referring
   site, rough location, device and browser, with no cookies. Previews and local copies do not. Page
   addresses must therefore never contain trip details, and no custom events may carry them.
-- Do not send trip details to a server until private access exists.
+- Do not send trip details to a server until sign-in has been checked on the live app.
+- The name and email address of someone signed in are kept in their browser too, so the app knows them
+  without signal. Signing out removes them. Visitors who never sign in never call our server.
 
 ## On the server
 
-`apps/api` is not deployed yet. These rules hold from its first release. The reasons are in
+`apps/api` runs as one Vercel function at `/api`, and answers "not ready" until its settings exist
+([how to switch it on](sign-in-setup.md)). The reasons for these rules are in
 [decision 4](decisions/0004-login-and-saved-trips.md).
 
 - Every trip route goes through `canOpen` in `access.ts`. New routes and AI tools must too. Someone
   else's trip answers 404, including for the app's owner.
 - Take the person from the session, never from the request.
 - Settings are read once by `readConfig`, which stops the server if one is missing or malformed. They
-  live only in the host's settings, for production only. Previews never use the live database.
+  live only in the host's settings, for production only. The server refuses to start in a preview, even
+  if a setting is shared with it by mistake.
 - Changes are accepted only from the app's own address. Never trust `*.vercel.app`: anyone can host
   there.
 - Log an error's name, never its message. Database errors quote the trip being saved.

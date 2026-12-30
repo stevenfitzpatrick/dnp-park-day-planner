@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
+import { formatParisTime, parisTimeToInstant } from "@planner/planning-engine";
 import { test as base, expect, type Page } from "@playwright/test";
-import { sampleTrip } from "../src/state/trip.ts";
+import { sampleTrip, type Trip } from "../src/state/trip.ts";
 
 const MIDDAY = Date.parse("2030-01-05T12:00:00+01:00");
 
@@ -103,9 +104,24 @@ const setParkHours = (page: Page, schedule: ReturnType<typeof parkSchedule>) =>
     route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: schedule }),
   );
 
+const TODAY = "2030-01-05";
+const sameTime = (instant: string) => parisTimeToInstant(TODAY, formatParisTime(instant));
+const ownTrip: Trip = {
+  ...sampleTrip,
+  plan: {
+    ...sampleTrip.plan,
+    bookings: sampleTrip.plan.bookings.map((booking) => ({
+      ...booking,
+      startsAt: sameTime(booking.startsAt),
+    })),
+  },
+  day: TODAY,
+  now: sameTime(sampleTrip.now),
+};
+
 /**
  * Every test fails on a console error, which includes content security policy violations.
- * Tests start on the sample trip unless they turn `firstVisit` on.
+ * Tests start on a trip that is under way today unless they turn `firstVisit` on.
  */
 const test = base.extend<{ page: Page; firstVisit: boolean }>({
   firstVisit: [false, { option: true }],
@@ -115,7 +131,7 @@ const test = base.extend<{ page: Page; firstVisit: boolean }>({
       await page.addInitScript((trip) => {
         if (!localStorage.getItem("park-day-planner:trip"))
           localStorage.setItem("park-day-planner:trip", trip);
-      }, JSON.stringify(sampleTrip));
+      }, JSON.stringify(ownTrip));
     await page.route("https://api.open-meteo.com/**", (route) =>
       route.fulfill({
         headers: { "access-control-allow-origin": "*" },
@@ -215,7 +231,7 @@ test("a button changes while it is pressed", async ({ page }) => {
 
 const answer = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
 
-test("the worked example, done, replanned, undone and reset", async ({ page }) => {
+test("the worked example, done, replanned and undone", async ({ page }) => {
   await page.goto("/app");
   await expect(answer(page, "Try It's a Small World")).toBeVisible();
   await expect(page.getByText("You should finish around 11:40")).toContainText(
@@ -241,11 +257,6 @@ test("the worked example, done, replanned, undone and reset", async ({ page }) =
 
   await page.getByRole("button", { name: "Skip today" }).click();
   await expect(answer(page, "Try Dumbo")).toBeVisible();
-  await page.getByRole("link", { name: "Trip" }).click();
-  await page.getByRole("button", { name: "Reset to the sample trip" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Reset" }).click();
-  await page.getByRole("link", { name: "Now" }).click();
-  await expect(answer(page, "Try It's a Small World")).toBeVisible();
 });
 
 test("Chrome finds nothing stopping the app from being installed", async ({ page }) => {
@@ -456,9 +467,9 @@ for (const { phase, time, headline } of [
 
 test("Extra Magic Time stays hidden for a trip without it", async ({ page }) => {
   await magicMorning(page, "08:20");
-  const { plan } = sampleTrip;
+  const { plan } = ownTrip;
   const withoutIt = {
-    ...sampleTrip,
+    ...ownTrip,
     plan: { ...plan, stay: { ...plan.stay, extraMagicTime: false } },
   };
   await page.addInitScript(
@@ -800,9 +811,10 @@ test("closing times are asked for only as rides come near the screen", async ({ 
 test("playground changes reach the Now screen", async ({ page }) => {
   await page.goto("/playground");
   const current = page.getByLabel("Current answer");
-  await typeTime(page, "Start of lunch", "11:45");
+  const startedAt = formatParisTime(ownTrip.now);
+  await typeTime(page, "Time now", "11:50");
   await expect(current).toContainText("Head to lunch now");
-  await typeTime(page, "Start of lunch", "12:15");
+  await typeTime(page, "Time now", startedAt);
 
   const wait = page.getByRole("textbox", { name: "It's a Small World wait" });
   await wait.fill("31");
@@ -858,6 +870,12 @@ test.describe("first visit", () => {
   const step = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
   const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
+  const addTrip = async (page: Page) => {
+    await page.goto("/trip");
+    await button(page, "Add a trip").click();
+    await expect(step(page, "When are you going?")).toBeVisible();
+  };
+
   for (const colorScheme of ["light", "dark"] as const) {
     test(`setup is accessible and fits at normal and 200% text in ${colorScheme} mode`, async ({
       page,
@@ -870,8 +888,7 @@ test.describe("first visit", () => {
         await largeText.evaluate((style) => style.parentNode?.removeChild(style));
       };
       await page.emulateMedia({ colorScheme });
-      await page.goto("/app");
-      await expect(step(page, "When are you going?")).toBeVisible();
+      await addTrip(page);
       await button(page, "Next").click();
       await expect(page.getByText("Choose the days you arrive and leave.")).toBeVisible();
       await check();
@@ -896,6 +913,7 @@ test.describe("first visit", () => {
       await button(page, "Save booking").click();
       await check();
       await button(page, "See my plan").click();
+      await page.getByRole("link", { name: "Now", exact: true }).click();
       await expect(page.getByText("20 days until you arrive")).toBeVisible();
       await expect(page.getByText("Nothing booked for today.")).toBeVisible();
       await check();
@@ -903,7 +921,7 @@ test.describe("first visit", () => {
   }
 
   test("the step stays in the header once its title scrolls away", async ({ page }) => {
-    await page.goto("/app");
+    await addTrip(page);
     const header = page.getByRole("banner");
     const pinned = header.getByText("When are you going?");
     await expect(pinned.locator("..")).toHaveCSS("opacity", "0");
@@ -918,7 +936,7 @@ test.describe("first visit", () => {
       page,
     }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await page.goto("/app");
+      await addTrip(page);
       const arrive = page.getByLabel("Arrive", { exact: true });
       await arrive.click();
       const calendar = page.getByRole("dialog");
@@ -949,7 +967,7 @@ test.describe("first visit", () => {
   }
 
   test("the calendar counts days and nights while choosing dates", async ({ page }) => {
-    await page.goto("/app");
+    await addTrip(page);
     const arrive = page.getByLabel("Arrive", { exact: true });
     await arrive.click();
     const calendar = page.getByRole("dialog");
@@ -976,7 +994,7 @@ test.describe("first visit", () => {
   });
 
   test("the browser's back button returns to the previous question", async ({ page }) => {
-    await page.goto("/app");
+    await addTrip(page);
     await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
     await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
     await button(page, "Next").click();
@@ -988,7 +1006,7 @@ test.describe("first visit", () => {
   });
 
   test("refreshing the page leaves the title alone", async ({ page }) => {
-    await page.goto("/app");
+    await addTrip(page);
     await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
     await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
     await button(page, "Next").press("Enter");
@@ -999,7 +1017,7 @@ test.describe("first visit", () => {
     await expect(step(page, "Who's going?")).not.toBeFocused({ timeout: 1000 });
 
     await button(page, "Skip").press("Enter");
-    const title = page.locator("#answer");
+    const title = step(page, "Trip");
     await expect(title).toBeFocused();
     await expect(title).toHaveCSS("outline-style", "none");
     await page.reload();
@@ -1007,20 +1025,19 @@ test.describe("first visit", () => {
     await expect(title).not.toBeFocused({ timeout: 1000 });
   });
 
-  test("deleting a trip asks first, then starts again", async ({ page }) => {
-    await page.goto("/app");
+  test("deleting a trip asks first, then offers to add one", async ({ page }) => {
+    await addTrip(page);
     await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
     await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
     await button(page, "Next").click();
     await button(page, "Skip").click();
-    await page.getByRole("link", { name: "Trip", exact: true }).click();
     await button(page, "Delete this trip").click();
     await expectNoAccessibilityProblems(page);
     await button(page, "Cancel").click();
     await expect(button(page, "Delete this trip")).toBeFocused();
     await button(page, "Delete this trip").click();
     await button(page, "Delete").click();
-    await expect(step(page, "When are you going?")).toBeVisible();
+    await expect(button(page, "Add a trip")).toBeVisible();
   });
 });
 

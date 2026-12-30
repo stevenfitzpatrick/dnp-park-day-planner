@@ -49,7 +49,7 @@ export type ActivityEvent = z.infer<typeof activityEventSchema>;
  */
 export const tripSchema = z.object({
   version: z.literal(2),
-  stage: z.enum(["setup", "sample", "own"]),
+  stage: z.enum(["setup", "own"]),
   plan: planSchema,
   day: z.iso.date(),
   now: z.iso.datetime(),
@@ -63,7 +63,7 @@ export type Trip = z.infer<typeof tripSchema>;
 
 export const sampleTrip: Trip = {
   version: 2,
-  stage: "sample",
+  stage: "own",
   plan: {
     dates: { first: SAMPLE_DATE, last: SAMPLE_DATE },
     arrivesAt: null,
@@ -112,13 +112,7 @@ const sameTimeOn = (day: string, instant: string) =>
   parisTimeToInstant(day, formatParisTime(instant));
 
 export const bookingsOn = (trip: Trip, day: string): Booking[] =>
-  trip.stage === "own"
-    ? trip.plan.bookings.filter(({ startsAt }) => parisDate(startsAt) === day)
-    : trip.plan.bookings.map((booking) => ({
-        ...booking,
-        startsAt:
-          parisTimeToInstantOrNull(day, formatParisTime(booking.startsAt)) ?? booking.startsAt,
-      }));
+  trip.plan.bookings.filter(({ startsAt }) => parisDate(startsAt) === day);
 
 function parkIdsOn(plan: Plan, day: string): string[] {
   const chosen = plan.stay.ticket === "one-park" ? plan.parkByDay[day] : undefined;
@@ -178,9 +172,8 @@ export function nextBookingToday(trip: Trip, now: Instant): Recommendation["next
 
 export type TripAction =
   | { type: "reset" }
-  | { type: "start-setup" }
+  | { type: "remove-trip" }
   | { type: "finish-setup" }
-  | { type: "use-sample" }
   | { type: "set-visit"; dates: TripDates; arrivesAt: string | null; leavesAt: string | null }
   | { type: "clear-visit" }
   | { type: "set-stay"; change: Partial<Stay> }
@@ -193,7 +186,6 @@ export type TripAction =
   | { type: "set-area"; areaId: string }
   | { type: "set-height"; memberId: string; heightCm: number | null }
   | { type: "set-preferences"; change: Partial<Preferences> }
-  | { type: "set-booking-time"; id: string; time: string }
   | { type: "set-condition"; id: string; change: Partial<Condition> }
   | { type: "set-waits"; change: Partial<Trip["waits"]> }
   | { type: "set-weather"; available: boolean }
@@ -223,13 +215,11 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
   ];
   switch (action.type) {
     case "reset":
-      return trip.stage === "own" ? startDay(trip, trip.day) : sampleTrip;
-    case "start-setup":
+      return startDay(trip, trip.day);
+    case "remove-trip":
       return newTrip;
     case "finish-setup":
       return plan.dates ? startDay({ ...trip, stage: "own" }, trip.day) : trip;
-    case "use-sample":
-      return sampleTrip;
     case "set-visit": {
       const { dates, arrivesAt, leavesAt } = action;
       const next = withPlan({ dates, arrivesAt, leavesAt });
@@ -283,12 +273,6 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
       });
     case "set-preferences":
       return withPlan({ preferences: { ...plan.preferences, ...action.change } });
-    case "set-booking-time":
-      return withTime(action.time, trip, (startsAt) =>
-        withPlan({
-          bookings: plan.bookings.map((b) => (b.id === action.id ? { ...b, startsAt } : b)),
-        }),
-      );
     case "set-condition": {
       const current = trip.conditions[action.id] ?? { status: "unknown", waitMinutes: null };
       return {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Navigate, useLocation, useNavigate, useOutletContext } from "react-router";
+import { Navigate, useNavigate, useOutletContext } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button } from "../ui/controls.tsx";
 import { focusOnMount } from "../ui/focus.ts";
@@ -11,23 +11,18 @@ import { PartyFields } from "./trip/party-fields.tsx";
 import { StayFields } from "./trip/stay-fields.tsx";
 import { VisitForm } from "./trip/visit-form.tsx";
 
-export const FROM_SETUP = "from-setup";
-export const FIRST_LOAD = "first-load";
 export type ShellContext = { isPageLoad: boolean };
 
 export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const { trip, dispatch } = useTrip();
   const navigate = useNavigate();
   const goTo = (path: string) => navigate(path, { viewTransition: true });
-  const { state } = useLocation();
   const { isPageLoad } = useOutletContext<ShellContext>();
-  const isFirstLoad = isPageLoad || state === FIRST_LOAD;
-  if (trip.stage !== "setup") return <Navigate to="/app" replace state={FROM_SETUP} />;
+  if (trip.stage !== "setup") return <Navigate to="/trip" replace />;
   if (step !== "visit" && trip.plan.dates === null) return <Navigate to="/welcome" replace />;
 
   const index = setupSteps.findIndex(({ id }) => id === step);
   const { title, intro } = setupSteps[index] ?? {};
-  const finish = () => dispatch({ type: "finish-setup" });
   return (
     <>
       <Hero size="page" liveWeather={false}>
@@ -37,7 +32,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
           </p>
           <h1
             key={step}
-            ref={isFirstLoad ? undefined : focusOnMount}
+            ref={isPageLoad ? undefined : focusOnMount}
             tabIndex={-1}
             className="pr-20 text-balance font-bold text-3xl desk:pr-0 desk:text-5xl"
           >
@@ -59,15 +54,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
                   </Actions>
                 </VisitForm>
               </Section>
-              <Section title="No trip booked?">
-                <p>
-                  Press Skip to look around with a made-up day. You can add your trip later from the
-                  Trip screen.
-                </p>
-              </Section>
-              <p className="text-muted text-sm">
-                Your answers stay in this browser. They are never sent anywhere.
-              </p>
+              <p className="text-muted text-sm">Your trip is saved on this phone only.</p>
             </>
           )}
           {step === "people" && (
@@ -97,7 +84,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
               <BookingsEditor>
                 <Actions>
                   <Button onClick={() => goTo("/welcome/stay")}>Back</Button>
-                  <Button variant="primary" onClick={finish}>
+                  <Button variant="primary" onClick={() => dispatch({ type: "finish-setup" })}>
                     See my plan
                   </Button>
                 </Actions>

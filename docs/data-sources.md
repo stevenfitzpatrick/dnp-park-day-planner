@@ -75,8 +75,7 @@ standby queues in the shared live feed.
 
 ## Weather for each trip day
 
-The Trip screen lists every day of the visitor's own trip. The sample trip has no real date, so it gets
-no weather.
+The Trip screen lists every day of the visitor's own trip.
 
 - The forecast is Open-Meteo's daily one, up to
   [16 days including today](https://open-meteo.com/en/docs), refreshed every hour and kept for 12.
@@ -111,8 +110,7 @@ The header reads the same live feed as the queue times, fetched once for both. C
 ## Park times and show times for a day
 
 The cards on Now and Today use the real clock and always show today in Paris, whatever the dates of
-the trip. The Trip screen has the same cards for a chosen day of a real trip. The sample trip has no
-real date, so its cards show today, and its example bookings move to today. Checked against the feed on
+the trip. The Trip screen has the same cards for a chosen day of the trip. Checked against the feed on
 29 December 2026.
 
 - `/schedule` covers 31 days. `/schedule/2027/02` covers a month, and hours ran to 26 February. March

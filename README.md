@@ -7,7 +7,7 @@ and protects the next booking.
 This is a personal project and an AI engineering learning exercise. It is not affiliated with or
 endorsed by Disney.
 
-**Status:** milestone 1, a local demo. The planner runs on sample data. The Paris
+**Status:** milestone 1 is live. The planner's suggestions run on made-up conditions. The Paris
 time, weather, next parade and show in the header, and queue times on Rides are live.
 
 ## Run it
@@ -22,7 +22,8 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173. No API keys or accounts are needed.
+Open http://localhost:5173. No API keys or accounts are needed. To switch sign-in on for
+the live app, see [docs/sign-in-setup.md](docs/sign-in-setup.md).
 
 | Command         | What it does                                           |
 | --------------- | ------------------------------------------------------ |

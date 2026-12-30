@@ -1,4 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/([^.]*)", "destination": "/index.html" }]
+  "buildCommand": "pnpm --filter @planner/api build && pnpm build && pnpm --filter @planner/api db:migrate",
+  "regions": ["lhr1"],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/([^.]*)", "destination": "/index.html" }
+  ]
 }

@@ -100,7 +100,6 @@ describe("a family's own trip", () => {
     const skipped = tripReducer(waiting, { type: "skip-activity", id: "dumbo", label: "Dumbo" });
     expect(onToday(skipped, today)).toBe(skipped);
     expect(onToday(skipped, "2027-01-05")).toMatchObject({ day: "2027-01-05", events: [] });
-    expect(onToday(sampleTrip, today)).toBe(sampleTrip);
   });
 
   it("starts at opening, or on arrival if that is later that day", () => {
@@ -126,7 +125,7 @@ describe("a family's own trip", () => {
     expect(at(middle, "10:00")?.commitment.id).toBe("dinner");
     expect(formatParisTime(at(middle, "10:00")?.leaveBy ?? "")).toBe("17:47");
     expect(at(middle, "20:00")).toBeNull();
-    expect(nextBookingToday(sampleTrip, sampleTrip.now)).toBeNull();
+    expect(nextBookingToday({ ...booked, stage: "setup" }, booked.now)).toBeNull();
   });
 
   it("changes a booking in place and keeps ones outside new dates", () => {
@@ -234,7 +233,13 @@ describe("storage", () => {
     expect(loadTrip()).toEqual(sampleTrip);
   });
 
-  it.each(["not json", "{}", '{"version":99}'])("starts the setup for %s", (stored) => {
+  it("no longer opens the made-up trip", () => {
+    const stored = JSON.stringify({ ...sampleTrip, stage: "sample" });
+    localStorage.setItem("park-day-planner:trip", stored);
+    expect(loadTrip()).toEqual(newTrip);
+  });
+
+  it.each(["not json", "{}", '{"version":99}'])("has no trip for %s", (stored) => {
     localStorage.setItem("park-day-planner:trip", stored);
     expect(loadTrip()).toEqual(newTrip);
   });

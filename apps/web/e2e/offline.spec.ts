@@ -10,7 +10,6 @@ const visitOnce = async (page: Page) => {
   await page.goto("/app");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(() => caches.keys())).toHaveLength(1);
-  await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 };
 
@@ -20,6 +19,11 @@ test("after one visit, every screen opens without signal and keeps the trip", as
 }) => {
   await visitOnce(page);
   await page.goto("/trip");
+  await page.getByRole("button", { name: "Add a trip" }).click();
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  for (const end of ["Arrive", "Leave"]) await page.getByLabel(end, { exact: true }).fill(tomorrow);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
   await page.getByRole("button", { name: "Pirates of the Caribbean" }).first().click();
   await context.setOffline(true);
   for (const [path, title] of [

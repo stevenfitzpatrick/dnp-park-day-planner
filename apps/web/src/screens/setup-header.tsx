@@ -1,4 +1,4 @@
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { Button } from "../ui/controls.tsx";
@@ -7,6 +7,7 @@ import { setupSteps } from "./setup-steps.ts";
 
 export function SetupHeader({ still }: { still: boolean }) {
   const { trip, dispatch } = useTrip();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const current = setupSteps.findIndex((step) => step.path === pathname);
   const step = setupSteps[current];
@@ -33,9 +34,13 @@ export function SetupHeader({ still }: { still: boolean }) {
         {step && (
           <Button
             variant="onNight"
-            onClick={() => dispatch({ type: trip.plan.dates ? "finish-setup" : "use-sample" })}
+            onClick={() =>
+              trip.plan.dates
+                ? dispatch({ type: "finish-setup" })
+                : navigate("/trip", { viewTransition: true })
+            }
           >
-            <span className="px-[8px]">Skip</span>
+            <span className="px-[8px]">{trip.plan.dates ? "Skip" : "Cancel"}</span>
           </Button>
         )}
       </div>

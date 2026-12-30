@@ -76,6 +76,7 @@ import {
   ChevronRight,
   Minus,
   Plus,
+  X,
 } from "lucide-react";
 import {
   type FocusEvent,
@@ -467,6 +468,39 @@ export function GuideDialog({
           <DialogClose className={buttonClass("secondary")}>Close</DialogClose>
           {action}
         </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function Panel({
+  title,
+  open,
+  onOpenChange,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <DialogContent
+        initialFocus="content"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] overflow-y-auto border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
+      >
+        <div className="mb-2 flex items-start justify-between gap-3">
+          <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
+          <DialogClose
+            aria-label="Close"
+            className="-mr-2 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+          >
+            <X aria-hidden="true" size={22} />
+          </DialogClose>
+        </div>
+        {children}
       </DialogContent>
     </Dialog>
   );
