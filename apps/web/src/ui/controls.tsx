@@ -153,6 +153,17 @@ export function IconButton({
   );
 }
 
+export function AccountButton({ onPress, children }: { onPress: () => void; children: ReactNode }) {
+  return (
+    <SdkButton
+      onClick={onPress}
+      className="grid min-h-[44px] min-w-[44px] shrink-0 place-content-center justify-items-center gap-0.5 rounded-full text-white hover:bg-white/15 focus-visible:outline-sun desk:min-h-12 desk:border desk:border-white/70 desk:px-3"
+    >
+      {children}
+    </SdkButton>
+  );
+}
+
 export function DetailsPopover({
   title,
   align = "start",

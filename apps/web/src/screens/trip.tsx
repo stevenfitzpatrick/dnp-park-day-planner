@@ -46,7 +46,7 @@ function NoTrip() {
         Add your dates, who's going and what you've booked. It takes a few short questions, and you
         can skip any of them.
       </p>
-      <div className="grid">
+      <div className="grid desk:flex">
         <Button variant="primary" onClick={ask}>
           <Plus aria-hidden="true" size={20} /> Add a trip
         </Button>
