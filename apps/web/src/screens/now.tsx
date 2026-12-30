@@ -57,6 +57,8 @@ export function NowScreen() {
   const MoodIcon = words?.icon;
   const notices = resort.status === "normal" ? resort.notices : [];
 
+  const hasTrip = trip.stage === "own";
+
   const result = wantsBreak
     ? recommend(snapshot, trip.plan.preferences, { wantsBreak })
     : recommendation;
@@ -97,7 +99,7 @@ export function NowScreen() {
           <Countdown />
           <h1 tabIndex={-1} className="flex items-center gap-2 font-semibold text-lg desk:text-xl">
             {MoodIcon && <MoodIcon aria-hidden="true" size={22} className="shrink-0" />}
-            {words?.label ?? "What next?"}
+            {words?.label ?? (hasTrip ? "What next?" : "Right now")}
           </h1>
           <h2
             id="answer"
@@ -105,7 +107,7 @@ export function NowScreen() {
             tabIndex={-1}
             className="text-balance font-bold text-4xl leading-tight tracking-tight desk:text-6xl desk:leading-none"
           >
-            {words?.headline ?? headline}
+            {words?.headline ?? (hasTrip ? headline : "What’s on in the parks")}
           </h2>
         </div>
       </Hero>
@@ -125,9 +127,21 @@ export function NowScreen() {
               </div>
               <div className="grid content-center gap-2">
                 {asleep.mood !== "sleeping" && <QueueTimesLink />}
-                <Button onClick={act(() => setPractising(true))}>
-                  <Sparkles aria-hidden="true" size={20} /> Try a practice suggestion
-                </Button>
+                {hasTrip && (
+                  <Button onClick={act(() => setPractising(true))}>
+                    <Sparkles aria-hidden="true" size={20} /> Try a practice suggestion
+                  </Button>
+                )}
+              </div>
+            </section>
+          ) : !hasTrip ? (
+            <section aria-labelledby="answer" className={answerCard}>
+              <div className="min-w-0 space-y-3">
+                <p>Live queues, park times and shows, all as they are today.</p>
+                {notices.length > 0 && <ParkMoodList parks={notices} now={now} />}
+              </div>
+              <div className="grid content-center">
+                <QueueTimesLink />
               </div>
             </section>
           ) : (
@@ -242,34 +256,36 @@ export function NowScreen() {
 
           {ridesMayBeOpen && <ParkBusyness />}
 
-          <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
-            <Section title="Where you are" icon={MapPin}>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
-                <ParkToday />
-                <SelectField
-                  label="Current area"
-                  value={trip.currentAreaId}
-                  options={snapshot.areas}
-                  onChange={(areaId) => dispatch({ type: "set-area", areaId })}
-                />
-                <SwitchField
-                  label="We're tired"
-                  description="Favours shorter walks"
-                  checked={trip.plan.preferences.tired}
-                  onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
-                />
-              </div>
-              <p className="mt-2 text-muted text-sm">
-                The suggestion on this page still uses made-up queues, hours and its own clock,
-                which Done, Booking done and Break over move forward. How busy it is, park times and
-                show times are real, and count from the real time in Paris.
-              </p>
-            </Section>
-            <History trip={trip} onUndo={undo} />
-          </div>
-          <SparkleHeading>The rest of your day</SparkleHeading>
+          {hasTrip && (
+            <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
+              <Section title="Where you are" icon={MapPin}>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
+                  <ParkToday />
+                  <SelectField
+                    label="Current area"
+                    value={trip.currentAreaId}
+                    options={snapshot.areas}
+                    onChange={(areaId) => dispatch({ type: "set-area", areaId })}
+                  />
+                  <SwitchField
+                    label="We're tired"
+                    description="Favours shorter walks"
+                    checked={trip.plan.preferences.tired}
+                    onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
+                  />
+                </div>
+                <p className="mt-2 text-muted text-sm">
+                  The suggestion on this page still uses made-up queues, hours and its own clock,
+                  which Done, Booking done and Break over move forward. How busy it is, park times
+                  and show times are real, and count from the real time in Paris.
+                </p>
+              </Section>
+              <History trip={trip} onUndo={undo} />
+            </div>
+          )}
+          <SparkleHeading>{hasTrip ? "The rest of your day" : "Today in the parks"}</SparkleHeading>
           <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
-            <Bookings />
+            {hasTrip && <Bookings />}
             <ParkTimes />
             <ShowTimes />
           </div>

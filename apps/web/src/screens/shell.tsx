@@ -1,8 +1,10 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
+import { HeaderAccount } from "../prototype/designs.tsx";
+import { PreviewBar } from "../prototype/preview-bar.tsx";
 import { useCurrentTime } from "../state/clock.ts";
 import { useScrolled } from "../state/scrolled.ts";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
@@ -15,7 +17,7 @@ import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { setupSteps } from "./setup-steps.ts";
-import { FIRST_LOAD, FROM_SETUP, type ShellContext } from "./welcome.tsx";
+import { FROM_SETUP, type ShellContext } from "./welcome.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -27,6 +29,7 @@ const tabs = [
 const APP_NAME = "Park Day Planner";
 const pageTitles = new Map([
   ...tabs.map(({ to, label }): [string, string] => [to, label]),
+  ["/trip/open", "Trip"],
   ["/about", "About"],
 ]);
 
@@ -39,7 +42,7 @@ export function Shell() {
     saveStarsPaused(!starsPaused);
   };
   const { trip } = useTrip();
-  const settingUp = trip.stage === "setup";
+  const settingUp = trip.stage === "setup" && pathname.startsWith("/welcome");
   const title = pageTitles.get(pathname) ?? setupSteps.find(({ path }) => path === pathname)?.title;
   useEffect(() => {
     document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
@@ -49,8 +52,6 @@ export function Shell() {
     if (isNewPage && key)
       document.querySelector<HTMLElement>("#main h1")?.focus({ preventScroll: true });
   }, [isNewPage, key]);
-  if (settingUp && !pathname.startsWith("/welcome") && pathname !== "/about")
-    return <Navigate to="/welcome" replace state={key === "default" ? FIRST_LOAD : null} />;
   return (
     <div data-stars={starsPaused ? "paused" : "moving"} className="shell flex min-h-dvh flex-col">
       <a
@@ -59,6 +60,7 @@ export function Shell() {
       >
         Skip to content
       </a>
+      <PreviewBar />
       {settingUp ? <SetupHeader still={starsPaused} /> : <Header still={starsPaused} />}
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
@@ -86,6 +88,7 @@ function Header({ still }: { still: boolean }) {
           <div className="-mr-[11px] flex flex-1 basis-36 items-center justify-end gap-1 desk:flex-none desk:basis-auto desk:gap-2">
             <LiveWeather />
             <ThemeToggle still={still} />
+            <HeaderAccount />
           </div>
         </div>
       </div>

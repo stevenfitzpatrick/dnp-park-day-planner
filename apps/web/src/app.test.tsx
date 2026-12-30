@@ -13,7 +13,7 @@ beforeAll(() => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 
-beforeEach(() => saveTrip(sampleTrip));
+beforeEach(() => saveTrip({ ...sampleTrip, stage: "own" }));
 
 const open = (path: string) => {
   render(
@@ -168,9 +168,9 @@ describe("Next parade and show", () => {
 });
 
 describe("Now", () => {
-  it("shows the worked example and says its data is made up", async () => {
+  it("makes a suggestion for your trip and says its data is made up", async () => {
     open("/app");
-    await answer("Try It's a Small World");
+    await answer("Try Dumbo");
     expect(screen.getByText(/still uses made-up queues/)).toBeVisible();
     expect(screen.getByText(/Not affiliated with Disney/)).toBeVisible();
   });
@@ -184,7 +184,7 @@ describe("Now", () => {
   it("cycles alternatives and moves focus to the new answer", async () => {
     const user = open("/app");
     await user.click(screen.getByRole("button", { name: "Show another" }));
-    expect(await answer("Try Dumbo")).toHaveFocus();
+    expect(await answer("Try It's a Small World")).toHaveFocus();
   });
 
   it("supports a break and coming back", async () => {
@@ -192,7 +192,7 @@ describe("Now", () => {
     await user.click(screen.getByRole("button", { name: "Take a break" }));
     await answer("Take a break");
     await user.click(screen.getByRole("button", { name: "Back to ideas" }));
-    await answer("Try It's a Small World");
+    await answer("Try Dumbo");
   });
 });
 
@@ -254,7 +254,7 @@ describe("The rest of the day", () => {
     expect(
       within(card("Show times")).getByRole("link", { name: /Example Lion Show.*official site/ }),
     ).toHaveAttribute("href", expect.stringMatching(/^https:\/\/www\.disneylandparis\.com\//));
-    expect(card("Your bookings")).toHaveTextContent("Time has passed");
+    expect(card("Your bookings")).toHaveTextContent("Nothing booked for today.");
     vi.useRealTimers();
   });
 
@@ -342,11 +342,6 @@ describe("Playground", () => {
 });
 
 describe("Trip", () => {
-  it("shows no forecast for the sample trip, whose dates are made up", () => {
-    open("/trip");
-    expect(screen.queryByRole("heading", { name: "Weather" })).toBeNull();
-  });
-
   it("shows weather for each day of your own trip", async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 0, 5, 12), toFake: ["Date"] });
     const daily = {
@@ -414,18 +409,6 @@ describe("Trip", () => {
     expect(screen.queryByRole("textbox", { name: /height/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/ages and heights/i)).not.toBeInTheDocument();
   });
-
-  it("clears a rejected number on reset", async () => {
-    const user = open("/trip");
-    const queue = () => screen.getByRole("textbox", { name: "Longest queue (min)" });
-    await user.clear(queue());
-    await user.type(queue(), "999{Enter}");
-    expect(queue()).toBeInvalid();
-    await user.click(screen.getByRole("button", { name: "Reset to the sample trip" }));
-    await user.click(await screen.findByRole("button", { name: "Reset", hidden: true }));
-    expect(queue()).toBeValid();
-    expect(queue()).toHaveValue("30");
-  });
 });
 
 describe("Moving between screens", () => {
@@ -447,7 +430,7 @@ describe("Moving between screens", () => {
   });
 });
 
-describe("First visit", () => {
+describe("Adding a trip", () => {
   const TODAY = "2030-01-06";
   const JUST_AFTER_MIDNIGHT_IN_PARIS = Date.parse(`${TODAY}T00:30:00+01:00`);
   const day = (fromToday: number) =>
@@ -462,6 +445,12 @@ describe("First visit", () => {
     enterDate("Arrive", first);
     enterDate("Leave", last);
   };
+  const addTrip = async () => {
+    const user = open("/trip");
+    await press(user, "Add a trip");
+    await step("When are you going?");
+    return user;
+  };
   beforeEach(() => {
     vi.useFakeTimers({ now: JUST_AFTER_MIDNIGHT_IN_PARIS, toFake: ["Date"] });
     localStorage.clear();
@@ -471,8 +460,7 @@ describe("First visit", () => {
   });
 
   it("goes from the questions to a plan, which the Trip screen can then change", async () => {
-    const user = open("/today");
-    await step("When are you going?");
+    const user = await addTrip();
     enterDates(day(10), day(12));
     await press(user, "Next");
 
@@ -498,6 +486,7 @@ describe("First visit", () => {
     await press(user, "Save booking");
     expect(await screen.findByText("Saved Bistrot Chez Rémy.")).toHaveFocus();
     await press(user, "See my plan");
+    await user.click(await screen.findByRole("link", { name: "Now" }));
 
     expect(await screen.findByText("10 days until you arrive")).toBeVisible();
     expect(screen.getByText("Nothing booked for today.")).toBeVisible();
@@ -518,39 +507,44 @@ describe("First visit", () => {
     });
   });
 
-  it("lets someone with no trip look around, then set one up later", async () => {
-    const user = open("/app");
-    await step("When are you going?");
-    await press(user, "Skip");
-    expect(await answer("Try It's a Small World")).toHaveFocus();
+  it("opens on the parks when there is no trip, with nothing made up", async () => {
+    open("/app");
+    expect(await answer("What’s on in the parks")).toBeVisible();
     expect(screen.queryByText(/until you arrive/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "Trip" }));
-    await press(user, "Set up your trip");
-    await step("When are you going?");
+    expect(screen.queryByText(/made-up/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your bookings" })).not.toBeInTheDocument();
+  });
+
+  it("goes back to the Trip screen when adding is cancelled", async () => {
+    const user = await addTrip();
+    await press(user, "Cancel");
+    expect(await screen.findByRole("button", { name: "Add a trip" })).toBeVisible();
   });
 
   it("keeps the dates when the rest is skipped", async () => {
-    const user = open("/app");
+    const user = await addTrip();
     enterDates(day(1), day(1));
     await press(user, "Next");
     await step("Who's going?");
     await press(user, "Skip");
+    await user.click(await screen.findByRole("link", { name: "Now" }));
     expect(await screen.findByText("1 day until you arrive")).toBeVisible();
     expect(screen.getByText("Nothing booked for today.")).toBeVisible();
   });
 
   it("keeps dates picked on the first step when it is skipped", async () => {
-    const user = open("/app");
+    const user = await addTrip();
     enterDates(day(1), day(1));
     await press(user, "Skip");
+    await user.click(await screen.findByRole("link", { name: "Now" }));
     expect(await screen.findByText("1 day until you arrive")).toBeVisible();
   });
 
   it("saves changed dates by itself, and says when they are not saved", async () => {
-    const user = open("/app");
+    const user = await addTrip();
     enterDates(day(1), day(3));
     await press(user, "Skip");
-    await user.click(await screen.findByRole("link", { name: "Trip" }));
+    await screen.findByRole("heading", { name: "Dates" });
     enterDate("Leave", day(2));
     expect(screen.getByText("Saved")).toBeVisible();
     expect(loadTrip().plan.dates).toEqual({ first: day(1), last: day(2) });
@@ -567,7 +561,7 @@ describe("First visit", () => {
   });
 
   it("asks for the rest of a half-typed time instead of dropping it", async () => {
-    const user = open("/welcome");
+    const user = await addTrip();
     enterDates(day(1), day(2));
     await typeTime(user, "Arrival time (optional)", "14");
     await press(user, "Next");
@@ -578,7 +572,7 @@ describe("First visit", () => {
   });
 
   it("does not save the old date when the new one makes no sense", async () => {
-    const user = open("/welcome");
+    const user = await addTrip();
     enterDates(day(1), day(2));
     enterDate("Arrive", "someday");
     await press(user, "Next");
@@ -589,7 +583,7 @@ describe("First visit", () => {
   });
 
   it("explains missing and impossible dates, and goes to the first one", async () => {
-    const user = open("/welcome");
+    const user = await addTrip();
     await press(user, "Next");
     expect(screen.getByLabelText("Arrive")).toHaveFocus();
     expect(screen.getByLabelText("Arrive")).toHaveAccessibleDescription(
@@ -609,7 +603,7 @@ describe("First visit", () => {
   });
 
   it("asks what is missing from a booking", async () => {
-    const user = open("/welcome");
+    const user = await addTrip();
     enterDates(day(5), day(6));
     await press(user, "Next");
     await press(user, "Next");
@@ -622,6 +616,8 @@ describe("First visit", () => {
   });
 
   it("sends a link to a later step back to the dates", async () => {
+    await addTrip();
+    cleanup();
     open("/welcome/bookings");
     await step("When are you going?");
   });
@@ -732,7 +728,7 @@ describe("Rides", () => {
   it("puts favourites first, even one the feed does not mention", async () => {
     const { plan } = sampleTrip;
     const preferences = { ...plan.preferences, favouriteIds: ["crush", "dumbo"] };
-    saveTrip({ ...sampleTrip, plan: { ...plan, preferences } });
+    saveTrip({ ...sampleTrip, stage: "own", plan: { ...plan, preferences } });
     vi.stubGlobal("fetch", async () => Response.json({ liveData: feed }));
     open("/rides");
     const card = await queueCard();

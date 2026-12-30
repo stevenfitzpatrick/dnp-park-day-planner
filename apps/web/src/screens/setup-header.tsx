@@ -1,4 +1,5 @@
 import { useLocation } from "react-router";
+import { useAccount } from "../prototype/account-context.tsx";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { Button } from "../ui/controls.tsx";
@@ -6,7 +7,8 @@ import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { setupSteps } from "./setup-steps.ts";
 
 export function SetupHeader({ still }: { still: boolean }) {
-  const { trip, dispatch } = useTrip();
+  const { trip } = useTrip();
+  const { finishAdding, stopAdding } = useAccount();
   const { pathname } = useLocation();
   const current = setupSteps.findIndex((step) => step.path === pathname);
   const step = setupSteps[current];
@@ -31,11 +33,8 @@ export function SetupHeader({ still }: { still: boolean }) {
         </div>
         <ThemeToggle still={still} />
         {step && (
-          <Button
-            variant="onNight"
-            onClick={() => dispatch({ type: trip.plan.dates ? "finish-setup" : "use-sample" })}
-          >
-            <span className="px-[8px]">Skip</span>
+          <Button variant="onNight" onClick={trip.plan.dates ? finishAdding : stopAdding}>
+            <span className="px-[8px]">{trip.plan.dates ? "Skip" : "Cancel"}</span>
           </Button>
         )}
       </div>

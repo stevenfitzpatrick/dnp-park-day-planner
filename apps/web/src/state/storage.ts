@@ -18,7 +18,9 @@ const withoutAdultHeights = (trip: Trip): Trip => ({
 export function loadTrip(): Trip {
   try {
     const parsed = tripSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
-    return parsed.success ? withoutAdultHeights(parsed.data) : newTrip;
+    return parsed.success && parsed.data.stage !== "sample"
+      ? withoutAdultHeights(parsed.data)
+      : newTrip;
   } catch {
     return newTrip;
   }

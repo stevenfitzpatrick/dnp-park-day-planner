@@ -181,6 +181,7 @@ export type TripAction =
   | { type: "start-setup" }
   | { type: "finish-setup" }
   | { type: "use-sample" }
+  | { type: "open"; trip: Trip }
   | { type: "set-visit"; dates: TripDates; arrivesAt: string | null; leavesAt: string | null }
   | { type: "clear-visit" }
   | { type: "set-stay"; change: Partial<Stay> }
@@ -230,6 +231,8 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
       return plan.dates ? startDay({ ...trip, stage: "own" }, trip.day) : trip;
     case "use-sample":
       return sampleTrip;
+    case "open":
+      return action.trip;
     case "set-visit": {
       const { dates, arrivesAt, leavesAt } = action;
       const next = withPlan({ dates, arrivesAt, leavesAt });

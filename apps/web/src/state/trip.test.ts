@@ -216,22 +216,29 @@ describe("places", () => {
 });
 
 describe("storage", () => {
+  const ownTrip: Trip = { ...sampleTrip, stage: "own" };
+
   it("restores what was saved", () => {
-    const changed = tripReducer(sampleTrip, { type: "set-area", areaId: "frontierland" });
+    const changed = tripReducer(ownTrip, { type: "set-area", areaId: "frontierland" });
     saveTrip(changed);
     expect(loadTrip()).toEqual(changed);
   });
 
   it("opens a trip saved with adult heights, dropping only those", () => {
-    const { plan } = sampleTrip;
+    const { plan } = ownTrip;
     saveTrip({
-      ...sampleTrip,
+      ...ownTrip,
       plan: {
         ...plan,
         party: plan.party.map((m) => (m.kind === "adult" ? { ...m, heightCm: 170 } : m)),
       },
     });
-    expect(loadTrip()).toEqual(sampleTrip);
+    expect(loadTrip()).toEqual(ownTrip);
+  });
+
+  it("no longer opens the made-up trip", () => {
+    saveTrip(sampleTrip);
+    expect(loadTrip()).toEqual(newTrip);
   });
 
   it.each(["not json", "{}", '{"version":99}'])("starts the setup for %s", (stored) => {
