@@ -5,11 +5,15 @@ export type Place = {
   areaId: string;
 };
 
+export const placeOfArea = (areaId: string | null): Place | null =>
+  areaId === null ? null : { id: areaId, areaId };
+
 /**
  * Prefer a measured leg for the exact places, then fall back to the area-to-area matrix.
  * Returns null, never zero, when the route is missing.
  */
-export function walkMinutes(legs: TravelLeg[], from: Place, to: Place): number | null {
+export function walkMinutes(legs: TravelLeg[], from: Place | null, to: Place): number | null {
+  if (from === null) return null;
   const find = (a: string, b: string) =>
     legs.find((leg) => leg.from === a && leg.to === b) ??
     legs.find((leg) => leg.from === b && leg.to === a);

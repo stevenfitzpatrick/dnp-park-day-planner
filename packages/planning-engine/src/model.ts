@@ -26,11 +26,14 @@ export const activitySchema = z.object({
   id,
   name: z.string(),
   areaId: id,
-  durationMinutes: minutes,
-  exposure: z.enum(["indoor", "outdoor"]),
+  /** null = not known. */
+  durationMinutes: minutes.nullable(),
+  exposure: z.enum(["indoor", "outdoor", "unknown"]),
   intensity: z.enum(["gentle", "thrill"]),
   /** null = confirmed no restriction. "unknown" = nobody has checked. */
   minHeightCm: z.union([z.number().positive(), z.null(), z.literal("unknown")]),
+  /** Average queue over a year. null = not known. */
+  usualWaitMinutes: minutes.nullable(),
 });
 export type Activity = z.infer<typeof activitySchema>;
 
@@ -91,7 +94,8 @@ export type Weather = z.infer<typeof weatherSchema>;
 
 export const snapshotSchema = z.object({
   now: instant,
-  currentAreaId: id,
+  /** null = not told, such as someone browsing from home. No walk or finish time is promised. */
+  currentAreaId: id.nullable(),
   parks: z.array(parkSchema),
   /** Parks the party can enter today. */
   ticketedParkIds: z.array(id),

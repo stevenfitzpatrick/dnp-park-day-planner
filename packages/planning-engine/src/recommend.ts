@@ -2,7 +2,7 @@ import { defaultConfig, type PlannerConfig, RULE_VERSION } from "./config.ts";
 import { childrenWithoutHeight, type Evaluation, evaluateActivity } from "./evaluate.ts";
 import type { Commitment, PartyMember, Preferences, Snapshot } from "./model.ts";
 import { addMinutes, type Instant, minutesBetween } from "./time.ts";
-import { walkMinutes } from "./travel.ts";
+import { placeOfArea, walkMinutes } from "./travel.ts";
 
 /** Going straight to the next booking from here. */
 export type DirectRoute = {
@@ -124,11 +124,10 @@ function findNextCommitment(snapshot: Snapshot, config: PlannerConfig): Commitme
 }
 
 function directRoute(snapshot: Snapshot, commitment: Commitment): DirectRoute {
-  const walk = walkMinutes(
-    snapshot.travel,
-    { id: snapshot.currentAreaId, areaId: snapshot.currentAreaId },
-    { id: commitment.placeId, areaId: commitment.areaId },
-  );
+  const walk = walkMinutes(snapshot.travel, placeOfArea(snapshot.currentAreaId), {
+    id: commitment.placeId,
+    areaId: commitment.areaId,
+  });
   if (walk === null)
     return { commitment, walkMinutes: null, arriveAt: null, leaveBy: null, spareMinutes: null };
   const arriveAt = addMinutes(snapshot.now, walk);

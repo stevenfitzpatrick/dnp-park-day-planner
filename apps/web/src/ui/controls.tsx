@@ -86,6 +86,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { Link } from "react-router";
 
 const buttonStyles = {
   primary:
@@ -113,6 +114,14 @@ export function Button({
     <SdkButton type={type} {...(onClick && { onClick })} className={buttonClass(variant)}>
       {children}
     </SdkButton>
+  );
+}
+
+export function ButtonLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link viewTransition to={to} className={buttonClass("secondary")}>
+      {children}
+    </Link>
   );
 }
 

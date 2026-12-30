@@ -13,6 +13,7 @@ const smallWorld: Activity = {
   exposure: "indoor",
   intensity: "gentle",
   minHeightCm: null,
+  usualWaitMinutes: null,
 };
 const dumbo: Activity = {
   id: "dumbo",
@@ -22,6 +23,7 @@ const dumbo: Activity = {
   exposure: "outdoor",
   intensity: "gentle",
   minHeightCm: null,
+  usualWaitMinutes: null,
 };
 const peterPan: Activity = {
   id: "peter-pan",
@@ -31,6 +33,7 @@ const peterPan: Activity = {
   exposure: "indoor",
   intensity: "gentle",
   minHeightCm: null,
+  usualWaitMinutes: null,
 };
 
 export const referenceConditions: Record<string, Condition> = {

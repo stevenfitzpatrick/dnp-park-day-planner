@@ -70,7 +70,7 @@ function describeActivity(
   alternative: Evaluation | undefined,
 ): string {
   const { timing, activity } = chosen;
-  if (!timing) return "";
+  if (!timing) return describeQueue(result, chosen, alternative);
   const stale = result.freshness.waits === "stale";
   const wait = stale
     ? `the wait was ${timing.waitMinutes} minutes when last seen, ${result.freshness.waitsAgeMinutes} minutes ago`
@@ -89,13 +89,41 @@ function describeActivity(
   const rainDue = snapshot.weather.status === "known" && snapshot.weather.rain !== null;
   if (rainDue)
     sentences.push(
-      activity.exposure === "indoor"
-        ? "It's indoors if the rain starts."
-        : "It's outdoors, so watch for rain.",
+      {
+        indoor: "It's indoors if the rain starts.",
+        outdoor: "It's outdoors, so watch for rain.",
+        unknown: "Rain is due, and we don't know if it's indoors.",
+      }[activity.exposure],
     );
   if (alternative?.timing) sentences.push(describeAlternative(chosen, alternative, rainDue));
   return sentences.join(" ");
 }
+
+function describeQueue(
+  { freshness }: Recommendation,
+  { activity: { usualWaitMinutes }, waitMinutes }: Evaluation,
+  alternative: Evaluation | undefined,
+): string {
+  if (waitMinutes === null) return "";
+  const usual =
+    usualWaitMinutes === null
+      ? ""
+      : `, compared with about ${countMinutes(usualWaitMinutes)} usually`;
+  const sentences = [
+    freshness.waits === "stale"
+      ? `The wait was ${countMinutes(waitMinutes)} when last seen, ${countMinutes(freshness.waitsAgeMinutes ?? 0)} ago${usual}.`
+      : waitMinutes === 0
+        ? `There is no queue${usual}.`
+        : `The posted wait is ${countMinutes(waitMinutes)}${usual}.`,
+  ];
+  if (alternative && alternative.waitMinutes !== null)
+    sentences.push(
+      `Next best is ${alternative.activity.name}, at ${countMinutes(alternative.waitMinutes)}.`,
+    );
+  return sentences.join(" ");
+}
+
+const countMinutes = (minutes: number) => `${minutes} minute${minutes === 1 ? "" : "s"}`;
 
 function describeAlternative(chosen: Evaluation, other: Evaluation, rainDue: boolean): string {
   const total = (e: Evaluation) =>
@@ -104,6 +132,7 @@ function describeAlternative(chosen: Evaluation, other: Evaluation, rainDue: boo
       : Number.POSITIVE_INFINITY;
   const shorter = total(other) < total(chosen) ? "shorter " : "";
   const caveat = rainDue && other.activity.exposure === "outdoor" ? " if the weather holds" : "";
-  const article = !shorter ? "an" : "a";
-  return `${other.activity.name} is ${article} ${shorter}${other.activity.exposure} alternative${caveat}.`;
+  const article = shorter ? "a" : "an";
+  const exposure = other.activity.exposure === "unknown" ? "" : `${other.activity.exposure} `;
+  return `${other.activity.name} is ${article} ${shorter}${exposure}alternative${caveat}.`;
 }

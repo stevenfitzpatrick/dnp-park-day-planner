@@ -76,7 +76,7 @@ export const sampleTrip: Trip = {
   },
   day: SAMPLE_DATE,
   now: sampleSnapshot.now,
-  currentAreaId: sampleSnapshot.currentAreaId,
+  currentAreaId: "fantasyland",
   conditions: sampleSnapshot.conditions,
   waits: { available: true, ageMinutes: 1 },
   weather: { available: true, rainFrom: at("11:35") },
@@ -129,7 +129,7 @@ const parksOn = (day: string): Snapshot["parks"] =>
     earlyAccessFrom: park.earlyAccessFrom && sameTimeOn(day, park.earlyAccessFrom),
   }));
 
-/** The only place app state becomes planner input. Every screen goes through here. */
+/** The only place a trip becomes planner input. Without a trip, see `ride-idea.ts`. */
 export function toSnapshot(trip: Trip): Snapshot {
   const subjects = (type: ActivityEvent["type"]) =>
     trip.events.filter((e) => e.type === type).map((e) => e.subjectId);

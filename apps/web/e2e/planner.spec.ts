@@ -870,6 +870,26 @@ test.describe("first visit", () => {
   const step = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
   const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`Now suggests a ride from the live queues in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/app");
+      await expect(answer(page, "Try Big Thunder Mountain")).toBeVisible();
+      await expect(
+        page.getByText("There is no queue, compared with about 49 minutes usually."),
+      ).toBeVisible();
+      await expect(page.getByText(/made-up|practice/i)).toHaveCount(0);
+      await expectNoAccessibilityProblems(page);
+      expect(await overflow(page)).toBe(0);
+      await button(page, "Show another").click();
+      await expect(answer(page, "Try Autopia")).toBeFocused();
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      expect(await overflow(page)).toBe(0);
+      await page.getByRole("link", { name: "See live queue times" }).click();
+      await expect(step(page, "Rides")).toBeVisible();
+    });
+  }
+
   const addTrip = async (page: Page) => {
     await page.goto("/trip");
     await button(page, "Add a trip").click();
