@@ -255,6 +255,25 @@ Checked 30 December 2026. Reported: [DLP Tips on dining styles][dlptips-types],
   counter with cakes and drinks and no reservations, so we list it with snacks.
 - The Regal View Lounge is a bar for drinks and small plates, apart from the table-service restaurant.
 
+## Restaurant menus and prices
+
+Checked 30 December 2026. Official: the menus for [Walt's][menu-walts],
+[The Lucky Nugget Saloon][menu-nugget], [Colonel Hathi's][menu-hathi], [Toad Hall][menu-toad] and
+[Café Hyperion][menu-hyperion]. Reported: [Rope Drop Planner][rdp-menus], used to check them.
+
+- **Official:** the resort publishes each restaurant's menu as a PDF, with its month and year in small
+  print. Four of these were dated November 2026 and Walt's October 2025.
+- **Official:** children's menus are for ages 3 to 11. What they include differs by restaurant.
+- **Official:** Colonel Hathi's and Toad Hall list no adult set menu, so mains are priced alone. The
+  other three have one, and Walt's sells its food only that way.
+- **Official:** at Christmas the menus carry seasonal dishes, which we leave out.
+- The PDFs' text comes out jumbled. Toad Hall's children's price could only be matched with help from a
+  [fan site][je-toad], so we show it as "about".
+- Walt's and Colonel Hathi's showed no dish we could confirm as marked vegetarian.
+
+**For the app:** the typed menus are in `apps/web/src/data/menus.ts`. Check them again when the seasons
+change. An estimate is per meal, with extras left out, and never a promise.
+
 ## Restaurant opening hours
 
 Checked 30 December 2026 against the ThemeParks.wiki feed. Reported: [Disney Food Blog][dfb-plaza] on
@@ -341,4 +360,11 @@ arrival time.
 [dlpguide-heights]: https://dlpguide.com/planning/advice/ride-restrictions/
 [sap-heights]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/352720-disneyland-paris-with-kids-the-best-attractions-by-age-and-height
 [off-access-map]: https://brochure.disneylandparis.com/HCP/EN/adlp/common/data/catalogue.pdf
+[menu-walts]: https://media.disneylandparis.com/d4th/en-gb/images/P1MR10_walts-american-restaurant.pdf
+[menu-nugget]: https://media.disneylandparis.com/d4th/en-gb/images/P1RR03_lucky-nugget-saloon.pdf
+[menu-hathi]: https://media.disneylandparis.com/d4th/en-gb/images/P1AR03_colonel-hathis-pizza-outpost.pdf
+[menu-toad]: https://media.disneylandparis.com/d4th/en-gb/images/P1NR07_toad-hall-restaurant.pdf
+[menu-hyperion]: https://media.disneylandparis.com/d4th/en-gb/images/P1DR01_cafe-hyperion.pdf
+[rdp-menus]: https://ropedropplanner.com/dlp/dining/caf-hyperion-disn/menu
+[je-toad]: https://julieears.com/en/restaurants/toad-hall-restaurant/
 [off-viewing]: https://www.disneylandparis.com/en-usd/entertainment/reserved-viewing-area
