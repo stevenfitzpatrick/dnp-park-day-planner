@@ -49,7 +49,7 @@ export function ParkBusyness() {
           />
         ))}
       </div>
-      <div className="mt-2 grid desk:mt-4 desk:justify-items-start">
+      <div className="mt-1.5 grid desk:mt-2 desk:justify-items-start">
         <ButtonLink to="/rides">
           <Hourglass aria-hidden="true" size={20} className="text-accent" /> See live queue times
           <ArrowRight aria-hidden="true" size={20} className="text-accent" />
@@ -73,12 +73,12 @@ function Park({
       ? { headline: levelWords[busyness.level], detail: compareToUsual(busyness.percentOfUsual) }
       : otherWords[busyness.status];
   return (
-    <div className="py-3">
+    <div className="py-2.5 first:pt-0 desk:py-3 desk:first:pt-3">
       <h3 className="font-semibold">{name}</h3>
       <p className="font-bold text-2xl">{headline}</p>
       <Meter level={busyness.status === "known" ? busyness.level : null} />
       <p className="text-muted text-sm">{detail}</p>
-      <div className="mt-3 min-h-[6rem] min-[25.5rem]:min-h-[4.5rem]">
+      <div className="mt-2 min-h-16 desk:mt-3">
         <h4 className="text-muted text-sm">Shortest big-ride queue</h4>
         {bigRide ? (
           <div className="flex items-start justify-between gap-3">
