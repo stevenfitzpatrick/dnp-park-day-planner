@@ -351,15 +351,15 @@ Checked 30 December 2026. Reported: which places each hotel has, from [Julie Ear
 list][je-restaurants] and [Dein DLRP's table][dlrp-dining]. Official: the hotels' menu PDFs, on the same
 server as the park menus.
 
-| Hotel               | Table service                         | Buffet                              | Bar                                | Coffee    |
-| ------------------- | ------------------------------------- | ----------------------------------- | ---------------------------------- | --------- |
-| Disneyland Hotel    | La Forêt Secrète, La Table de Lumière | Royal Banquet                       | Fleur de Lys Bar                   |           |
+| Hotel               | Table service                         | Buffet                              | Bar                                 | Coffee    |
+| ------------------- | ------------------------------------- | ----------------------------------- | ----------------------------------- | --------- |
+| Disneyland Hotel    | La Forêt Secrète, La Table de Lumière | Royal Banquet                       | Fleur de Lys Bar                    |           |
 | Hotel New York      | Manhattan Restaurant                  | Downtown Restaurant                 | Bleecker Street Lounge, Skyline Bar |           |
-| Newport Bay Club    | Yacht Club                            | Cape Cod                            | Captain's Quarters                 |           |
-| Sequoia Lodge       |                                       | Beaver Creek Tavern, Hunter's Grill | Redwood Bar and Lounge             |           |
-| Hotel Cheyenne      |                                       | Chuck Wagon Café                    | Red Garter Saloon                  | Starbucks |
-| Hotel Santa Fe      |                                       | La Cantina                          | Rio Grande Bar                     | Starbucks |
-| Davy Crockett Ranch |                                       | Crockett's Tavern                   | Crockett's Saloon                  |           |
+| Newport Bay Club    | Yacht Club                            | Cape Cod                            | Captain's Quarters                  |           |
+| Sequoia Lodge       |                                       | Beaver Creek Tavern, Hunter's Grill | Redwood Bar and Lounge              |           |
+| Hotel Cheyenne      |                                       | Chuck Wagon Café                    | Red Garter Saloon                   | Starbucks |
+| Hotel Santa Fe      |                                       | La Cantina                          | Rio Grande Bar                      | Starbucks |
+| Davy Crockett Ranch |                                       | Crockett's Tavern                   | Crockett's Saloon                   |           |
 
 - **Official:** the buffets serve dinner from 18:00, until 22:00, 22:30 or 23:00. Only Royal Banquet
   also serves lunch. Hunter's Grill prints no times.
