@@ -187,6 +187,11 @@ export function RidesScreen() {
                     It can close while the ride stays open.
                   </p>
                   <p>
+                    Parent swap is for when a child can't ride. One adult rides while another waits
+                    with the child, then they swap without queueing again. The resort has no public
+                    list of rides, so ours is from a fan guide. Ask staff at the entrance first.
+                  </p>
+                  <p>
                     We last checked height limits and ride types on 29 December 2026. The sign at
                     the ride has the final say.
                   </p>

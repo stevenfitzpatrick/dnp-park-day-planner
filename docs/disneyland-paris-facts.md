@@ -215,6 +215,21 @@ official page that automated readers can open.
 **For the app:** the list is in `apps/web/src/data/ride-facts.ts`, and the live feed adds the wait. A
 ride with the queue but no wait shows the wait as unknown, because the queue may be closed.
 
+## Parent swap (Baby Switch or Rider Switch)
+
+Checked 30 December 2026. Official: [visiting questions][off-visiting]. Reported: [Dein DLRP][dein-swap].
+
+- For adults with a child who can't ride. One adult rides while another stays with the child, then they
+  swap, and the second does not queue again. Official.
+- There is no official list of rides. The resort says to ask staff in either park. Official.
+- Dein DLRP names nine: Big Thunder Mountain, Star Wars Hyperspace Mountain, Indiana Jones, Star Tours,
+  Tower of Terror, Crush's Coaster, Avengers Assemble: Flight Force, RC Racer and Toy Soldiers
+  Parachute Drop. It adds that any ride a child is afraid of may offer it. Reported.
+- [DLP Tips][dlptips-swap] gives the same nine only as rides to ask about, not as confirmed.
+
+**For the app:** the nine are in `apps/web/src/data/ride-facts.ts`. They are the same as our thrill rides
+today, but are recorded separately because either list can change. Always say to ask at the entrance.
+
 ## Height limits
 
 Checked 29 December 2026. Official: the [accessibility map][off-access-map] of March 2026, for Autopia
@@ -382,6 +397,9 @@ arrival time.
 [sap-single]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/guides/352144-disneyland-paris-which-rides-offer-single-rider-lines-to-bypass-the-queue
 [ayther-single]: https://ayther.fr/single-rider-a-disneyland-paris-la-liste-2026/
 [dlptips-single]: https://dlptips.com/single-rider-lines-at-disneyland-paris/
+[off-visiting]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/visiting-disneyland-paris/
+[dein-swap]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/services/baby-switch.html
+[dlptips-swap]: https://dlptips.com/advice/rider-swap/
 [je-heights]: https://julieears.com/en/guides/disneyland-paris-height-restrictions/
 [mh-heights]: https://mousehacking.com/blog/disneyland-paris-height-requirements
 [dlpguide-heights]: https://dlpguide.com/planning/advice/ride-restrictions/
