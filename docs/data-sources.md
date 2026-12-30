@@ -157,6 +157,10 @@ The card groups restaurants by land, for the day shown. Checked against the feed
   and [DLP Tips](https://dlptips.com/dining-2/disneyland-park-restaurants/). See
   [the facts file](disneyland-paris-facts.md#restaurant-types). A place we have not typed shows under
   "Other places".
+- The feed has nothing for Disney Village. Its restaurants are typed in from fan guides, with no opening
+  hours, and link to the official Village page, whose address came from a web search. We have not opened
+  that page, because the site refuses automated readers. See
+  [the facts file](disneyland-paris-facts.md#disney-village-restaurants).
 - "Character Dining at Plaza Gardens Restaurant" is a second entry for Plaza Gardens, so we skip it.
 
 ## Links to official show pages

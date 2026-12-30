@@ -1485,3 +1485,33 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
 });
+
+test.describe("Today on a wide screen", () => {
+  test.skip(({ isMobile }) => isMobile, "Phones have no side menu");
+  const menuOf = (page: Page) => page.getByRole("navigation", { name: "On this page" });
+
+  test("fits a narrow window and 200% text", async ({ page }) => {
+    await page.goto("/today");
+    await expect(menuOf(page)).toBeVisible();
+    await page.setViewportSize({ width: 768, height: 800 });
+    expect(await overflow(page)).toBe(0);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+  });
+
+  test("the side menu jumps to a part and marks it", async ({ page }) => {
+    await page.goto("/today");
+    const menu = menuOf(page);
+    for (const [link, title] of [
+      ["Restaurants", "Restaurants"],
+      ["Your bookings", "Your bookings"],
+      ["Shows", "Show times"],
+    ] as const) {
+      await menu.getByRole("link", { name: link }).click();
+      await expect(page.getByRole("heading", { name: title })).toBeFocused();
+      await expect(page.getByRole("heading", { name: title })).toBeInViewport();
+      await expect(menu.locator('[aria-current="location"]')).toContainText(link);
+    }
+  });
+});

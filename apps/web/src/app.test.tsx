@@ -868,7 +868,21 @@ describe("Today", () => {
     expect(screen.getByText("Disneyland Park")).toBeVisible();
     expect(screen.getByText("Disney Adventure World")).toBeVisible();
     const card = await restaurantsCard();
-    expect(await card.findByText(/opening hours are not available right now/)).toBeVisible();
+    expect(await card.findByText(/opening hours in the parks are not available/)).toBeVisible();
+  });
+
+  it("lists Disney Village without claiming its hours", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 30, 12, 0), toFake: ["Date"] });
+    const user = open("/today");
+    const card = await restaurantsCard();
+    await user.click(
+      await card.findByRole("button", { name: "Disney Village 15 with no hours 1 closed" }),
+    );
+    expect(card.getByText("Annette's Diner").closest("li")).toHaveTextContent("Being refurbished");
+    expect(card.getByText("Casa Giulia")).toBeVisible();
+    expect(card.queryByText("Open")).not.toBeInTheDocument();
+    expect(card.getByRole("link", { name: "See the official page" })).toBeVisible();
+    vi.useRealTimers();
   });
 
   it("groups restaurants by land and type, opens the first land and unfolds the others", async () => {

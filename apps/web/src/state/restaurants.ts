@@ -7,10 +7,12 @@ import {
 } from "@planner/planning-engine";
 import { z } from "zod";
 import {
+  DISNEY_VILLAGE,
   landNames,
   type RestaurantType,
   restaurantFacts,
   restaurantTypes,
+  villageRestaurants,
 } from "../data/restaurant-facts.ts";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
 import { SOON_MINUTES } from "./park-hours.ts";
@@ -50,7 +52,7 @@ export type TypeOnDay = {
   restaurants: RestaurantOnDay[];
   namesWithoutHours: string[];
 };
-export type LandOnDay = { name: string; types: TypeOnDay[] };
+export type LandOnDay = { name: string; types: TypeOnDay[]; hasHours: boolean };
 
 const kindOrder: Record<RestaurantState["kind"], number> = {
   open: 0,
@@ -234,6 +236,25 @@ export function restaurantsOnDay(
     });
 
   return landNames
-    .map((name) => ({ name, types: typesIn(name) }))
+    .map((name) => ({ name, types: typesIn(name), hasHours: true }))
     .filter(({ types }) => types.length > 0);
+}
+
+export function villageOnDay(day: string): LandOnDay {
+  const isShut = ({ closedBefore = "" }: { closedBefore?: string }) => day < closedBefore;
+  const types = restaurantTypes.flatMap(({ type }): TypeOnDay[] => {
+    const places = villageRestaurants.filter((place) => place.type === type);
+    return places.length === 0
+      ? []
+      : [
+          {
+            type,
+            restaurants: places
+              .filter(isShut)
+              .map(({ name }) => ({ id: name, name, state: { kind: "refurbishment" } })),
+            namesWithoutHours: places.filter((place) => !isShut(place)).map(({ name }) => name),
+          },
+        ];
+  });
+  return { name: DISNEY_VILLAGE, types, hasHours: false };
 }

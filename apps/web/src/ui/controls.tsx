@@ -184,14 +184,16 @@ export function DetailsPopover({
 
 export function FoldingList({
   label,
+  startOpen,
   sections,
 }: {
   label: string;
+  startOpen: boolean;
   sections: { id: string; title: string; summary: ReactNode; content: ReactNode }[];
 }) {
   const [first] = sections;
   return (
-    <Accordion multiple aria-label={label} defaultValue={first ? [first.id] : []}>
+    <Accordion multiple aria-label={label} defaultValue={startOpen && first ? [first.id] : []}>
       {sections.map(({ id, title, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader>

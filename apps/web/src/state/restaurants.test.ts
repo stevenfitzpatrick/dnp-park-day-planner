@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseResort, type ResortLive } from "./resort-live.ts";
-import { askForRestaurantHours, parseRestaurantHours, restaurantsOnDay } from "./restaurants.ts";
+import {
+  askForRestaurantHours,
+  parseRestaurantHours,
+  restaurantsOnDay,
+  villageOnDay,
+} from "./restaurants.ts";
 
 const DISNEYLAND = "dae968d5-630d-4719-8b06-3d107e944401";
 const ADVENTURE_WORLD = "ca888437-ebb4-4d50-aed2-d227f7096968";
@@ -156,5 +161,16 @@ describe("restaurants on a day", () => {
       states(restaurantsOnDay([late], noLive, "2030-01-10", at(time, "2030-01-10")));
     expect(stateAt("00:10")).toEqual(["late: open"]);
     expect(stateAt("00:40")).toEqual(["late: later"]);
+  });
+});
+
+describe("Disney Village", () => {
+  const dinersOn = (day: string) => villageOnDay(day).types.find(({ type }) => type === "table");
+
+  it("shows Annette's Diner as being refurbished only until it may reopen", () => {
+    expect(states([villageOnDay("2027-02-28")])).toEqual(["Annette's Diner: refurbishment"]);
+    expect(dinersOn("2027-02-28")?.namesWithoutHours).not.toContain("Annette's Diner");
+    expect(states([villageOnDay("2027-03-01")])).toEqual([]);
+    expect(dinersOn("2027-03-01")?.namesWithoutHours).toContain("Annette's Diner");
   });
 });
