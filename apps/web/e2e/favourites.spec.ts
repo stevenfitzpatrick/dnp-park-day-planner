@@ -64,7 +64,7 @@ test("the favourites and tickets are accessible in light and dark mode", async (
     await page.emulateMedia({ colorScheme });
     await expectAccessible(page);
   }
-  await page.getByRole("button", { name: "Disney Adventure World" }).click();
+  await page.getByRole("button", { name: "Adventure World" }).click();
   await expect(page.getByText("No rides are reported open right now.")).toBeVisible();
 });
 
@@ -91,3 +91,15 @@ test("favourites join the account on signing in, and leave on signing out", asyn
   await other.getByRole("button", { name: "Sign out" }).click();
   await expect(star(other)).toHaveAttribute("aria-pressed", "false");
 });
+
+for (const width of [320, 360, 412])
+  test(`the park tickets share one line at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await showRides(page);
+    const tickets = page.getByRole("group", { name: "Park" }).getByRole("button");
+    await expect(tickets).toHaveCount(3);
+    const tops = await tickets.evaluateAll((items) =>
+      items.map((ticket) => ticket.getBoundingClientRect().top),
+    );
+    expect(new Set(tops).size).toBe(1);
+  });

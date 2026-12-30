@@ -524,12 +524,12 @@ export function TicketChoice<T extends string>({
         <Toggle
           key={id}
           value={id}
-          className="ticket flex min-h-[60px] flex-1 basis-[6.25rem] items-center gap-1.5 rounded-lg px-[10px] py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
+          className="ticket flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
         >
           <ToggleIcon className="shrink-0">
-            <Icon className="size-[18px] desk:size-[22px]" />
+            <Icon className="size-[16px] desk:size-[22px]" />
           </ToggleIcon>
-          <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-1.5 desk:pl-3">
+          <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-1 desk:pl-3">
             {name}
           </span>
         </Toggle>

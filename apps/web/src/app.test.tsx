@@ -812,7 +812,7 @@ describe("Rides", () => {
     expect(rows(await cardNamed("Closed"))).toEqual([
       "Shut RideDisney Adventure WorldHeight limit unknownClosing time unknown",
     ]);
-    await user.click(screen.getByRole("button", { name: "Disney Adventure World" }));
+    await user.click(screen.getByRole("button", { name: "Adventure World" }));
     expect(card.queryByRole("listitem")).toBeNull();
     expect(card.getByText("No rides are reported open right now.")).toBeVisible();
   });

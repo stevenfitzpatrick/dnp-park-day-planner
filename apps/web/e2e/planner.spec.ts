@@ -515,7 +515,7 @@ test("the Rides screen lists live queues and closures, with a park filter and a 
   await expect(card("Temporarily down").getByRole("listitem")).toHaveCount(4);
   await expect(card("Closed").getByRole("listitem")).toHaveCount(4);
   await expectNoAccessibilityProblems(page);
-  await page.getByRole("button", { name: "Disneyland Park" }).click();
+  await page.getByRole("button", { name: "Disneyland" }).click();
   await expect(queues.getByRole("listitem")).toHaveCount(8);
   await expect(card("Closed")).toBeHidden();
   await expect(queues).not.toContainText("Disney Adventure World5 min");

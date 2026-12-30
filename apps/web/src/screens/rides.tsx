@@ -38,9 +38,9 @@ import { Wait } from "./wait.tsx";
 
 const BOTH_PARKS = "both";
 
-const parkIcons = new Map([
-  ["disneyland-park", Castle],
-  ["adventure-world", MountainSnow],
+const parkTickets = new Map([
+  ["disneyland-park", { name: "Disneyland", icon: Castle }],
+  ["adventure-world", { name: "Adventure World", icon: MountainSnow }],
 ]);
 
 const STAR_LANDS_AFTER = 300;
@@ -106,8 +106,7 @@ export function RidesScreen() {
                 { id: BOTH_PARKS, name: "Both parks", icon: Sparkles },
                 ...snapshot.parks.map(({ id, name }) => ({
                   id,
-                  name,
-                  icon: parkIcons.get(id) ?? Ticket,
+                  ...(parkTickets.get(id) ?? { name, icon: Ticket }),
                 })),
               ]}
               value={park}
