@@ -85,7 +85,7 @@ export function ComingUp() {
   ].sort((a, b) => minutesBetween(b.startsAt, a.startsAt));
 
   return (
-    <div className="order-3 flex w-full flex-wrap items-center gap-1.5 pt-1 text-sm desk:order-none desk:w-auto desk:gap-1 desk:pt-0">
+    <div className="order-4 flex w-full flex-wrap items-center gap-1.5 pt-1 text-sm desk:order-none desk:w-auto desk:gap-1 desk:pt-0">
       {booking && (
         <Tag rows={rows} missing={missing} busy yours>
           <strong className="tabular-nums">

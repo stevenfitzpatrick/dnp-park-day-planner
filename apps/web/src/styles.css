@@ -868,6 +868,41 @@
     0 -4rem 0 var(--color-night);
 }
 
+/* On a phone the header slides up by one row and stops. The top row stays put and covers the row below it.
+ * Nothing changes height, so the page never jumps and the pale page behind never shows. */
+@utility folding-header {
+  --fold: 44px;
+  --top-gap: max(0.75rem, env(safe-area-inset-top));
+
+  @variant tall {
+    position: sticky;
+    top: calc(-1 * var(--fold));
+
+    &:has(.folding-row :focus-visible) {
+      top: 0;
+
+      & .folding-row {
+        position: relative;
+        z-index: 2;
+      }
+    }
+  }
+  @variant desk {
+    top: 0;
+  }
+}
+
+@utility folding-top {
+  @variant phone {
+    @variant tall {
+      position: sticky;
+      top: var(--top-gap);
+      z-index: 1;
+      background: var(--color-night);
+    }
+  }
+}
+
 @utility arrives {
   @media (prefers-reduced-motion: no-preference) {
     transition: opacity 200ms ease-out;

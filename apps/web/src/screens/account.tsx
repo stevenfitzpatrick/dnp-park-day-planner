@@ -1,7 +1,8 @@
+import { UserRound } from "lucide-react";
 import { useState } from "react";
 import { type Account, signOut, startSignIn, useRememberedAccount } from "../state/account.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { Button, Panel } from "../ui/controls.tsx";
+import { AccountButton, Button, Panel } from "../ui/controls.tsx";
 import { GoogleMark } from "../ui/google-mark.tsx";
 
 export function HeaderAccount() {
@@ -9,18 +10,26 @@ export function HeaderAccount() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="onNight" onClick={() => setOpen(true)}>
+      <AccountButton onPress={() => setOpen(true)}>
         {account ? (
           <>
-            <span aria-hidden="true" className="min-w-5 font-bold">
+            <span
+              aria-hidden="true"
+              className="grid size-[36px] place-items-center rounded-full border border-white/70 font-bold desk:size-auto desk:min-w-5 desk:border-0"
+            >
               {[...account.name][0]?.toUpperCase()}
             </span>
             <span className="sr-only">Your account, {account.name}</span>
           </>
         ) : (
-          <span className="whitespace-nowrap">Sign in</span>
+          <>
+            <UserRound aria-hidden="true" size={20} className="desk:hidden" />
+            <span className="whitespace-nowrap font-semibold text-xs leading-none desk:text-base desk:leading-normal">
+              Sign in
+            </span>
+          </>
         )}
-      </Button>
+      </AccountButton>
       <Panel title={account ? "Your account" : "Sign in"} open={open} onOpenChange={setOpen}>
         {account ? (
           <SignedIn account={account} />

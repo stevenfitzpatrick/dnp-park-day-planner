@@ -1147,6 +1147,40 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("the time and weather slide away on a phone, and nothing jumps", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name === "desktop", "The desktop header keeps one height.");
+  await page.goto("/today");
+  const header = page.getByRole("banner");
+  const bottom = () =>
+    header.evaluate((element) => Math.round(element.getBoundingClientRect().bottom));
+  const heading = page.getByRole("heading", { level: 1 });
+  const headingTop = () =>
+    heading.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+  const covers = (name: RegExp) =>
+    header.getByText(name).evaluate((element) => {
+      const { left, top, height } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(left + 2, top + height / 2));
+    });
+  const opened = await bottom();
+  const headingStart = await headingTop();
+  await expect.poll(() => covers(/^Paris time/)).toBe(true);
+
+  await page.mouse.wheel(0, 300);
+  await expect.poll(bottom).toBe(opened - 44);
+  expect(await covers(/^Paris time/)).toBe(false);
+  expect(await covers(/^Park Day Planner$/)).toBe(true);
+  expect(await headingTop()).toBeCloseTo(headingStart, 0);
+
+  await header.getByRole("button", { name: /^Switch to/ }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect.poll(bottom).toBe(opened);
+
+  await page.mouse.wheel(0, -300);
+  await expect.poll(bottom).toBe(opened);
+});
+
 test("nothing shows through the header on the way back to the top", async ({ page }, {
   project,
 }) => {
