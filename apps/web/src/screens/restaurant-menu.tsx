@@ -1,47 +1,131 @@
-import { Users } from "lucide-react";
+import { Baby, type LucideIcon, ScrollText, User, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { type Menu, menuFor, type SetPrice } from "../data/menus.ts";
+import { MENUS_CHECKED_ON, menuFor } from "../data/menus/index.ts";
+import type { Dish, Menu, SetMenu } from "../data/menus/menu.ts";
 import { formatPrice, mealCost } from "../state/meal-cost.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { PanelLink } from "../ui/controls.tsx";
 
 export function SeeMenu({ id, name }: { id: string; name: string }) {
-  const menu = menuFor(id);
+  const menu = menuFor(id, name);
   if (!menu) return null;
   return (
     <PanelLink title={name} label="See menu" spokenLabel={`See menu for ${name}`}>
-      <div className="space-y-4">
+      <div className="space-y-5 text-base">
         <p className="text-muted">{menu.food}</p>
-        <PricePerPerson menu={menu} />
-        <GroupCost menu={menu} />
-        {menu.sections.map(({ title, note, items }) => (
-          <section key={title}>
-            <h3 className="font-bold text-accent">{title}</h3>
-            {note && <p className="text-muted text-sm">{note}</p>}
-            <ul className="divide-y divide-line">
-              {items.map(({ name: dish, price }) => (
-                <li key={dish}>
-                  <Line label={dish}>{price && formatPrice(price)}</Line>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <div className="border-line border-t pt-3 text-muted text-sm">
-          <p>
-            From Disney's menu dated {menu.menuDate}, in our own words. Checked {menu.checkedOn}.{" "}
-            {menu.leftOut} Dishes and prices change.
-          </p>
-          <p className="pt-2">We don't list allergens. Ask the restaurant before you order.</p>
-          <a
-            href={menu.officialMenu}
-            className="inline-block min-h-[44px] py-3 text-accent underline underline-offset-4"
-          >
-            Open Disney's own menu (PDF)
-          </a>
-        </div>
+        {menu.cost && <GroupCost cost={menu.cost} />}
+        <SetMenus menu={menu} />
+        <ALaCarte menu={menu} />
+        <Source menu={menu} />
       </div>
     </PanelLink>
+  );
+}
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <h3 className="flex items-center gap-3 font-bold text-title text-lg before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function SetMenus({ menu: { adultSets, childSets } }: { menu: Menu }) {
+  if (adultSets.length + childSets.length === 0) return null;
+  return (
+    <Part title="Set menus">
+      <SetMenuGroup title="For adults" icon={User} sets={adultSets} />
+      <SetMenuGroup title="For children" icon={Baby} sets={childSets} />
+    </Part>
+  );
+}
+
+function SetMenuGroup({
+  title,
+  icon: Icon,
+  sets,
+}: {
+  title: string;
+  icon: LucideIcon;
+  sets: SetMenu[];
+}) {
+  if (sets.length === 0) return null;
+  return (
+    <div className="space-y-2.5">
+      <h4 className="flex items-center gap-2 font-bold text-accent">
+        <Icon aria-hidden="true" size={18} className="shrink-0" />
+        {title}
+      </h4>
+      {sets.map((set) => (
+        <SetMenuCard key={set.name} set={set} />
+      ))}
+    </div>
+  );
+}
+
+function SetMenuCard({ set }: { set: SetMenu }) {
+  return (
+    <div className="rounded-2xl border border-line bg-paper px-3.5 py-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <h5 className="min-w-0 font-bold">{set.name}</h5>
+        <span className="shrink-0 font-bold tabular-nums">{formatPrice(set.price)}</span>
+      </div>
+      {set.note && <p className="text-muted text-sm">{set.note}</p>}
+      <dl className="space-y-2 pt-2">
+        {set.courses.map(({ title, dishes }) => (
+          <div key={title}>
+            <dt className="font-semibold text-sm">{title}</dt>
+            {dishes.map((dish) => (
+              <dd key={dish} className="text-muted">
+                {dish}
+              </dd>
+            ))}
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function ALaCarte({ menu }: { menu: Menu }) {
+  const groups = [
+    { title: menu.childDishes.length > 0 ? "For adults" : "Food", dishes: menu.mains },
+    { title: "For children", dishes: menu.childDishes },
+    { title: "Sides", dishes: menu.sides },
+    { title: "Desserts and sweet things", dishes: menu.desserts },
+    { title: "Drinks", dishes: menu.drinks },
+  ].filter(({ dishes }) => dishes.length > 0);
+  if (groups.length === 0) return null;
+  return (
+    <Part title="À la carte">
+      {groups.map(({ title, dishes }) => (
+        <div key={title}>
+          <h4 className="font-bold text-accent">{title}</h4>
+          <DishList dishes={dishes} />
+        </div>
+      ))}
+    </Part>
+  );
+}
+
+function DishList({ dishes }: { dishes: Dish[] }) {
+  return (
+    <ul className="divide-y divide-line">
+      {dishes.map(({ name, price }) => (
+        <li key={name}>
+          <Line label={name}>
+            {price ? (
+              formatPrice(price)
+            ) : (
+              <span className="font-normal text-muted text-sm">Price unclear</span>
+            )}
+          </Line>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -54,29 +138,21 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function PricePerPerson({ menu: { adult, child } }: { menu: Menu }) {
+function Source({ menu: { note, menuDate, officialMenu } }: { menu: Menu }) {
   return (
-    <section>
-      <h3 className="font-bold text-accent">Price per person</h3>
-      <div className="divide-y divide-line">
-        <PersonPrice
-          label={adult.isSetMenu ? "Adult set menu" : "Adult main, no set menu"}
-          set={adult}
-        />
-        <PersonPrice label="Children's menu, ages 3 to 11" set={child} />
-      </div>
-    </section>
-  );
-}
-
-function PersonPrice({ label, set }: { label: string; set: SetPrice }) {
-  return (
-    <div className="py-1">
-      <Line label={label}>
-        {set.about && "About "}
-        {formatPrice(set.price)}
-      </Line>
-      <p className="-mt-1 pb-1 text-muted text-sm">{set.includes}.</p>
+    <div className="border-line border-t pt-3 text-muted text-sm">
+      <p>
+        From the newest official menu we found, from {menuDate}, in our own words. Checked{" "}
+        {MENUS_CHECKED_ON}. {note} Dishes and prices change.
+      </p>
+      <p className="pt-2">We don't list allergens. Ask the restaurant before you order.</p>
+      <a
+        href={officialMenu}
+        className="inline-flex min-h-[44px] items-center gap-2 py-2 text-accent underline underline-offset-4"
+      >
+        <ScrollText aria-hidden="true" size={18} className="shrink-0" />
+        Open the official menu (PDF)
+      </a>
     </div>
   );
 }
@@ -84,7 +160,7 @@ function PersonPrice({ label, set }: { label: string; set: SetPrice }) {
 const countOf = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
-function GroupCost({ menu }: { menu: Menu }) {
+function GroupCost({ cost }: { cost: NonNullable<Menu["cost"]> }) {
   const { trip } = useTrip();
   if (trip.stage !== "own")
     return (
@@ -92,7 +168,7 @@ function GroupCost({ menu }: { menu: Menu }) {
         Add your trip to see roughly what a meal here would cost your group.
       </p>
     );
-  const { adults, children, underThrees, unknownAges, total } = mealCost(menu, trip.plan.party);
+  const { adults, children, underThrees, unknownAges, total } = mealCost(cost, trip.plan.party);
   return (
     <section className="rounded-2xl border border-line bg-paper px-3.5 py-3">
       <h3 className="flex items-center gap-2 font-bold text-accent">
@@ -119,10 +195,13 @@ function GroupCost({ menu }: { menu: Menu }) {
         )}
       </div>
       <p className="pt-2 text-muted text-sm">
-        {menu.extras}
-        {underThrees > 0 && " Under-3s are not counted, as they have no set menu."}
+        {cost.note}
+        {!cost.child &&
+          children.count > 0 &&
+          " We found no children's menu here, so everyone is counted at the same price."}
+        {underThrees > 0 && " Under-3s are not counted."}
         {unknownAges > 0 &&
-          ` ${countOf(unknownAges, "child has", "children have")} no age added, so we used the children's price.`}
+          ` ${countOf(unknownAges, "child has", "children have")} no age added, so we counted them as 3 to 11.`}
       </p>
     </section>
   );

@@ -257,22 +257,28 @@ Checked 30 December 2026. Reported: [DLP Tips on dining styles][dlptips-types],
 
 ## Restaurant menus and prices
 
-Checked 30 December 2026. Official: the menus for [Walt's][menu-walts],
-[The Lucky Nugget Saloon][menu-nugget], [Colonel Hathi's][menu-hathi], [Toad Hall][menu-toad] and
-[Café Hyperion][menu-hyperion]. Reported: [Rope Drop Planner][rdp-menus], used to check them.
+Checked 30 December 2026. Official: the menu PDFs on `media.disneylandparis.com`, one for each place,
+for example [Walt's][menu-walts], [The Lucky Nugget Saloon][menu-nugget], [Colonel Hathi's][menu-hathi],
+[Toad Hall][menu-toad] and [Café Hyperion][menu-hyperion]. Each menu's own link is in its entry in
+`apps/web/src/data/menus/`. The links came from a [fan site's restaurant pages][je-restaurants].
 
-- **Official:** the resort publishes each restaurant's menu as a PDF, with its month and year in small
-  print. Four of these were dated November 2026 and Walt's October 2025.
-- **Official:** children's menus are for ages 3 to 11. What they include differs by restaurant.
-- **Official:** Colonel Hathi's and Toad Hall list no adult set menu, so mains are priced alone. The
-  other three have one, and Walt's sells its food only that way.
-- **Official:** at Christmas the menus carry seasonal dishes, which we leave out.
-- The PDFs' text comes out jumbled. Toad Hall's children's price could only be matched with help from a
-  [fan site][je-toad], so we show it as "about".
-- Walt's and Colonel Hathi's showed no dish we could confirm as marked vegetarian.
+- **Official:** most menus are dated between March and December 2026. Older ones are Walt's, Plaza Gardens
+  and La Grange (October 2025), Silver Spur (December 2025), Speciality Ice Cream (2022), and Earl of
+  Sandwich, Five Guys, Starbucks and Vapiano (2024). A few in Disney Village print no date, so we use the
+  file's own date.
+- **Official:** children's menus are for ages 3 to 11 in the parks. In Disney Village, some stop at 10 or 11.
+- **Official:** at the counters, a set menu is a main, fries or salad and a cold drink, and the children's
+  menu adds a treat. Children's menus cost €10.50 at most of them, and €14 at Nordic Crowns Tavern.
+- **Official:** table-service set menus leave out adults' drinks, except at The Lucky Nugget. Buffets include
+  one drink. Children's menus include a drink.
+- **Official:** Toad Hall, Casey's Corner, Stark Factory and Super Diner have no adult set menu. Walt's,
+  Bistrot Chez Rémy, Auberge de Cendrillon and The Regal View Restaurant sell food only as set menus.
+- **Official:** many menus carry Christmas dishes, which we leave out.
+- We found no official menu for FAN-tastic Food Truck, WEB Food Truck, Annette's Diner or McDonald's.
+- The PDFs' text comes out jumbled and pairs dishes with the wrong prices. Read the page as a picture.
 
-**For the app:** the typed menus are in `apps/web/src/data/menus.ts`. Check them again when the seasons
-change. An estimate is per meal, with extras left out, and never a promise.
+**For the app:** the typed menus are in `apps/web/src/data/menus/`, one file for each land. Check them again
+when the seasons change. An estimate is per meal, with extras left out, and never a promise.
 
 ## Restaurant opening hours
 
@@ -364,7 +370,7 @@ arrival time.
 [menu-nugget]: https://media.disneylandparis.com/d4th/en-gb/images/P1RR03_lucky-nugget-saloon.pdf
 [menu-hathi]: https://media.disneylandparis.com/d4th/en-gb/images/P1AR03_colonel-hathis-pizza-outpost.pdf
 [menu-toad]: https://media.disneylandparis.com/d4th/en-gb/images/P1NR07_toad-hall-restaurant.pdf
+[je-restaurants]: https://julieears.com/en/restaurants/
 [menu-hyperion]: https://media.disneylandparis.com/d4th/en-gb/images/P1DR01_cafe-hyperion.pdf
-[rdp-menus]: https://ropedropplanner.com/dlp/dining/caf-hyperion-disn/menu
 [je-toad]: https://julieears.com/en/restaurants/toad-hall-restaurant/
 [off-viewing]: https://www.disneylandparis.com/en-usd/entertainment/reserved-viewing-area

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { menuFor, menuNames } from "../data/menus.ts";
-import { parkRestaurantNames } from "../data/restaurant-facts.ts";
+import { allMenus, menuFor, menuNames } from "../data/menus/index.ts";
+import { parkRestaurantNames, villageRestaurants } from "../data/restaurant-facts.ts";
 import { formatPrice, mealCost } from "./meal-cost.ts";
 import type { Member } from "./trip.ts";
 
@@ -13,9 +13,9 @@ const person = (kind: Member["kind"], ageYears: number | null = null): Member =>
   ageYears,
 });
 const costFor = (...party: Member[]) => {
-  const menu = menuFor(HYPERION);
-  if (!menu) throw new Error("No menu for Café Hyperion");
-  return mealCost(menu, party);
+  const menu = menuFor(HYPERION, "Café Hyperion");
+  if (!menu?.cost) throw new Error("No menu for Café Hyperion");
+  return mealCost(menu.cost, party);
 };
 
 describe("mealCost", () => {
@@ -54,6 +54,35 @@ it("shows cents only when there are some", () => {
   expect(formatPrice({ from: 15, to: 17.5 })).toBe("€15 to €17.50");
 });
 
-it("names every restaurant with a menu as the restaurant list does", () => {
-  expect(menuNames.filter((name) => !parkRestaurantNames.includes(name))).toEqual([]);
+it("counts everyone at one price where there is no children's menu", () => {
+  const cost = mealCost({ adult: { from: 9, to: 10 } }, [person("adult"), person("child", 5)]);
+  expect(cost.total).toEqual({ from: 18, to: 20 });
+});
+
+describe("the menus", () => {
+  const listed = [...parkRestaurantNames, ...villageRestaurants.map(({ name }) => name)];
+
+  it("use the names in the restaurant list", () => {
+    expect(menuNames.filter((name) => !listed.includes(name))).toEqual([]);
+  });
+
+  it("are missing only where no official menu was found", () => {
+    expect(listed.filter((name) => !menuNames.includes(name))).toEqual([
+      "FAN-tastic Food Truck",
+      "WEB Food Truck",
+      "Annette's Diner",
+      "McDonald's",
+    ]);
+  });
+
+  it("never list a price range backwards", () => {
+    const prices = allMenus.flatMap((menu) => [
+      ...[...menu.adultSets, ...menu.childSets].map(({ price }) => price),
+      ...[menu.mains, menu.childDishes, menu.sides, menu.desserts, menu.drinks]
+        .flat()
+        .flatMap(({ price }) => price ?? []),
+      ...(menu.cost ? [menu.cost.adult, menu.cost.child ?? menu.cost.adult] : []),
+    ]);
+    expect(prices.filter(({ from, to }) => from <= 0 || to < from)).toEqual([]);
+  });
 });

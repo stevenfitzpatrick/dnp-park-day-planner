@@ -1,4 +1,4 @@
-import type { Menu, Price } from "../data/menus.ts";
+import type { Menu, Price } from "../data/menus/menu.ts";
 import type { Member } from "./trip.ts";
 
 const CHILD_MENU_FROM = 3;
@@ -9,14 +9,17 @@ const times = ({ from, to }: Price, count: number): Price => ({
   to: to * count,
 });
 
-export function mealCost({ adult, child }: Menu, party: Member[]) {
+export function mealCost(
+  { adult, child = adult }: Pick<NonNullable<Menu["cost"]>, "adult" | "child">,
+  party: Member[],
+) {
   const ages = party.map(({ kind, ageYears }) => (kind === "adult" ? ADULT_MENU_FROM : ageYears));
   const adults = ages.filter((age) => age !== null && age >= ADULT_MENU_FROM).length;
   const underThrees = ages.filter((age) => age !== null && age < CHILD_MENU_FROM).length;
   const unknownAges = ages.filter((age) => age === null).length;
   const children = party.length - adults - underThrees;
-  const adultsCost = times(adult.price, adults);
-  const childrenCost = times(child.price, children);
+  const adultsCost = times(adult, adults);
+  const childrenCost = times(child, children);
   return {
     adults: {
       count: adults,

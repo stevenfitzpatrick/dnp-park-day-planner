@@ -1013,7 +1013,9 @@ describe("Today", () => {
     expect(
       await card.findByRole("button", { name: "Main Street, U.S.A. 1 opening soon" }),
     ).toHaveAttribute("aria-expanded", "true");
-    expect(card.getByRole("listitem")).toHaveTextContent("Example Corner Opens 11:00Opening soon");
+    expect(card.getByRole("listitem")).toHaveTextContent(
+      "Example Corner Opens 11:00See menuOpening soon",
+    );
     await user.click(card.getByRole("button", { name: "Discoveryland 1 closed" }));
     expect(card.getAllByRole("listitem")[1]).toHaveTextContent(
       "Example Café All daySee menuClosed",
@@ -1024,14 +1026,16 @@ describe("Today", () => {
     expect(card.getByText("No hours listed:").nextElementSibling).toHaveTextContent(
       "Example Stand",
     );
-    expect(card.getAllByRole("button", { name: /^See menu/ })).toHaveLength(1);
+    expect(card.getAllByRole("button", { name: /^See menu/ })).toHaveLength(3);
     await user.click(card.getByRole("button", { name: "See menu for Example Café" }));
     const menu = within(await screen.findByRole("dialog", { hidden: true }));
-    expect(menu.getByText("Plant-based burger").closest("li")).toHaveTextContent("€12");
+    expect(
+      menu.getByText("Plant-based burger (vegan)", { selector: "li *" }).closest("li"),
+    ).toHaveTextContent("€12");
     expect(menu.getByText("Rough cost for your group").closest("section")).toHaveTextContent(
       "About €40.50 to €45.502 adults €30 to €351 child €10.50",
     );
-    expect(menu.getByText("Open Disney's own menu (PDF)")).toHaveAttribute("href");
+    expect(menu.getByText("Open the official menu (PDF)")).toHaveAttribute("href");
     vi.useRealTimers();
   });
 });

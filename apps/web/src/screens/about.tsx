@@ -76,7 +76,9 @@ export function AboutScreen() {
                 guides. Disney Village is not in the feed at all: we typed in its restaurants from
                 fan guides on 30 December 2026, without opening hours. The menus are typed in too,
                 in our own words, from the restaurants' own published menus, and each one shows its
-                date. Show names link to their official pages where we found one.
+                date. We leave out Christmas dishes, and found no official menu for the two food
+                trucks, Annette's Diner or McDonald's. Show names link to their official pages where
+                we found one.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>

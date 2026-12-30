@@ -1526,7 +1526,7 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   const seeMenu = page.getByRole("button", { name: "See menu for Example Café" });
   await seeMenu.click();
   const menu = page.getByRole("dialog", { name: "Example Café" });
-  await expect(menu.getByText("Price per person")).toBeVisible();
+  await expect(menu.getByRole("heading", { name: "Set menus" })).toBeVisible();
   await expectNoAccessibilityProblems(page);
   expect(await menu.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
   await page.keyboard.press("Escape");

@@ -38,6 +38,9 @@ and Starbucks. Revisit this with the hotels before the site is promoted widely.
 in the dish and the price only, naming the dish in our own plain words. Never copy the menu's
 descriptions, layout, pictures or invented dish names, and never list allergens, because a mistake
 could hurt someone. Show the menu's date and the day we checked it, and link to the official menu.
+The owner then asked for every restaurant, so on that day we read each restaurant's published menu once,
+by looking at its page. That was a single read to type in facts, not a feed: never fetch them on a
+schedule, and never commit the PDFs or pictures of them.
 
 ## Disney content and AI
 
