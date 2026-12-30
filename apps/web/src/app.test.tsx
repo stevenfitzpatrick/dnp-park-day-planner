@@ -1035,7 +1035,10 @@ describe("Today", () => {
     expect(menu.getByText("Rough cost for your group").closest("section")).toHaveTextContent(
       "About €40.50 to €45.502 adults €30 to €351 child €10.50",
     );
-    expect(menu.getByText("Open the official menu (PDF)")).toHaveAttribute("href");
+    expect(menu.getByText("Open the official menu (PDF, new tab)")).toHaveAttribute(
+      "target",
+      "_blank",
+    );
     vi.useRealTimers();
   });
 });

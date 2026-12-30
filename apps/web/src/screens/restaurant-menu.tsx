@@ -148,10 +148,12 @@ function Source({ menu: { note, menuDate, officialMenu } }: { menu: Menu }) {
       <p className="pt-2">We don't list allergens. Ask the restaurant before you order.</p>
       <a
         href={officialMenu}
+        target="_blank"
+        rel="noopener noreferrer"
         className="inline-flex min-h-[44px] items-center gap-2 py-2 text-accent underline underline-offset-4"
       >
         <ScrollText aria-hidden="true" size={18} className="shrink-0" />
-        Open the official menu (PDF)
+        Open the official menu (PDF, new tab)
       </a>
     </div>
   );
