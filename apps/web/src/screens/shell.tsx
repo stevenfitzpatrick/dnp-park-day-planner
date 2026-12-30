@@ -17,7 +17,7 @@ import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { setupSteps } from "./setup-steps.ts";
-import { FROM_SETUP, type ShellContext } from "./welcome.tsx";
+import type { ShellContext } from "./welcome.tsx";
 
 const tabs = [
   { to: "/app", label: "Now", icon: Compass },
@@ -34,7 +34,7 @@ const pageTitles = new Map([
 ]);
 
 export function Shell() {
-  const { pathname, key, state } = useLocation();
+  const { pathname, key } = useLocation();
   const [loadedKey] = useState(key);
   const [starsPaused, setStarsPaused] = useState(loadStarsPaused);
   const toggleStars = () => {
@@ -47,7 +47,7 @@ export function Shell() {
   useEffect(() => {
     document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
   }, [title]);
-  const isNewPage = key !== loadedKey && pageTitles.has(pathname) && state !== FROM_SETUP;
+  const isNewPage = key !== loadedKey && pageTitles.has(pathname);
   useEffect(() => {
     if (isNewPage && key)
       document.querySelector<HTMLElement>("#main h1")?.focus({ preventScroll: true });

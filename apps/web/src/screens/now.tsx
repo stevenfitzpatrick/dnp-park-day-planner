@@ -19,7 +19,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useOutletContext } from "react-router";
+import { Link } from "react-router";
 import type { Trip, TripAction } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
@@ -31,15 +31,12 @@ import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
 import { ParkBusyness } from "./park-busyness.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
 import { ParkToday } from "./trip/park-choice.tsx";
-import { FROM_SETUP, type ShellContext } from "./welcome.tsx";
 
 const answerCard =
   "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] bg-surface p-[16px] shadow-scene desk:gap-x-12 desk:p-[32px] desk:lg:grid-cols-[1fr_20rem]";
 
 export function NowScreen() {
   const { trip, snapshot, recommendation, dispatch } = useTrip();
-  const location = useLocation();
-  const { isPageLoad } = useOutletContext<ShellContext>();
   // "Show another" and "Take a break" are passing thoughts about this exact situation, so they
   // are forgotten as soon as anything changes.
   const [view, setView] = useState<{ trip: Trip; choice: number; wantsBreak: boolean }>();
@@ -67,9 +64,7 @@ export function NowScreen() {
   const chosen = decision.kind === "activity" ? decision.ranked[choice] : undefined;
 
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [focusRequest, setFocusRequest] = useState(() =>
-    !isPageLoad && location.state === FROM_SETUP ? 1 : 0,
-  );
+  const [focusRequest, setFocusRequest] = useState(0);
   useEffect(() => {
     if (focusRequest > 0) headingRef.current?.focus();
   }, [focusRequest]);

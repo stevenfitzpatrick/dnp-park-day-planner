@@ -12,7 +12,6 @@ import { PartyFields } from "./trip/party-fields.tsx";
 import { StayFields } from "./trip/stay-fields.tsx";
 import { VisitForm } from "./trip/visit-form.tsx";
 
-export const FROM_SETUP = "from-setup";
 export const FIRST_LOAD = "first-load";
 export type ShellContext = { isPageLoad: boolean };
 
@@ -24,7 +23,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   const { state } = useLocation();
   const { isPageLoad } = useOutletContext<ShellContext>();
   const isFirstLoad = isPageLoad || state === FIRST_LOAD;
-  if (!isAdding) return <Navigate to="/trip" replace state={FROM_SETUP} />;
+  if (!isAdding) return <Navigate to="/trip" replace />;
   if (step !== "visit" && trip.plan.dates === null) return <Navigate to="/welcome" replace />;
 
   const index = setupSteps.findIndex(({ id }) => id === step);
