@@ -22,8 +22,9 @@ What we know, and how we know it. Checked by calling the services on 29 December
 The Rides screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
 page is showing and the parks are open. Checked against the feed on 29 December 2026.
 
-- We show the ordinary (standby) queue only. The feed also has single rider waits. Its paid return time
-  is Premier Access, and we show only whether that is on sale, not the price or the time slot.
+- We show the ordinary (standby) wait, and the single rider wait where a ride has that queue. An empty
+  single rider wait on an open ride shows as unknown. The paid return time is Premier Access, and we
+  show only whether that is on sale, not the price or the time slot.
 - Closing times need one request per ride, so each is fetched only as its row comes near the screen,
   then every 30 minutes. The whole list is on the page, so fetching them all at once would be wasteful. The feed allows 300 requests a minute from one address.
 - The refresh icon asks again at once, unless the last answer is under a minute old. The

@@ -17,6 +17,7 @@ const open = (id: string, waitMinutes: number | null, parkId = "disneyland-park"
   status: "open",
   waitMinutes,
   premierAccess: null,
+  singleRider: null,
 });
 const known = (...rides: Queue[]): QueuesNow => ({
   status: "known",
