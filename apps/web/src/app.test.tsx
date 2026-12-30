@@ -374,6 +374,11 @@ describe("Trip", () => {
 
   const height = () => screen.getByRole("textbox", { name: "Child 2 height (cm)" });
 
+  const shownError = () =>
+    screen.queryByText("Not used. Enter a number from 50 to 220.", {
+      ignore: "[data-ui-sdk-announcer]",
+    });
+
   it("rejects an impossible height and treats it as unknown", async () => {
     const user = open("/trip");
     await user.clear(height());
@@ -381,14 +386,14 @@ describe("Trip", () => {
     await user.tab();
     expect(height()).toHaveValue("1100");
     expect(height()).toBeInvalid();
-    expect(screen.getByText("Not used. Enter a number from 50 to 220.")).toBeVisible();
+    expect(shownError()).toBeVisible();
     expect(height()).toHaveAccessibleDescription("Not used. Enter a number from 50 to 220.");
     expect(loadTrip().plan.party.at(-1)?.heightCm).toBeNull();
 
     await user.clear(height());
     await user.type(height(), "112{Enter}");
     expect(height()).toBeValid();
-    expect(screen.queryByText("Not used. Enter a number from 50 to 220.")).not.toBeInTheDocument();
+    expect(shownError()).not.toBeInTheDocument();
     expect(loadTrip().plan.party.at(-1)?.heightCm).toBe(112);
   });
 
