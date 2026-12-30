@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { account, rateLimit, session, trip, user } from "./db/schema.ts";
+import { account, rateLimit, session, trip, tripShare, user } from "./db/schema.ts";
 import { APP_URL, OWNER, plan, startServer } from "./test/server.ts";
 
 const FRIEND = "friend@example.com";
@@ -37,7 +37,19 @@ async function ownerWithTrip() {
 async function tripSharedWith(email: string) {
   const owner = await ownerWithTrip();
   await owner("POST", `/api/trips/${TRIP}/people`, { email });
-  return { owner, guest: await server.signIn(email) };
+  const guest = await server.signIn(email);
+  await acceptAll(guest);
+  return { owner, guest };
+}
+
+type Visitor = Awaited<ReturnType<typeof server.signIn>>;
+
+const invitationsFor = async (person: Visitor) =>
+  (await (await person("GET", "/api/trips")).json()).invitations;
+
+async function acceptAll(person: Visitor) {
+  for (const { id } of await invitationsFor(person))
+    expect(await statusOf(person("POST", `/api/invitations/${id}/accept`))).toBe(200);
 }
 
 async function invitedFriend() {
@@ -305,13 +317,16 @@ describe("sharing a trip", () => {
     });
   });
 
-  test("doesn't reveal that an address already uses the app until they open the trip", async () => {
+  test("doesn't reveal that an address already uses the app until they accept the trip", async () => {
     const { owner, friend } = await invitedFriend();
     await friend("GET", "/api/trips");
     const added = await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
     const [person] = (await added.json()).people;
-    expect(person).toEqual({ id: person.id, email: FRIEND, name: null, joined: false });
+    expect(person).toMatchObject({ email: FRIEND, name: null, joined: false });
     await friend("GET", "/api/trips");
+    const looked = await (await owner("GET", `/api/trips/${TRIP}/people`)).json();
+    expect(looked.people).toMatchObject([{ name: null, joined: false }]);
+    await acceptAll(friend);
     const { people } = await (await owner("GET", `/api/trips/${TRIP}/people`)).json();
     expect(people).toMatchObject([{ name: `Name of ${FRIEND}`, joined: true }]);
   });
@@ -333,6 +348,76 @@ describe("sharing a trip", () => {
     expect(again.headers.get("location")).toContain("error=not_invited");
   });
 
+  test("shows who is asking and the dates, and nothing else, until the trip is accepted", async () => {
+    const owner = await ownerWithTrip();
+    await owner("POST", `/api/trips/${TRIP}/people`, { email: RELATIVE });
+    const guest = await server.signIn(RELATIVE);
+    const { trips, invitations } = await (await guest("GET", "/api/trips")).json();
+    expect(trips).toEqual([]);
+    expect(invitations).toEqual([
+      { id: invitations[0].id, from: `Name of ${OWNER}`, dates: plan.dates },
+    ]);
+    const change = { plan, planVersion: 1, baseRevision: 1 };
+    expect(await statusOf(guest("PUT", `/api/trips/${TRIP}`, change))).toBe(404);
+    expect(await statusOf(guest("GET", `/api/trips/${TRIP}/people`))).toBe(404);
+    const accept = () => guest("POST", `/api/invitations/${invitations[0].id}/accept`);
+    expect(await (await accept()).json()).toMatchObject({ id: TRIP, role: "editor", plan });
+    expect(await statusOf(accept())).toBe(200);
+    expect(await invitationsFor(guest)).toEqual([]);
+  });
+
+  test("only lets the invited person accept or turn down an invitation", async () => {
+    const { owner, friend } = await invitedFriend();
+    const added = await owner("POST", `/api/trips/${TRIP}/people`, { email: RELATIVE });
+    const [{ id }] = (await added.json()).people;
+    for (const person of [owner, friend]) {
+      expect(await statusOf(person("POST", `/api/invitations/${id}/accept`))).toBe(404);
+      await person("DELETE", `/api/invitations/${id}`);
+    }
+    const guest = await server.signIn(RELATIVE);
+    expect(await invitationsFor(guest)).toHaveLength(1);
+    expect(await statusOf(guest("DELETE", `/api/invitations/${id}`))).toBe(204);
+    expect(await statusOf(guest("GET", "/api/trips"))).toBe(403);
+    const { people } = await (await owner("GET", `/api/trips/${TRIP}/people`)).json();
+    expect(people).toEqual([]);
+  });
+
+  test("ends an unused invitation after 14 days, until the person is added again", async () => {
+    vi.useFakeTimers({ now: Date.parse("2030-01-01T12:00:00Z"), toFake: ["Date"] });
+    const { owner, friend } = await invitedFriend();
+    const invite = () => owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
+    await invite();
+    await server.db.update(tripShare).set({ createdAt: new Date() });
+    const [{ id }] = await invitationsFor(friend);
+    vi.setSystemTime(Date.parse("2030-01-15T12:00:01Z"));
+    expect(await invitationsFor(friend)).toEqual([]);
+    expect(await statusOf(friend("POST", `/api/invitations/${id}/accept`))).toBe(404);
+    const { people } = await (await owner("GET", `/api/trips/${TRIP}/people`)).json();
+    expect(people).toMatchObject([
+      { joined: false, inviteEnded: true, inviteEndsAt: "2030-01-15T12:00:00.000Z" },
+    ]);
+    await invite();
+    expect(await invitationsFor(friend)).toHaveLength(1);
+  });
+
+  test("refuses someone whose only invitation has ended, but not someone who joined", async () => {
+    const { owner, guest } = await tripSharedWith(RELATIVE);
+    await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
+    await server.db.update(tripShare).set({ createdAt: new Date("2020-01-01T00:00:00Z") });
+    expect(await statusOf(guest("GET", "/api/trips"))).toBe(200);
+    const late = await server.returnFromGoogle({ email: FRIEND });
+    expect(late.headers.get("location")).toContain("error=not_invited");
+  });
+
+  test("lets a guest leave without touching the trip", async () => {
+    const { owner, guest } = await tripSharedWith(RELATIVE);
+    expect(await statusOf(guest("DELETE", `/api/trips/${TRIP}/people/me`))).toBe(204);
+    expect(await statusOf(guest("GET", "/api/trips"))).toBe(403);
+    expect((await (await owner("GET", "/api/trips")).json()).trips).toHaveLength(1);
+    expect(await statusOf(owner("DELETE", `/api/trips/${TRIP}/people/me`))).toBe(204);
+    expect((await (await owner("GET", "/api/trips")).json()).trips).toHaveLength(1);
+  });
+
   test("allows 20 people on a trip", async () => {
     const owner = await ownerWithTrip();
     const invite = (i: number) =>
@@ -350,6 +435,7 @@ describe("other families", () => {
     const share = friend("POST", `/api/trips/${OTHER_TRIP}/people`, { email: RELATIVE });
     expect(await statusOf(share)).toBe(201);
     const guest = await server.signIn(RELATIVE);
+    await acceptAll(guest);
     const { trips } = await (await guest("GET", "/api/trips")).json();
     expect(trips).toMatchObject([{ id: OTHER_TRIP }]);
   });
@@ -392,6 +478,7 @@ describe("other families", () => {
     const again = await server.returnFromGoogle({ email: FRIEND });
     expect(again.headers.get("location")).toContain("error=not_invited");
     const relative = await server.signIn(RELATIVE);
+    await acceptAll(relative);
     expect((await (await relative("GET", "/api/trips")).json()).trips).toHaveLength(1);
   });
 });

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkAccount, forgetAccount, signOut } from "./account.ts";
 import { loadTrip, saveTrip } from "./storage.ts";
 import { type Booking, newTrip, sampleTrip, type Trip } from "./trip.ts";
-import { loadLibraries, type ServerTrip } from "./trip-library.ts";
+import { type Invitation, loadLibraries, type ServerTrip } from "./trip-library.ts";
 import { createTripStore, hasUnsent, openSaved, openTripIn, type TripStore } from "./trip-store.ts";
 
 const TODAY = "2030-01-05";
@@ -35,6 +35,7 @@ const server = {
   refuses: undefined as number | undefined,
   isOffline: false,
   requests: [] as string[],
+  invitations: [] as Invitation[],
 };
 
 const reply = (status: number, body: unknown) => Response.json(body, { status });
@@ -49,14 +50,23 @@ const answer = (path: string, method: string, sent: unknown) => {
     });
   if (path === "/auth/sign-out") return reply(200, {});
   if (path === "/trips" && method === "GET")
-    return reply(200, { trips: [...server.trips.values()] });
+    return reply(200, { trips: [...server.trips.values()], invitations: server.invitations });
   if (path === "/trips") {
     const { id, plan } = sent as { id: string; plan: Plan };
     const saved = server.trips.get(id) ?? { id, plan, role: "owner" as const, revision: 1 };
     server.trips.set(id, saved);
     return reply(200, saved);
   }
-  const id = path.replace("/trips/", "");
+  if (path.startsWith("/invitations/")) {
+    const invitation = server.invitations.find(({ id }) => path.includes(id));
+    if (!invitation) return reply(404, { error: "not-found" });
+    server.invitations = [];
+    if (method === "DELETE") return reply(200, {});
+    const shared: ServerTrip = { id: SECOND, role: "editor", plan, revision: 1 };
+    server.trips.set(SECOND, shared);
+    return reply(200, shared);
+  }
+  const id = path.replace("/trips/", "").replace("/people/me", "");
   const saved = server.trips.get(id);
   if (!saved) return reply(404, { error: "not-found" });
   if (method === "DELETE") {
@@ -109,6 +119,7 @@ beforeEach(async () => {
     refuses: undefined,
     isOffline: false,
     requests: [],
+    invitations: [],
   });
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const path = url.replace("/api", "");
@@ -269,4 +280,46 @@ it("stops asking when the server keeps refusing", async () => {
   server.requests = [];
   await settle(65_000);
   expect(server.requests.length).toBeLessThanOrEqual(4);
+});
+
+const invitation: Invitation = { id: SECOND, from: "Sam", dates: plan.dates };
+
+it("opens a shared trip once it is accepted, and not before", async () => {
+  server.invitations = [invitation];
+  await signIn();
+  expect(store.current().invitations).toEqual([invitation]);
+  expect(saved()?.id).toBe(FIRST);
+  expect(await store.accept(SECOND)).toBe("done");
+  expect(store.current().invitations).toEqual([]);
+  expect(saved()).toMatchObject({ id: SECOND, role: "editor" });
+});
+
+it("turns a trip down without opening it", async () => {
+  server.invitations = [invitation];
+  await signIn();
+  expect(await store.turnDown(SECOND)).toBe("done");
+  expect(store.current().invitations).toEqual([]);
+  expect(saved()?.id).toBe(FIRST);
+});
+
+it("keeps an invitation when the answer can't be sent, and drops one that has ended", async () => {
+  server.invitations = [invitation];
+  await signIn();
+  server.isOffline = true;
+  expect(await store.accept(SECOND)).toBe("unreachable");
+  expect(store.current().invitations).toEqual([invitation]);
+  server.isOffline = false;
+  server.invitations = [];
+  expect(await store.accept(SECOND)).toBe("ended");
+  expect(store.current().invitations).toEqual([]);
+});
+
+it("takes a trip off the device when its guest leaves", async () => {
+  server.invitations = [invitation];
+  await signIn();
+  await store.accept(SECOND);
+  expect(await store.leave(SECOND)).toBe(true);
+  await comeBack();
+  expect(loadLibraries()[0]?.trips.map(({ id }) => id)).toEqual([FIRST]);
+  expect(store.current().lostTrip).toBe(false);
 });

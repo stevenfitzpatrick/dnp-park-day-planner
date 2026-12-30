@@ -8,6 +8,8 @@ import { libraryIn, openSaved } from "../state/trip-store.ts";
 import { Button, ConfirmButton } from "../ui/controls.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, Stack } from "../ui/layout.tsx";
+import { Invitations } from "./invitations.tsx";
+import { ShareTrip } from "./share-trip.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
 import { LookAhead } from "./trip/look-ahead.tsx";
 import { tripCheer } from "./trip/trip-cheer.ts";
@@ -25,10 +27,11 @@ export function TripScreen() {
   const open = openSaved(state);
   return (
     <>
-      <PageTitle title="Trip">
+      <PageTitle title="Trip" action={<ShareTrip key={open?.id} />}>
         {hasTrip ? <TripCheer /> : "Your dates, group and bookings."}
       </PageTitle>
       <PageBody>
+        <Invitations />
         <LostTrip />
         <Clashes />
         {hasTrip && !open && account?.canCreateTrips && (
@@ -36,7 +39,11 @@ export function TripScreen() {
             <SaveOffer />
           </Section>
         )}
-        {hasTrip ? <TripEditor key={open?.id} /> : <NoTrip />}
+        {hasTrip ? (
+          <TripEditor key={open?.id} />
+        ) : (
+          (state.invitations.length === 0 || account?.canCreateTrips) && <NoTrip />
+        )}
       </PageBody>
     </>
   );
