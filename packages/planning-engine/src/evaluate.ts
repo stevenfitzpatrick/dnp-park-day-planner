@@ -1,5 +1,5 @@
 import type { PlannerConfig } from "./config.ts";
-import type { Activity, Commitment, Preferences, Snapshot } from "./model.ts";
+import type { Activity, Commitment, PartyMember, Preferences, Snapshot } from "./model.ts";
 import { addMinutes, type Instant, minutesBetween, toMs } from "./time.ts";
 import { walkMinutes } from "./travel.ts";
 
@@ -149,6 +149,9 @@ export function evaluateActivity(
   };
 }
 
+export const childrenWithoutHeight = (party: PartyMember[]): PartyMember[] =>
+  party.filter((m) => m.kind === "child" && m.heightCm === null);
+
 function checkHeights(
   snapshot: Snapshot,
   activity: Activity,
@@ -162,8 +165,10 @@ function checkHeights(
     return;
   }
   // The party stays together, so one person who cannot ride rules it out for everyone.
-  const tooShort = snapshot.party.filter((m) => m.heightCm !== null && m.heightCm < minimum);
-  const notTold = snapshot.party.filter((m) => m.heightCm === null);
+  const tooShort = snapshot.party.filter(
+    (m) => m.kind === "child" && m.heightCm !== null && m.heightCm < minimum,
+  );
+  const notTold = childrenWithoutHeight(snapshot.party);
   if (tooShort.length > 0)
     reject("too-short", `${tooShort.map((m) => m.label).join(", ")} under ${minimum} cm`);
   else if (notTold.length > 0)

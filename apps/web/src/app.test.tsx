@@ -404,6 +404,17 @@ describe("Trip", () => {
     expect(loadTrip().plan.party.at(-1)?.heightCm).toBe(110);
   });
 
+  it("asks for heights only when there are children, and never for adults", async () => {
+    const user = open("/trip");
+    expect(screen.getAllByRole("textbox", { name: /height/ })).toHaveLength(2);
+    expect(screen.queryByRole("textbox", { name: /Adult \d height/ })).not.toBeInTheDocument();
+    const children = screen.getByRole("textbox", { name: "Children" });
+    await user.clear(children);
+    await user.type(children, "0{Enter}");
+    expect(screen.queryByRole("textbox", { name: /height/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/ages and heights/i)).not.toBeInTheDocument();
+  });
+
   it("clears a rejected number on reset", async () => {
     const user = open("/trip");
     const queue = () => screen.getByRole("textbox", { name: "Longest queue (min)" });

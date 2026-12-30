@@ -222,6 +222,18 @@ describe("storage", () => {
     expect(loadTrip()).toEqual(changed);
   });
 
+  it("opens a trip saved with adult heights, dropping only those", () => {
+    const { plan } = sampleTrip;
+    saveTrip({
+      ...sampleTrip,
+      plan: {
+        ...plan,
+        party: plan.party.map((m) => (m.kind === "adult" ? { ...m, heightCm: 170 } : m)),
+      },
+    });
+    expect(loadTrip()).toEqual(sampleTrip);
+  });
+
   it.each(["not json", "{}", '{"version":99}'])("starts the setup for %s", (stored) => {
     localStorage.setItem("park-day-planner:trip", stored);
     expect(loadTrip()).toEqual(newTrip);

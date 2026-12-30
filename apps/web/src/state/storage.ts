@@ -6,11 +6,19 @@ const STARS_KEY = "park-day-planner:stars";
 
 export type Theme = "light" | "dark";
 
+const withoutAdultHeights = (trip: Trip): Trip => ({
+  ...trip,
+  plan: {
+    ...trip.plan,
+    party: trip.plan.party.map((m) => (m.kind === "adult" ? { ...m, heightCm: null } : m)),
+  },
+});
+
 /** Stored data is untrusted: anything missing or unreadable starts the first-visit setup. */
 export function loadTrip(): Trip {
   try {
     const parsed = tripSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
-    return parsed.success ? parsed.data : newTrip;
+    return parsed.success ? withoutAdultHeights(parsed.data) : newTrip;
   } catch {
     return newTrip;
   }

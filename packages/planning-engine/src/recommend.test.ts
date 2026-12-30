@@ -172,6 +172,29 @@ describe("heights", () => {
     expect(explain(result, snapshot).body).toContain("Child 2");
   });
 
+  it("never asks for or checks an adult's height", () => {
+    const heights = [null, 100].map((heightCm) => {
+      const adults = party(120).map((m) => (m.kind === "adult" ? { ...m, heightCm } : m));
+      return issues(recommend({ ...withActivity(coaster), party: adults }, preferences), "coaster");
+    });
+    expect(heights).toEqual([[], []]);
+  });
+
+  it("asks only for the children's heights", () => {
+    const snapshot = {
+      ...withActivity(coaster),
+      party: reference.party.map((m) => ({ ...m, heightCm: null })),
+    };
+    const result = recommend(snapshot, {
+      ...preferences,
+      excludedIds: ["small-world", "dumbo", "peter-pan"],
+    });
+    expect(result.decision).toMatchObject({
+      kind: "need-height",
+      members: [{ id: "child-1" }, { id: "child-2" }],
+    });
+  });
+
   it("treats an unchecked height rule as unknown, not as fine", () => {
     const result = recommend(withActivity({ ...coaster, minHeightCm: "unknown" }), preferences);
     expect(issues(result, "coaster")).toEqual(["restriction-unknown"]);

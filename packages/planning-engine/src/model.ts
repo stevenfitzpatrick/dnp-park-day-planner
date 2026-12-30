@@ -49,7 +49,7 @@ export const partyMemberSchema = z.object({
   id,
   kind: z.enum(["adult", "child"]),
   label: z.string(),
-  /** null = we have not been told. Never inferred from age. */
+  /** null = we have not been told. Never inferred from age. Only checked for children. */
   heightCm: z.number().positive().nullable(),
 });
 export type PartyMember = z.infer<typeof partyMemberSchema>;
