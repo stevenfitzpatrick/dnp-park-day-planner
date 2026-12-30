@@ -671,11 +671,12 @@ test("changing page fades to the top and leaves the header where it was", async 
   await expect(page.getByRole("button", { name: /^Parade/ })).toBeVisible();
   const [, ...headerParts] = (await places(page)).slice(0, -1);
   await page.evaluate(async () => {
-    const nextFrame = () => new Promise(requestAnimationFrame);
     for (const y of [400, 300]) {
+      const scrolled = new Promise((done) => {
+        window.addEventListener("scroll", done, { once: true });
+      });
       window.scrollTo(0, y);
-      await nextFrame();
-      await nextFrame();
+      await scrolled;
     }
     const start = document.startViewTransition.bind(document);
     document.startViewTransition = (update) => {
@@ -1108,6 +1109,25 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(await layout()).toEqual(atTop);
   });
 }
+
+test("nothing shows through the header on the way back to the top", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name === "phone", "Only the desktop menu changes on scroll");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/app");
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(page.getByRole("banner")).toHaveAttribute("data-scrolled", "true");
+  await transitionsToFinish(page);
+  const covered = await page.evaluate(async () => {
+    window.scrollTo(0, 0);
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const bottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+    return document.elementFromPoint(window.innerWidth / 2, bottom - 2)?.closest("header") !== null;
+  });
+  expect(covered).toBe(true);
+});
 
 test("the desktop menu underlines the current page in high contrast", async ({ page }, {
   project,
