@@ -892,6 +892,43 @@
   }
 }
 
+@utility notices {
+  position: fixed;
+  right: 16px;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  left: 16px;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  max-width: 24rem;
+  margin-inline: auto;
+
+  @variant desk {
+    bottom: 24px;
+  }
+}
+
+@utility notice {
+  translate: var(--toast-swipe-x, 0px) var(--toast-swipe-y, 0px);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 250ms ease-out,
+      translate 250ms ease-out;
+
+    &[data-swiping] {
+      transition: none;
+    }
+  }
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+  &[data-starting-style] {
+    translate: 0 12px;
+  }
+}
+
 @utility folding-top {
   @variant phone {
     @variant tall {

@@ -381,13 +381,14 @@ describe("Trip", () => {
     await user.tab();
     expect(height()).toHaveValue("1100");
     expect(height()).toBeInvalid();
+    expect(screen.getByText("Not used. Enter a number from 50 to 220.")).toBeVisible();
     expect(height()).toHaveAccessibleDescription("Not used. Enter a number from 50 to 220.");
     expect(loadTrip().plan.party.at(-1)?.heightCm).toBeNull();
 
     await user.clear(height());
     await user.type(height(), "112{Enter}");
     expect(height()).toBeValid();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not used. Enter a number from 50 to 220.")).not.toBeInTheDocument();
     expect(loadTrip().plan.party.at(-1)?.heightCm).toBe(112);
   });
 

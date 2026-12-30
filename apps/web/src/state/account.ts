@@ -111,11 +111,25 @@ export const useRememberedAccount = () =>
   useSyncExternalStore(subscribeIfRemembered, currentAccount);
 export const useAccount = () => useSyncExternalStore(subscribeAndCheck, currentAccount);
 
+const JUST_SIGNED_IN = "signed-in";
+
+const pageToReturnTo = (path: string) => (path === "/sign-in" ? "/trip" : path);
+
+export async function finishSignIn(): Promise<AccountState | null> {
+  const address = new URL(window.location.href);
+  if (!address.searchParams.has(JUST_SIGNED_IN)) return null;
+  address.searchParams.delete(JUST_SIGNED_IN);
+  window.history.replaceState(window.history.state, "", address);
+  await checkAccount();
+  return currentAccount();
+}
+
 export async function startSignIn(): Promise<boolean> {
   try {
     const response = await send("/auth/sign-in/social", {
       provider: "google",
-      callbackURL: "/sign-in",
+      callbackURL: `${pageToReturnTo(window.location.pathname)}?${JUST_SIGNED_IN}`,
+      errorCallbackURL: "/sign-in",
     });
     const parsed = googleSchema.safeParse(await response.json());
     if (!response.ok || !parsed.success) return false;

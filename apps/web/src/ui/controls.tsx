@@ -67,6 +67,14 @@ import {
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { TimeInput } from "@ui-sdk/react/time-input";
+import {
+  createToaster,
+  Toast,
+  ToastClose,
+  ToastDescription,
+  ToastRegion,
+  ToastTitle,
+} from "@ui-sdk/react/toast";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import {
   CalendarDays,
@@ -74,6 +82,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleAlert,
   Minus,
   Plus,
   X,
@@ -87,6 +96,38 @@ import {
   useState,
 } from "react";
 import { Link } from "react-router";
+
+const toaster = createToaster({ duration: 6000 });
+
+export const notify = (type: "success" | "error", title: string, description: string) => {
+  toaster[type](title, { description });
+};
+
+export function Notices() {
+  return (
+    <ToastRegion toaster={toaster} className="notices">
+      {({ type }) => (
+        <Toast className="notice flex items-center gap-3 rounded-3xl border border-line bg-surface py-2 pr-2 pl-4 text-ink shadow-lg">
+          {type === "success" ? (
+            <Check aria-hidden="true" size={22} className="shrink-0 text-accent" />
+          ) : (
+            <CircleAlert aria-hidden="true" size={22} className="shrink-0 text-bad" />
+          )}
+          <div className="wrap-anywhere min-w-0 flex-1">
+            <ToastTitle className="font-semibold" />
+            <ToastDescription className="text-muted text-sm" />
+          </div>
+          <ToastClose
+            aria-label="Close"
+            className="grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+          >
+            <X aria-hidden="true" size={20} />
+          </ToastClose>
+        </Toast>
+      )}
+    </ToastRegion>
+  );
+}
 
 const buttonStyles = {
   primary:

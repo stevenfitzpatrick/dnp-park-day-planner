@@ -31,11 +31,14 @@ export async function signInAs(page: Page, email: string) {
   await page.getByRole("link", { name: email }).click();
 }
 
+export const expectSignedIn = (page: Page) =>
+  expect(page.getByRole("banner").getByRole("button", { name: /^Your account/ })).toBeVisible();
+
 export async function invitePerson(owner: Page): Promise<string> {
   const email = `guest-${crypto.randomUUID()}@example.com`;
   await openSignIn(owner);
   await signInAs(owner, OWNER);
-  await expect(owner.getByRole("heading", { name: "You're signed in" })).toBeVisible();
+  await expectSignedIn(owner);
   const status = await owner.evaluate(async (address) => {
     const response = await fetch("/api/invites", {
       method: "POST",

@@ -1,6 +1,12 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { sampleTrip } from "../src/state/trip.ts";
-import { expectAccessible, invitePerson, openSignIn, signInAs } from "./accounts.ts";
+import {
+  expectAccessible,
+  expectSignedIn,
+  invitePerson,
+  openSignIn,
+  signInAs,
+} from "./accounts.ts";
 
 test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
 
@@ -20,7 +26,7 @@ const ownTrip = {
 const signIn = async (page: Page, email: string) => {
   await openSignIn(page, [email]);
   await signInAs(page, email);
-  await expect(page.getByRole("heading", { name: "You're signed in" })).toBeVisible();
+  await expectSignedIn(page);
 };
 
 const newDevice = async (browser: Browser, email: string) => {
