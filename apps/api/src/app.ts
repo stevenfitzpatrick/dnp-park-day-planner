@@ -6,6 +6,7 @@ import { createAuth, deleteUnfinishedSignUps } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db/database.ts";
 import { type AppEnv, refuse } from "./http.ts";
+import { invitationRoutes } from "./routes/invitations.ts";
 import { inviteRoutes } from "./routes/invites.ts";
 import { deleteAccount, meRoutes } from "./routes/me.ts";
 import { peopleRoutes } from "./routes/people.ts";
@@ -45,6 +46,7 @@ export function createApp(db: Database, config: Config) {
     .route("/me", meRoutes())
     .route("/trips", tripRoutes(db))
     .route("/trips", peopleRoutes(db))
+    .route("/invitations", invitationRoutes(db))
     .route("/invites", inviteRoutes(db));
 
   const app = new Hono()

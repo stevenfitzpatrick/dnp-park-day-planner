@@ -1,4 +1,4 @@
-import { and, eq, exists, or, type SQL } from "drizzle-orm";
+import { and, eq, exists, gt, isNotNull, or, type SQL } from "drizzle-orm";
 import type { Database } from "./db/database.ts";
 import { appInvite, trip, tripShare } from "./db/schema.ts";
 
@@ -8,6 +8,15 @@ export type Access = Person & {
   isAppOwner: boolean;
   canCreateTrips: boolean;
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const TRIP_INVITE_LASTS_MS = 14 * DAY_MS;
+
+export const inviteEndsAt = (invitedAt: Date) =>
+  new Date(invitedAt.getTime() + TRIP_INVITE_LASTS_MS);
+
+export const isOpenInvite = (): SQL =>
+  gt(tripShare.createdAt, new Date(Date.now() - TRIP_INVITE_LASTS_MS));
 
 type Invitation = Pick<Access, "isAppOwner" | "canCreateTrips">;
 
@@ -26,7 +35,7 @@ export async function findInvitation(
   const [shared] = await db
     .select({ id: tripShare.id })
     .from(tripShare)
-    .where(eq(tripShare.email, email))
+    .where(and(eq(tripShare.email, email), or(isNotNull(tripShare.joinedAt), isOpenInvite())))
     .limit(1);
   return shared ? { isAppOwner: false, canCreateTrips: false } : null;
 }
@@ -41,7 +50,13 @@ export const canOpen = (db: Database, access: Access): SQL | undefined =>
       db
         .select({ id: tripShare.id })
         .from(tripShare)
-        .where(and(eq(tripShare.tripId, trip.id), eq(tripShare.email, access.email))),
+        .where(
+          and(
+            eq(tripShare.tripId, trip.id),
+            eq(tripShare.email, access.email),
+            isNotNull(tripShare.joinedAt),
+          ),
+        ),
     ),
   );
 
