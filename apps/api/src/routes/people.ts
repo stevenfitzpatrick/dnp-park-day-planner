@@ -1,0 +1,55 @@
+import { and, asc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { z } from "zod";
+import { emailSchema } from "../config.ts";
+import type { Database } from "../db/database.ts";
+import { trip, tripShare, user } from "../db/schema.ts";
+import { type AppEnv, readBody, readId, refuse } from "../http.ts";
+import { openOwnTrip, openTrip } from "./trips.ts";
+
+const PEOPLE_PER_TRIP = 20;
+
+const inviteSchema = z.object({ email: emailSchema });
+
+async function findPeople(db: Database, tripId: string, role: "owner" | "editor") {
+  const owners = await db
+    .select({ name: user.name, email: user.email })
+    .from(trip)
+    .innerJoin(user, eq(user.id, trip.ownerId))
+    .where(eq(trip.id, tripId));
+  const shares = await db
+    .select({ id: tripShare.id, email: tripShare.email, name: user.name })
+    .from(tripShare)
+    .leftJoin(user, eq(user.email, tripShare.email))
+    .where(eq(tripShare.tripId, tripId))
+    .orderBy(asc(tripShare.createdAt));
+  const people = shares.map((share) => ({ ...share, joined: share.name !== null }));
+  return {
+    owner: owners[0] ?? null,
+    people: role === "owner" ? people : people.filter(({ joined }) => joined),
+  };
+}
+
+export const peopleRoutes = (db: Database) =>
+  new Hono<AppEnv>()
+    .get("/:id/people", async (c) => {
+      const { id, role } = await openTrip(db, c.get("access"), readId(c.req.param("id")));
+      return c.json(await findPeople(db, id, role));
+    })
+    .post("/:id/people", async (c) => {
+      const access = c.get("access");
+      const { id } = await openOwnTrip(db, access, readId(c.req.param("id")));
+      const { email } = await readBody(c, inviteSchema);
+      if (email === access.email) throw refuse(409, "already-yours");
+      const { people } = await findPeople(db, id, "owner");
+      const isNew = people.every((person) => person.email !== email);
+      if (isNew && people.length >= PEOPLE_PER_TRIP) throw refuse(409, "too-many-people");
+      await db.insert(tripShare).values({ tripId: id, email }).onConflictDoNothing();
+      return c.json(await findPeople(db, id, "owner"), 201);
+    })
+    .delete("/:id/people/:shareId", async (c) => {
+      const { id } = await openOwnTrip(db, c.get("access"), readId(c.req.param("id")));
+      const shareId = readId(c.req.param("shareId"));
+      await db.delete(tripShare).where(and(eq(tripShare.id, shareId), eq(tripShare.tripId, id)));
+      return c.body(null, 204);
+    });

@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
+  esbuild: false
   lefthook: true
 permissions:
   "@ui-sdk/core":
