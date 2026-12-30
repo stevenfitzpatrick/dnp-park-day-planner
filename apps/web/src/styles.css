@@ -344,16 +344,21 @@
   width: calc(var(--castle) * 0.62);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, #fff6d8 38%, #ffd36e 42%, rgb(255 190 110 / 0));
+  background: radial-gradient(
+    closest-side,
+    #fbe3b0 34%,
+    rgb(255 205 125 / 0.6) 44%,
+    rgb(255 190 110 / 0)
+  );
   translate: -50% 0;
 
   &::before {
     position: absolute;
     inset: -90%;
     background: repeating-conic-gradient(
-      rgb(255 226 150 / 0.35) 0 9deg,
+      rgb(255 226 150 / 0.16) 0 9deg,
       transparent 15deg 24deg,
-      rgb(255 226 150 / 0.35) 30deg
+      rgb(255 226 150 / 0.16) 30deg
     );
     content: "";
     mask: radial-gradient(closest-side, #000 25%, transparent);

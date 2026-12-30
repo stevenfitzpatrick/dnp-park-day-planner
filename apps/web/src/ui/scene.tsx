@@ -204,6 +204,7 @@ export function Scene({ visitors, mood, weather }: SceneProps & { weather?: Weat
       <div className="castle-frame">
         <Sparkles stars={castleStars} />
       </div>
+      {mood === "opening-soon" && <span className="scene-dawn" />}
       <div className="@container absolute inset-x-0 top-0 bottom-(--horizon)">
         <Sparkles stars={skyStars} />
         <span className="moon" />
@@ -212,7 +213,6 @@ export function Scene({ visitors, mood, weather }: SceneProps & { weather?: Weat
         ))}
         {known && <WeatherBehind {...known} />}
       </div>
-      {mood === "opening-soon" && <span className="scene-dawn" />}
       {mood !== "sleeping" && (
         <div className="castle-frame">
           <Fireworks shells={nightFireworks} />

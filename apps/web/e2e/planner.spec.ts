@@ -343,6 +343,15 @@ test("fireworks burst in front of the clouds, and stars shine behind them", asyn
   expect(await paintedOverClouds(".castle-frame .sparkle")).toEqual([false]);
 });
 
+test("rain clouds sit in front of the sunrise and dim it", async ({ page }) => {
+  await setParkHours(page, parkSchedule(WAKING));
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/app");
+  await expect(page.locator(".scene-dawn")).toBeVisible();
+  await expect(page.locator(".scene-dawn ~ * .scene-gloom")).toBeVisible();
+  await expect(page.locator(".scene-dawn ~ * .scene-cloud")).toHaveCount(8);
+});
+
 const EVENING = new Date("2030-01-05T22:30:00Z");
 const sleepingSchedule = () => ({
   parks: Object.values(PARK_IDS).map((id) => ({
