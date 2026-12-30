@@ -74,18 +74,20 @@ function SetMenuCard({ set }: { set: SetMenu }) {
         <span className="shrink-0 font-bold tabular-nums">{formatPrice(set.price)}</span>
       </div>
       {set.note && <p className="text-muted text-sm">{set.note}</p>}
-      <dl className="space-y-2 pt-2">
-        {set.courses.map(({ title, dishes }) => (
-          <div key={title}>
-            <dt className="font-semibold text-sm">{title}</dt>
-            {dishes.map((dish) => (
-              <dd key={dish} className="text-muted">
-                {dish}
-              </dd>
-            ))}
-          </div>
-        ))}
-      </dl>
+      {set.courses.length > 0 && (
+        <dl className="space-y-2 pt-2">
+          {set.courses.map(({ title, dishes }) => (
+            <div key={title}>
+              <dt className="font-semibold text-sm">{title}</dt>
+              {dishes.map((dish) => (
+                <dd key={dish} className="text-muted">
+                  {dish}
+                </dd>
+              ))}
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }

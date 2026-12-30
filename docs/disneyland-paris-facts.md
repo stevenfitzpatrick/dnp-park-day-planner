@@ -345,6 +345,34 @@ news from November 2025: [Disney Village projects][off-village-news].
 **For the app:** the list is typed in by hand, so check it again when the Village changes. We treat
 Annette's as closed until 1 March 2027, our own cautious guess, and as unknown after that.
 
+## Hotel restaurants
+
+Checked 30 December 2026. Reported: which places each hotel has, from [Julie Ears' restaurant
+list][je-restaurants] and [Dein DLRP's table][dlrp-dining]. Official: the hotels' menu PDFs, on the same
+server as the park menus.
+
+| Hotel               | Table service                         | Buffet                              | Bar                                | Coffee    |
+| ------------------- | ------------------------------------- | ----------------------------------- | ---------------------------------- | --------- |
+| Disneyland Hotel    | La Forêt Secrète, La Table de Lumière | Royal Banquet                       | Fleur de Lys Bar                   |           |
+| Hotel New York      | Manhattan Restaurant                  | Downtown Restaurant                 | Bleecker Street Lounge, Skyline Bar |           |
+| Newport Bay Club    | Yacht Club                            | Cape Cod                            | Captain's Quarters                 |           |
+| Sequoia Lodge       |                                       | Beaver Creek Tavern, Hunter's Grill | Redwood Bar and Lounge             |           |
+| Hotel Cheyenne      |                                       | Chuck Wagon Café                    | Red Garter Saloon                  | Starbucks |
+| Hotel Santa Fe      |                                       | La Cantina                          | Rio Grande Bar                     | Starbucks |
+| Davy Crockett Ranch |                                       | Crockett's Tavern                   | Crockett's Saloon                  |           |
+
+- **Official:** the buffets serve dinner from 18:00, until 22:00, 22:30 or 23:00. Only Royal Banquet
+  also serves lunch. Hunter's Grill prints no times.
+- **Official:** most of the hotel buffets' prices do not apply on 24 and 31 December.
+- **Official:** most menus are dated between March and December 2026. Yacht Club and Redwood are October
+  2025. La Table de Lumière prints no date, so we use the file's own date, November 2026.
+- **Reported:** La Forêt Secrète is dinner only, Wednesday to Sunday. We found no official menu for it, or
+  for the two hotel Starbucks.
+- We left out Les Villages Nature, which is not one of the seven Disney hotels.
+
+**For the app:** the list is in `apps/web/src/data/hotel-restaurants.ts` and shows no opening hours, because
+the feed has none. The times printed on a menu are shown inside that menu.
+
 ## Shows and fireworks
 
 Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Reported:

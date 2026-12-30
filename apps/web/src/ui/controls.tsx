@@ -301,16 +301,23 @@ export function FoldingList({
 }: {
   label: string;
   startOpen: boolean;
-  sections: { id: string; title: string; summary: ReactNode; content: ReactNode }[];
+  sections: {
+    id: string;
+    title: string;
+    icon?: ReactNode;
+    summary: ReactNode;
+    content: ReactNode;
+  }[];
 }) {
   const [first] = sections;
   return (
     <Accordion multiple aria-label={label} defaultValue={startOpen && first ? [first.id] : []}>
-      {sections.map(({ id, title, summary, content }) => (
+      {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader>
             <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl py-2.5 text-left">
-              <span className="min-w-0">
+              {icon}
+              <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
                 <span className="mt-1 flex flex-wrap gap-1.5">{summary}</span>
               </span>

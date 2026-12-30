@@ -175,6 +175,8 @@ The card groups restaurants by land, for the day shown. Checked against the feed
   hours, and link to the official Village page, whose address came from a web search. We have not opened
   that page, because the site refuses automated readers. See
   [the facts file](disneyland-paris-facts.md#disney-village-restaurants).
+- The feed has nothing for the hotels either. Their restaurants are typed in and grouped by hotel, with no
+  opening hours. See [the facts file](disneyland-paris-facts.md#hotel-restaurants).
 - "Character Dining at Plaza Gardens Restaurant" is a second entry for Plaza Gardens, so we skip it.
 
 ## Links to official show pages

@@ -6,12 +6,14 @@ import {
   toMs,
 } from "@planner/planning-engine";
 import { z } from "zod";
+import { hotelsWithRestaurants } from "../data/hotel-restaurants.ts";
 import {
   DISNEY_VILLAGE,
   landNames,
   type RestaurantType,
   restaurantFacts,
   restaurantTypes,
+  type TypedInPlace,
   villageRestaurants,
 } from "../data/restaurant-facts.ts";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
@@ -240,6 +242,8 @@ export function restaurantsOnDay(
     .filter(({ types }) => types.length > 0);
 }
 
+const typedInPlace = ({ name }: TypedInPlace) => ({ id: name, name });
+
 export function villageOnDay(day: string): LandOnDay {
   const isShut = ({ closedBefore = "" }: { closedBefore?: string }) => day < closedBefore;
   const types = restaurantTypes.flatMap(({ type }): TypeOnDay[] => {
@@ -251,12 +255,21 @@ export function villageOnDay(day: string): LandOnDay {
             type,
             restaurants: places
               .filter(isShut)
-              .map(({ name }) => ({ id: name, name, state: { kind: "refurbishment" } })),
-            withoutHours: places
-              .filter((place) => !isShut(place))
-              .map(({ name }) => ({ id: name, name })),
+              .map((place) => ({ ...typedInPlace(place), state: { kind: "refurbishment" } })),
+            withoutHours: places.filter((place) => !isShut(place)).map(typedInPlace),
           },
         ];
   });
   return { name: DISNEY_VILLAGE, types, hasHours: false };
 }
+
+export const hotelsByType = hotelsWithRestaurants.map(({ hotel, places }) => ({
+  hotel,
+  count: places.length,
+  types: restaurantTypes.flatMap(({ type }): TypeOnDay[] => {
+    const ofType = places.filter((place) => place.type === type);
+    return ofType.length > 0
+      ? [{ type, restaurants: [], withoutHours: ofType.map(typedInPlace) }]
+      : [];
+  }),
+}));

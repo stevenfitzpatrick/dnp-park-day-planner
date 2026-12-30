@@ -29,7 +29,7 @@ promotion. This does not extend to the castle or to anything inside the parks, a
 restaurants below.
 
 **Drawings of the restaurants.** The owner decided on 30 December 2026 that the restaurants in the
-parks and Disney Village should have small round badges drawn from their real buildings, beside their
+parks, Disney Village and the hotels should have small round badges drawn from their real buildings, beside their
 names. The same limits apply: drawn by us from looking at the building, never traced or generated,
 with no characters, logos, signs or lettering, including those of outside brands such as McDonald's
 and Starbucks. Revisit this with the hotels before the site is promoted widely.

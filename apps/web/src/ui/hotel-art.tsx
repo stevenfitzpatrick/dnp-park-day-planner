@@ -50,7 +50,7 @@ export function RoundIcon({ icon: Icon }: { icon: LucideIcon }) {
 export function HotelBadge({ hotelId }: { hotelId: string }) {
   const art = artByHotel.get(hotelId);
   if (!art) return <RoundIcon icon={BedDouble} />;
-  return <img src={art.badge} alt="" width={32} height={32} className="size-[32px]" />;
+  return <img src={art.badge} alt="" width={32} height={32} className="size-[32px] shrink-0" />;
 }
 
 const pictureShapes = {
