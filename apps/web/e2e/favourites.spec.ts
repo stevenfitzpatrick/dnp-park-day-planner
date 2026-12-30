@@ -1,0 +1,105 @@
+import { expect, type Page, test } from "@playwright/test";
+import { expectAccessible, invitePerson } from "./accounts.ts";
+import { signIn } from "./trips.ts";
+
+test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
+
+const showRides = async (page: Page) => {
+  await page.context().route("https://api.themeparks.wiki/v1/entity/*/live", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        liveData: [
+          { id: "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9", name: "Example Carousel", waitTime: 5 },
+          { id: "852d957c-382e-4afb-bb74-70c9a79055df", name: "Example Mountain", waitTime: 60 },
+        ].map(({ waitTime, ...ride }) => ({
+          ...ride,
+          entityType: "ATTRACTION",
+          parkId: "dae968d5-630d-4719-8b06-3d107e944401",
+          status: "OPERATING",
+          queue: { STANDBY: { waitTime } },
+          lastUpdated: new Date().toISOString(),
+        })),
+      },
+    }),
+  );
+  await page.goto("/rides");
+};
+const star = (page: Page, name = "Big Thunder Mountain") =>
+  page.getByRole("button", { name: `Favourite ${name}` });
+const pressed = (page: Page) => expect(star(page)).toHaveAttribute("aria-pressed", "true");
+
+const isAbove = async (page: Page) => {
+  const [mountain, dumbo] = await Promise.all(
+    [star(page), star(page, "Dumbo")].map((ride) => ride.boundingBox()),
+  );
+  return (mountain?.y ?? 0) < (dumbo?.y ?? 0);
+};
+
+test("a starred ride slides up to the favourites, and back down again", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.context().route(/^https:/, (route) => route.abort());
+  await showRides(page);
+  await expect(star(page)).toBeVisible();
+  expect(await isAbove(page)).toBe(false);
+  await star(page).click();
+  expect(await isAbove(page)).toBe(false);
+  await expect.poll(() => isAbove(page)).toBe(true);
+  await pressed(page);
+  await expect(star(page)).toBeFocused();
+  await expect(page.locator("[data-celebrating=true]")).toHaveCount(0);
+  await page.reload();
+  await pressed(page);
+  expect(await isAbove(page)).toBe(true);
+  await star(page).click();
+  await expect.poll(() => isAbove(page)).toBe(false);
+  await expect(star(page)).toBeFocused();
+});
+
+test("the favourites and tickets are accessible in light and dark mode", async ({ page }) => {
+  await page.context().route(/^https:/, (route) => route.abort());
+  await showRides(page);
+  await star(page).click();
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expectAccessible(page);
+  }
+  await page.getByRole("button", { name: "Adventure World" }).click();
+  await expect(page.getByText("No rides are reported open right now.")).toBeVisible();
+});
+
+test("favourites join the account on signing in, and leave on signing out", async ({
+  browser,
+  page,
+}) => {
+  const email = await invitePerson(await (await browser.newContext()).newPage());
+  await page.context().route(/^https:/, (route) => route.abort());
+  await showRides(page);
+  await star(page).click();
+  const saved = page.waitForResponse(
+    (response) => response.url().includes("/api/favourites/") && response.ok(),
+  );
+  await signIn(page, email);
+  await saved;
+
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, email);
+  await showRides(other);
+  await pressed(other);
+
+  await other.getByRole("button", { name: /^Your account/ }).click();
+  await other.getByRole("button", { name: "Sign out" }).click();
+  await expect(star(other)).toHaveAttribute("aria-pressed", "false");
+});
+
+for (const width of [320, 360, 412])
+  test(`the park tickets share one line at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await showRides(page);
+    const tickets = page.getByRole("group", { name: "Park" }).getByRole("button");
+    await expect(tickets).toHaveCount(3);
+    const tops = await tickets.evaluateAll((items) =>
+      items.map((ticket) => ticket.getBoundingClientRect().top),
+    );
+    expect(new Set(tops).size).toBe(1);
+  });

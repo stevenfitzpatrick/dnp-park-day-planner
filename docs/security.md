@@ -45,6 +45,9 @@ matters too.
   access. They stay when a sign-in only expires, so edits made without signal aren't lost.
 - Saved trips on a device belong to one account. If someone else signs in there, the first person's
   trips are removed, or hidden until they return if they hold edits that haven't been sent.
+- Favourite rides stay in the browser too. Signing in adds them to that account, and signing out or
+  losing access takes them off the device. If someone else signs in there, the first person's are
+  removed.
 - The live site counts visits with
   [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy): page address, referring
   site, rough location, device and browser, with no cookies. Previews and local copies do not. Page

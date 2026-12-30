@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { PLAN_VERSION } from "@planner/trip";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { account, rateLimit, session, trip, tripShare, user } from "./db/schema.ts";
+import { account, favouriteRide, rateLimit, session, trip, tripShare, user } from "./db/schema.ts";
 import { APP_URL, OWNER, plan, startServer } from "./test/server.ts";
 
 const FRIEND = "friend@example.com";
@@ -8,7 +10,7 @@ const RELATIVE = "relative@example.com";
 const TRIP = "0b0f5c0e-6a53-4c0e-9a51-0d5f3a3f0001";
 const OTHER_TRIP = "0b0f5c0e-6a53-4c0e-9a51-0d5f3a3f0002";
 
-const newTrip = (id = TRIP) => ({ id, plan, planVersion: 1 });
+const newTrip = (id = TRIP) => ({ id, plan, planVersion: PLAN_VERSION });
 const planFor = (maxWaitMinutes: number) => ({
   ...plan,
   preferences: { ...plan.preferences, maxWaitMinutes },
@@ -213,7 +215,14 @@ describe("saving a trip", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     const { trips } = await response.json();
     expect(trips).toMatchObject([
-      { id: TRIP, role: "owner", plan, planVersion: 1, revision: 1, updatedBy: `Name of ${OWNER}` },
+      {
+        id: TRIP,
+        role: "owner",
+        plan,
+        planVersion: PLAN_VERSION,
+        revision: 1,
+        updatedBy: `Name of ${OWNER}`,
+      },
     ]);
   });
 
@@ -234,7 +243,11 @@ describe("saving a trip", () => {
   test("refuses a change based on an older version and returns the newer one", async () => {
     const owner = await ownerWithTrip();
     const save = (minutes: number, baseRevision: number) =>
-      owner("PUT", `/api/trips/${TRIP}`, { plan: planFor(minutes), planVersion: 1, baseRevision });
+      owner("PUT", `/api/trips/${TRIP}`, {
+        plan: planFor(minutes),
+        planVersion: PLAN_VERSION,
+        baseRevision,
+      });
     expect(await (await save(45, 1)).json()).toMatchObject({ revision: 2, plan: planFor(45) });
     const late = await save(60, 1);
     expect(late.status).toBe(409);
@@ -250,7 +263,7 @@ describe("saving a trip", () => {
       [40, 50].map((minutes) =>
         owner("PUT", `/api/trips/${TRIP}`, {
           plan: planFor(minutes),
-          planVersion: 1,
+          planVersion: PLAN_VERSION,
           baseRevision: 1,
         }),
       ),
@@ -259,7 +272,7 @@ describe("saving a trip", () => {
   });
 
   test.each([
-    ["a plan with missing parts", { id: TRIP, plan: { dates: null }, planVersion: 1 }],
+    ["a plan with missing parts", { id: TRIP, plan: { dates: null }, planVersion: PLAN_VERSION }],
     ["a version it doesn't know", { ...newTrip(), planVersion: 99 }],
     ["an id that isn't one", { ...newTrip(), id: "trip" }],
   ])("refuses %s", async (_, body) => {
@@ -288,7 +301,7 @@ describe("sharing a trip", () => {
     const { owner, guest } = await tripSharedWith(RELATIVE);
     const { trips } = await (await guest("GET", "/api/trips")).json();
     expect(trips).toMatchObject([{ id: TRIP, role: "editor", plan }]);
-    const change = { plan: planFor(45), planVersion: 1, baseRevision: 1 };
+    const change = { plan: planFor(45), planVersion: PLAN_VERSION, baseRevision: 1 };
     expect(await statusOf(guest("PUT", `/api/trips/${TRIP}`, change))).toBe(200);
     expect(await (await owner("GET", "/api/trips")).json()).toMatchObject({
       trips: [{ plan: planFor(45), revision: 2, updatedBy: `Name of ${RELATIVE}` }],
@@ -357,7 +370,7 @@ describe("sharing a trip", () => {
     expect(invitations).toEqual([
       { id: invitations[0].id, from: `Name of ${OWNER}`, dates: plan.dates },
     ]);
-    const change = { plan, planVersion: 1, baseRevision: 1 };
+    const change = { plan, planVersion: PLAN_VERSION, baseRevision: 1 };
     expect(await statusOf(guest("PUT", `/api/trips/${TRIP}`, change))).toBe(404);
     expect(await statusOf(guest("GET", `/api/trips/${TRIP}/people`))).toBe(404);
     const accept = () => guest("POST", `/api/invitations/${invitations[0].id}/accept`);
@@ -443,7 +456,7 @@ describe("other families", () => {
   test("can't reach each other's trips, and neither can the app's owner", async () => {
     const { owner, friend } = await invitedFriend();
     await friend("POST", "/api/trips", newTrip(OTHER_TRIP));
-    const change = { plan, planVersion: 1, baseRevision: 1 };
+    const change = { plan, planVersion: PLAN_VERSION, baseRevision: 1 };
     for (const [person, id] of [
       [friend, TRIP],
       [owner, OTHER_TRIP],
@@ -526,7 +539,7 @@ test("a database failure tells the visitor and the logs nothing about the trip",
   await server.db.execute("alter table trip rename column plan to plan_gone");
   const response = await owner("PUT", `/api/trips/${TRIP}`, {
     plan: planFor(77),
-    planVersion: 1,
+    planVersion: PLAN_VERSION,
     baseRevision: 1,
   });
   await server.db.execute("alter table trip rename column plan_gone to plan");
@@ -535,4 +548,42 @@ test("a database failure tells the visitor and the logs nothing about the trip",
   expect(logged.mock.calls).toHaveLength(1);
   expect(logged.mock.calls.flat().join()).not.toContain("77");
   logged.mockRestore();
+});
+
+describe("favourite rides", () => {
+  const DUMBO = "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9";
+  const FROZEN = "630e2675-f9fc-4984-ba83-03daf5fc89ed";
+  const favouritesOf = async (person: Visitor) =>
+    (await (await person("GET", "/api/favourites")).json()).rideIds;
+
+  test("belong to one person, even on a shared trip", async () => {
+    const { owner, guest } = await tripSharedWith(RELATIVE);
+    expect(await statusOf(owner("PUT", `/api/favourites/${DUMBO}`))).toBe(204);
+    expect(await statusOf(owner("PUT", `/api/favourites/${DUMBO}`))).toBe(204);
+    expect(await statusOf(guest("PUT", `/api/favourites/${FROZEN}`))).toBe(204);
+    expect(await statusOf(guest("DELETE", `/api/favourites/${DUMBO}`))).toBe(204);
+    expect(await favouritesOf(owner)).toEqual([DUMBO]);
+    expect(await favouritesOf(guest)).toEqual([FROZEN]);
+    expect(await statusOf(guest("DELETE", `/api/favourites/${FROZEN}`))).toBe(204);
+    expect(await favouritesOf(guest)).toEqual([]);
+  });
+
+  test("need someone signed in and a real ride id", async () => {
+    expect(await statusOf(server.visitor("GET", "/api/favourites"))).toBe(401);
+    expect(await statusOf(server.visitor("PUT", `/api/favourites/${DUMBO}`))).toBe(401);
+    const owner = await server.signIn(OWNER);
+    expect(await statusOf(owner("PUT", "/api/favourites/dumbo"))).toBe(404);
+  });
+
+  test("stop at 200, and go when the account does", async () => {
+    const owner = await server.signIn(OWNER);
+    const [person] = await server.db.select().from(user);
+    if (!person) throw new Error("The owner should be saved");
+    await server.db
+      .insert(favouriteRide)
+      .values(Array.from({ length: 200 }, () => ({ userId: person.id, rideId: randomUUID() })));
+    expect(await statusOf(owner("PUT", `/api/favourites/${DUMBO}`))).toBe(409);
+    await owner("DELETE", "/api/me");
+    expect(await server.db.select().from(favouriteRide)).toEqual([]);
+  });
 });

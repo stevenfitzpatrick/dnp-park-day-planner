@@ -17,7 +17,9 @@ const kindLabels = { family: "Family friendly", thrill: "Thrill ride" };
 export function RideDetails({ ride }: { ride: Queue }) {
   const facts = rideFacts.get(ride.id) ?? UNCHECKED_RIDE;
   const { night, isCheckingHours } = useNight();
-  const [nearScreen, setNearScreen] = useState(false);
+  const [nearScreen, setNearScreen] = useState(
+    () => rideHours(ride.id).current().status !== "checking",
+  );
   const watchPosition = useCallback((element: Element | null) => {
     if (!element) return;
     const observer = new IntersectionObserver(

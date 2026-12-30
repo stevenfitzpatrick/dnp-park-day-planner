@@ -6,6 +6,7 @@ import { createAuth, deleteUnfinishedSignUps } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db/database.ts";
 import { type AppEnv, refuse } from "./http.ts";
+import { favouriteRoutes } from "./routes/favourites.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
 import { inviteRoutes } from "./routes/invites.ts";
 import { deleteAccount, meRoutes } from "./routes/me.ts";
@@ -44,6 +45,7 @@ export function createApp(db: Database, config: Config) {
       await next();
     })
     .route("/me", meRoutes())
+    .route("/favourites", favouriteRoutes(db))
     .route("/trips", tripRoutes(db))
     .route("/trips", peopleRoutes(db))
     .route("/invitations", invitationRoutes(db))

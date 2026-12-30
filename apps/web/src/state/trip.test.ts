@@ -20,7 +20,8 @@ import {
   tripReducer,
 } from "./trip.ts";
 
-const decide = (trip: Trip) => recommend(toSnapshot(trip), trip.plan.preferences).decision;
+const decide = (trip: Trip) =>
+  recommend(toSnapshot(trip), { ...trip.plan.preferences, favouriteIds: [] }).decision;
 const doSmallWorld = {
   type: "complete-activity",
   id: "small-world",

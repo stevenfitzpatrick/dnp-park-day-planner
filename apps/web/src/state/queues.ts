@@ -1,5 +1,6 @@
 import type { Condition } from "@planner/planning-engine";
 import { z } from "zod";
+import { rideNames } from "../data/ride-facts.ts";
 import { feedIdByRide, notRideIds, parkByFeedId } from "../data/ride-feed.ts";
 import type { ResortLive } from "./resort-live.ts";
 
@@ -144,23 +145,18 @@ export function arrangeRides({
 }: {
   queues: Queue[];
   rides: Ride[];
+  /** The live feed's ride ids. */
   favouriteIds: string[];
   parkId: string | null;
 }): ArrangedRides {
   const ours = new Map(rides.map((ride) => [feedIdByRide[ride.id] ?? ride.id, ride]));
   const reported = new Set(queues.map(({ id }) => id));
-  const unreportedFavourites = [...ours]
-    .filter(([feedId, { id }]) => !reported.has(feedId) && favouriteIds.includes(id))
-    .map(
-      ([feedId, ride]): Queue => ({
-        id: feedId,
-        name: ride.name,
-        parkId: ride.parkId,
-        status: "unknown",
-        waitMinutes: null,
-        premierAccess: null,
-      }),
-    );
+  const unreportedFavourites = favouriteIds.flatMap((id): Queue[] => {
+    const name = rideNames.get(id);
+    return name === undefined || reported.has(id)
+      ? []
+      : [{ id, name, parkId: null, status: "unknown", waitMinutes: null, premierAccess: null }];
+  });
   const all = [...queues, ...unreportedFavourites]
     .map((queue): ArrangedRide => {
       const ride = ours.get(queue.id);
@@ -168,7 +164,7 @@ export function arrangeRides({
         ...queue,
         name: ride?.name ?? queue.name,
         parkId: ride?.parkId ?? queue.parkId,
-        isFavourite: ride !== undefined && favouriteIds.includes(ride.id),
+        isFavourite: favouriteIds.includes(queue.id),
       };
     })
     .filter((ride) => parkId === null || ride.parkId === parkId);

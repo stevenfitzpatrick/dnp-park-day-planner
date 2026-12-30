@@ -41,7 +41,7 @@ const answerCard =
   "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] bg-surface p-[16px] shadow-scene desk:gap-x-12 desk:p-[32px] desk:lg:grid-cols-[1fr_20rem]";
 
 export function NowScreen() {
-  const { trip, snapshot, recommendation, dispatch } = useTrip();
+  const { trip, snapshot, preferences, recommendation, dispatch } = useTrip();
   // "Show another" and "Take a break" are passing thoughts about this exact situation, so they
   // are forgotten as soon as anything changes.
   const [view, setView] = useState<{ trip: Trip; choice: number; wantsBreak: boolean }>();
@@ -69,9 +69,7 @@ export function NowScreen() {
     !hasTrip && (resort.status === "checking" || (!closed && queues.status === "checking"));
   const settling = resort.status === "checking" || findingIdea ? "settling" : "";
 
-  const result = wantsBreak
-    ? recommend(snapshot, trip.plan.preferences, { wantsBreak })
-    : recommendation;
+  const result = wantsBreak ? recommend(snapshot, preferences, { wantsBreak }) : recommendation;
   const { decision } = result;
   const { headline, body } = explain(result, snapshot, choice);
   const chosen = decision.kind === "activity" ? decision.ranked[choice] : undefined;

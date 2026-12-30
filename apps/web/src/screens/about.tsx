@@ -35,6 +35,10 @@ export function AboutScreen() {
                 Deleting the trip removes it from there too.
               </p>
               <p>
+                Your favourite rides stay in this browser too. While you're signed in, we also keep
+                them with your account, so they follow you to your other devices.
+              </p>
+              <p>
                 We looked up the height limits by hand and mostly from fan guides, because Disney's
                 own ride pages could not be read. Whether a ride is family friendly or a thrill ride
                 is our own judgement.

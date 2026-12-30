@@ -2,6 +2,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/cabin";
 @import "./menu.css";
+@import "./favourites.css";
+@import "./tickets.css";
 
 /* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
@@ -9,6 +11,12 @@
   --color-night: light-dark(#3a349e, #0a0d2c);
   --color-sun: #ffd36e;
   --color-on-sun: #231b52;
+  --color-star: light-dark(#a86c00, #ffd36e);
+  --color-sunset-start: light-dark(#6a45d8, #9a7bff);
+  --color-sunset-middle: #ee6fa6;
+  --color-sunset-end: #ffc45e;
+  --color-glow-gold: #ffe19a;
+  --color-shine: #fff6da;
   --color-rain: #9fd4ff;
   --color-dusk: light-dark(#8450be, #1b1c5a);
   --color-rosy: light-dark(#ee8fb0, #3b2a80);

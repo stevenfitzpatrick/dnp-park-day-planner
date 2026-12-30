@@ -29,8 +29,8 @@ page is showing and the parks are open. Checked against the feed on 29 December 
 - The refresh icon asks again at once, unless the last answer is under a minute old. The
   [terms](https://www.themeparks.wiki/terms) say asking more than every 5 minutes is pointless,
   because quicker requests get a cached answer, so nothing automatic asks more often than that.
-- `apps/web/src/data/ride-feed.ts` matches our ride ids to the feed's. A favourite the feed leaves
-  out shows as "Status unknown", never as closed.
+- `apps/web/src/data/ride-feed.ts` matches our ride ids to the feed's. Favourites are saved under the
+  feed's ids. One the feed leaves out shows as "Status unknown", never as closed.
 - Ten playgrounds and walk-throughs, and the shooting gallery, are left out by hand. Most report a
   wait of 0 and would fill the top of a shortest-first list.
 - `CLOSED` says nothing about why or for how long. Most rides report it after closing time, and

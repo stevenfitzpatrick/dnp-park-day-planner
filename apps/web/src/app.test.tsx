@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app.tsx";
 import { forgetAccount } from "./state/account.ts";
+import { favourites } from "./state/favourites.ts";
 import { homeScreen } from "./state/home-screen.ts";
 import { PARK_HOURS_URL } from "./state/park-hours.ts";
 import { resortLive } from "./state/resort-live.ts";
@@ -811,15 +812,17 @@ describe("Rides", () => {
     expect(rows(await cardNamed("Closed"))).toEqual([
       "Shut RideDisney Adventure WorldHeight limit unknownClosing time unknown",
     ]);
-    await user.click(screen.getByRole("button", { name: "Disney Adventure World" }));
+    await user.click(screen.getByRole("button", { name: "Adventure World" }));
     expect(card.queryByRole("listitem")).toBeNull();
     expect(card.getByText("No rides are reported open right now.")).toBeVisible();
   });
 
+  const CRUSH = "f0d4b531-e291-471b-9527-00410c2bbd65";
+  const star = (name: string) => screen.findByRole("button", { name: `Favourite ${name}` });
+
   it("puts favourites first, even one the feed does not mention", async () => {
-    const { plan } = sampleTrip;
-    const preferences = { ...plan.preferences, favouriteIds: ["crush", "dumbo"] };
-    saveTrip({ ...sampleTrip, plan: { ...plan, preferences } });
+    favourites.choose(CRUSH, true);
+    favourites.choose(DUMBO, true);
     vi.stubGlobal("fetch", async () => Response.json({ liveData: feed }));
     open("/rides");
     const card = await queueCard();
@@ -828,9 +831,27 @@ describe("Rides", () => {
       "DumboDisneyland Park35 minNo height limitFamily friendlyClosing time unknown",
       "Quick RideDisneyland Park5 minHeight limit unknownClosing time unknown",
     ]);
+    expect(await star("Dumbo")).toHaveAttribute("aria-pressed", "true");
     expect(rows(await cardNamed("Status unknown"))).toEqual([
-      "Crush's CoasterDisney Adventure WorldYour favouritePremier Access107 cm or tallerThrill rideClosing time unknown",
+      "Crush's CoasterDisney Adventure WorldPremier Access107 cm or tallerThrill rideClosing time unknown",
     ]);
+  });
+
+  it("moves a ride into the favourites and back out as soon as its star is pressed", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ liveData: feed }));
+    const user = open("/rides");
+    const card = await queueCard();
+    const names = () =>
+      card.getAllByRole("button", { name: /^Favourite/ }).map((b) => b.getAttribute("aria-label"));
+    await star("Slow Ride");
+    expect(card.getByText("Tap a ride's star to keep it here.")).toBeVisible();
+    await user.click(await star("Slow Ride"));
+    expect(names()).toEqual(["Favourite Slow Ride", "Favourite Quick Ride", "Favourite Dumbo"]);
+    expect(await star("Slow Ride")).toHaveAttribute("aria-pressed", "true");
+    expect(await star("Slow Ride")).toHaveFocus();
+    await user.click(await star("Slow Ride"));
+    expect(names()).toEqual(["Favourite Quick Ride", "Favourite Dumbo", "Favourite Slow Ride"]);
+    expect(await star("Slow Ride")).toHaveFocus();
   });
 
   it("shows a ride's Premier Access, height limit, type and closing time", async () => {

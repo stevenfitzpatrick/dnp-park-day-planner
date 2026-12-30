@@ -1,0 +1,71 @@
+/*
+ * The paper is a layer behind the words, because cutting the notches out of the button itself would
+ * also cut off its focus ring.
+ */
+@utility ticket {
+  position: relative;
+  isolation: isolate;
+  color: var(--color-ink);
+
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: 8px;
+    background: var(--color-line);
+    content: "";
+    mask:
+      radial-gradient(circle 7px at 0 50%, transparent 98%, black) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle 7px at 100% 50%, transparent 98%, black) 100% 0 / 51% 100% no-repeat;
+  }
+  &::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: 8px;
+    background:
+      linear-gradient(
+        110deg,
+        var(--color-glow-gold) 35%,
+        var(--color-shine) 50%,
+        var(--color-sunset-end) 65%
+      )
+      100% 0 / 300% 100%;
+    content: "";
+    opacity: 0;
+    mask:
+      radial-gradient(circle 7px at 0 50%, transparent 98%, black) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle 7px at 100% 50%, transparent 98%, black) 100% 0 / 51% 100% no-repeat;
+  }
+  &[data-pressed] {
+    color: var(--color-on-sun);
+
+    &::after {
+      background-position: 0 0;
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) {
+    &:hover:not([data-pressed])::before {
+      background: --alpha(var(--color-sun) / 45%);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      transition: opacity 200ms;
+    }
+    &[data-pressed]::after {
+      transition:
+        opacity 200ms,
+        background-position 800ms;
+    }
+  }
+  @media (forced-colors: active) {
+    border: 2px solid ButtonText;
+
+    &[data-pressed] {
+      border-color: Highlight;
+      outline: 2px solid Highlight;
+    }
+  }
+}

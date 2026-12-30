@@ -1,4 +1,9 @@
-import { type Recommendation, recommend, type Snapshot } from "@planner/planning-engine";
+import {
+  type Preferences,
+  type Recommendation,
+  recommend,
+  type Snapshot,
+} from "@planner/planning-engine";
 import {
   createContext,
   type Dispatch,
@@ -10,12 +15,15 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useToday } from "./clock.ts";
+import { toPlannerIds, useFavourites } from "./favourites.ts";
 import { onToday, type Trip, type TripAction, toSnapshot } from "./trip.ts";
 import { createTripStore, openTripIn, type TripState, type TripStore } from "./trip-store.ts";
 
 type TripContextValue = {
   trip: Trip;
   snapshot: Snapshot;
+  /** The trip's preferences with this person's own favourites. */
+  preferences: Preferences;
   /** The one shared answer. Now, Today and Playground all read this. */
   recommendation: Recommendation;
   dispatch: Dispatch<TripAction>;
@@ -29,6 +37,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const [store] = useState(createTripStore);
   const state = useSyncExternalStore(store.subscribe, store.current);
   const open = openTripIn(state);
+  const { rideIds } = useFavourites();
   const trip = useMemo(() => onToday(open, today), [open, today]);
   const dispatch = useCallback(
     (action: TripAction) => store.dispatch(action, today),
@@ -36,8 +45,15 @@ export function TripProvider({ children }: { children: ReactNode }) {
   );
   const value = useMemo(() => {
     const snapshot = toSnapshot(trip);
-    return { trip, snapshot, recommendation: recommend(snapshot, trip.plan.preferences), dispatch };
-  }, [trip, dispatch]);
+    const preferences = { ...trip.plan.preferences, favouriteIds: toPlannerIds(rideIds) };
+    return {
+      trip,
+      snapshot,
+      preferences,
+      recommendation: recommend(snapshot, preferences),
+      dispatch,
+    };
+  }, [trip, rideIds, dispatch]);
   const trips = useMemo(() => ({ state, store }), [state, store]);
   return (
     <TripsContext value={trips}>

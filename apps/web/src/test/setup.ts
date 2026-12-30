@@ -4,6 +4,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { resortForecast } from "../state/daily-forecast.ts";
 import { forgetMonthsOfParkHours } from "../state/day-times.ts";
 import { earlyRideHours } from "../state/early-ride-hours.ts";
+import { favourites } from "../state/favourites.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { restaurantHours } from "../state/restaurants.ts";
@@ -46,7 +47,9 @@ class EverythingOnScreen implements IntersectionObserver {
 
 beforeEach(() => {
   vi.stubGlobal("IntersectionObserver", EverythingOnScreen);
-  vi.stubGlobal("matchMedia", () => new EventTarget());
+  vi.stubGlobal("matchMedia", (query: string) =>
+    Object.assign(new EventTarget(), { matches: query.includes("reduced-motion: reduce") }),
+  );
   vi.stubGlobal("fetch", () => Promise.reject(new Error("Tests have no network")));
 });
 
@@ -62,5 +65,6 @@ afterEach(() => {
   resortForecast.forget();
   forgetRideHours();
   localStorage.clear();
+  favourites.forget();
   delete document.documentElement.dataset.theme;
 });

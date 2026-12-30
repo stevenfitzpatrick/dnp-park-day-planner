@@ -1,6 +1,7 @@
 import { UserRound } from "lucide-react";
 import { useState } from "react";
 import { type Account, signOut, startSignIn, useRememberedAccount } from "../state/account.ts";
+import { hasUnsentFavourites, useFavourites } from "../state/favourites.ts";
 import { useTrips } from "../state/trip-context.tsx";
 import { hasUnsent, libraryIn } from "../state/trip-store.ts";
 import { AccountButton, Button, ConfirmButton, Panel } from "../ui/controls.tsx";
@@ -57,6 +58,7 @@ export function HeaderAccount() {
 
 export function SignedIn({ account }: { account: Account }) {
   const { state } = useTrips();
+  const isUnsent = hasUnsentFavourites(useFavourites()) || hasUnsent(state);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const leave = async () => {
@@ -71,11 +73,11 @@ export function SignedIn({ account }: { account: Account }) {
         <p className="font-semibold">{account.name}</p>
         <p className="wrap-anywhere text-muted text-sm">Signed in as {account.email}</p>
       </div>
-      {hasUnsent(state) ? (
+      {isUnsent ? (
         <ConfirmButton
           label="Sign out"
           title="Sign out and lose changes?"
-          description="Some changes haven't reached your account yet. Signing out takes your saved trips off this device, and those changes go with them."
+          description="Some changes haven't reached your account yet. Signing out takes your saved trips and favourites off this device, and those changes go with them."
           confirmLabel="Sign out"
           onConfirm={leave}
         />
