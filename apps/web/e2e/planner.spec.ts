@@ -534,6 +534,49 @@ const forecastFrom = (firstDay: number) => ({
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
+  test(`the sleeping parks show tomorrow's weather without moving the page in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    const { promise: mayAnswer, resolve: answerForecast } = Promise.withResolvers<void>();
+    await page.clock.setFixedTime(EVENING);
+    await page.emulateMedia({ colorScheme });
+    await setParkHours(page, sleepingSchedule());
+    await page.route(/open-meteo\.com.*daily=/, async (route) => {
+      await mayAnswer;
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: {
+          daily: {
+            time: ["2030-01-05", "2030-01-06"],
+            weather_code: [0, 61],
+            temperature_2m_max: [15, 7.4],
+            temperature_2m_min: [9, 2.2],
+            precipitation_probability_max: [0, 80],
+          },
+        },
+      });
+    });
+    await page.goto("/app");
+    const card = page.getByRole("region", { name: "Disneyland is sleeping" });
+    await expect(card.getByText("Checking the weather for tomorrow")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const height = async () => (await card.boundingBox())?.height;
+    const before = await height();
+    answerForecast();
+    await expect(card.getByRole("heading", { name: "Rain tomorrow" })).toBeVisible();
+    await expect(card).toContainText("Pack raincoats and spare socks. Wrap up warm");
+    await expect(card).toContainText("High 7°, low 2°. 80% chance of rain.");
+    expect(await height()).toBe(before);
+    await expectNoAccessibilityProblems(page);
+    await card.getByRole("button", { name: "About this weather" }).click();
+    await expect(page.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
   test(`each trip day gets its weather without moving the page in ${colorScheme} mode`, async ({
     page,
   }) => {

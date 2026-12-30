@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
+import { openingDay } from "../state/opening-weather.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { queuesNow } from "../state/queues.ts";
 import { resortLive } from "../state/resort-live.ts";
@@ -32,6 +33,7 @@ import { Section } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
 import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
+import { OpeningWeather } from "./opening-weather.tsx";
 import { ParkBusyness } from "./park-busyness.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
 import { RideIdeaCard } from "./ride-idea-card.tsx";
@@ -57,6 +59,7 @@ export function NowScreen() {
   const magicTime = asleep && trip.plan.stay.extraMagicTime !== false ? earlyEntry : null;
   const words = magicTime ? extraMagicWords(magicTime, now) : asleep && moodWords[asleep.mood];
   const MoodIcon = words?.icon;
+  const nextOpeningDay = asleep?.mood === "sleeping" ? openingDay(asleep.parks) : null;
   const notices = resort.status === "normal" ? resort.notices : [];
 
   const hasTrip = trip.stage === "own";
@@ -131,8 +134,9 @@ export function NowScreen() {
                 <p>{moodWords[asleep.mood].body}</p>
                 <ParkMoodList parks={asleep.parks} now={now} />
               </div>
-              {(asleep.mood === "opening-soon" || hasTrip) && (
-                <div className="grid content-center gap-2">
+              {(asleep.mood === "opening-soon" || nextOpeningDay || hasTrip) && (
+                <div className="grid content-center gap-4">
+                  {nextOpeningDay && <OpeningWeather day={nextOpeningDay} now={now} />}
                   {asleep.mood === "opening-soon" && <QueueTimesLink />}
                   {hasTrip && (
                     <Button onClick={act(() => setPractising(true))}>
