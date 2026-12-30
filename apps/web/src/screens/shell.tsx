@@ -10,6 +10,7 @@ import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { Notices } from "../ui/controls.tsx";
+import { focusPageHeading } from "../ui/focus.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { HeaderAccount } from "./account.tsx";
@@ -49,8 +50,7 @@ export function Shell() {
   }, [title]);
   const isNewPage = key !== loadedKey && pageTitles.has(pathname) && !hash;
   useEffect(() => {
-    if (isNewPage && key)
-      document.querySelector<HTMLElement>("#main h1")?.focus({ preventScroll: true });
+    if (isNewPage && key) focusPageHeading();
   }, [isNewPage, key]);
   return (
     <div data-stars={starsPaused ? "paused" : "moving"} className="shell flex min-h-dvh flex-col">

@@ -1121,6 +1121,24 @@ test.describe("first visit", () => {
     await button(page, "Delete this trip").click();
     await button(page, "Delete").click();
     await expect(button(page, "Add a trip")).toBeVisible();
+    await expect(step(page, "Trip")).toBeFocused();
+  });
+
+  test("a half-added trip is only dropped after asking", async ({ page }) => {
+    await addTrip(page);
+    await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
+    await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
+    await button(page, "Next").click();
+    await expect(step(page, "Who's going?")).toBeVisible();
+    await page.goto("/trip");
+    await button(page, "Don't add it").click();
+    await expectNoAccessibilityProblems(page);
+    await button(page, "Cancel").click();
+    await expect(button(page, "Don't add it")).toBeFocused();
+    await button(page, "Don't add it").click();
+    await button(page, "Remove it").click();
+    await expect(page.getByRole("heading", { name: "No trip yet" })).toBeVisible();
+    await expect(step(page, "Trip")).toBeFocused();
   });
 });
 
