@@ -20,10 +20,13 @@ import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.t
 import { resortLive } from "../state/resort-live.ts";
 import {
   hotelsByType,
+  hoursFromLiveFeed,
   type LandOnDay,
+  liveFeedHasHoursFor,
   type RestaurantOnDay,
   type RestaurantState,
   restaurantHours,
+  restaurantList,
   restaurantsOnDay,
   type TypeOnDay,
   villageOnDay,
@@ -45,10 +48,22 @@ export function Restaurants({ day: picked }: { day?: string }) {
   );
 }
 
+const askNothing = () => () => {};
+
 export function useRestaurantsOn(day: string) {
-  const { now } = useDay();
-  const hours = useSyncExternalStore(restaurantHours.subscribe, restaurantHours.current);
+  const { now, today } = useDay();
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
+  const isInLiveFeed = day === today && liveFeedHasHoursFor(live, day);
+  const isWaiting = day === today && live.status === "checking";
+  const list = useSyncExternalStore(
+    isInLiveFeed ? restaurantList.subscribe : askNothing,
+    restaurantList.current,
+  );
+  const schedules = useSyncExternalStore(
+    isInLiveFeed || isWaiting ? askNothing : restaurantHours.subscribe,
+    restaurantHours.current,
+  );
+  const hours = isInLiveFeed && live.status === "known" ? hoursFromLiveFeed(list, live) : schedules;
   const lands =
     hours.status === "known" ? restaurantsOnDay(hours.restaurants, live, day, now) : null;
   return { hours, lands };
