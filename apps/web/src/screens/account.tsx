@@ -3,24 +3,30 @@ import { type Account, signOut, startSignIn, useRememberedAccount } from "../sta
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, Panel } from "../ui/controls.tsx";
 import { GoogleMark } from "../ui/google-mark.tsx";
+import { TrialAccountButton, useHeaderTrial } from "./header-trial.tsx";
 
 export function HeaderAccount() {
   const { account } = useRememberedAccount();
   const [open, setOpen] = useState(false);
+  const trial = useHeaderTrial();
+  const hasTrialButton = trial !== null && (trial.icon !== "words" || trial.person === "in");
   return (
     <>
-      <Button variant="onNight" onClick={() => setOpen(true)}>
-        {account ? (
-          <>
-            <span aria-hidden="true" className="min-w-5 font-bold">
-              {[...account.name][0]?.toUpperCase()}
-            </span>
-            <span className="sr-only">Your account, {account.name}</span>
-          </>
-        ) : (
-          <span className="whitespace-nowrap">Sign in</span>
-        )}
-      </Button>
+      {trial && <TrialAccountButton trial={trial} onPress={() => setOpen(true)} />}
+      {!hasTrialButton && (
+        <Button variant="onNight" onClick={() => setOpen(true)}>
+          {account ? (
+            <>
+              <span aria-hidden="true" className="min-w-5 font-bold">
+                {[...account.name][0]?.toUpperCase()}
+              </span>
+              <span className="sr-only">Your account, {account.name}</span>
+            </>
+          ) : (
+            <span className="whitespace-nowrap">Sign in</span>
+          )}
+        </Button>
+      )}
       <Panel title={account ? "Your account" : "Sign in"} open={open} onOpenChange={setOpen}>
         {account ? (
           <SignedIn account={account} />

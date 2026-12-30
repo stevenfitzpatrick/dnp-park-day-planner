@@ -13,6 +13,7 @@ import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { HeaderAccount } from "./account.tsx";
 import { ComingUp } from "./coming-up.tsx";
+import { HeaderTrialPicker, PhoneHeaderTrial, useHeaderTrial } from "./header-trial.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
 import { setupSteps } from "./setup-steps.ts";
@@ -70,17 +71,22 @@ export function Shell() {
 
 function Header({ still }: { still: boolean }) {
   const scrolled = useScrolled();
+  const trial = useHeaderTrial();
+  const isTrying = trial !== null && trial.layout !== "now";
   return (
     <header
       data-scrolled={scrolled}
       className="gutter header-edge menu-header tall:sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0"
     >
+      {isTrying && <PhoneHeaderTrial trial={trial} still={still} />}
       <div className="desk:gutter contents desk:flex desk:flex-wrap desk:items-center desk:gap-x-5">
         <div className="hidden desk:block">
           <Brand />
         </div>
         <MainNav />
-        <div className="contents desk:flex desk:basis-full desk:flex-wrap desk:items-center desk:justify-end desk:gap-x-3 one-row:ml-auto one-row:basis-auto">
+        <div
+          className={`${isTrying ? "hidden" : "contents"} desk:flex desk:basis-full desk:flex-wrap desk:items-center desk:justify-end desk:gap-x-3 one-row:ml-auto one-row:basis-auto`}
+        >
           <ComingUp />
           <ParisTime />
           <div className="flex flex-1 basis-36 items-center justify-end gap-1 desk:flex-none desk:basis-auto desk:gap-2">
@@ -90,6 +96,7 @@ function Header({ still }: { still: boolean }) {
           </div>
         </div>
       </div>
+      {trial && <HeaderTrialPicker trial={trial} />}
     </header>
   );
 }

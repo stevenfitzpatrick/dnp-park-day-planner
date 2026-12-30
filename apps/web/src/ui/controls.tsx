@@ -119,6 +119,8 @@ export function Button({
 const iconButtonStyles = {
   onNight: "text-white hover:bg-white/15 focus-visible:outline-sun",
   onCard: "text-accent hover:bg-paper",
+  ring: "border border-white/70 text-white hover:bg-white/15 focus-visible:outline-sun",
+  gold: "bg-sun text-on-sun focus-visible:outline-white",
 };
 
 export function IconButton({
