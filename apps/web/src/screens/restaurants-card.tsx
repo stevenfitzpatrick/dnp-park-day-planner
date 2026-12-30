@@ -29,6 +29,7 @@ import {
 } from "../state/restaurants.ts";
 import { FoldingList } from "../ui/controls.tsx";
 import { Section } from "../ui/layout.tsx";
+import { RestaurantBadge } from "../ui/restaurant-art.tsx";
 import { useDay } from "./day-cards.tsx";
 
 export function Restaurants({ day: picked }: { day?: string }) {
@@ -59,7 +60,7 @@ function OpeningHours({ day }: { day: string }) {
       </p>
     );
   const someHaveNoHours = lands?.some(({ types }) =>
-    types.some(({ namesWithoutHours }) => namesWithoutHours.length > 0),
+    types.some(({ withoutHours }) => withoutHours.length > 0),
   );
   return (
     <div className="arrives">
@@ -182,7 +183,7 @@ function StatusPill({ status, children }: { status: Status; children: string }) 
 function Totals({ land }: { land: LandOnDay }) {
   const unknown = land.hasHours
     ? 0
-    : land.types.reduce((total, { namesWithoutHours }) => total + namesWithoutHours.length, 0);
+    : land.types.reduce((total, { withoutHours }) => total + withoutHours.length, 0);
   const inLand = land.types.flatMap(({ restaurants }) =>
     restaurants.map(({ state }) => statusOf(state)),
   );
@@ -235,7 +236,7 @@ function RestaurantsByType({
 }
 
 function TypeGroup({
-  group: { type, restaurants, namesWithoutHours },
+  group: { type, restaurants, withoutHours },
   listNames,
 }: {
   group: TypeOnDay;
@@ -256,28 +257,42 @@ function TypeGroup({
           ))}
         </ul>
       )}
-      {listNames && namesWithoutHours.length > 0 && (
+      {listNames && withoutHours.length > 0 && (
         <ul className="pt-1">
-          {namesWithoutHours.map((name) => (
-            <li key={name} className="py-1.5 font-semibold leading-snug">
-              {name}
+          {withoutHours.map((place) => (
+            <li
+              key={place.id}
+              className="flex items-center gap-2.5 py-1.5 font-semibold leading-snug"
+            >
+              <RestaurantBadge place={place} />
+              {place.name}
             </li>
           ))}
         </ul>
       )}
-      {!listNames && namesWithoutHours.length > 0 && (
-        <p className="pt-1 text-muted text-sm">
-          No hours listed: <span className="text-ink">{namesWithoutHours.join(", ")}</span>
-        </p>
+      {!listNames && withoutHours.length > 0 && (
+        <div className="pt-1 text-sm">
+          <p className="text-muted">No hours listed:</p>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-x-3 gap-y-2 pt-1.5">
+            {withoutHours.map((place) => (
+              <li key={place.id} className="flex items-center gap-2 leading-snug">
+                <RestaurantBadge place={place} />
+                {place.name}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
 }
 
-function RestaurantRow({ restaurant: { name, state } }: { restaurant: RestaurantOnDay }) {
+function RestaurantRow({ restaurant }: { restaurant: RestaurantOnDay }) {
+  const { name, state } = restaurant;
   const status = statusOf(state);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
+    <li className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 py-1.5">
+      <RestaurantBadge place={restaurant} />
       <span className="flex-1 basis-32">
         <span
           className={`block leading-snug ${status === "closed" ? "text-muted" : "font-semibold"}`}

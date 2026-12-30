@@ -137,6 +137,16 @@ const factsByFeedId = new Map(
   ),
 );
 
+const nameByFeedId = new Map(
+  Object.values(feedIdsByLandAndType).flatMap((byType) =>
+    Object.values(byType).flatMap((restaurants) =>
+      Object.entries(restaurants).map(([name, id]) => [id, name] as const),
+    ),
+  ),
+);
+export const parkRestaurantNames = [...nameByFeedId.values()];
+export const restaurantNameFor = (id: string) => nameByFeedId.get(id);
+
 const parkNames = new Set([...parkByFeedId.values()].map(({ name }) => name));
 const isLand = (name: string) => !parkNames.has(name);
 const places = Object.keys(feedIdsByLandAndType);

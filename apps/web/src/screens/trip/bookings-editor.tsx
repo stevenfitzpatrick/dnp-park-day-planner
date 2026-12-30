@@ -29,6 +29,7 @@ import {
 } from "../../ui/controls.tsx";
 import { focusFirstError, focusOnMount } from "../../ui/focus.ts";
 import { Badge } from "../../ui/layout.tsx";
+import { BookingPlaceBadge } from "../../ui/restaurant-art.tsx";
 import { type BookingDraft, useBookingDraft } from "./booking-draft.tsx";
 
 type Kind = Booking["kind"];
@@ -300,7 +301,10 @@ function BookingForm({
           error={errors.choice}
           options={[
             { id: "", name: "Choose one" },
-            ...listedPlaces(snapshot, words.places),
+            ...listedPlaces(snapshot, words.places).map((place) => ({
+              ...place,
+              ...(words.forPeople && { icon: <BookingPlaceBadge place={place} /> }),
+            })),
             { id: ELSEWHERE, name: "Somewhere else" },
           ]}
           onChange={(choice) => {
