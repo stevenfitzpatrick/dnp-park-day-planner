@@ -171,6 +171,9 @@ const iconButtonStyles = {
   onCard: "text-accent hover:bg-paper",
 };
 
+const iconButtonClass = (variant: keyof typeof iconButtonStyles) =>
+  `grid size-[44px] shrink-0 place-items-center rounded-full ${iconButtonStyles[variant]}`;
+
 export function IconButton({
   label,
   variant = "onNight",
@@ -187,7 +190,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       onClick={(event) => onPress(event.currentTarget)}
-      className={`grid size-[44px] shrink-0 place-items-center rounded-full ${iconButtonStyles[variant]}`}
+      className={iconButtonClass(variant)}
     >
       {children}
     </SdkButton>
@@ -469,12 +472,14 @@ export function ToggleList({
 }
 
 export function ConfirmButton({
+  look = "text",
   label,
   title,
   description,
   confirmLabel,
   onConfirm,
 }: {
+  look?: "text" | "icon";
   label: ReactNode;
   title: string;
   description: string;
@@ -483,7 +488,11 @@ export function ConfirmButton({
 }) {
   return (
     <AlertDialog>
-      <AlertDialogTrigger className={buttonClass("quiet")}>{label}</AlertDialogTrigger>
+      <AlertDialogTrigger
+        className={look === "icon" ? iconButtonClass("onCard") : buttonClass("quiet")}
+      >
+        {label}
+      </AlertDialogTrigger>
       <AlertDialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <AlertDialogContent className="fixed inset-0 m-auto h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-[24px] text-ink">
         <AlertDialogTitle className="font-bold text-title text-xl">{title}</AlertDialogTitle>
@@ -845,6 +854,32 @@ export function TextField({ label, value, error, onChange }: InputProps) {
         onValueChange={(next) => onChange(next)}
         className={`${inputBox} w-56 px-3`}
       />
+    </LabelledField>
+  );
+}
+
+export function EmailField({
+  label,
+  value,
+  error,
+  action,
+  onChange,
+}: InputProps & { action?: ReactNode }) {
+  return (
+    <LabelledField label={label} labelAbove error={error}>
+      <div className="flex w-full items-center gap-2">
+        <Input
+          type="email"
+          value={value}
+          maxLength={254}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          onValueChange={(next) => onChange(next)}
+          className={`${inputBox} flex-1 px-3`}
+        />
+        {action}
+      </div>
     </LabelledField>
   );
 }

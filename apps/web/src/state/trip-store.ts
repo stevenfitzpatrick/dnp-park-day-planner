@@ -8,6 +8,8 @@ import { loadTrip, saveTrip, TRIP_KEY } from "./storage.ts";
 import { newTrip, onToday, type Trip, type TripAction, tripReducer } from "./trip.ts";
 import {
   firstCopy,
+  type Invitation,
+  invitationSchema,
   isUnsent,
   LIBRARIES_KEY,
   type Library,
@@ -34,9 +36,14 @@ export type TripState = {
   progress: Progress;
   /** An open trip has been deleted, or is no longer shared. */
   lostTrip: boolean;
+  /** Trips other people want to share, waiting for a yes or no. */
+  invitations: Invitation[];
 };
 
-const listSchema = z.object({ trips: z.array(serverTripSchema) });
+const listSchema = z.object({
+  trips: z.array(serverTripSchema),
+  invitations: z.array(invitationSchema),
+});
 const outOfDateSchema = z.object({ current: serverTripSchema });
 
 export const isBlank = ({ stage, plan }: Trip) => stage === "setup" && plan.dates === null;
@@ -70,10 +77,12 @@ export function createTripStore() {
     libraries: loadLibraries(),
     progress: "idle",
     lostTrip: false,
+    invitations: [],
   });
   let state = load();
   const listeners = new Set<() => void>();
   const deleted = new Set<string>();
+  const answered = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let isSyncing = false;
   let syncAgain = false;
@@ -181,8 +190,9 @@ export function createTripStore() {
       if (!isSignedInAs(owner)) return;
     }
     if (!response.ok) throw new Unreachable();
-    const { trips } = listSchema.parse(await response.json());
+    const { trips, invitations } = listSchema.parse(await response.json());
     if (!isSignedInAs(owner)) return;
+    set({ invitations: invitations.filter(({ id }) => !answered.has(id)) });
     takeList(trips);
     for (let attempt = 0; attempt < MOST_ATTEMPTS; attempt++) {
       const unsent = libraryIn(state)?.trips.filter(isUnsent) ?? [];
@@ -234,7 +244,11 @@ export function createTripStore() {
     const { answer, account } = currentAccount();
     if (answer === "left" || answer === "removed") {
       if (libraryIn(state))
-        set({ libraries: state.libraries.filter(({ isHidden }) => isHidden), progress: "idle" });
+        set({
+          libraries: state.libraries.filter(({ isHidden }) => isHidden),
+          progress: "idle",
+          invitations: [],
+        });
       return;
     }
     if (answer !== "signed-in" || !account) return;
@@ -248,6 +262,7 @@ export function createTripStore() {
           { ...(own ?? { owner: account.email, openId: null, trips: [] }), isHidden: false },
           ...others.map((library) => ({ ...library, isHidden: true })),
         ],
+        invitations: [],
       });
     }
     void sync();
@@ -255,7 +270,7 @@ export function createTripStore() {
 
   const followOtherTabs = ({ key }: StorageEvent) => {
     if (key !== TRIP_KEY && key !== LIBRARIES_KEY) return;
-    state = { ...load(), progress: state.progress };
+    state = { ...load(), progress: state.progress, invitations: state.invitations };
     for (const listener of listeners) listener();
   };
 
@@ -292,6 +307,21 @@ export function createTripStore() {
     setLibrary({ openId: id, trips: [...library.trips, saved] });
     set({ local: newTrip });
     void sync();
+  };
+
+  const answerInvitation = async (
+    id: string,
+    ask: () => Promise<Response>,
+  ): Promise<"done" | "ended" | "unreachable"> => {
+    try {
+      const { ok, status } = await ask();
+      if (!ok && status !== 404 && status !== 403) return "unreachable";
+      answered.add(id);
+      set({ invitations: state.invitations.filter((invitation) => invitation.id !== id) });
+      return ok ? "done" : "ended";
+    } catch {
+      return "unreachable";
+    }
   };
 
   const store = {
@@ -354,6 +384,31 @@ export function createTripStore() {
       if (!dates || !open) return store.keepTheirs(clash);
       store.dispatch({ type: "set-visit", ...times, dates }, today);
       setSaved(open.id, (saved) => ({ ...saved, datesReceived: saved.datesReceived + 1 }));
+    },
+
+    accept: (id: string) =>
+      answerInvitation(id, async () => {
+        const response = await send(`/invitations/${id}/accept`, {});
+        if (!response.ok) return response;
+        const trip = serverTripSchema.parse(await response.json());
+        deleted.delete(trip.id);
+        const others = (libraryIn(state)?.trips ?? []).filter((saved) => saved.id !== trip.id);
+        setLibrary({ openId: trip.id, trips: [...others, firstCopy(trip)] });
+        return response;
+      }),
+
+    turnDown: (id: string) => answerInvitation(id, () => send(`/invitations/${id}`, {}, "DELETE")),
+
+    async leave(id: string): Promise<boolean> {
+      try {
+        const response = await send(`/trips/${id}/people/me`, {}, "DELETE");
+        if (!response.ok && response.status !== 404) return false;
+      } catch {
+        return false;
+      }
+      deleted.add(id);
+      drop([id]);
+      return true;
     },
 
     async deleteOpen(): Promise<boolean> {

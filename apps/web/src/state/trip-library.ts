@@ -58,6 +58,13 @@ export const serverTripSchema = z.object({
 });
 export type ServerTrip = z.infer<typeof serverTripSchema>;
 
+export const invitationSchema = z.object({
+  id: z.uuid(),
+  from: z.string(),
+  dates: planSchema.shape.dates,
+});
+export type Invitation = z.infer<typeof invitationSchema>;
+
 export const isUnsent = ({ base, trip }: SavedTrip): boolean => !isSame(base, trip.plan);
 
 export const subjectOf = (clash: Clash) => (clash.about === "dates" ? "dates" : clash.id);

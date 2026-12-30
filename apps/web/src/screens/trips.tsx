@@ -14,7 +14,7 @@ import { useBookingDraft } from "./trip/booking-draft.tsx";
 
 const shortDay = (day: string) => formatDay(day).replace(/^\w+ /, "");
 
-function tripName({ dates }: Pick<Plan, "dates">): string {
+export function tripName({ dates }: Pick<Plan, "dates">): string {
   if (!dates) return "Trip without dates";
   const [first, last] = [shortDay(dates.first), shortDay(dates.last)];
   if (first === last) return first;
