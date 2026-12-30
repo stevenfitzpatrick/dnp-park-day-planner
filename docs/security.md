@@ -39,6 +39,9 @@ matters too.
   the same 16 days, never the trip's own dates.
 - The browser asks ThemeParks.wiki for the whole resort's live feed. It too sees the visitor's IP
   address, and nothing about their trip.
+- Vercel also sends headers that stop browsers guessing file types, sharing the page's address with
+  other sites, or giving any page here the camera, microphone, location, payments or USB. Allow
+  location in `apps/web/vercel.json` when the park map needs it.
 - Data read back from storage is validated and discarded if it does not match.
 - Trip details stay in the browser unless someone signs in and saves a trip to their account. Anyone
   using that browser can read them. Signing out takes saved trips off the device, and so does losing
@@ -69,6 +72,8 @@ matters too.
   if a setting is shared with it by mistake.
 - Changes are accepted only from the app's own address. Never trust `*.vercel.app`: anyone can host
   there.
+- Deleting an account removes the person, their trips and favourites, their place on shared trips and
+  their invite. Copies already on their other devices stay until they sign out there.
 - Log an error's name, never its message. Database errors quote the trip being saved.
 
 ## If a secret leaks
