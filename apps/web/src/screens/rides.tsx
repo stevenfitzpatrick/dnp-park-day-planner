@@ -32,7 +32,7 @@ import { useTrip } from "../state/trip-context.tsx";
 import { FavouriteToggle, IconButton, TicketChoice } from "../ui/controls.tsx";
 import { glide } from "../ui/glide.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
-import { Badge, Section, Stack } from "../ui/layout.tsx";
+import { Badge, Section } from "../ui/layout.tsx";
 import { RideDetails } from "./ride-details.tsx";
 import { GroupHeading, RidesLoading, rideRow } from "./ride-row.tsx";
 import { Wait } from "./wait.tsx";
@@ -99,7 +99,7 @@ export function RidesScreen() {
     <>
       <PageTitle title="Rides" />
       <PageBody>
-        <Stack>
+        <div className="space-y-4 desk:mx-auto desk:max-w-[46rem] desk:space-y-6">
           {queues.status !== "unknown" && (
             <TicketChoice
               label="Park"
@@ -138,7 +138,7 @@ export function RidesScreen() {
                 rides={rides.unknown}
                 starring={starring}
               />
-              <Section title="About this list">
+              <Section title="About this list" roomy>
                 <div className="space-y-2 text-muted text-sm">
                   <p>
                     Green queues are up to {SHORT_WAIT_UP_TO} min, amber up to {MEDIUM_WAIT_UP_TO}{" "}
@@ -155,7 +155,7 @@ export function RidesScreen() {
               </Section>
             </>
           )}
-        </Stack>
+        </div>
       </PageBody>
     </>
   );
@@ -193,6 +193,7 @@ function QueueTimes({
     <Section
       title="Queue times"
       icon={Hourglass}
+      roomy
       action={
         <IconButton label="Refresh queue times" variant="onCard" onPress={refresh}>
           <RefreshCw
@@ -324,7 +325,7 @@ function NotOpen({
 }) {
   if (rides.length === 0) return null;
   return (
-    <Section title={title} icon={icon}>
+    <Section title={title} icon={icon} roomy>
       <RideRows
         rides={rides}
         aside={({ status }) =>
@@ -348,7 +349,7 @@ function RideRows({
   const { snapshot } = useTrip();
   const parkName = (id: string | null) => snapshot.parks.find((park) => park.id === id)?.name;
   return (
-    <ul className={rideRow.list}>
+    <ul>
       {rides.map((ride) => (
         <li
           key={ride.id}

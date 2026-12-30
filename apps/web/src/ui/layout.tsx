@@ -9,15 +9,19 @@ export function Section({
   title,
   icon: Icon,
   action,
+  roomy = false,
   children,
 }: {
   title: string;
   icon?: LucideIcon;
   action?: ReactNode;
+  roomy?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-3xl border border-line bg-surface p-[16px] desk:p-[24px]">
+    <section
+      className={`min-w-0 rounded-3xl border border-line bg-surface ${roomy ? "p-[20px] desk:p-[32px]" : "p-[16px] desk:p-[24px]"}`}
+    >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
         <h2 tabIndex={-1} className="flex items-center gap-2 font-bold text-title text-xl">
           {Icon && <Icon aria-hidden="true" size={22} className="shrink-0" />}

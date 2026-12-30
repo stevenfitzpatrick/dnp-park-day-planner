@@ -105,15 +105,7 @@ for (const width of [320, 360, 412])
     expect(new Set(tops).size).toBe(1);
   });
 
-test("the page keeps its place and full width while the queues load", async ({ page }) => {
-  await page.goto("/today");
-  const width = () =>
-    page
-      .getByRole("main")
-      .locator("section")
-      .last()
-      .evaluate((card) => card.getBoundingClientRect().right);
-  const otherPage = await width();
+test("the page keeps its place while the queues load", async ({ page }) => {
   const answer = Promise.withResolvers<void>();
   await showRides(page, () => answer.promise);
   await expect(page.getByText("Checking the queues.")).toBeVisible();
@@ -126,7 +118,6 @@ test("the page keeps its place and full width while the queues load", async ({ p
       ].map((part) => part.boundingBox()),
     );
   const loading = await places();
-  expect(await width()).toBe(otherPage);
   answer.resolve();
   await expect(star(page)).toBeVisible();
   expect(await places()).toEqual(loading);

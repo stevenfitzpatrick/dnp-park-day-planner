@@ -3,12 +3,10 @@ import { useFavourites } from "../state/favourites.ts";
 import { Bar } from "../ui/layout.tsx";
 
 export const rideRow = {
-  list: "@container",
-  row: "relative flex flex-wrap items-start justify-end gap-x-2 border-line border-t py-3.5 first:border-t-0 @min-[52rem]:grid @min-[52rem]:grid-cols-[2fr_3fr_13rem] @min-[52rem]:items-center @min-[52rem]:gap-x-6",
+  row: "relative flex flex-wrap items-start justify-end gap-x-2 border-line border-t py-3.5 first:border-t-0",
   name: "min-w-0 flex-1 basis-[6rem]",
-  aside:
-    "mr-[-10px] flex max-w-full items-center gap-1 @min-[52rem]:order-last @min-[52rem]:justify-end",
-  details: "basis-full pt-1.5 @min-[52rem]:pt-0",
+  aside: "mr-[-10px] flex max-w-full items-center gap-1",
+  details: "basis-full pt-1.5",
 };
 
 const nameWidths = ["w-[9rem]", "w-[11rem]", "w-[7rem]", "w-[10rem]"];
@@ -53,7 +51,7 @@ export function RidesLoading() {
 
 function LoadingRows({ count }: { count: number }) {
   return (
-    <div className={rideRow.list}>
+    <div>
       {Array.from({ length: count }, (_, row) => ({
         id: `row ${row}`,
         nameWidth: nameWidths[row % nameWidths.length] ?? "w-[9rem]",
