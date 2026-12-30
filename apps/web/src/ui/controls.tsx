@@ -587,6 +587,7 @@ const segmentedBox = `${inputBox} flex items-center tabular-nums focus-within:ou
 function LabelledField({
   label,
   hideLabel = false,
+  labelAbove = false,
   note,
   error,
   problem,
@@ -595,6 +596,7 @@ function LabelledField({
 }: {
   label: string;
   hideLabel?: boolean;
+  labelAbove?: boolean;
   note?: string | undefined;
   error: string | undefined;
   problem?: string;
@@ -605,16 +607,18 @@ function LabelledField({
     <Field
       {...(error !== undefined && { invalid: true })}
       {...(onBlur && { onBlur })}
-      className="group/field flex min-h-12 flex-wrap items-center justify-between gap-x-2"
+      className={`group/field flex ${labelAbove ? "flex-col items-start gap-1.5" : "min-h-12 flex-wrap items-center justify-between gap-x-2"}`}
     >
       <div
         className={
-          hideLabel
+          hideLabel || labelAbove
             ? "contents"
             : "flex flex-1 basis-20 flex-wrap items-baseline justify-between gap-x-2 desk:block"
         }
       >
-        <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>{label}</FieldLabel>
+        <FieldLabel className={hideLabel ? "sr-only" : labelAbove ? "font-medium" : fieldLabel}>
+          {label}
+        </FieldLabel>
         {note && <p className="text-muted text-sm">{note}</p>}
       </div>
       {children}
@@ -867,6 +871,7 @@ function SelectOption({ id, name, icon }: Option<string>) {
 export function SelectField<T extends string>({
   label,
   hideLabel = false,
+  labelAbove = false,
   value,
   options,
   error,
@@ -874,6 +879,7 @@ export function SelectField<T extends string>({
 }: {
   label: string;
   hideLabel?: boolean;
+  labelAbove?: boolean;
   value: T;
   options: Option<T>[];
   error?: string | undefined;
@@ -889,7 +895,7 @@ export function SelectField<T extends string>({
       : group.options.map(toItem),
   );
   return (
-    <LabelledField label={label} hideLabel={hideLabel} error={error}>
+    <LabelledField label={label} hideLabel={hideLabel} labelAbove={labelAbove} error={error}>
       <Select
         presentation="auto"
         items={items}
@@ -907,7 +913,7 @@ export function SelectField<T extends string>({
           <ChevronDown aria-hidden="true" size={18} className="shrink-0 text-accent" />
         </SelectTrigger>
         <SelectContent
-          align="end"
+          align={labelAbove ? "start" : "end"}
           sideOffset={8}
           collisionPadding={12}
           className={`${popupBox} max-h-[min(26rem,var(--available-height))] min-w-(--anchor-width) max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain p-[8px] data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:max-w-none`}
