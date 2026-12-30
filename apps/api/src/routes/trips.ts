@@ -1,11 +1,12 @@
 import { PLAN_VERSION, type Plan, planSchema } from "@planner/trip";
-import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Access, canOpen, isOwner } from "../access.ts";
 import type { Database } from "../db/database.ts";
-import { trip, tripShare, user } from "../db/schema.ts";
+import { trip, user } from "../db/schema.ts";
 import { type AppEnv, readBody, readId, refuse } from "../http.ts";
+import { findInvitations } from "./invitations.ts";
 
 const TRIPS_PER_PERSON = 20;
 
@@ -53,18 +54,15 @@ export async function openOwnTrip(db: Database, access: Access, id: string) {
   return found;
 }
 
-const joinSharedTrips = (db: Database, { email }: Access) =>
-  db
-    .update(tripShare)
-    .set({ joinedAt: new Date() })
-    .where(and(eq(tripShare.email, email), isNull(tripShare.joinedAt)));
-
 export const tripRoutes = (db: Database) =>
   new Hono<AppEnv>()
     .get("/", async (c) => {
       const access = c.get("access");
-      await joinSharedTrips(db, access);
-      return c.json({ trips: await findTrips(db, access) });
+      const [trips, invitations] = await Promise.all([
+        findTrips(db, access),
+        findInvitations(db, access),
+      ]);
+      return c.json({ trips, invitations });
     })
     .post("/", async (c) => {
       const access = c.get("access");

@@ -21,7 +21,14 @@ it. The API is `apps/api`: Hono, Drizzle and PostgreSQL on Neon.
   out. The rest answer 404.
 - **Errors are logged by name only.** Database errors quote the data being saved.
 - **Sharing never reveals who already uses the app.** A trip's owner sees someone's name, and that
-  they joined, only once that person has opened their trips after being added.
+  they joined, only once that person has accepted the trip.
+- **A shared trip has to be accepted.** Until then the person sees only who is asking and the dates,
+  and can't open the trip. Accepting shows their name and address to everyone on it, and the screen
+  says so first.
+- **An unused trip invite stops working after 14 days,** in case the address was mistyped. Adding the
+  person again starts it afresh. The owner sees the address back before it is saved, and can cancel.
+- **We send no email.** The owner passes on a link to the sign-in page, which holds nothing secret.
+- **Guests can leave a trip.** Only its owner can add or remove people.
 
 **Why Better Auth and not our own.** Sessions and Google's sign-in steps are easy to get subtly
 wrong. It has needed security fixes, so keep it up to date and keep its unused features off.

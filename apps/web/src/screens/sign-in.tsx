@@ -4,11 +4,12 @@ import { useTrip, useTrips } from "../state/trip-context.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 import { SignedIn, SignInWithGoogle } from "./account.tsx";
+import { Invitations } from "./invitations.tsx";
 import { SaveOffer } from "./trips.tsx";
 
 const NOT_INVITED = {
   title: "This Google account hasn't been invited",
-  body: "Ask whoever runs the app to invite the address you used, or sign in with another one. We haven't created an account for you.",
+  body: "Ask whoever sent you the link to add the address you used, or sign in with another one. Invites nobody uses end after 14 days. We haven't created an account for you.",
 };
 const DID_NOT_WORK = {
   title: "Signing in didn't work",
@@ -41,6 +42,7 @@ export function SignInScreen() {
               <p>{problem.body}</p>
             </Section>
           )}
+          <Invitations />
           <Section title={account ? "You're signed in" : "Your Google account"}>
             <Body answer={answer} account={account} />
           </Section>
