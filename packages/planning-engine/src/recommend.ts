@@ -1,5 +1,5 @@
 import { defaultConfig, type PlannerConfig, RULE_VERSION } from "./config.ts";
-import { type Evaluation, evaluateActivity } from "./evaluate.ts";
+import { childrenWithoutHeight, type Evaluation, evaluateActivity } from "./evaluate.ts";
 import type { Commitment, PartyMember, Preferences, Snapshot } from "./model.ts";
 import { addMinutes, type Instant, minutesBetween } from "./time.ts";
 import { walkMinutes } from "./travel.ts";
@@ -87,7 +87,7 @@ function decide(
     if (needHeight.length > 0)
       return {
         kind: "need-height",
-        members: snapshot.party.filter((m) => m.heightCm === null),
+        members: childrenWithoutHeight(snapshot.party),
         options: needHeight,
       };
     const needWait = blockedOnlyBy("wait-unknown");
