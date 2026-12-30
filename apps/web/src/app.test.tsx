@@ -36,6 +36,8 @@ const typeTime = async (user: User, field: string, time: string) => {
   const [hour] = within(screen.getByRole("group", { name: field })).getAllByRole("spinbutton");
   if (hour) await user.type(hour, time.replace(":", ""));
 };
+const edit = (user: User, part: string) =>
+  user.click(screen.getByRole("button", { name: `Edit ${part}` }));
 const answer = (name: string | RegExp) => screen.findByRole("heading", { level: 2, name });
 
 describe("Stars", () => {
@@ -366,7 +368,7 @@ describe("Trip", () => {
     expect(await screen.findByText("Early: rain")).toBeVisible();
     const rows = screen
       .getAllByRole("listitem")
-      .filter((row) => row.textContent.includes("January"));
+      .filter((row) => /January.*High/.test(row.textContent));
     expect(rows[0]).toHaveTextContent("Sun 20 JanuaryEarly: rainHigh 8°, low 2°85% chance");
     expect(rows[1]).toHaveTextContent("Mon 21 JanuaryUsual for JanuaryHigh 7°, low 2°Rain 4 days");
     vi.useRealTimers();
@@ -381,6 +383,7 @@ describe("Trip", () => {
 
   it("rejects an impossible height and treats it as unknown", async () => {
     const user = open("/trip");
+    await edit(user, "who's going");
     await user.clear(height());
     await user.type(height(), "1100");
     await user.tab();
@@ -399,6 +402,7 @@ describe("Trip", () => {
 
   it("stops stepping at the limits and starts from a typical height when empty", async () => {
     const user = open("/trip");
+    await edit(user, "who's going");
     await user.clear(height());
     await user.type(height(), "220{Enter}{ArrowUp}");
     expect(height()).toHaveValue("220");
@@ -411,6 +415,7 @@ describe("Trip", () => {
 
   it("asks for heights only when there are children, and never for adults", async () => {
     const user = open("/trip");
+    await edit(user, "who's going");
     expect(screen.getAllByRole("textbox", { name: /height/ })).toHaveLength(2);
     expect(screen.queryByRole("textbox", { name: /Adult \d height/ })).not.toBeInTheDocument();
     const children = screen.getByRole("textbox", { name: "Children" });
@@ -418,6 +423,71 @@ describe("Trip", () => {
     await user.type(children, "0{Enter}");
     expect(screen.queryByRole("textbox", { name: /height/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/ages and heights/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("A saved trip", () => {
+  const ownTrip = {
+    ...sampleTrip,
+    plan: {
+      ...sampleTrip.plan,
+      dates: { first: "2030-03-09", last: "2030-03-10" },
+      stay: { hotelId: "sequoia-lodge", extraMagicTime: null, breakfast: null, ticket: null },
+      bookings: sampleTrip.plan.bookings.slice(0, 1).map((booking) => ({
+        ...booking,
+        title: "Example lunch",
+        startsAt: "2030-03-12T11:15:00.000Z",
+      })),
+    },
+  };
+
+  it("reads like a booking, with nothing to change until a part is edited", async () => {
+    saveTrip(ownTrip);
+    const user = open("/trip");
+    const main = within(screen.getByRole("main"));
+    expect(main.getByRole("heading", { name: "Sequoia Lodge" })).toBeVisible();
+    expect(main.getByText("2 days, 1 night")).toBeVisible();
+    expect(main.getByText("Breakfast not added")).toBeVisible();
+    expect(main.getByText("Example lunch")).toBeVisible();
+    expect(main.getByText("Outside your trip dates")).toBeVisible();
+    expect(main.queryAllByRole("textbox")).toHaveLength(0);
+    expect(main.queryAllByRole("switch")).toHaveLength(0);
+
+    await edit(user, "tickets and extras");
+    expect(main.getByRole("heading", { name: "Tickets and extras" })).toHaveFocus();
+    await user.click(main.getByRole("button", { name: "At the hotel" }));
+    await user.click(main.getByRole("button", { name: "Done" }));
+    expect(main.getByText("Breakfast at the hotel")).toBeVisible();
+    expect(main.getByRole("button", { name: "Edit tickets and extras" })).toHaveFocus();
+  });
+
+  it("keeps the dates open while they make no sense", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 2, 1, 12), toFake: ["Date"] });
+    saveTrip(ownTrip);
+    const user = open("/trip");
+    await edit(user, "dates");
+    fireEvent.change(screen.getByLabelText("Arrive"), { target: { value: "2030-03-20" } });
+    fireEvent.blur(screen.getByLabelText("Arrive"));
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByLabelText("Arrive")).toBeInvalid();
+    expect(loadTrip().plan.dates).toEqual(ownTrip.plan.dates);
+    vi.useRealTimers();
+  });
+
+  it("counts down cheerfully, and still says when the trip is only on this device", () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 2, 1, 12), toFake: ["Date"] });
+    saveTrip(ownTrip);
+    open("/trip");
+    expect(screen.getByText("8 sleeps until the magic begins!")).toBeVisible();
+    expect(screen.getByText("Saved on this device only.")).toBeVisible();
+    vi.useRealTimers();
+  });
+
+  it("opens the bookings for editing from the Today screen", async () => {
+    const user = open("/today");
+    await user.click(screen.getByRole("link", { name: "Add or change bookings" }));
+    expect(await screen.findByRole("heading", { name: "Bookings" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Table" })).toBeVisible();
   });
 });
 
@@ -432,6 +502,7 @@ describe("Moving between screens", () => {
 
   it("keeps a half-finished booking", async () => {
     const user = open("/trip");
+    await edit(user, "bookings");
     await user.click(screen.getByRole("button", { name: "Character meet" }));
     await user.type(screen.getByLabelText("Character"), "Example character");
     await user.click(screen.getByRole("link", { name: "Now" }));
@@ -502,6 +573,7 @@ describe("Adding a trip", () => {
     expect(screen.getByText("Nothing booked for today.")).toBeVisible();
 
     await user.click(screen.getByRole("link", { name: "Trip" }));
+    await edit(user, "bookings");
     await press(user, "Remove Bistrot Chez Rémy");
     await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));
     expect(await screen.findByText("Removed Bistrot Chez Rémy.")).toBeVisible();
@@ -560,6 +632,7 @@ describe("Adding a trip", () => {
     enterDates(day(1), day(3));
     await press(user, "Skip");
     await screen.findByRole("heading", { name: "Dates" });
+    await edit(user, "dates");
     enterDate("Leave", day(2));
     expect(screen.getByText("Saved")).toBeVisible();
     expect(loadTrip().plan.dates).toEqual({ first: day(1), last: day(2) });
@@ -572,6 +645,7 @@ describe("Adding a trip", () => {
     enterDate("Leave", day(7));
     await waitFor(() => expect(screen.getByLabelText("Arrive")).toBeValid());
     expect(loadTrip().plan.dates).toEqual({ first: day(5), last: day(7) });
+    await press(user, "Done");
     expect(screen.getByText("3 days, 2 nights")).toBeVisible();
   });
 

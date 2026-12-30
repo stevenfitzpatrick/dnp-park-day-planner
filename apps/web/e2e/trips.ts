@@ -27,7 +27,21 @@ export const newDevice = async (browser: Browser, email: string) => {
   return page;
 };
 
-export const saved = (page: Page) => page.getByText("Saved to your account.", { exact: true });
+export const editPreferences = (page: Page) =>
+  page.getByRole("button", { name: "Edit preferences" }).click();
+
+export const reachesAccount = async (page: Page, change: () => Promise<void>) => {
+  const sent = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/trips") &&
+      ["POST", "PUT"].includes(response.request().method()) &&
+      response.ok(),
+  );
+  await change();
+  await sent;
+};
+
+export const openTrip = (page: Page) => page.getByRole("button", { name: "Edit dates" });
 
 export const saveFirstTrip = async (page: Page, email: string) => {
   await openSignIn(page, [email]);
@@ -37,6 +51,8 @@ export const saveFirstTrip = async (page: Page, email: string) => {
   );
   await signIn(page, email);
   await page.goto("/trip");
-  await page.getByRole("button", { name: "Save to my account" }).click();
-  await expect(saved(page)).toBeVisible();
+  await reachesAccount(page, () =>
+    page.getByRole("button", { name: "Save to my account" }).click(),
+  );
+  await expect(page.getByText("Saved on this device")).toHaveCount(0);
 };

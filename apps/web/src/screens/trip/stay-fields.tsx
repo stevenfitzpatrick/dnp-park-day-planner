@@ -5,7 +5,7 @@ import { useTrip } from "../../state/trip-context.tsx";
 import { SelectField, ToggleChoice } from "../../ui/controls.tsx";
 import { HotelBadge, HotelPicture, RoundIcon } from "../../ui/hotel-art.tsx";
 
-const NOT_STAYING = "none";
+export const NOT_STAYING = "none";
 
 const stays = [
   { id: "", name: "Not sure yet", icon: <RoundIcon icon={CircleQuestionMark} /> },
@@ -53,27 +53,47 @@ function YesNoField({
 }
 
 export function StayFields() {
-  const { trip, dispatch } = useTrip();
-  const { stay } = trip.plan;
+  const { stay } = useTrip().trip.plan;
   const chosenHotel = hotels.find((hotel) => hotel.id === stay.hotelId);
-  const setStay = (change: Partial<Stay>) => dispatch({ type: "set-stay", change });
   return (
     <div className="space-y-4">
-      <SelectField
-        labelAbove
-        label="Hotel"
-        value={stay.hotelId ?? ""}
-        options={stays}
-        onChange={(id) => {
-          const hotel = hotels.find((h) => h.id === id);
-          setStay({
-            hotelId: id || null,
-            extraMagicTime: hotel ? hotel.hasExtraMagicTime : id === NOT_STAYING ? false : null,
-            breakfast: id === NOT_STAYING ? "none" : null,
-          });
-        }}
-      />
+      <HotelField />
       {chosenHotel && <HotelPicture hotel={chosenHotel} />}
+      <ExtrasFields />
+    </div>
+  );
+}
+
+function useStay() {
+  const { trip, dispatch } = useTrip();
+  const setStay = (change: Partial<Stay>) => dispatch({ type: "set-stay", change });
+  return { stay: trip.plan.stay, setStay };
+}
+
+export function HotelField() {
+  const { stay, setStay } = useStay();
+  return (
+    <SelectField
+      labelAbove
+      label="Hotel"
+      value={stay.hotelId ?? ""}
+      options={stays}
+      onChange={(id) => {
+        const hotel = hotels.find((h) => h.id === id);
+        setStay({
+          hotelId: id || null,
+          extraMagicTime: hotel ? hotel.hasExtraMagicTime : id === NOT_STAYING ? false : null,
+          breakfast: id === NOT_STAYING ? "none" : null,
+        });
+      }}
+    />
+  );
+}
+
+export function ExtrasFields() {
+  const { stay, setStay } = useStay();
+  return (
+    <div className="space-y-4">
       {stay.hotelId !== NOT_STAYING && (
         <>
           <YesNoField

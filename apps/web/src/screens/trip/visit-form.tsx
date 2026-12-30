@@ -31,11 +31,13 @@ const findError = (dates: TripDates | null, today: string) => {
 };
 
 export function VisitForm({
+  isSetup = false,
   onSubmitted,
   children,
 }: {
-  onSubmitted?: () => void;
-  children?: ReactNode;
+  isSetup?: boolean;
+  onSubmitted: () => void;
+  children: ReactNode;
 }) {
   const { trip, dispatch } = useTrip();
   const [draft, setDraft] = useState(() => toDraft(trip.plan));
@@ -51,7 +53,7 @@ export function VisitForm({
     setError(dates ? found : undefined);
     setSaveState(found ? "unsaved" : "saved");
     if (!dates || found) {
-      if (onSubmitted && trip.plan.dates) dispatch({ type: "clear-visit" });
+      if (isSetup && trip.plan.dates) dispatch({ type: "clear-visit" });
       return;
     }
     dispatch({
@@ -66,7 +68,7 @@ export function VisitForm({
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.reportValidity()) {
-      dispatch({ type: "clear-visit" });
+      if (isSetup) dispatch({ type: "clear-visit" });
       return;
     }
     const found = findError(draft.dates, today);
@@ -75,7 +77,7 @@ export function VisitForm({
       focusFirstError(form);
       return;
     }
-    onSubmitted?.();
+    onSubmitted();
   };
 
   return (
@@ -111,13 +113,12 @@ export function VisitForm({
         value={draft.departureTime}
         onChange={(departureTime) => change({ departureTime })}
       />
-      {onSubmitted ? (
-        children
-      ) : (
+      {!isSetup && (
         <p role="status" className={`min-h-6 ${saveState === "saved" ? "text-good" : "text-warn"}`}>
           {saveMessages[saveState]}
         </p>
       )}
+      {children}
     </form>
   );
 }

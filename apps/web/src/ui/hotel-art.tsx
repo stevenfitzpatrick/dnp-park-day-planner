@@ -53,7 +53,18 @@ export function HotelBadge({ hotelId }: { hotelId: string }) {
   return <img src={art.badge} alt="" width={32} height={32} className="size-[32px]" />;
 }
 
-export function HotelPicture({ hotel }: { hotel: Hotel }) {
+const pictureShapes = {
+  whole: "h-auto rounded-2xl",
+  banner: "aspect-2/1 rounded-t-[calc(var(--radius-3xl)-1px)] object-cover object-bottom",
+};
+
+export function HotelPicture({
+  hotel,
+  shape = "whole",
+}: {
+  hotel: Hotel;
+  shape?: keyof typeof pictureShapes;
+}) {
   const shade = useSyncExternalStore(theme.subscribe, theme.current);
   const art = artByHotel.get(hotel.id);
   if (!art) return null;
@@ -63,7 +74,7 @@ export function HotelPicture({ hotel }: { hotel: Hotel }) {
       alt={`Drawing of ${hotel.name}`}
       width={960}
       height={636}
-      className="h-auto w-full rounded-2xl"
+      className={`w-full ${pictureShapes[shape]}`}
     />
   );
 }

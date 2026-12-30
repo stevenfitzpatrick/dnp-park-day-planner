@@ -96,6 +96,7 @@ import {
   useState,
 } from "react";
 import { Link } from "react-router";
+import { focusOnMount } from "./focus.ts";
 
 const toaster = createToaster({ duration: 6000 });
 
@@ -177,16 +178,19 @@ const iconButtonClass = (variant: keyof typeof iconButtonStyles) =>
 export function IconButton({
   label,
   variant = "onNight",
+  takesFocus = false,
   onPress,
   children,
 }: {
   label: string;
   variant?: keyof typeof iconButtonStyles;
+  takesFocus?: boolean;
   onPress: (button: Element) => void;
   children: ReactNode;
 }) {
   return (
     <SdkButton
+      ref={takesFocus ? focusOnMount : undefined}
       aria-label={label}
       title={label}
       onClick={(event) => onPress(event.currentTarget)}

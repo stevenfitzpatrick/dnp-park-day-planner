@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { expectAccessible, invitePerson } from "./accounts.ts";
-import { newDevice, saved, saveFirstTrip } from "./trips.ts";
+import { editPreferences, newDevice, openTrip, reachesAccount, saveFirstTrip } from "./trips.ts";
 
 test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
 
@@ -36,13 +36,14 @@ test("a shared trip is accepted, changed by its guest, then taken back", async (
   await expect(other.getByRole("heading", { name: "No trip yet" })).toHaveCount(0);
   await expectAccessible(other);
   await accept(other).click();
-  await expect(other.getByText("Shared trip, saved.")).toBeVisible();
+  await expect(openTrip(other)).toBeVisible();
   await expect(other.getByRole("button", { name: "Delete this trip" })).toHaveCount(0);
+  await editPreferences(other);
   const before = await thrills(other).isChecked();
-  await thrills(other).click();
-  await expect(other.getByText("Shared trip, saved.")).toBeVisible();
+  await reachesAccount(other, () => thrills(other).click());
 
   await page.reload();
+  await editPreferences(page);
   await expect(thrills(page)).toBeChecked({ checked: !before });
   await shareButton(page).click();
   await panel.getByRole("button", { name: /^Remove/ }).click();
@@ -66,7 +67,7 @@ test("a guest can see who is on the trip, and leave it", async ({ browser, page 
   await expect(other.getByText("You've left the trip")).toBeVisible();
   await expect(other.getByRole("heading", { name: "No trip yet" })).toBeVisible();
   await page.reload();
-  await expect(saved(page)).toBeVisible();
+  await expect(openTrip(page)).toBeVisible();
 });
 
 test("an invite can be turned down, and a wrong address is caught or cancelled", async ({

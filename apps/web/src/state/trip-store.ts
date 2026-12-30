@@ -27,7 +27,7 @@ const SEND_AFTER = 800;
 const TRY_AGAIN_AFTER = 30_000;
 const MOST_ATTEMPTS = 5;
 
-type Progress = "idle" | "sending" | "waiting" | "full";
+type Progress = "idle" | "sending" | "retrying" | "waiting" | "full";
 
 export type TripState = {
   /** The trip that lives on this device only, or the one being added. */
@@ -215,10 +215,11 @@ export function createTripStore() {
     }
     isSyncing = true;
     clearTimeout(timer);
-    set({ progress: "sending" });
+    const attempt = state.progress === "idle" ? "sending" : "retrying";
+    set({ progress: attempt });
     try {
       await syncOnce(owner);
-      if (state.progress === "sending") set({ progress: hasUnsent(state) ? "waiting" : "idle" });
+      if (state.progress === attempt) set({ progress: hasUnsent(state) ? "waiting" : "idle" });
     } catch {
       set({ progress: "waiting" });
     }
