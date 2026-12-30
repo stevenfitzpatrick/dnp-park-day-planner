@@ -653,6 +653,38 @@ export function Panel({
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <PanelContent title={title}>{children}</PanelContent>
+    </Dialog>
+  );
+}
+
+export function PanelLink({
+  title,
+  label,
+  spokenLabel,
+  children,
+}: {
+  title: string;
+  label: string;
+  spokenLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger
+        aria-label={spokenLabel}
+        className="-my-2.5 min-h-[44px] pr-3 text-left font-semibold text-accent text-sm underline underline-offset-4 hover:decoration-2"
+      >
+        {label}
+      </DialogTrigger>
+      <PanelContent title={title}>{children}</PanelContent>
+    </Dialog>
+  );
+}
+
+function PanelContent({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <>
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
@@ -669,7 +701,7 @@ export function Panel({
         </div>
         {children}
       </DialogContent>
-    </Dialog>
+    </>
   );
 }
 

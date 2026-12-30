@@ -31,6 +31,7 @@ import { FoldingList } from "../ui/controls.tsx";
 import { Section } from "../ui/layout.tsx";
 import { RestaurantBadge } from "../ui/restaurant-art.tsx";
 import { useDay } from "./day-cards.tsx";
+import { SeeMenu } from "./restaurant-menu.tsx";
 
 export function Restaurants({ day: picked }: { day?: string }) {
   const { day, label } = useDay(picked);
@@ -265,7 +266,7 @@ function TypeGroup({
               className="flex items-center gap-2.5 py-1.5 font-semibold leading-snug"
             >
               <RestaurantBadge place={place} />
-              {place.name}
+              <PlaceWithMenu place={place} />
             </li>
           ))}
         </ul>
@@ -277,13 +278,22 @@ function TypeGroup({
             {withoutHours.map((place) => (
               <li key={place.id} className="flex items-center gap-2 leading-snug">
                 <RestaurantBadge place={place} />
-                {place.name}
+                <PlaceWithMenu place={place} />
               </li>
             ))}
           </ul>
         </div>
       )}
     </div>
+  );
+}
+
+function PlaceWithMenu({ place: { id, name } }: { place: { id: string; name: string } }) {
+  return (
+    <span className="min-w-0">
+      <span className="block">{name}</span>
+      <SeeMenu id={id} name={name} />
+    </span>
   );
 }
 
@@ -300,6 +310,7 @@ function RestaurantRow({ restaurant }: { restaurant: RestaurantOnDay }) {
           {name}
         </span>{" "}
         <span className="block text-muted text-sm tabular-nums">{describe(state)}</span>
+        <SeeMenu id={restaurant.id} name={name} />
       </span>
       <StatusPill status={status}>{statuses[status].name}</StatusPill>
     </li>

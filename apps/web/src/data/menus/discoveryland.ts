@@ -1,0 +1,105 @@
+import {
+  counterCost,
+  counterDrinks,
+  counterMenu,
+  dishes,
+  juice,
+  kidsDrink,
+  type Menu,
+  menu,
+  milkAndBeer,
+  saladMenu,
+  salads,
+  setMenu,
+} from "./menu.ts";
+
+export const discoveryland: Record<string, Menu> = {
+  "Café Hyperion": menu("P1DR01_cafe-hyperion", {
+    food: "Burgers, nuggets and salads",
+    menuDate: "November 2026",
+    adultSets: [
+      counterMenu(
+        "Cheeseburger or vegan burger menu",
+        17.5,
+        ["Cheeseburger", "Plant-based burger (vegan)"],
+        "Fries or salad",
+      ),
+      counterMenu(
+        "Chicken or fish burger menu",
+        16.5,
+        ["Chicken burger", "Fish burger"],
+        "Fries or salad",
+      ),
+      saladMenu,
+    ],
+    childSets: [
+      setMenu("Children's menu, 3 to 11", 10.5, {
+        Mains: ["Small cheeseburger", "Small chicken burger", "Four chicken nuggets"],
+        Side: ["Fries or cherry tomatoes"],
+        Treat: [
+          "Filled doughnut balls, apple purée, mini cheese, drinking yoghurt or mini ice cream",
+        ],
+        Drink: kidsDrink,
+      }),
+    ],
+    mains: dishes({
+      "Chicken burger": 11,
+      "Fish burger": 11,
+      Cheeseburger: 12,
+      "Plant-based burger (vegan)": 12,
+      ...salads,
+      "Chicken nuggets, six or nine": [7.5, 10.5],
+    }),
+    childDishes: dishes({
+      "Four chicken nuggets": 5.5,
+      "Small chicken burger": 7,
+      "Small cheeseburger": 7,
+    }),
+    sides: dishes({ "Side salad": 3.3, Fries: 4.5 }),
+    desserts: dishes({
+      Yoghurt: 3,
+      Brownie: 3.8,
+      "Bag of fruit": 4,
+      Cookie: 4.3,
+      "Chocolate mousse cake": 5,
+      "Ice creams": [3.5, 4.5],
+      "Sweet snack with a drink": 7,
+    }),
+    drinks: dishes({ ...counterDrinks, ...juice, ...milkAndBeer }),
+    cost: counterCost(15, 17.5, 10.5),
+  }),
+  "Rocket Café": menu("P1DR03_rocket-caf%C3%A9", {
+    food: "Waffles, chicken bites and slush drinks",
+    menuDate: "November 2026",
+    mains: dishes({ "Crispy chicken bites": 8 }),
+    sides: dishes({ "Cheese puffs": 3.3 }),
+    desserts: dishes({
+      "Apple purée": 2.3,
+      "Ice creams": [3.5, 4],
+      "Sugar waffle": 5,
+      "Chocolate hazelnut waffle": 5.5,
+      "Filled chocolate and pistachio biscuit": 6,
+      "Waffle with a hot or cold drink": 8,
+      "Whipped cream": 1,
+    }),
+    drinks: dishes({ ...counterDrinks, ...juice, "Slush drink, 25 or 50 cl": [3.5, 6] }),
+  }),
+  "Cool Station": menu("P1DR02_cool-station", {
+    food: "Crêpes and biscuits",
+    menuDate: "April 2026",
+    desserts: dishes({
+      "Chocolate and hazelnut cookie (vegan)": 3.5,
+      "Sugar crêpe": 4,
+      "Chocolate hazelnut crêpe": 4.5,
+      "Filled pistachio biscuit": 6,
+      "Whipped cream": 1,
+      "Crêpe with a hot or cold drink": 7,
+      "Filled biscuit with a hot or cold drink": 8,
+    }),
+    drinks: dishes({
+      "Soft drinks, 50 cl": 4.2,
+      "Water, 50 cl": 3.5,
+      "Coffee, tea and hot chocolate": [3.3, 4.2],
+    }),
+  }),
+};

@@ -34,6 +34,14 @@ names. The same limits apply: drawn by us from looking at the building, never tr
 with no characters, logos, signs or lettering, including those of outside brands such as McDonald's
 and Starbucks. Revisit this with the hotels before the site is promoted widely.
 
+**Menus.** The owner decided on 30 December 2026 to show what each restaurant serves and costs. Type
+in the dish and the price only, naming the dish in our own plain words. Never copy the menu's
+descriptions, layout, pictures or invented dish names, and never list allergens, because a mistake
+could hurt someone. Show the menu's date and the day we checked it, and link to the official menu.
+The owner then asked for every restaurant, so on that day we read each restaurant's published menu once,
+by looking at its page. That was a single read to type in facts, not a feed: never fetch them on a
+schedule, and never commit the PDFs or pictures of them.
+
 ## Disney content and AI
 
 Disney's [terms](https://disneytermsofuse.com/english/) restrict automated copying, and its
