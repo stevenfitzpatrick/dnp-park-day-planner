@@ -21,8 +21,10 @@ fails, the release stops and the previous version stays up.
 In the [Google Cloud console](https://console.cloud.google.com/auth/overview), create a project, then:
 
 1. Under **Branding**, name the app and give a support email address. Leave the logo empty.
-2. Under **Audience**, choose **External**, then **Publish app**. Only the basic name and email
-   permissions are used, so Google needs no review.
+2. Under **Audience**, choose **External** and add the owner's address as a test user. Leave the status
+   as Testing: for the basic name and email permissions Google
+   [shows no warning and needs no tester list](https://support.google.com/cloud/answer/15549945?hl=en).
+   Publishing needs a home page and a privacy policy link, so it waits for the app's privacy page.
 3. Under **Clients**, create a **Web application** client with this one redirect address:
    `https://dnp-park-day-planner.vercel.app/api/auth/callback/google`
 
