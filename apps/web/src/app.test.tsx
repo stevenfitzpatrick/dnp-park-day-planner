@@ -113,7 +113,7 @@ describe("Live weather", () => {
 describe("Next parade and show", () => {
   const header = () => screen.getByRole("banner");
 
-  it("shows the next real times with the park and a visible credit", async () => {
+  it("opens only the parade from the parade time, and only the show from the show time", async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 54), toFake: ["Date"] });
     const listing = (name: string, externalId: string, time: string) => ({
       entityType: "SHOW",
@@ -130,12 +130,18 @@ describe("Next parade and show", () => {
     vi.stubGlobal("fetch", async () => Response.json({ liveData }));
     open("/app");
     const parade = await within(header()).findByRole("button", { name: "Parade 17:30" });
-    expect(within(header()).getByRole("button", { name: "Show 18:05" })).toBeVisible();
+    const show = within(header()).getByRole("button", { name: "Show 18:05" });
     expect(header()).not.toHaveTextContent("lunch");
     fireEvent.click(parade);
-    const popover = await screen.findByRole("dialog", { hidden: true });
-    expect(popover).toHaveTextContent("17:30Example ParadeParade, in 36 min, Disneyland Park");
-    expect(popover).toHaveTextContent("18:05Example MusicalShow, in 1 h 11 min, Disneyland Park");
+    const parades = await screen.findByRole("dialog", { hidden: true });
+    expect(parades).toHaveTextContent("17:30Example ParadeParade, in 36 min, Disneyland Park");
+    expect(parades).not.toHaveTextContent("Example Musical");
+    fireEvent.click(parade);
+    await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).toBeNull());
+    fireEvent.click(show);
+    const shows = await screen.findByRole("dialog", { hidden: true });
+    expect(shows).toHaveTextContent("18:05Example MusicalShow, in 1 h 11 min, Disneyland Park");
+    expect(shows).not.toHaveTextContent("Example Parade");
     vi.useRealTimers();
   });
 

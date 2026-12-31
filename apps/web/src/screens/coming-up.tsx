@@ -15,7 +15,13 @@ import { FireworkIcon } from "../ui/firework-icon.ts";
 import { formatDuration } from "../ui/format.ts";
 import { ShowName } from "../ui/show-name.tsx";
 
-type Row = { id: string; name: ReactNode; startsAt: Instant; detail: string };
+type Row = {
+  id: string;
+  kind: PerformanceKind | "booking";
+  name: ReactNode;
+  startsAt: Instant;
+  detail: string;
+};
 
 type Kind = { kind: PerformanceKind; label: string; icon: LucideIcon };
 
@@ -64,6 +70,7 @@ export function ComingUp() {
   const rows: Row[] = [
     ...upcoming.map(({ kind, label, code, name, park, startsAt }) => ({
       id: `${kind} ${code}`,
+      kind,
       name: <ShowName code={code} name={name} />,
       startsAt,
       detail: [label, `in ${formatDuration(minutesBetween(now, startsAt))}`, park]
@@ -74,6 +81,7 @@ export function ComingUp() {
       ? [
           {
             id: "booking",
+            kind: "booking" as const,
             name: booking.commitment.title,
             startsAt: booking.commitment.startsAt,
             detail: booking.leaveBy
@@ -96,7 +104,13 @@ export function ComingUp() {
         </Tag>
       )}
       {tags.map(({ kind, label, icon, startsAt }) => (
-        <Tag key={kind} rows={rows} missing={missing} busy={booking !== null} icon={icon}>
+        <Tag
+          key={kind}
+          rows={rows.filter((row) => row.kind === kind)}
+          missing={kind === "fireworks" ? missing : ""}
+          busy={booking !== null}
+          icon={icon}
+        >
           <span>
             {label} <strong className="clock-face">{formatParisTime(startsAt)}</strong>
           </span>
