@@ -173,6 +173,26 @@ export function IconButton({
   );
 }
 
+export function WholeRowButton({
+  label,
+  onPress,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <SdkButton
+      aria-label={label}
+      onClick={onPress}
+      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border border-field pr-3 pl-2 font-semibold text-accent text-sm after:absolute after:inset-0 hover:bg-paper"
+    >
+      {children}
+    </SdkButton>
+  );
+}
+
 const burst = Array.from({ length: 11 }, (_, i) => {
   const angle = (2 * Math.PI * i) / 11;
   const distance = 24 + ((i * 7) % 16);

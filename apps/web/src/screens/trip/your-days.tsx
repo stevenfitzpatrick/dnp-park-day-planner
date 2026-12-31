@@ -4,6 +4,7 @@ import type { Booking } from "../../state/trip.ts";
 import { bookingPartySize, bookingsOn } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Badge } from "../../ui/layout.tsx";
+import { AddToDay } from "./add-to-day.tsx";
 import { BookingsEditor } from "./bookings-editor.tsx";
 import { DayParkHours, DayShowsAndRestaurants } from "./day-outlook.tsx";
 import { DoneButton, EditablePart } from "./editable-part.tsx";
@@ -61,25 +62,39 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
   const bookings = bookingsOn(trip, day);
   const [, number] = formatDay(day).split(" ");
   return (
-    <li className="relative flex gap-4 pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
-      <span
-        aria-hidden="true"
-        className="relative grid size-[44px] shrink-0 place-items-center rounded-full bg-accent font-bold text-lg text-on-accent"
-      >
-        {number}
-      </span>
-      <div className="min-w-0 flex-1 pt-2">
-        <h3 className="font-bold">{formatDay(day)}</h3>
-        {isInTrip ? <DayParkHours day={day} /> : <Badge tone="warn">Outside your trip dates</Badge>}
-        {day === dates?.first && arrivesAt && (
-          <p className="text-muted text-sm">Arrive about {formatParisTime(arrivesAt)}</p>
-        )}
-        {day === dates?.last && leavesAt && (
-          <p className="text-muted text-sm">Leave about {formatParisTime(leavesAt)}</p>
-        )}
-        {bookings.length === 0 ? (
-          <p className="text-muted text-sm">Nothing booked</p>
-        ) : (
+    <li className="relative pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
+      <div className="relative flex gap-4">
+        <span
+          aria-hidden="true"
+          className="relative grid size-[44px] shrink-0 place-items-center rounded-full bg-accent font-bold text-lg text-on-accent"
+        >
+          {number}
+        </span>
+        <div className="min-w-0 flex-1 pt-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-bold">{formatDay(day)}</h3>
+            {isInTrip && (
+              <div className="-my-[6px] flex">
+                <AddToDay day={day} />
+              </div>
+            )}
+          </div>
+          {isInTrip ? (
+            <DayParkHours day={day} />
+          ) : (
+            <Badge tone="warn">Outside your trip dates</Badge>
+          )}
+          {day === dates?.first && arrivesAt && (
+            <p className="text-muted text-sm">Arrive about {formatParisTime(arrivesAt)}</p>
+          )}
+          {day === dates?.last && leavesAt && (
+            <p className="text-muted text-sm">Leave about {formatParisTime(leavesAt)}</p>
+          )}
+          {bookings.length === 0 && <p className="text-muted text-sm">Nothing booked</p>}
+        </div>
+      </div>
+      <div className="pl-[60px]">
+        {bookings.length > 0 && (
           <ul>
             {bookings.map((booking) => (
               <BookingRow key={booking.id} booking={booking} />

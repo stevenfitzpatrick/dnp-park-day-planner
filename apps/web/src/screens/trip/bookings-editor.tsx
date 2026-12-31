@@ -205,21 +205,31 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
           );
         })}
       </ul>
-      <fieldset>
-        <legend className="mb-2 font-medium">Add a booking</legend>
-        <div className="flex flex-wrap gap-2">
-          {kindOrder.map((kind) => (
-            <Button
-              key={kind}
-              onClick={() => open(newDraft(kind, newBookingDay(trip), trip.plan.party.length))}
-            >
-              <Plus aria-hidden="true" size={18} /> {kinds[kind].add}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
+      <NewBookingChoice day={newBookingDay(trip)} onChoose={open} />
       {children}
     </>
+  );
+}
+
+export function NewBookingChoice({
+  day,
+  onChoose,
+}: {
+  day: string;
+  onChoose: (draft: BookingDraft) => void;
+}) {
+  const { party } = useTrip().trip.plan;
+  return (
+    <fieldset>
+      <legend className="mb-2 font-medium">Add a booking</legend>
+      <div className="flex flex-wrap gap-2">
+        {kindOrder.map((kind) => (
+          <Button key={kind} onClick={() => onChoose(newDraft(kind, day, party.length))}>
+            <Plus aria-hidden="true" size={18} /> {kinds[kind].add}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -238,16 +248,18 @@ const listedPlaces = ({ areas, parks }: Snapshot, places: Place[]) =>
 
 type BookingErrors = { [field in "choice" | "title" | "time" | "areaId"]?: string | undefined };
 
-function BookingForm({
+export function BookingForm({
   draft,
   setDraft,
   takesFocus,
+  asksDay = true,
   onSave,
   onCancel,
 }: {
   draft: BookingDraft;
   setDraft: (draft: BookingDraft) => void;
   takesFocus: boolean;
+  asksDay?: boolean;
   onSave: (booking: Booking) => void;
   onCancel: () => void;
 }) {
@@ -349,7 +361,7 @@ function BookingForm({
       ) : (
         draft.areaId && <p className="text-muted text-sm">In {placeName(snapshot, draft.areaId)}</p>
       )}
-      {days.length > 1 && (
+      {asksDay && days.length > 1 && (
         <SelectField
           label="Day"
           value={draft.day}
