@@ -75,7 +75,7 @@ function OpeningHours({ day }: { day: string }) {
   const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
     return (
-      <p className="min-h-[106.8125rem] desk:min-h-[87.0625rem] text-muted">
+      <p className="min-h-[112.8125rem] desk:min-h-[87.0625rem] text-muted">
         Checking opening hours
       </p>
     );
