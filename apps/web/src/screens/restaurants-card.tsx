@@ -7,7 +7,6 @@ import {
   Clock,
   Coffee,
   ConciergeBell,
-  Hotel,
   Hourglass,
   IceCreamCone,
   type LucideIcon,
@@ -46,7 +45,6 @@ export function Restaurants({ day: picked }: { day?: string }) {
   return (
     <Section title="Restaurants" icon={Utensils} action={label}>
       <OpeningHours day={day} />
-      <InTheHotels />
     </Section>
   );
 }
@@ -77,7 +75,7 @@ function OpeningHours({ day }: { day: string }) {
   const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
     return (
-      <p className="min-h-[102.6875rem] desk:min-h-[82.9375rem] text-muted">
+      <p className="min-h-[106.8125rem] desk:min-h-[87.0625rem] text-muted">
         Checking opening hours
       </p>
     );
@@ -94,18 +92,21 @@ function OpeningHours({ day }: { day: string }) {
         </p>
       )}
       <FoldingList
-        label="Restaurants by land"
+        label="Restaurants by area"
         startOpen={lands !== null}
-        sections={[...(lands ?? []), villageOnDay(day)].map((land) => ({
-          id: land.name,
-          title: land.name,
-          summary: <LandSummary land={land} />,
-          content: land.hasHours ? (
-            <RestaurantsByType types={land.types} saysNoHours />
-          ) : (
-            <VillageRestaurants types={land.types} />
-          ),
-        }))}
+        sections={[
+          ...[...(lands ?? []), villageOnDay(day)].map((land) => ({
+            id: land.name,
+            title: land.name,
+            summary: <LandSummary land={land} />,
+            content: land.hasHours ? (
+              <RestaurantsByType types={land.types} saysNoHours />
+            ) : (
+              <VillageRestaurants types={land.types} />
+            ),
+          })),
+          allHotels,
+        ]}
       />
       <div className="space-y-2 border-line border-t pt-2.5 text-muted text-sm">
         {someHaveNoHours && (
@@ -132,37 +133,24 @@ const hotelSections = hotelsByType.map(({ hotel, count, types }) => ({
   content: <RestaurantsByType types={types} level="h5" />,
 }));
 
-function InTheHotels() {
-  return (
-    <div className="mt-4 rounded-2xl border border-line bg-paper px-2">
+const allHotels = {
+  id: "hotels",
+  title: "Disney hotels",
+  summary: `${hotelPlaces} places in ${hotelsByType.length} hotels`,
+  content: (
+    <>
+      <p className="px-2 pb-2 text-muted text-sm">
+        We have no live hours for these. Many of the menus say when meals are served.
+      </p>
       <FoldingList
-        label="Disney hotels"
+        label="Restaurants by hotel"
         startOpen={false}
-        sections={[
-          {
-            id: "hotels",
-            title: "In the Disney hotels",
-            icon: <Hotel aria-hidden="true" size={22} className="shrink-0 text-accent" />,
-            summary: `${hotelPlaces} places in ${hotelsByType.length} hotels`,
-            content: (
-              <>
-                <p className="px-2 pb-2 text-muted text-sm">
-                  We have no live hours for these. Many of the menus say when meals are served.
-                </p>
-                <FoldingList
-                  label="Restaurants by hotel"
-                  startOpen={false}
-                  level="h4"
-                  sections={hotelSections}
-                />
-              </>
-            ),
-          },
-        ]}
+        level="h4"
+        sections={hotelSections}
       />
-    </div>
-  );
-}
+    </>
+  ),
+};
 
 function VillageRestaurants({ types }: { types: TypeOnDay[] }) {
   return (
@@ -171,7 +159,7 @@ function VillageRestaurants({ types }: { types: TypeOnDay[] }) {
         We have no opening hours for Disney Village.{" "}
         <a
           href="https://www.disneylandparis.com/en-usd/destinations/disney-village"
-          className="-my-3 inline-block min-h-[44px] py-3 text-accent underline underline-offset-4"
+          className="text-link -my-0.5"
         >
           See the official page
         </a>
@@ -362,11 +350,7 @@ function RestaurantRow({
   return (
     <li>
       {menu ? (
-        <OpenMenu
-          place={place}
-          menu={menu}
-          className={`${rowClass} rounded-xl -outline-offset-3 hover:bg-paper`}
-        >
+        <OpenMenu place={place} menu={menu} className={`${rowClass} rounded-xl hover:bg-paper`}>
           {row}
         </OpenMenu>
       ) : (

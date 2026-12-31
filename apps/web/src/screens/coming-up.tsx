@@ -142,7 +142,7 @@ function Tag({
   children: ReactNode;
 }) {
   const colours = yours
-    ? "bg-sun text-on-sun focus-visible:outline-white"
+    ? "bg-sun text-on-sun focus-visible:outline-on-sun"
     : "bg-white/12 hover:bg-white/20 focus-visible:outline-sun";
   return (
     <DetailsPopover

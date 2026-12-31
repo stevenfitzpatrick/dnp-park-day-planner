@@ -6,10 +6,7 @@ export function ShowName({ code, name }: { code: string; name: string }) {
   if (!page) return <span className="font-semibold">{name}</span>;
   const lastWordAt = name.lastIndexOf(" ") + 1;
   return (
-    <a
-      href={page}
-      className="-my-2.5 inline-block min-h-[44px] py-2.5 font-semibold text-accent underline underline-offset-4"
-    >
+    <a href={page} className="text-link -my-0.5 font-semibold">
       {name.slice(0, lastWordAt)}
       <span className="whitespace-nowrap">
         {name.slice(lastWordAt)}

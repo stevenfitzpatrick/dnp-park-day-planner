@@ -1020,7 +1020,7 @@ describe("Today", () => {
     const user = open("/today");
     const card = await restaurantsCard();
     await user.click(
-      card.getByRole("button", { name: "In the Disney hotels 22 places in 7 hotels" }),
+      await card.findByRole("button", { name: "Disney hotels 22 places in 7 hotels" }),
     );
     expect(card.queryByText("La Cantina")).not.toBeInTheDocument();
     await user.click(card.getByRole("button", { name: "Hotel Santa Fe 3 places to eat or drink" }));
@@ -1124,7 +1124,7 @@ describe("Today", () => {
   it("keeps a menu with nothing for children on one page", async () => {
     const user = open("/today");
     const card = await restaurantsCard();
-    await user.click(card.getByRole("button", { name: /^In the Disney hotels/ }));
+    await user.click(await card.findByRole("button", { name: /^Disney hotels/ }));
     await user.click(card.getByRole("button", { name: /^Newport Bay/ }));
     await user.click(card.getByRole("button", { name: /^Captain's Quarters/ }));
     const menu = within(await screen.findByRole("dialog", { hidden: true }));
