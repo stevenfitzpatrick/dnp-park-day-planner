@@ -757,7 +757,6 @@ test("the next parade and show reach the header, with a credit", async ({ page }
   await parade.click();
   const details = page.getByRole("dialog", { name: "Coming up" });
   await expect(details).toContainText("Example Winter Lights Street Parade");
-  await expect(details).toContainText("Example Musical: a Long Adventure");
   await expect(details).toHaveCSS("opacity", "1");
   await expectNoAccessibilityProblems(page);
   await page.keyboard.press("Escape");
