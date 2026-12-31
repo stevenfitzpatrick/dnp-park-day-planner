@@ -1,8 +1,9 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { expectAccessible, invitePerson } from "./accounts.ts";
+import { expectAccessible } from "./accessibility.ts";
+import { invitePerson } from "./accounts.ts";
 import { editPreferences, newDevice, openTrip, reachesAccount, saveFirstTrip } from "./trips.ts";
 
-test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const shareButton = (page: Page) => page.getByRole("button", { name: "Share trip" });
 const sharePanel = (page: Page) => page.getByRole("dialog", { name: "Share this trip" });
