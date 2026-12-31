@@ -1,5 +1,7 @@
 # 6. Suggest a ride without a trip, and value a usually long queue
 
+[Decision 8](0008-always-one-suggestion.md) builds on this. Trips now use the same live suggestion.
+
 **Decision.** The planner accepts "no location". It then ranks rides by their queue alone and gives no
 walk or finish time, because it does not know them. With a location, an unknown walk or ride length
 still rules a ride out.
