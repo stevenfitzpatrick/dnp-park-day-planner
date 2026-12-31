@@ -89,6 +89,7 @@ export type DayShow = {
   kind: Performance["kind"];
   name: string;
   park: string | null;
+  durationMinutes: number | null;
   next: Instant;
   later: Instant[];
   hasStarted: boolean;

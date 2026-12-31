@@ -279,6 +279,12 @@ function Place({ show }: { show: DayShow }) {
         {ticket?.name ?? "Park unknown"}
       </span>
       {venue && ` · ${venue}`}
+      {show.durationMinutes !== null && (
+        <>
+          {" · "}
+          <span className="whitespace-nowrap">lasts {formatDuration(show.durationMinutes)}</span>
+        </>
+      )}
     </p>
   );
 }

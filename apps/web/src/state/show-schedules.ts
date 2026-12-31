@@ -30,7 +30,11 @@ const instant = z.iso
   .transform((value): Instant => new Date(value).toISOString());
 const scheduleSchema = z.object({
   schedule: z.array(
-    z.object({ description: z.string().nullish(), openingTime: instant.nullish() }),
+    z.object({
+      description: z.string().nullish(),
+      openingTime: instant.nullish(),
+      closingTime: instant.nullish().catch(null),
+    }),
   ),
 });
 const answersSchema = z.array(
@@ -72,9 +76,17 @@ export function parseShowSchedules(body: unknown, now: number): KnownSchedules |
     status: "known",
     performances: read
       .flatMap(({ code, name, parentId, feed }) =>
-        (feed.data?.schedule ?? []).flatMap(({ description, openingTime }) =>
+        (feed.data?.schedule ?? []).flatMap(({ description, openingTime, closingTime }) =>
           openingTime && description === "Performance Time"
-            ? [performanceOf({ code, name, parkId: parentId, startsAt: openingTime })]
+            ? [
+                performanceOf({
+                  code,
+                  name,
+                  parkId: parentId,
+                  startsAt: openingTime,
+                  endsAt: closingTime,
+                }),
+              ]
             : [],
         ),
       )

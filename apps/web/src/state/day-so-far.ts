@@ -1,8 +1,9 @@
 import { type Commitment, type Instant, mealSchema } from "@planner/planning-engine";
 import { ridePlaces } from "../data/ride-places.ts";
-import { dayPlan, SHOW_MINUTES } from "./day-plan.ts";
+import { dayPlan, plannedMinutes } from "./day-plan.ts";
 import { type DayEntry, doneRideIds } from "./my-day.ts";
 import type { NextStop } from "./next-stop.ts";
+import type { Performance } from "./performances.ts";
 import type { Booking } from "./trip.ts";
 import type { DaySoFar } from "./whats-next.ts";
 
@@ -15,8 +16,9 @@ const commitmentKinds: Record<DayEntry["kind"], Commitment["kind"]> = {
   other: "character-meet",
 };
 
-const toCommitment = ({ id, name, kind, at, placeId }: DayEntry): Commitment[] =>
-  at === null
+function toCommitment(entry: DayEntry, performances: Performance[]): Commitment[] {
+  const { id, name, kind, at, placeId } = entry;
+  return at === null
     ? []
     : [
         {
@@ -26,10 +28,11 @@ const toCommitment = ({ id, name, kind, at, placeId }: DayEntry): Commitment[] =
           placeId: placeId ?? "unknown",
           areaId: ridePlaces.get(placeId ?? "")?.areaId ?? "unknown",
           startsAt: at,
-          durationMinutes: SHOW_MINUTES,
+          durationMinutes: plannedMinutes(entry, performances),
           arrivalBufferMinutes: ARRIVE_EARLY_MINUTES,
         },
       ];
+}
 
 export function daySoFar(
   entries: DayEntry[],
@@ -37,8 +40,9 @@ export function daySoFar(
   day: string,
   now: Instant,
   { entryId, finishedBookingIds }: Pick<NextStop, "entryId" | "finishedBookingIds">,
+  performances: Performance[],
 ): DaySoFar {
-  const { done, ahead } = dayPlan(entries, bookings, finishedBookingIds, day, now);
+  const { done, ahead } = dayPlan(entries, bookings, finishedBookingIds, day, now, performances);
   const chosen = ahead.find(({ entry }) => entry?.id === entryId)?.entry;
   const lastRide = done.findLast(({ entry, at }) => entry?.kind === "ride" && at !== null);
   return {
@@ -48,7 +52,9 @@ export function daySoFar(
       return kind === "meal" && at === null ? mealSchema.options : [];
     }),
     ateAt: done.flatMap(({ kind, at }) => (kind === "meal" && at ? [at] : [])),
-    plans: ahead.flatMap(({ entry, booking }) => (entry ? toCommitment(entry) : [booking])),
+    plans: ahead.flatMap(({ entry, booking }) =>
+      entry ? toCommitment(entry, performances) : [booking],
+    ),
     lastRideId: lastRide?.entry?.placeId ?? null,
     chosen: chosen
       ? { entryId: chosen.id, id: chosen.at === null ? chosen.placeId : chosen.id }

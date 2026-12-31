@@ -26,7 +26,7 @@ const booking = (title: string, time: string): Booking => ({
   partySize: null,
 });
 const names = (entries: DayEntry[], bookings: Booking[], now: string, attended: string[] = []) => {
-  const { done, ahead } = dayPlan(entries, bookings, attended, DAY, at(now));
+  const { done, ahead } = dayPlan(entries, bookings, attended, DAY, at(now), []);
   return { done: done.map(({ name }) => name), ahead: ahead.map(({ name }) => name) };
 };
 
@@ -47,6 +47,25 @@ it("counts plans and bookings as done once they are over, not when they start", 
   const bookings = [booking("Lunch", "14:30")];
   expect(names(entries, bookings, "15:10").ahead).toEqual(["Lunch", "Parade"]);
   expect(names(entries, bookings, "15:30").done).toEqual(["Lunch", "Parade"]);
+});
+
+it("counts a show as done after its real length, or 30 minutes when that is unknown", () => {
+  const plan: DayEntry = { ...entry("Parade", "15:00", "planned"), kind: "show", placeId: "P1" };
+  const isDoneAt = (now: string, durationMinutes: number | null) => {
+    const parade = {
+      code: "P1",
+      kind: "parade" as const,
+      name: "Parade",
+      park: null,
+      startsAt: at("15:00"),
+      durationMinutes,
+    };
+    return dayPlan([plan], [], [], DAY, at(now), [parade]).done.length === 1;
+  };
+  expect(isDoneAt("15:19", 20)).toBe(false);
+  expect(isDoneAt("15:20", 20)).toBe(true);
+  expect(isDoneAt("15:29", null)).toBe(false);
+  expect(isDoneAt("15:30", null)).toBe(true);
 });
 
 it("counts a booking already attended, and leaves other days out", () => {

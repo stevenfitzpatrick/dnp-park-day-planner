@@ -15,12 +15,14 @@ import {
   Ticket,
   Utensils,
 } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
 import { useCurrentTime } from "../state/clock.ts";
 import { type DayItem, type DayPlan, dayPlan } from "../state/day-plan.ts";
 import { howSoon } from "../state/day-times.ts";
+import { askNothing } from "../state/live-store.ts";
 import { type DayEntry, useMyDay } from "../state/my-day.ts";
 import { useNextStop } from "../state/next-stop.ts";
+import { resortLive } from "../state/resort-live.ts";
 import { nextBookingToday } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { DoneFold, Panel, RowButton } from "../ui/controls.tsx";
@@ -46,11 +48,17 @@ export function useDayPlan(day: string): DayPlan & { isToday: boolean } {
   const { entries } = useMyDay();
   const now = useCurrentTime();
   const { finishedBookingIds } = useNextStop(day);
+  const isToday = day === parisDate(now);
+  const live = useSyncExternalStore(
+    isToday ? resortLive.subscribe : askNothing,
+    resortLive.current,
+  );
+  const performances = live.status === "known" ? (live.performances ?? []) : [];
   const bookings = trip.stage === "own" ? trip.plan.bookings : [];
   const attended = [...snapshot.completedCommitmentIds, ...finishedBookingIds];
   return {
-    ...dayPlan(entries, bookings, attended, day, now),
-    isToday: day === parisDate(now),
+    ...dayPlan(entries, bookings, attended, day, now, performances),
+    isToday,
   };
 }
 

@@ -33,11 +33,24 @@ describe("the next parade and show", () => {
         name: "Example Parade",
         park: "Disneyland Park",
         startsAt: "2030-01-05T12:30:00.000Z",
+        durationMinutes: null,
       },
     });
     expect(next("show", day)).toMatchObject({
       startsInMinutes: 120,
       performance: { name: "Example Musical" },
+    });
+  });
+
+  it.each([
+    ["a real end", "13:50", 20],
+    ["an end that repeats the start", "13:30", null],
+    ["an end before the start", "13:00", null],
+  ])("reads a show's length from %s", (_, end, durationMinutes) => {
+    const startTime = "2030-01-05T13:30:00+01:00";
+    const showtimes = [{ startTime, endTime: `2030-01-05T${end}:00+01:00` }];
+    expect(next("parade", [show("Example Parade", [], { showtimes })])).toMatchObject({
+      performance: { durationMinutes },
     });
   });
 

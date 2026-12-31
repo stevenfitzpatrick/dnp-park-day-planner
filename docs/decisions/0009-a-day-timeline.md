@@ -9,8 +9,9 @@ like [favourites](0007-personal-favourites.md), and work without a trip.
   entry's time can be changed afterwards.
 - **An entry stores** its day, time, kind, whether it is done or planned, the live feed's id for the
   place, and its name, so an old day still reads well after a ride closes.
-- **Plans tick themselves off.** A plan with a time counts as done 30 minutes after it starts, and a
-  booking once its length has passed. Plans with no time wait for a tap.
+- **Plans tick themselves off.** A show counts as done once its length in the live feed has
+  passed, any other plan with a time 30 minutes after it starts, and a booking once its own length has
+  passed. A show with no known length also gets 30 minutes. Plans with no time wait for a tap.
 - **On a shared trip each person sees only their own entries.** Bookings are shared as before.
 - **Before a trip starts, + asks which day.** Without a trip, the first + offers to start one for
   today, once. In every other case it adds to today straight away.
