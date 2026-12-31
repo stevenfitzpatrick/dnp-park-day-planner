@@ -31,6 +31,7 @@
   --color-title: light-dark(#8b1e3f, #f2b8a6);
   --color-accent: light-dark(#8b1e3f, #f0c987);
   --color-line: light-dark(#d9c3a0, #5e3440);
+  --color-dot: light-dark(#a98654, #96616d);
   --color-star: light-dark(#86560f, #f0c987);
 
   font-family: var(--font-menu);
@@ -78,7 +79,7 @@
     height: 4px;
     margin: 0.55em auto;
     border-radius: 50%;
-    background: var(--color-line);
+    background: var(--color-dot);
     content: "";
   }
 }

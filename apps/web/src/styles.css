@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/cabin";
 @import "./menu.css";
+@import "./popup-motion.css";
 @import "./restaurant-menu.css";
 @import "./restaurant-row.css";
 @import "./favourites.css";
@@ -1753,11 +1754,6 @@
     overflow-y: scroll;
     background: var(--color-night);
 
-    /* A dialog hides the scrollbar but keeps its space, so dim that strip like the page. */
-    &:has([data-slot$="dialog-backdrop"]) {
-      background: color-mix(in srgb, #000 60%, var(--color-paper));
-    }
-
     scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 
     @variant tall {
@@ -1770,6 +1766,25 @@
     @variant tall {
       &:has(.jump-bar) {
         scroll-padding-top: calc(var(--header-height, 161px) + var(--jump-bar-height, 74px));
+      }
+    }
+
+    /* A dialog hides the scrollbar but keeps its space, so dim that strip like the page. */
+    &:has([data-slot$="dialog-backdrop"]) {
+      background: color-mix(in srgb, #000 60%, var(--color-paper));
+    }
+    @variant desk {
+      &:has([data-slot$="dialog-backdrop"]) {
+        transition: background-color 320ms ease-out;
+      }
+      &:has([data-slot$="dialog-backdrop"]:is([data-starting-style], [data-ending-style])) {
+        background: var(--color-paper);
+      }
+      &:has([data-slot$="dialog-backdrop"][data-starting-style]) {
+        transition: none;
+      }
+      &:has([data-slot$="dialog-backdrop"][data-ending-style]) {
+        transition: background-color 220ms ease-in;
       }
     }
   }
