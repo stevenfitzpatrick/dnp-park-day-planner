@@ -530,7 +530,7 @@ export function GuideDialog({
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 overflow-y-auto rounded-3xl border border-line bg-surface p-[24px] text-ink outline-none"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-scroller rounded-3xl border border-line bg-surface p-[24px] text-ink outline-none"
       >
         <DialogTitle className="font-bold text-title text-xl">{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -602,11 +602,11 @@ export function PagedPanelLink({
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className={`fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] overflow-y-auto rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
+        className={`fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
       >
         <Tabs defaultValue={first.id}>
-          <div className="tall:sticky top-0 z-10 border-line border-b bg-surface px-[20px] pt-[16px] desk:px-[28px]">
-            <div className="flex items-start gap-3 pb-3">
+          <div className="tall:sticky top-0 z-10 bg-surface pt-[16px] pr-[calc(20px-var(--scrollbar-space))] pl-[20px] desk:pr-[calc(28px-var(--scrollbar-space))] desk:pl-[28px]">
+            <div className={`flex items-start gap-3 pb-3 ${hasTabs ? "" : "border-line border-b"}`}>
               {picture}
               <div className="min-w-0 flex-1">
                 <DialogTitle className="text-balance font-bold text-2xl text-title leading-tight">
@@ -616,19 +616,19 @@ export function PagedPanelLink({
               </div>
               <DialogClose
                 aria-label="Close"
-                className="-mt-1.5 -mr-2.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+                className="-mt-1.5 -mr-1.5 desk:-mr-2.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
               >
                 <X aria-hidden="true" size={22} />
               </DialogClose>
             </div>
             {hasTabs && (
-              <TabsList aria-label={title} className="flex flex-wrap">
+              <TabsList aria-label={title} className="flex flex-wrap border-line border-b">
                 {pages.map(({ id, name, icon: Icon }) => (
                   <TabsTab
                     key={id}
                     value={id}
                     onClick={backToTop}
-                    className="-mb-px flex min-h-[48px] flex-1 items-center justify-center gap-1.5 border-transparent border-b-3 px-1.5 text-muted hover:text-ink data-selected:border-accent data-selected:font-semibold data-selected:text-accent"
+                    className="relative -mb-px flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-muted -outline-offset-7 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] hover:text-ink data-selected:after:bg-accent data-selected:font-semibold data-selected:text-accent"
                   >
                     <TabsTabIcon className="shrink-0">
                       <Icon aria-hidden="true" size={18} />
@@ -639,7 +639,7 @@ export function PagedPanelLink({
               </TabsList>
             )}
           </div>
-          <div className="px-[20px] pt-6 pb-[20px] desk:px-[28px]">
+          <div className="pt-6 pr-[calc(20px-var(--scrollbar-space))] pb-[20px] pl-[20px] desk:pr-[calc(28px-var(--scrollbar-space))] desk:pl-[28px]">
             {hasTabs
               ? pages.map(({ id, content }) => (
                   <TabsPanel key={id} value={id}>
@@ -661,7 +661,7 @@ function PanelContent({ title, children }: { title: string; children: ReactNode 
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] overflow-y-auto border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] rounded-scroller border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
       >
         <div className="mb-2 flex items-start justify-between gap-3">
           <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
@@ -846,7 +846,7 @@ export function SelectField<T extends string>({
           align={labelAbove ? "start" : "end"}
           sideOffset={8}
           collisionPadding={12}
-          className={`${popupBox} max-h-[min(26rem,var(--available-height))] min-w-(--anchor-width) max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain p-[8px] data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:max-w-none`}
+          className={`${popupBox} max-h-[min(26rem,var(--available-height))] min-w-(--anchor-width) max-w-[calc(100vw-24px)] rounded-scroller overscroll-contain p-[8px] data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:max-w-none`}
         >
           {groups.map((group) =>
             group.name ? (

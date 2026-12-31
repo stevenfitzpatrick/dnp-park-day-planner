@@ -890,6 +890,28 @@
     0 -4rem 0 var(--color-night);
 }
 
+/* The track stops short of both ends, so the scrollbar never pokes through a rounded corner. */
+@utility rounded-scroller {
+  --scrollbar-space: 0px;
+  overflow-y: auto;
+
+  @media (pointer: fine) and (min-width: 22.5em) {
+    --scrollbar-space: 14px;
+
+    &::-webkit-scrollbar {
+      width: var(--scrollbar-space);
+    }
+    &::-webkit-scrollbar-track {
+      margin-block: 20px;
+    }
+    &::-webkit-scrollbar-thumb {
+      border: 4px solid transparent;
+      border-radius: 7px;
+      background: var(--scrollbar-thumb, var(--color-field)) content-box;
+    }
+  }
+}
+
 @utility ring-on-fill {
   &:focus-visible {
     box-shadow: inset 0 0 0 5px var(--color-surface);

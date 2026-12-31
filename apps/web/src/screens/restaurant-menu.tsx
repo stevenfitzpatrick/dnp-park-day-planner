@@ -219,7 +219,7 @@ function Source({ menu: { note, menuDate, officialMenu } }: { menu: Menu }) {
         href={officialMenu}
         target="_blank"
         rel="noopener noreferrer"
-        className="-mx-2 inline-flex min-h-[44px] items-center gap-2 py-2 rounded-lg px-2 text-accent underline underline-offset-4"
+        className="-mx-1.5 inline-flex min-h-[44px] items-center gap-2 rounded-lg px-1.5 py-2 text-accent underline underline-offset-4"
       >
         <ScrollText aria-hidden="true" size={18} className="shrink-0" />
         Open the official menu (PDF, new tab)
