@@ -6,7 +6,7 @@ import { ROOM_FOR_CLOSING_TIME } from "./ride-details.tsx";
 export const rideRow = {
   row: "relative flex flex-wrap items-start justify-end gap-x-2 border-line border-t py-3.5 first:border-t-0",
   name: "min-w-0 flex-1 basis-[6rem]",
-  aside: "mr-[-10px] flex max-w-full items-center gap-1",
+  aside: "flex max-w-full items-center gap-1",
   details: "basis-full pt-1.5",
 };
 

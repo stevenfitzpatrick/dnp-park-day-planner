@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { expectAccessible } from "./accessibility.ts";
 import { invitePerson } from "./accounts.ts";
 import { signIn } from "./trips.ts";
@@ -31,6 +31,11 @@ const star = (page: Page, name = "Big Thunder Mountain") =>
   page.getByRole("button", { name: `Favourite ${name}` });
 const pressed = (page: Page) => expect(star(page)).toHaveAttribute("aria-pressed", "true");
 
+const rightEdge = async (part: Locator) => {
+  const { x, width } = (await part.boundingBox()) ?? { x: 0, width: 0 };
+  return x + width;
+};
+
 const isAbove = async (page: Page) => {
   const [mountain, dumbo] = await Promise.all(
     [star(page), star(page, "Dumbo")].map((ride) => ride.boundingBox()),
@@ -62,6 +67,8 @@ test("the favourites and tickets are accessible in light and dark mode", async (
   await page.context().route(/^https:/, (route) => route.abort());
   await showRides(page);
   await star(page).click();
+  const row = page.getByRole("listitem").filter({ has: star(page) });
+  expect(await rightEdge(star(page))).toBeLessThanOrEqual(await rightEdge(row));
   await expectAccessible(page);
   await page.getByRole("button", { name: "Adventure World" }).click();
   await expect(page.getByText("No rides are reported open right now.")).toBeVisible();
