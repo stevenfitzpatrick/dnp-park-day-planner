@@ -75,7 +75,7 @@ function OpeningHours({ day }: { day: string }) {
   const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
     return (
-      <p className="min-h-[106.8125rem] desk:min-h-[87.0625rem] text-muted">
+      <p className="min-h-[112.8125rem] desk:min-h-[87.0625rem] text-muted">
         Checking opening hours
       </p>
     );
@@ -139,7 +139,7 @@ const allHotels = {
   summary: `${hotelPlaces} places in ${hotelsByType.length} hotels`,
   content: (
     <>
-      <p className="px-2 pb-2 text-muted text-sm">
+      <p className="pb-2 text-muted text-sm">
         We have no live hours for these. Many of the menus say when meals are served.
       </p>
       <FoldingList
@@ -155,7 +155,7 @@ const allHotels = {
 function VillageRestaurants({ types }: { types: TypeOnDay[] }) {
   return (
     <>
-      <p className="px-2 text-muted text-sm">
+      <p className="text-muted text-sm">
         We have no opening hours for Disney Village.{" "}
         <a
           href="https://www.disneylandparis.com/en-usd/destinations/disney-village"
@@ -233,7 +233,7 @@ function RestaurantsByType({
     const { icon: Icon } = typeLooks[type];
     return (
       <div key={type} className="@container pt-3">
-        <Heading className="flex items-center gap-2 px-2 pb-1 font-bold text-accent text-sm">
+        <Heading className="flex items-center gap-2 pb-1 font-bold text-accent text-sm">
           <Icon aria-hidden="true" size={18} className="shrink-0" />
           {restaurantTypes.find((known) => known.type === type)?.name}
         </Heading>
@@ -312,7 +312,7 @@ function StatusLine({ status: { look, words } }: { status: Status }) {
   );
 }
 
-const rowClass = "restaurant-row min-h-[72px] px-2 py-2.5";
+const rowClass = "restaurant-row card-row min-h-[72px] py-2.5";
 
 function RestaurantRow({
   place,

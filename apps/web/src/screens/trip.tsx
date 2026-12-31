@@ -141,13 +141,15 @@ function TripEditor() {
       {dates && <TripWeather dates={dates} />}
       {dates && <LookAhead dates={dates} />}
       {open?.role !== "editor" && (
-        <ConfirmButton
-          label="Delete this trip"
-          title="Delete this trip?"
-          description={`Your dates, party, bookings and preferences are removed from ${open ? "your account and all your devices" : "this device"}. This can't be undone.`}
-          confirmLabel="Delete"
-          onConfirm={remove}
-        />
+        <div className="-ml-3">
+          <ConfirmButton
+            label="Delete this trip"
+            title="Delete this trip?"
+            description={`Your dates, party, bookings and preferences are removed from ${open ? "your account and all your devices" : "this device"}. This can't be undone.`}
+            confirmLabel="Delete"
+            onConfirm={remove}
+          />
+        </div>
       )}
       {failed && (
         <p role="alert" className="font-semibold text-bad">

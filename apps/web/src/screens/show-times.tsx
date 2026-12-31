@@ -176,7 +176,7 @@ function ShowRow({
 }) {
   const about = showFacts(show.code)?.about;
   return (
-    <li className="grid grid-cols-[4.25rem_1fr] items-start gap-x-2 gap-y-1.5 border-line border-t px-1 py-3 first:border-t-0 @min-[38rem]:grid-cols-[5.5rem_1.2fr_1fr] @min-[38rem]:gap-x-3 @min-[38rem]:items-center">
+    <li className="grid grid-cols-[4.25rem_1fr] items-start gap-x-2 gap-y-1.5 border-line border-t py-3 first:border-t-0 @min-[38rem]:grid-cols-[5.5rem_1.2fr_1fr] @min-[38rem]:gap-x-3 @min-[38rem]:items-center">
       <div className="tabular-nums">
         <p className="font-bold text-xl leading-tight">{formatParisTime(show.next)}</p>
         {countdown}

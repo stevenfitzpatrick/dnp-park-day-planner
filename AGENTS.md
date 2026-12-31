@@ -43,6 +43,8 @@ notice, that a unit or component test can't catch.
   keeps the calendar and number boxes out of the first download, so only screens loaded later may
   import it. UI SDK is in beta; its docs for the installed
   version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
+- Give every card and pop-up `p-card`, and a tappable row inside one `card-row`, so all text starts on
+  the same line as the card's heading. Leave 16 px (`gap-4`) between a round picture and its text.
 - Use the named colours in `apps/web/src/styles.css`, never raw ones such as `bg-white`, so dark mode
   works without extra classes.
 - Treat React's `useEffect` as a last resort, only for syncing with something outside React that

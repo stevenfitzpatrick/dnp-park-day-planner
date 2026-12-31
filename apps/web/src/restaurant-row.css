@@ -6,8 +6,7 @@
     "badge price chevron" auto
     / 52px minmax(0, 1fr) 18px;
   align-items: center;
-  column-gap: 0.75rem;
-  width: 100%;
+  column-gap: 1rem;
   text-align: left;
 
   & > .badge {
@@ -18,9 +17,11 @@
   }
   & > .status {
     grid-area: status;
+    margin-top: 6px;
   }
   & > .price {
     grid-area: price;
+    margin-top: 4px;
   }
   & > .chevron {
     grid-area: chevron;
@@ -33,6 +34,7 @@
       / 52px minmax(0, 1fr) auto 18px;
 
     & > .price {
+      margin-top: 0;
       text-align: right;
 
       & > * {
@@ -43,5 +45,9 @@
 
   @container (min-width: 36rem) {
     grid-template: "badge name status price chevron" auto / 52px minmax(0, 1fr) 12rem 7rem 18px;
+
+    & > .status {
+      margin-top: 0;
+    }
   }
 }

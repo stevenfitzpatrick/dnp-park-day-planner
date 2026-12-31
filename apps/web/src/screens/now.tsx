@@ -41,7 +41,7 @@ import { ShowTimes } from "./show-times.tsx";
 import { ParkToday } from "./trip/park-choice.tsx";
 
 const answerCard =
-  "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] bg-surface p-[16px] shadow-scene desk:gap-x-12 desk:p-[32px] desk:lg:grid-cols-[1fr_20rem]";
+  "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] border border-transparent bg-surface p-card shadow-scene desk:gap-x-12 desk:lg:grid-cols-[1fr_20rem]";
 
 export function NowScreen() {
   const { trip, snapshot, preferences, recommendation, dispatch } = useTrip();

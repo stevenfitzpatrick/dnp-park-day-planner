@@ -14,6 +14,7 @@
   --font-sans: "Cabin Variable", system-ui, sans-serif;
   --font-menu: "Source Serif 4", Georgia, "Noto Serif", serif;
   --font-menu-title: "Playfair Display", Georgia, "Noto Serif", serif;
+  --spacing-card: 20px;
   --color-night: light-dark(#3a349e, #0a0d2c);
   --color-sun: #ffd36e;
   --color-on-sun: #231b52;
@@ -62,6 +63,12 @@
     }
     &[data-theme="dark"] {
       color-scheme: dark;
+    }
+    @media (max-width: 22.4375em) {
+      --spacing-card: 16px;
+    }
+    @variant desk {
+      --spacing-card: 28px;
     }
   }
 }
@@ -119,6 +126,13 @@
   @variant desk {
     padding-inline: max(24px, calc((100% - 72rem) / 2));
   }
+}
+
+/* Text lines up with the rest of the card, and the hover and focus shape reaches past it. */
+@utility card-row {
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding-inline: 8px;
 }
 
 @utility tab-bar {

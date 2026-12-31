@@ -334,7 +334,7 @@ function Row({
   action?: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-3 border-line border-t py-2.5 first:border-t-0">
+    <li className="flex items-center gap-4 border-line border-t py-2.5 first:border-t-0">
       <span
         aria-hidden="true"
         className={`grid size-[40px] shrink-0 place-items-center rounded-full font-bold ${initial ? "bg-accent text-on-accent" : "bg-paper text-muted"}`}

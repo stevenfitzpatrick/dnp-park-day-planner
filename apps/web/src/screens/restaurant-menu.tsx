@@ -243,7 +243,7 @@ function TripHint() {
   const { trip } = useTrip();
   if (trip.stage === "own") return null;
   return (
-    <p className="rounded-2xl border border-line bg-paper px-3.5 py-3 text-muted text-sm">
+    <p className="rounded-2xl border border-line bg-paper p-4 text-muted text-sm">
       Add your trip to see roughly what a meal here would cost your group.
     </p>
   );
@@ -254,7 +254,7 @@ function GroupCost({ cost }: { cost: NonNullable<Menu["cost"]> }) {
   if (trip.stage !== "own") return null;
   const { adults, children, underThrees, unknownAges, total } = mealCost(cost, trip.plan.party);
   return (
-    <section className="rounded-2xl border border-line bg-paper px-3.5 py-3">
+    <section className="rounded-2xl border border-line bg-paper p-4">
       <h3 className="flex items-center gap-2 font-bold text-accent">
         <Users aria-hidden="true" size={20} className="shrink-0" />
         Rough cost for your group

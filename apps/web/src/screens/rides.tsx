@@ -175,7 +175,7 @@ export function RidesScreen() {
                 rides={rides.unknown}
                 starring={starring}
               />
-              <Section title="About this list" roomy>
+              <Section title="About this list">
                 <div className="space-y-2 text-muted text-sm">
                   <p>
                     Green queues are up to {SHORT_WAIT_UP_TO} min, amber up to {MEDIUM_WAIT_UP_TO}{" "}
@@ -238,7 +238,6 @@ function QueueTimes({
       <Section
         title="Queue times"
         icon={Hourglass}
-        roomy
         action={
           <div className="flex items-center gap-1">
             {queues.status !== "unknown" && <FilterButton chosen={filtering.chosen.length} />}
@@ -412,7 +411,7 @@ function NotOpen({
 }) {
   if (rides.length === 0) return null;
   return (
-    <Section title={title} icon={icon} roomy>
+    <Section title={title} icon={icon}>
       <RideRows
         rides={rides}
         aside={({ status }) =>
