@@ -1,24 +1,27 @@
 import { createApp } from "./app.ts";
-import { readConfig } from "./config.ts";
+import { type Config, readConfig } from "./config.ts";
 import { connect } from "./db/database.ts";
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
-const notReady: Handler = () =>
+export const notReady: Handler = () =>
   Response.json(
     { error: "not-ready" },
     { status: 503, headers: { "cache-control": "no-store", "retry-after": "3600" } },
   );
 
-export function serve(
+export function readConfigOrExplain(
   environment: Record<string, string | undefined>,
-  openDatabase = connect,
-): Handler {
+): Config | null {
   try {
-    const config = readConfig(environment);
-    return createApp(openDatabase(config.databaseUrl), config).fetch;
+    return readConfig(environment);
   } catch (error) {
     console.error("Sign-in is off.", error instanceof Error ? error.message : "Unknown reason");
-    return notReady;
+    return null;
   }
+}
+
+export function serve(environment: Record<string, string | undefined>): Handler {
+  const config = readConfigOrExplain(environment);
+  return config ? createApp(connect(config.databaseUrl), config).fetch : notReady;
 }

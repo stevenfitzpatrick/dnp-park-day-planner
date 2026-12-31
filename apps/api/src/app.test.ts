@@ -200,6 +200,7 @@ describe("without signing in", () => {
     ["DELETE", `/api/trips/${TRIP}`],
     ["GET", `/api/trips/${TRIP}/people`],
     ["POST", `/api/trips/${TRIP}/people`],
+    ["POST", "/api/test-visitors"],
     ["GET", "/api/invites"],
     ["POST", "/api/invites"],
   ])("refuses %s %s", async (method, path) => {

@@ -25,9 +25,9 @@ afterEach(async () => {
   await rm(folder, { recursive: true });
 });
 
-const start = () =>
+const start = (given: Record<string, string> = settings) =>
   startLocalApi({
-    settings,
+    settings: given,
     appUrl,
     databaseFolder: join(folder, "database"),
     migrationsFolder: new URL("../migrations", import.meta.url).pathname,
@@ -38,6 +38,46 @@ const cookiesFrom = (response: Response) =>
     .getSetCookie()
     .map((cookie) => cookie.split(";")[0])
     .join("; ");
+
+const becomeVisitor = (origin = appUrl) =>
+  new Request(`${appUrl}/api/test-visitors`, {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ id: "trip-planner", name: "Trip planner" }),
+  });
+
+test("a test visitor signs in without any settings and starts again each time", {
+  timeout: 30_000,
+}, async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { answer, close } = await start({});
+  const ask = (method: string, path: string, cookie: string, body?: unknown) =>
+    answer(
+      new Request(`${appUrl}/api${path}`, {
+        method,
+        headers: { origin: appUrl, cookie, "content-type": "application/json" },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      }),
+    );
+
+  expect((await answer(becomeVisitor("https://elsewhere.example"))).status).toBe(403);
+  expect((await ask("GET", "/me", "")).status).toBe(503);
+
+  const first = cookiesFrom(await answer(becomeVisitor()));
+  expect(await (await ask("GET", "/me", first)).json()).toEqual({
+    email: "trip-planner@visitors.example",
+    name: "Trip planner",
+    isAppOwner: false,
+    canCreateTrips: true,
+  });
+  const ride = "/favourites/f0d4b531-e291-471b-9527-00410c2bbd65";
+  expect((await ask("PUT", ride, first)).status).toBe(204);
+
+  const second = cookiesFrom(await answer(becomeVisitor()));
+  expect(await (await ask("GET", "/favourites", second)).json()).toEqual({ rideIds: [] });
+  expect((await ask("GET", "/me", first)).status).toBe(503);
+  await close();
+});
 
 test("stays signed in after a restart, using only the database in the folder", {
   timeout: 30_000,
