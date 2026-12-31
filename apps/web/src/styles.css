@@ -891,6 +891,10 @@
     0 -4rem 0 var(--color-night);
 }
 
+@utility press-on-fill {
+  --press-color: currentcolor;
+}
+
 /* The track stops short of both ends, so the scrollbar never pokes through a rounded corner. */
 @utility rounded-scroller {
   --scrollbar-space: 0px;
@@ -914,8 +918,13 @@
 }
 
 @utility ring-on-fill {
+  --press-color: currentcolor;
+
   &:focus-visible {
-    box-shadow: inset 0 0 0 5px var(--color-surface);
+    --press-fade: 0s;
+    box-shadow:
+      inset 0 0 0 100vmax var(--press, transparent),
+      inset 0 0 0 5px var(--color-surface);
   }
 }
 
@@ -1771,8 +1780,7 @@
     --fade: 300ms cubic-bezier(0.2, 0, 0.2, 1);
 
     transition:
-      scale 180ms ease-out,
-      opacity 180ms ease-out,
+      box-shadow var(--press-fade, 300ms cubic-bezier(0.2, 0, 0.2, 1)),
       color var(--fade),
       background-color var(--fade),
       border-color var(--fade),
@@ -1793,12 +1801,20 @@
     }
   }
   :is(button:not(:disabled), [role="option"], [role="gridcell"]) {
-    &:active {
-      opacity: 0.7;
-      transition-duration: 40ms;
+    --press-tint: 0%;
+    --press: color-mix(
+      in srgb,
+      var(--press-color, var(--color-accent)) var(--press-tint),
+      transparent
+    );
+    box-shadow: inset 0 0 0 100vmax var(--press);
 
-      @media (prefers-reduced-motion: no-preference) {
-        scale: 0.96;
+    &:active {
+      --press-tint: 18%;
+      --press-fade: 60ms ease-out;
+
+      @media (forced-colors: active) {
+        opacity: 0.7;
       }
     }
   }

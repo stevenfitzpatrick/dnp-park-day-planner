@@ -105,7 +105,8 @@ const buttonStyles = {
   primary:
     "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent ring-on-fill hover:to-accent",
   secondary: "border border-field bg-surface text-ink hover:bg-paper",
-  onNight: "border border-white/70 text-white hover:bg-white/15 focus-visible:outline-sun",
+  onNight:
+    "border border-white/70 text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun",
   quiet: "text-accent underline decoration-current/50 underline-offset-4 hover:decoration-current",
 };
 
@@ -139,7 +140,7 @@ export function ButtonLink({ to, children }: { to: string; children: ReactNode }
 }
 
 const iconButtonStyles = {
-  onNight: "text-white hover:bg-white/15 focus-visible:outline-sun",
+  onNight: "text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun",
   onCard: "text-accent hover:bg-paper",
 };
 
@@ -225,7 +226,7 @@ export function AccountButton({ onPress, children }: { onPress: () => void; chil
   return (
     <SdkButton
       onClick={onPress}
-      className="grid min-h-[44px] min-w-[44px] shrink-0 place-content-center justify-items-center gap-0.5 rounded-full text-white hover:bg-white/15 focus-visible:outline-sun desk:min-h-12 desk:border desk:border-white/70 desk:px-3"
+      className="grid min-h-[44px] min-w-[44px] shrink-0 place-content-center justify-items-center gap-0.5 rounded-full text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun desk:min-h-12 desk:border desk:border-white/70 desk:px-3"
     >
       {children}
     </SdkButton>

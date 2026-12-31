@@ -230,16 +230,20 @@ test("the castle picture rests while it is scrolled away", async ({ page }) => {
   await expect.poll(running).toBeGreaterThan(0);
 });
 
-test("a button changes while it is pressed", async ({ page }) => {
+test("a button deepens in colour while it is pressed, and its words stay still", async ({
+  page,
+}) => {
   await page.goto("/app");
   const done = page.getByRole("button", { name: "Done", exact: true });
-  await expect(done).toHaveCSS("opacity", "1");
   await done.hover();
+  const resting = await done.boundingBox();
+  await expect(done).toHaveCSS("box-shadow", /\/ 0\) .*inset/);
   await page.mouse.down();
-  await expect(done).toHaveCSS("opacity", "0.7");
+  await expect(done).toHaveCSS("box-shadow", /\/ 0\.18\) .*inset/);
+  expect(await done.boundingBox()).toEqual(resting);
   await page.mouse.move(0, 0);
   await page.mouse.up();
-  await expect(done).toHaveCSS("opacity", "1");
+  await expect(done).toHaveCSS("box-shadow", /\/ 0\) .*inset/);
 });
 
 const answer = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
