@@ -91,6 +91,10 @@ export function AboutScreen() {
                 found one.
               </p>
               <p>
+                The season names and dates are typed in from Disney's own pages. When no end date
+                has been announced, we show only the name.
+              </p>
+              <p>
                 <a href="https://open-meteo.com/" className={textLink}>
                   Weather data by Open-Meteo.com
                 </a>
