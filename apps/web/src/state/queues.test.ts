@@ -66,8 +66,26 @@ describe("reading the queues", () => {
     ["SOMETHING_NEW", null],
   ])("reads Premier Access that is %s, even without a standby wait", (state, expected) => {
     expect(read(ride({ queue: { PAID_RETURN_TIME: { state } } }))).toMatchObject({
-      rides: [{ waitMinutes: null, premierAccess: expected }],
+      rides: [{ waitMinutes: null, premierAccess: expected && { sale: expected } }],
     });
+  });
+
+  const slot = {
+    returnStart: "2026-12-31T20:20:00+01:00",
+    returnEnd: "2026-12-31T21:20:00+01:00",
+  };
+  const nextSlot = { startsAt: "2026-12-31T19:20:00.000Z", endsAt: "2026-12-31T20:20:00.000Z" };
+  const price = { amount: 2300, currency: "EUR" };
+  it.each([
+    ["a price and a slot", { price, ...slot }, { priceEuros: 23, nextSlot }],
+    ["no price", { price: null, ...slot }, { priceEuros: null, nextSlot }],
+    ["a price in another currency", { price: { ...price, currency: "USD" } }, { priceEuros: null }],
+    ["half a slot", { price, ...slot, returnEnd: null }, { priceEuros: 23, nextSlot: null }],
+    ["a slot that makes no sense", { price, ...slot, returnStart: "soon" }, { nextSlot: null }],
+    ["a slot left over after selling out", { state: "FINISHED", ...slot }, { nextSlot: null }],
+  ])("reads Premier Access with %s", (_, sold, premierAccess) => {
+    const queue = { PAID_RETURN_TIME: { state: "AVAILABLE", ...sold } };
+    expect(read(ride({ queue }))).toMatchObject({ rides: [{ premierAccess }] });
   });
 
   it.each([

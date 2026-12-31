@@ -222,7 +222,7 @@ that day, and that ride was closed.
   Ever After, Tangled Spin, Ratatouille, Spider-Man W.E.B. Adventure, Tower of Terror.
 
 **For the app:** the list in `apps/web/src/data/ride-facts.ts` says which rides can sell it. The live
-feed adds whether it is on sale, full for now or finished for the day.
+feed adds the price, the next slot and whether it is on sale now.
 
 ## Single rider
 

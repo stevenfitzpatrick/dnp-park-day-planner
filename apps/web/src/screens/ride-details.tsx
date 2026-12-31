@@ -1,3 +1,4 @@
+import { formatParisTime } from "@planner/planning-engine";
 import {
   Baby,
   Clock,
@@ -12,15 +13,10 @@ import { type ReactNode, useCallback, useState, useSyncExternalStore } from "rea
 import { type RideFacts, rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { useCurrentTime } from "../state/clock.ts";
 import { useNight } from "../state/live-queues.ts";
-import type { PremierAccessSale, Queue } from "../state/queues.ts";
+import type { Queue } from "../state/queues.ts";
 import { hasParentSwap, hasPremierAccess, hasSingleRider } from "../state/ride-filters.ts";
 import { CHECKING_CLOSING_TIME, describeClosing, rideHours } from "../state/ride-hours.ts";
-
-const premierAccessLabels: Record<PremierAccessSale, string> = {
-  available: "Premier Access",
-  full: "Premier Access full for now",
-  finished: "Premier Access finished today",
-};
+import { euros } from "../ui/format.ts";
 
 const kindLabels = { family: "Family friendly", thrill: "Thrill ride" };
 
@@ -51,7 +47,6 @@ export function RideDetails({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const premierAccess = ride.premierAccess ?? (hasPremierAccess(ride) ? "available" : null);
   return (
     <div
       ref={watchPosition}
@@ -62,9 +57,9 @@ export function RideDetails({
           {describeSingleRider(ride)}
         </Detail>
       )}
-      {premierAccess && (
-        <Detail icon={FastForward} highlighted={premierAccess === "available"}>
-          {premierAccessLabels[premierAccess]}
+      {hasPremierAccess(ride) && (
+        <Detail icon={FastForward} highlighted={!isPremierAccessSoldOut(ride)}>
+          {describePremierAccess(ride)}
         </Detail>
       )}
       <Detail icon={Ruler}>{describeHeight(facts)}</Detail>
@@ -83,6 +78,18 @@ export function RideDetails({
       )}
     </div>
   );
+}
+
+const isPremierAccessSoldOut = ({ status, premierAccess }: Queue) =>
+  status === "open" && premierAccess !== null && premierAccess.sale !== "available";
+
+function describePremierAccess(ride: Queue) {
+  const { priceEuros = null, nextSlot = null } = ride.premierAccess ?? {};
+  const label = priceEuros === null ? "Premier Access" : `Premier Access ${euros(priceEuros)}`;
+  if (isPremierAccessSoldOut(ride)) return `${label}, none on sale now`;
+  return ride.status === "open" && nextSlot
+    ? `${label}, ${formatParisTime(nextSlot.startsAt)}–${formatParisTime(nextSlot.endsAt)}`
+    : label;
 }
 
 function describeSingleRider({ status, singleRider }: Queue) {

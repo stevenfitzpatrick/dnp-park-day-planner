@@ -1,4 +1,5 @@
 import type { Menu, Price } from "../data/menus/menu.ts";
+import { euros } from "../ui/format.ts";
 import type { Member } from "./trip.ts";
 
 const CHILD_MENU_FROM = 3;
@@ -32,13 +33,6 @@ export function mealCost(
     total: { from: adultsCost.from + childrenCost.from, to: adultsCost.to + childrenCost.to },
   };
 }
-
-const euros = (amount: number) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  }).format(amount);
 
 export const shortPrice = ({ from, to }: Price) =>
   from === to ? euros(from) : `${euros(from)}–${euros(to).replace("€", "")}`;

@@ -49,7 +49,7 @@ describe("filtering the rides", () => {
   it("believes the live feed about a ride we haven't checked", () => {
     const reported = ride("a new ride", {
       singleRider: { waitMinutes: null },
-      premierAccess: "finished",
+      premierAccess: { sale: "finished", priceEuros: null, nextSlot: null },
     });
     expect(passesFilters(reported, ["single-rider", "premier-access"])).toBe(true);
   });
