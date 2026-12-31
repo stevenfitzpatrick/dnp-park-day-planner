@@ -266,13 +266,11 @@ export function FoldingList({
   label,
   startOpen,
   level = "h3",
-  boxed = false,
   sections,
 }: {
   label: string;
   startOpen: boolean;
   level?: "h3" | "h4";
-  boxed?: boolean;
   sections: {
     id: string;
     title: string;
@@ -284,18 +282,11 @@ export function FoldingList({
   const [first] = sections;
   const Heading = level;
   return (
-    <Accordion
-      multiple
-      aria-label={label}
-      defaultValue={startOpen && first ? [first.id] : []}
-      className={boxed ? "rounded-2xl border border-line bg-paper" : undefined}
-    >
+    <Accordion multiple aria-label={label} defaultValue={startOpen && first ? [first.id] : []}>
       {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader render={<Heading />}>
-            <AccordionTrigger
-              className={`group flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left -outline-offset-3 ${boxed ? "rounded-[15px] px-4" : "rounded-xl px-2"}`}
-            >
+            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left -outline-offset-3">
               {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
@@ -309,7 +300,7 @@ export function FoldingList({
             </AccordionTrigger>
           </AccordionHeader>
           <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
-            <div className={boxed ? "px-2 pb-3" : "pb-3"}>{content}</div>
+            <div className="pb-3">{content}</div>
           </AccordionPanel>
         </AccordionItem>
       ))}
