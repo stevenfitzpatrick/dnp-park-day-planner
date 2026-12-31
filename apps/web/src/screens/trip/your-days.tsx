@@ -1,7 +1,7 @@
 import { formatDay, formatParisTime, listDays, parisDate } from "@planner/planning-engine";
 import { Drama, type LucideIcon, Sparkles, Ticket, Users, UtensilsCrossed } from "lucide-react";
 import type { Booking } from "../../state/trip.ts";
-import { bookingsOn } from "../../state/trip.ts";
+import { bookingPartySize, bookingsOn } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Badge } from "../../ui/layout.tsx";
 import { BookingsEditor } from "./bookings-editor.tsx";
@@ -89,10 +89,11 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
 }
 
 function BookingRow({ booking }: { booking: Booking }) {
-  const { areas } = useTrip().snapshot;
+  const { trip, snapshot } = useTrip();
   const Icon = kindIcons[booking.kind];
-  const area = areas.find(({ id }) => id === booking.areaId)?.name;
-  const people = booking.partySize === null ? null : `for ${booking.partySize}`;
+  const area = snapshot.areas.find(({ id }) => id === booking.areaId)?.name;
+  const partySize = bookingPartySize(trip.plan, booking);
+  const people = partySize === null ? null : `for ${partySize}`;
   return (
     <li className="flex items-center gap-4 border-line border-t py-2.5 first:border-t-0">
       <span className="grid size-[40px] shrink-0 place-items-center rounded-full bg-paper text-accent">

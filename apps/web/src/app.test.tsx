@@ -621,10 +621,20 @@ describe("Adding a trip", () => {
     await press(user, "Table");
     await choose(user, "Restaurant", "Bistrot Chez Rémy");
     expect(screen.getByText("In Worlds of Pixar, Disney Adventure World")).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "People" })).toHaveValue("3");
+    for (const name of ["People", "Lasts about (min)", "Arrive early by (min)"])
+      expect(screen.queryByRole("textbox", { name })).not.toBeInTheDocument();
     await typeTime(user, "Starts at", "18:30");
     await press(user, "Save booking");
     expect(await screen.findByText("Saved Bistrot Chez Rémy.")).toHaveFocus();
+    expect(screen.getByText(/18:30, Worlds of Pixar, Disney Adventure World, for 3/)).toBeVisible();
+    expect(loadTrip().plan.bookings).toMatchObject([
+      {
+        kind: "meal",
+        startsAt: expect.stringContaining(day(10)),
+        durationMinutes: 60,
+        arrivalBufferMinutes: 10,
+      },
+    ]);
     await press(user, "See my plan");
     await user.click(await screen.findByRole("link", { name: "Now" }));
 
@@ -757,10 +767,42 @@ describe("Adding a trip", () => {
     await press(user, "Next");
     await press(user, "Next");
     await press(user, "Show");
+    expect(screen.getByRole("textbox", { name: "Lasts about (min)" })).toHaveValue("30");
     await press(user, "Save booking");
     expect(screen.getByLabelText("Show")).toHaveFocus();
     expect(screen.getByLabelText("Starts at")).toBeInvalid();
     expect(screen.queryByRole("button", { name: "See my plan" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the timings of a table booked before the form got shorter", async () => {
+    const user = await addTrip();
+    enterDates(day(5), day(5));
+    await press(user, "Skip");
+    await screen.findByRole("heading", { name: "Dates" });
+    const trip = loadTrip();
+    const dinner = {
+      id: "dinner",
+      kind: "meal",
+      title: "Example Bistro",
+      placeId: "fantasyland",
+      areaId: "fantasyland",
+      startsAt: `${day(5)}T17:30:00.000Z`,
+      durationMinutes: 90,
+      arrivalBufferMinutes: 25,
+      partySize: 4,
+    } as const;
+    cleanup();
+    saveTrip({ ...trip, plan: { ...trip.plan, bookings: [dinner] } });
+    open("/trip");
+    await screen.findByText("Example Bistro");
+    await edit(user, "bookings");
+    await press(user, "Change Example Bistro");
+    expect(screen.queryByRole("textbox", { name: "Lasts about (min)" })).not.toBeInTheDocument();
+    await typeTime(user, "Starts at", "19:00");
+    await press(user, "Save booking");
+    expect(loadTrip().plan.bookings).toMatchObject([
+      { startsAt: `${day(5)}T18:00:00.000Z`, durationMinutes: 90, arrivalBufferMinutes: 25 },
+    ]);
   });
 
   it("sends a link to a later step back to the dates", async () => {

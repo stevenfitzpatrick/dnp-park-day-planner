@@ -10,6 +10,8 @@ import { characterRestaurants, fireworks, restaurants, shows } from "../data/pla
 import { loadTrip, saveTrip } from "./storage.ts";
 import {
   type Booking,
+  bookingPartySize,
+  newBookingDay,
   newTrip,
   nextBookingToday,
   onToday,
@@ -109,6 +111,19 @@ describe("a family's own trip", () => {
     const late = tripReducer(ownTrip, { ...visit, arrivesAt });
     expect(late.now).toBe(arrivesAt);
     expect(onToday(late, middle).now).toBe(parisTimeToInstant(middle, "09:30"));
+  });
+
+  it("takes the number of people at a table from the trip, even for an older booking", () => {
+    const grown = tripReducer(ownTrip, { type: "set-party-size", kind: "child", count: 3 });
+    expect(bookingPartySize(grown.plan, dinner)).toBe(5);
+    expect(bookingPartySize(grown.plan, { ...dinner, kind: "character-meal" })).toBe(4);
+  });
+
+  it("starts a new booking on a day of the trip", () => {
+    expect(newBookingDay(run(visit))).toBe(first);
+    expect(newBookingDay(onToday(ownTrip, "2027-01-04"))).toBe(first);
+    expect(newBookingDay(onToday(ownTrip, middle))).toBe(middle);
+    expect(newBookingDay(onToday(ownTrip, last))).toBe(last);
   });
 
   it("plans only around today's bookings", () => {
