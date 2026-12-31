@@ -17,7 +17,7 @@ import {
   restaurants,
   shows,
 } from "../../data/places.ts";
-import type { Booking } from "../../state/trip.ts";
+import { type Booking, bookingPartySize } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Button, ConfirmButton, SelectField, TextField } from "../../ui/controls.tsx";
 import { NumberField, TimeField } from "../../ui/date-and-number-fields.tsx";
@@ -117,7 +117,7 @@ const newDraft = (kind: Kind, day: string, partySize: number): BookingDraft => (
   areaId: "",
   durationMinutes: kinds[kind].duration,
   arrivalBufferMinutes: kinds[kind].early,
-  partySize: kinds[kind].forPeople ? partySize : null,
+  partySize: kind === "character-meal" ? partySize : null,
 });
 
 const toDraft = ({ startsAt, ...booking }: Booking): BookingDraft => ({
@@ -174,6 +174,7 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
       <ul>
         {bookings.map((booking) => {
           const day = parisDate(booking.startsAt);
+          const partySize = bookingPartySize(trip.plan, booking);
           const spoken = <span className="sr-only">{booking.title}</span>;
           return (
             <li key={booking.id} className="border-line border-t py-2 first:border-t-0">
@@ -181,7 +182,7 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
               <p className="text-muted text-sm">
                 {formatDay(day)}, {formatParisTime(booking.startsAt)},{" "}
                 {placeName(snapshot, booking.areaId)}
-                {booking.partySize !== null && `, for ${booking.partySize}`}
+                {partySize !== null && `, for ${partySize}`}
               </p>
               {outsideDates(day) && <Badge tone="warn">Outside your trip dates</Badge>}
               <div className="-mx-3 flex flex-wrap">
@@ -257,6 +258,7 @@ function BookingForm({
     setErrors({ ...errors, ...Object.fromEntries(cleared) });
   };
   const words = kinds[draft.kind];
+  const asksDetails = draft.kind !== "meal";
   const { dates } = trip.plan;
   const tripDays = dates ? listDays(dates.first, dates.last) : [];
   const days = tripDays.includes(draft.startedOnDay) ? tripDays : [draft.startedOnDay, ...tripDays];
@@ -351,37 +353,41 @@ function BookingForm({
         error={errors.time}
         onChange={(time) => change({ time })}
       />
-      {words.forPeople && (
-        <NumberField
-          label="People"
-          value={draft.partySize}
-          min={1}
-          max={20}
-          onChange={(partySize) => change({ partySize })}
-        />
+      {asksDetails && (
+        <>
+          {words.forPeople && (
+            <NumberField
+              label="People"
+              value={draft.partySize}
+              min={1}
+              max={20}
+              onChange={(partySize) => change({ partySize })}
+            />
+          )}
+          <NumberField
+            label="Lasts about"
+            unit="min"
+            value={draft.durationMinutes}
+            min={5}
+            max={300}
+            step={5}
+            onChange={(durationMinutes) => {
+              if (durationMinutes !== null) change({ durationMinutes });
+            }}
+          />
+          <NumberField
+            label="Arrive early by"
+            unit="min"
+            value={draft.arrivalBufferMinutes}
+            min={0}
+            max={90}
+            step={5}
+            onChange={(arrivalBufferMinutes) => {
+              if (arrivalBufferMinutes !== null) change({ arrivalBufferMinutes });
+            }}
+          />
+        </>
       )}
-      <NumberField
-        label="Lasts about"
-        unit="min"
-        value={draft.durationMinutes}
-        min={5}
-        max={300}
-        step={5}
-        onChange={(durationMinutes) => {
-          if (durationMinutes !== null) change({ durationMinutes });
-        }}
-      />
-      <NumberField
-        label="Arrive early by"
-        unit="min"
-        value={draft.arrivalBufferMinutes}
-        min={0}
-        max={90}
-        step={5}
-        onChange={(arrivalBufferMinutes) => {
-          if (arrivalBufferMinutes !== null) change({ arrivalBufferMinutes });
-        }}
-      />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary">
           Save booking

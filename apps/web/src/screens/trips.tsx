@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { useRememberedAccount } from "../state/account.ts";
 import { useToday } from "../state/clock.ts";
 import type { Clash } from "../state/combine.ts";
-import type { Booking, Plan, Trip } from "../state/trip.ts";
+import { type Booking, bookingPartySize, type Plan, type Trip } from "../state/trip.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
 import { subjectOf } from "../state/trip-library.ts";
 import { hasUnsent, isBlank, libraryIn, openSaved } from "../state/trip-store.ts";
@@ -185,10 +185,20 @@ export function Clashes() {
   );
 }
 
-const describeBooking = (booking: Booking | null | undefined) =>
-  booking
-    ? `${booking.title}, ${formatDay(parisDate(booking.startsAt))}, ${formatParisTime(booking.startsAt)}, ${booking.durationMinutes} minutes${booking.partySize === null ? "" : `, for ${booking.partySize}`}`
-    : "removed";
+function describeBooking(booking: Booking | null | undefined, plan: Plan): string {
+  if (!booking) return "removed";
+  const { title, startsAt, durationMinutes } = booking;
+  const partySize = bookingPartySize(plan, booking);
+  return [
+    title,
+    formatDay(parisDate(startsAt)),
+    formatParisTime(startsAt),
+    `${durationMinutes} minutes`,
+    partySize !== null && `for ${partySize}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 const describeVisit = ({
   dates,
@@ -209,7 +219,7 @@ function describeClash(clash: Clash, plan: Plan) {
   const theirs = plan.bookings.find(({ id }) => id === clash.id);
   return {
     subject: (theirs ?? clash.mine)?.title ?? "Booking",
-    mine: describeBooking(clash.mine),
-    theirs: describeBooking(theirs),
+    mine: describeBooking(clash.mine, plan),
+    theirs: describeBooking(theirs, plan),
   };
 }
