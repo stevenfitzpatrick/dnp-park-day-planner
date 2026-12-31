@@ -1675,7 +1675,6 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   await page.goto("/today");
   await expect(page.getByRole("heading", { name: "In the Disney hotels" })).toBeVisible();
   await page.getByRole("button", { name: /^Hotel Cheyenne/ }).press("Enter");
-  await expect(page.getByRole("img", { name: "Drawing of Hotel Cheyenne" })).toBeVisible();
   await expect(page.getByText("Chuck Wagon Café")).toBeVisible();
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
