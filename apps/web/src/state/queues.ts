@@ -55,8 +55,9 @@ const attractionSchema = z.object({
   lastUpdated: z.iso.datetime({ offset: true }).nullish().catch(null),
 });
 
-export const tidyName = (name: string) =>
-  name
+export const rideName = (id: string, feedName: string) =>
+  rideNames.get(id) ??
+  feedName
     .replace(/[®™*]/g, "")
     .replace(/, presented by .+$/i, "")
     .trim();
@@ -76,7 +77,7 @@ export function readQueues(liveData: unknown[]): QueueReport {
         const known = statuses.get(status ?? "") ?? "unknown";
         return {
           id,
-          name: tidyName(name),
+          name: rideName(id, name),
           parkId: parkByFeedId.get(parkId ?? "")?.id ?? null,
           status: known,
           waitMinutes: known === "open" ? (queue?.STANDBY?.waitTime ?? null) : null,

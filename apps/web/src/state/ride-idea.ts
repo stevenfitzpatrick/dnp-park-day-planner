@@ -7,7 +7,7 @@ import {
   toMs,
 } from "@planner/planning-engine";
 import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
-import { usualQueues } from "../data/usual-queues.ts";
+import { usualQueueMinutes } from "../data/usual-queues.ts";
 import type { ParkHours } from "./park-hours.ts";
 import type { Queue, QueuesNow } from "./queues.ts";
 
@@ -49,7 +49,7 @@ function toSnapshot(
   passedOver: string[],
 ): Snapshot {
   const isOurs = ({ id, parkId }: Queue) =>
-    usualQueues.has(id) && parks.some((park) => park.id === parkId);
+    usualQueueMinutes.has(id) && parks.some((park) => park.id === parkId);
   const candidates = rides.filter(isOurs);
   return {
     now,
@@ -59,19 +59,18 @@ function toSnapshot(
     areas: parks.map(({ id, name }) => ({ id, name, parkId: id })),
     activities: candidates.flatMap(({ id, name, parkId }) => {
       const { minHeightCm, kind } = rideFacts.get(id) ?? UNCHECKED_RIDE;
-      const usual = usualQueues.get(id);
       return parkId === null
         ? []
         : [
             {
               id,
-              name: usual?.name ?? name,
+              name,
               areaId: parkId,
               durationMinutes: null,
               exposure: "unknown" as const,
               intensity: kind === "thrill" ? ("thrill" as const) : ("gentle" as const),
               minHeightCm,
-              usualWaitMinutes: usual?.minutes ?? null,
+              usualWaitMinutes: usualQueueMinutes.get(id) ?? null,
             },
           ];
     }),
