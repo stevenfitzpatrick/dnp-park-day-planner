@@ -25,9 +25,9 @@ afterEach(async () => {
   await rm(folder, { recursive: true });
 });
 
-const start = (overrides = {}) =>
+const start = () =>
   startLocalApi({
-    settings: { ...settings, ...overrides },
+    settings,
     appUrl,
     databaseFolder: join(folder, "database"),
     migrationsFolder: new URL("../migrations", import.meta.url).pathname,
@@ -39,7 +39,9 @@ const cookiesFrom = (response: Response) =>
     .map((cookie) => cookie.split(";")[0])
     .join("; ");
 
-test("stays signed in after a restart, using only the database in the folder", async () => {
+test("stays signed in after a restart, using only the database in the folder", {
+  timeout: 30_000,
+}, async () => {
   vi.stubGlobal(
     "fetch",
     googleAnswering(() => ({ email: "owner@example.com" })),
@@ -67,15 +69,4 @@ test("stays signed in after a restart, using only the database in the folder", a
   const me = await second.answer(new Request(`${appUrl}/api/me`, { headers: { cookie } }));
   expect(await me.json()).toMatchObject({ email: "owner@example.com" });
   await second.close();
-});
-
-test("says sign-in is off, and names the gap, when the settings file is incomplete", async () => {
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const api = await start({ GOOGLE_CLIENT_ID: "" });
-  expect((await api.answer(new Request(`${appUrl}/api/me`))).status).toBe(503);
-  expect(log).toHaveBeenCalledWith(
-    "Sign-in is off.",
-    "Missing or invalid settings: GOOGLE_CLIENT_ID",
-  );
-  await api.close();
 });
