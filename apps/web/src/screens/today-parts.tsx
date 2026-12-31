@@ -1,12 +1,11 @@
-import { CalendarCheck, Flag, Utensils } from "lucide-react";
+import { Flag, Utensils } from "lucide-react";
 import type { ReactNode } from "react";
 import { jumpToSection } from "../state/section-in-view.ts";
 
-export type Part = "shows" | "bookings" | "restaurants";
+export type Part = "shows" | "restaurants";
 
 export const partLooks = {
   shows: { name: "Shows", icon: Flag },
-  bookings: { name: "Your bookings", icon: CalendarCheck },
   restaurants: { name: "Restaurants", icon: Utensils },
 };
 

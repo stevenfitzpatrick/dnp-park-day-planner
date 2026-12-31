@@ -1,24 +1,25 @@
 import { type Instant, parisDate } from "@planner/planning-engine";
 import { useState, useSyncExternalStore } from "react";
+import { daySoFar } from "./day-so-far.ts";
 import { useFavourites } from "./favourites.ts";
 import { useLiveQueues } from "./live-queues.ts";
 import { useMenus } from "./menus.ts";
+import { useMyDay } from "./my-day.ts";
+import { useNextStop } from "./next-stop.ts";
 import { parkHours } from "./park-hours.ts";
 import { usePassedOver } from "./passed-over.ts";
 import { useRestaurantHours } from "./restaurants-on.ts";
-import { bookingsOn } from "./trip.ts";
 import { useTrip } from "./trip-context.tsx";
 import { resortWeather } from "./weather.ts";
 import { type DaySoFar, type WhatsNext, whatsNext } from "./whats-next.ts";
 
 function useDaySoFar(now: Instant): DaySoFar {
   const { trip } = useTrip();
-  return {
-    doneRideIds: [],
-    ateAt: [],
-    plans: trip.stage === "own" ? bookingsOn(trip, parisDate(now)) : [],
-    lastRideId: null,
-  };
+  const { entries } = useMyDay();
+  const today = parisDate(now);
+  const nextStop = useNextStop(today);
+  const bookings = trip.stage === "own" ? trip.plan.bookings : [];
+  return daySoFar(entries, bookings, today, now, nextStop);
 }
 
 export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking: boolean } {

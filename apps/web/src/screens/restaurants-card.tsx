@@ -19,6 +19,7 @@ import { Fragment } from "react";
 import { menuFor } from "../data/menus/index.ts";
 import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
 import { shortPrice } from "../state/meal-cost.ts";
+import type { When } from "../state/my-day.ts";
 import {
   hotelsByType,
   type LandOnDay,
@@ -33,6 +34,7 @@ import { FoldingList } from "../ui/controls.tsx";
 import { HotelBadge } from "../ui/hotel-art.tsx";
 import { Section } from "../ui/layout.tsx";
 import { RestaurantBadge } from "../ui/restaurant-art.tsx";
+import { InYourDay, whenToEat } from "./day-adding.tsx";
 import { useDay } from "./day-cards.tsx";
 import { OpenMenu } from "./restaurant-menu.tsx";
 
@@ -80,12 +82,12 @@ export function RestaurantsOn({ day }: { day: string }) {
             title: land.name,
             summary: <LandSummary land={land} />,
             content: land.hasHours ? (
-              <RestaurantsByType types={land.types} saysNoHours />
+              <RestaurantsByType types={land.types} day={day} saysNoHours />
             ) : (
-              <VillageRestaurants types={land.types} />
+              <VillageRestaurants types={land.types} day={day} />
             ),
           })),
-          allHotels,
+          allHotels(day),
         ]}
       />
       <div className="space-y-2 border-line border-t pt-2.5 text-muted text-sm">
@@ -111,15 +113,16 @@ export const countWithHours = (lands: LandOnDay[]) =>
     .length;
 
 const hotelPlaces = hotelsByType.reduce((total, { count }) => total + count, 0);
-const hotelSections = hotelsByType.map(({ hotel, count, types }) => ({
-  id: hotel.id,
-  title: hotel.name,
-  icon: <HotelBadge hotelId={hotel.id} />,
-  summary: `${count} places to eat or drink`,
-  content: <RestaurantsByType types={types} level="h5" />,
-}));
+const hotelSections = (day: string) =>
+  hotelsByType.map(({ hotel, count, types }) => ({
+    id: hotel.id,
+    title: hotel.name,
+    icon: <HotelBadge hotelId={hotel.id} />,
+    summary: `${count} places to eat or drink`,
+    content: <RestaurantsByType types={types} day={day} level="h5" />,
+  }));
 
-const allHotels = {
+const allHotels = (day: string) => ({
   id: "hotels",
   title: "Disney hotels",
   summary: `${hotelPlaces} places in ${hotelsByType.length} hotels`,
@@ -132,13 +135,13 @@ const allHotels = {
         label="Restaurants by hotel"
         startOpen={false}
         level="h4"
-        sections={hotelSections}
+        sections={hotelSections(day)}
       />
     </>
   ),
-};
+});
 
-function VillageRestaurants({ types }: { types: TypeOnDay[] }) {
+function VillageRestaurants({ types, day }: { types: TypeOnDay[]; day: string }) {
   return (
     <>
       <p className="text-muted text-sm">
@@ -150,7 +153,7 @@ function VillageRestaurants({ types }: { types: TypeOnDay[] }) {
           See the official page
         </a>
       </p>
-      <RestaurantsByType types={types} />
+      <RestaurantsByType types={types} day={day} />
     </>
   );
 }
@@ -208,17 +211,20 @@ const typeLooks: Record<RestaurantType, { icon: LucideIcon; inSummary: string }>
 
 function RestaurantsByType({
   types,
+  day,
   level: Heading = "h4",
   saysNoHours = false,
 }: {
   types: TypeOnDay[];
+  day: string;
   level?: "h4" | "h5";
   saysNoHours?: boolean;
 }) {
+  const { now } = useDay();
   return types.map(({ type, restaurants, withoutHours }) => {
     const { icon: Icon } = typeLooks[type];
     return (
-      <div key={type} className="@container pt-3">
+      <div key={type} className="pt-3">
         <Heading className="flex items-center gap-2 pb-1 font-bold text-accent text-sm">
           <Icon aria-hidden="true" size={18} className="shrink-0" />
           {restaurantTypes.find((known) => known.type === type)?.name}
@@ -229,6 +235,7 @@ function RestaurantsByType({
               key={restaurant.id}
               place={restaurant}
               status={statusOf(restaurant.state)}
+              when={whenToEat(restaurant.state, day, now)}
             />
           ))}
           {withoutHours.map((place) => (
@@ -236,6 +243,7 @@ function RestaurantsByType({
               key={place.id}
               place={place}
               status={saysNoHours ? noHoursListed : undefined}
+              when={whenToEat(undefined, day, now)}
             />
           ))}
         </ul>
@@ -303,9 +311,11 @@ const rowClass = "restaurant-row card-row min-h-[72px] py-2.5";
 function RestaurantRow({
   place,
   status,
+  when,
 }: {
   place: { id: string; name: string };
   status: Status | undefined;
+  when: When | null;
 }) {
   const menu = menuFor(place.id, place.name);
   const isClosed = status?.look === "closed";
@@ -334,13 +344,18 @@ function RestaurantRow({
     </>
   );
   return (
-    <li>
-      {menu ? (
-        <OpenMenu place={place} menu={menu} className={`${rowClass} rounded-xl hover:bg-paper`}>
-          {row}
-        </OpenMenu>
-      ) : (
-        <div className={rowClass}>{row}</div>
+    <li className="flex items-center gap-3">
+      <div className="@container min-w-0 flex-1">
+        {menu ? (
+          <OpenMenu place={place} menu={menu} className={`${rowClass} rounded-xl hover:bg-paper`}>
+            {row}
+          </OpenMenu>
+        ) : (
+          <div className={rowClass}>{row}</div>
+        )}
+      </div>
+      {when && (
+        <InYourDay thing={{ kind: "meal", placeId: place.id, name: place.name }} when={when} />
       )}
     </li>
   );

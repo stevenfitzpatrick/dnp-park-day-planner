@@ -43,6 +43,8 @@ import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 import { parkTickets } from "../ui/park-tickets.ts";
 import { publishHeight } from "../ui/publish-height.ts";
+import { InYourDay } from "./day-adding.tsx";
+
 import { RideDetails } from "./ride-details.tsx";
 import { GroupHeading, RidesLoading, rideRow } from "./ride-row.tsx";
 import { SingleRiderWait, Wait } from "./wait.tsx";
@@ -476,6 +478,9 @@ function RideRows({
                 onCelebrated={starring.onCelebrated}
                 onChange={(isFavourite) => starring.choose(ride.id, isFavourite)}
               />
+              {ride.status !== "refurbishment" && (
+                <InYourDay thing={{ kind: "ride", placeId: ride.id, name: ride.name }} when="now" />
+              )}
             </div>
             <div className={rideRow.details}>
               <RideDetails ride={ride} singleRiderBesideWait={singleRiderWait !== null} />

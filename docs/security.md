@@ -53,6 +53,8 @@ matters too.
 - Favourite rides stay in the browser too. Signing in adds them to that account, and signing out or
   losing access takes them off the device. If someone else signs in there, the first person's are
   removed.
+- What someone adds to their day (the place, the day and the time) is kept the same way: in the browser
+  first, then only in their own account. Other people on a shared trip never see it.
 - The live site counts visits with
   [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy): page address, referring
   site, rough location, device and browser, with no cookies. Previews and local copies do not. Page
@@ -75,7 +77,7 @@ matters too.
   refuses to start in a preview, even if a setting is shared with it by mistake.
 - Changes are accepted only from the app's own address. Never trust `*.vercel.app`: anyone can host
   there.
-- Deleting an account removes the person, their trips and favourites, their place on shared trips and
+- Deleting an account removes the person, their trips, favourites and days, their place on shared trips and
   their invite. Copies already on their other devices stay until they sign out there.
 - Log an error's name, never its message. Database errors quote the trip being saved.
 

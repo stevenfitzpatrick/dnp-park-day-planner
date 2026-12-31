@@ -188,7 +188,10 @@ test("the ride list sorts itself when new waits arrive", async ({ page }) => {
   await page.goto("/rides");
   const names = page.getByRole("main").getByText(/^Ride \d$/);
   await expect(names).toHaveText(["Ride 0", "Ride 1", "Ride 2"]);
-  const star = page.getByRole("listitem").filter({ hasText: "Ride 1" }).getByRole("button");
+  const star = page
+    .getByRole("listitem")
+    .filter({ hasText: "Ride 1" })
+    .getByRole("button", { name: /^Favourite/ });
   await star.focus();
   rides = [
     { status: "OPERATING", waitTime: 60 },
@@ -205,6 +208,40 @@ test("the ride list sorts itself when new waits arrive", async ({ page }) => {
   await page.clock.fastForward("05:10");
   await expect(names).toHaveText(["Ride 1", "Ride 2", "Ride 0"]);
   await expect(star).toBeFocused();
+});
+
+test("things join the day from any tab, and can be changed or undone", async ({ page }) => {
+  await page.goto("/rides");
+  const ride = page.getByRole("button", { name: "Add Ride 2 to your day" });
+  await ride.click();
+  await expect(ride).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Added to your day at 12:00", { exact: true })).toBeInViewport();
+
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await page.getByRole("button", { name: "Add to your day", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "What have you just done?" });
+  await sheet.getByRole("searchbox").fill("musical");
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: /^Example Musical/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByText("Added to your day for 12:01", { exact: true })).toBeVisible();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("link", { name: "Today" }).click();
+  const day = page.locator("#your-day");
+  await expect(day.getByText("Example Musical: a Long Adventure")).toBeVisible();
+  await day.getByRole("button", { name: /^12:00 ?Ride 2/ }).click();
+  const change = page.getByRole("dialog", { name: "Ride 2" });
+  await typeTime(page, "Time", "11:20");
+  await expectAccessible(page);
+  await change.getByRole("button", { name: "Save time" }).click();
+  await page.reload();
+  await day.getByRole("button", { name: /^11:20 ?Ride 2/ }).click();
+  await change.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(day.getByRole("button", { name: /^11:20 ?Ride 2/ })).toBeVisible();
+  await expectAccessible(page);
+  expect(await overflow(page)).toBe(0);
 });
 
 test("the castle picture rests while it is scrolled away", async ({ page }) => {
@@ -741,7 +778,7 @@ test("changing page fades to the top and leaves the header where it was", {
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect.poll(async () => (await places(page)).slice(1, -1)).toEqual(headerParts);
   await page.goBack();
-  await expect(page.getByRole("heading", { level: 1, name: "What next?" })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1, name: "Your next stop" })).toBeAttached();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
 });
 
@@ -910,8 +947,19 @@ test.describe("first visit", () => {
     await expect(page.getByText("No queue", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/made-up|practice/i)).toHaveCount(0);
     await expectNoAccessibilityProblems(page);
-    await button(page, "Something else").click();
+    await button(page, "Skip").click();
     await expect(answer(page, "Try Autopia")).toBeFocused();
+    await button(page, "Let's go").click();
+    await button(page, "No thanks").click();
+    await expect(answer(page, "Head to Autopia")).toBeFocused();
+    await expect(step(page, "Your next stop")).toBeVisible();
+    await expect(page.getByText("In your day", { exact: true })).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    await page.reload();
+    await expect(answer(page, "Head to Autopia")).toBeVisible();
+    await button(page, "Done").click();
+    await expect(page.getByRole("heading", { level: 2, name: /^Try / })).toBeFocused();
+    await expect(page.getByText("1 done so far")).toBeVisible();
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);
   });
@@ -957,7 +1005,6 @@ test.describe("first visit", () => {
     await button(page, "See my plan").click();
     await page.getByRole("link", { name: "Now", exact: true }).click();
     await expect(page.getByText("20 days until you arrive")).toBeVisible();
-    await expect(page.getByText("Nothing booked for today.")).toBeVisible();
   });
 
   test("the step stays in the header once its title scrolls away", async ({ page }) => {
@@ -1271,24 +1318,26 @@ test("the phone tabs shrink to the current one on the way down and return on the
   const today = nav.getByRole("link", { name: "Today" });
 
   await scrollTo(400);
-  await expect.poll(width).toBe(66);
+  await expect.poll(width).toBe(124);
   await expect(rides).toBeInViewport();
   await expectNoAccessibilityProblems(page);
   await scrollTo(300);
   await expect.poll(width).toBe(full);
 
   await scrollTo(600);
-  await expect.poll(width).toBe(66);
+  await expect.poll(width).toBe(124);
   await rides.click();
   await expect.poll(width).toBe(full);
   expect(await page.evaluate(() => window.scrollY)).toBe(600);
 
   await scrollTo(800);
-  await expect.poll(width).toBe(66);
+  await expect.poll(width).toBe(124);
   await rides.focus();
   await page.keyboard.press("Shift+Tab");
-  await expect(today).toBeFocused();
+  await expect(nav.getByRole("button", { name: "Add to your day" })).toBeFocused();
   await expect.poll(width).toBe(full);
+  await page.keyboard.press("Shift+Tab");
+  await expect(today).toBeFocused();
   await today.press("Enter");
   await expect(page).toHaveURL(/today$/);
 
@@ -1565,7 +1614,6 @@ test.describe("Today on a wide screen", { tag: "@desktop-only" }, () => {
     const menu = menuOf(page);
     for (const [link, title] of [
       ["Restaurants", "Restaurants"],
-      ["Your bookings", "Your bookings"],
       ["Shows", "Show times"],
     ] as const) {
       await menu.getByRole("link", { name: link }).click();

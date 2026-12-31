@@ -1,6 +1,7 @@
 import {
   bigint,
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -104,6 +105,22 @@ export const favouriteRide = pgTable(
     createdAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.rideId] })],
+);
+
+export const dayEntry = pgTable(
+  "day_entry",
+  {
+    userId: userId(),
+    id: uuid("id").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    at: moment("at"),
+    kind: text("kind").notNull(),
+    status: text("status").notNull(),
+    placeId: text("place_id"),
+    name: text("name").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.id] })],
 );
 
 export const trip = pgTable(

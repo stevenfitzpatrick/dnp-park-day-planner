@@ -36,3 +36,16 @@ export const planSchema = z.object({
   preferences: preferencesSchema.omit({ favouriteIds: true }),
 });
 export type Plan = z.infer<typeof planSchema>;
+
+/** Something someone did, or plans to do, on one day. It belongs to a person, not a trip. */
+export const dayEntrySchema = z.object({
+  id: z.uuid(),
+  day: z.iso.date(),
+  at: z.iso.datetime().nullable(),
+  kind: z.enum(["ride", "meal", "show", "other"]),
+  status: z.enum(["done", "planned"]),
+  /** The live feed's id or our own name for the place. Null for something typed in. */
+  placeId: z.string().min(1).max(120).nullable(),
+  name: z.string().min(1).max(120),
+});
+export type DayEntry = z.infer<typeof dayEntrySchema>;

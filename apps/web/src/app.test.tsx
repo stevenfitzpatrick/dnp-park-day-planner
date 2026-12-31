@@ -3,12 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { App, everyScreenReady } from "./app.tsx";
+import { addToDay } from "./screens/day-adding.tsx";
 import { forgetAccount } from "./state/account.ts";
 import { favourites } from "./state/favourites.ts";
 import { homeScreen } from "./state/home-screen.ts";
 import { PARK_HOURS_URL } from "./state/park-hours.ts";
 import { resortLive } from "./state/resort-live.ts";
-import { loadTrip, saveTrip } from "./state/storage.ts";
+import { loadTrip, rememberAskedToStartTrip, saveTrip } from "./state/storage.ts";
 import { newTrip, sampleTrip } from "./state/trip.ts";
 
 beforeAll(async () => {
@@ -198,7 +199,7 @@ describe("Now", () => {
   it("shows the rest of the day under the answer", async () => {
     open("/app");
     await answer("The rest of your day");
-    for (const name of ["Your bookings", "Park times", "Show times"]) await answer(name);
+    for (const name of ["Park times", "Show times"]) await answer(name);
   });
 });
 
@@ -262,7 +263,7 @@ describe("The rest of the day", () => {
     expect(
       within(card("Show times")).getByRole("link", { name: /Example Lion Show.*official site/ }),
     ).toHaveAttribute("href", expect.stringMatching(/^https:\/\/www\.disneylandparis\.com\//));
-    expect(card("Your bookings")).toHaveTextContent("Nothing booked for today.");
+    expect(card("Your day")).toHaveTextContent("Nothing here yet");
     vi.useRealTimers();
   });
 
@@ -340,7 +341,7 @@ describe("The rest of the day", () => {
     });
     const user = open("/today");
     expect(screen.getByText("Fri 5 July")).toBeVisible();
-    for (const name of ["Park times", "Show times", "Your bookings", "Restaurants"])
+    for (const name of ["Park times", "Show times", "Your day", "Restaurants"])
       expect(card(name)).not.toHaveTextContent("Mon 8 July");
     await user.click(screen.getByRole("link", { name: "Trip" }));
     const days = card("Your days");
@@ -400,6 +401,128 @@ describe("The rest of the day", () => {
     expect(
       await within(card("Show times")).findByText(/show times are not available/),
     ).toBeVisible();
+  });
+});
+
+describe("Your day", () => {
+  const DUMBO = { kind: "ride", placeId: "dumbo", name: "Dumbo" } as const;
+  const card = async () => {
+    const section = (await answer("Your day")).closest("section");
+    if (!section) throw new Error("No card");
+    return within(section);
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 0), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    saveTrip(newTrip);
+    rememberAskedToStartTrip();
+  });
+  const annette = { name: "Add Annette's Diner to your day" };
+  const openVillage = async () => {
+    const user = open("/today");
+    await user.click(await screen.findByRole("button", { name: /^Disney Village/ }));
+    return user;
+  };
+  const press = async (user: User, name: string) =>
+    user.click(await screen.findByRole("button", { name, hidden: true }));
+
+  it("offers a trip for today on the first tap only, and adds the place either way", async () => {
+    localStorage.clear();
+    const user = await openVillage();
+    await user.click(await screen.findByRole("button", annette));
+    await press(user, "Start trip");
+    expect((await card()).getByText("1 done so far")).toBeVisible();
+    expect(loadTrip()).toMatchObject({
+      stage: "own",
+      plan: { dates: { first: "2030-07-05", last: "2030-07-05" } },
+    });
+  });
+
+  it("never asks again after just adding", async () => {
+    localStorage.clear();
+    const user = await openVillage();
+    await user.click(await screen.findByRole("button", annette));
+    await press(user, "No thanks");
+    await user.click(await screen.findByRole("button", { name: "Add Casa Giulia to your day" }));
+    expect((await card()).getByText("2 done so far")).toBeVisible();
+    expect(loadTrip().stage).toBe("setup");
+  });
+
+  it("takes something typed in, and undoes a removal", async () => {
+    const user = open("/today");
+    await user.click((await card()).getByRole("button", { name: "Add something" }));
+    const search = await screen.findByRole("searchbox", { hidden: true });
+    await user.type(search, "Hot chocolate");
+    await user.click(screen.getByRole("button", { name: /^Add “Hot chocolate”/, hidden: true }));
+    expect(await screen.findByText("Added to your day at 16:00")).toBeVisible();
+    await user.click((await card()).getByRole("button", { name: /^16:00Hot chocolate/ }));
+    await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect((await card()).getByText("1 done so far")).toBeVisible();
+  });
+
+  it("ticks off a plan with no time once it is done", async () => {
+    addToDay({ kind: "meal", placeId: "x", name: "Example Café" }, { someTimeOn: "2030-07-05" });
+    const user = open("/today");
+    expect(await card()).toBeDefined();
+    await user.click((await card()).getByRole("button", { name: /Example Café/ }));
+    await user.click(await screen.findByRole("button", { name: "Done it", hidden: true }));
+    expect((await card()).getByText("1 done so far")).toBeVisible();
+    expect((await card()).getByText("Nothing else planned today.")).toBeVisible();
+  });
+
+  it("says when to leave for the next booking, and keeps it out of the header", async () => {
+    const [lunch] = sampleTrip.plan.bookings;
+    if (!lunch) throw new Error("No booking");
+    saveTrip({
+      ...sampleTrip,
+      plan: {
+        ...sampleTrip.plan,
+        dates: { first: "2030-07-05", last: "2030-07-06" },
+        bookings: [{ ...lunch, startsAt: "2030-07-05T16:30:00.000Z" }],
+      },
+    });
+    open("/today");
+    expect((await card()).getByText(/^leave by \d\d:\d\d$/)).toBeVisible();
+    expect(screen.getByRole("banner")).not.toHaveTextContent(/leave by/i);
+  });
+
+  it("asks which day of a trip that hasn't started, and shows it there", async () => {
+    saveTrip({
+      ...sampleTrip,
+      plan: { ...sampleTrip.plan, dates: { first: "2030-07-08", last: "2030-07-09" } },
+    });
+    const user = open("/today");
+    await user.click(await screen.findByRole("button", { name: /^Disney Village/ }));
+    await user.click(
+      await screen.findByRole("button", { name: "Add Annette's Diner to your day" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Tue 9 July", hidden: true }));
+    expect(await screen.findByText("Added to Tue 9 July")).toBeVisible();
+    expect((await card()).getByText("Nothing here yet")).toBeVisible();
+    await user.click(screen.getByRole("link", { name: "Trip" }));
+    expect(await screen.findByRole("button", { name: /^Annette's Diner Planned/ })).toBeVisible();
+  });
+
+  it("offers to plan it instead, for someone who isn't there yet", async () => {
+    const user = open("/today");
+    await user.click(await screen.findByRole("button", { name: /^Disney Village/ }));
+    await user.click(
+      await screen.findByRole("button", { name: "Add Annette's Diner to your day" }),
+    );
+    expect((await card()).getByText("1 done so far")).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Plan for later" }));
+    expect((await card()).getByText("Any time", { ignore: ".sr-only" })).toBeVisible();
+    expect(screen.getByRole("button", { ...annette, pressed: true })).toBeVisible();
+  });
+
+  it("shows on Now only once there is something in it", async () => {
+    open("/app");
+    expect(screen.queryByRole("heading", { name: "Your day" })).toBeNull();
+    act(() => addToDay(DUMBO, "now"));
+    expect((await card()).getByText("1 done so far")).toBeVisible();
+    act(() => addToDay(DUMBO, { startsAt: "2030-07-05T15:30:00.000Z" }));
+    expect((await card()).getByText("in 1 h 30 min")).toBeVisible();
   });
 });
 
@@ -682,7 +805,6 @@ describe("Adding a trip", () => {
     await user.click(await screen.findByRole("link", { name: "Now" }));
 
     expect(await screen.findByText("10 days until you arrive")).toBeVisible();
-    expect(screen.getByText("Nothing booked for today.")).toBeVisible();
 
     await user.click(screen.getByRole("link", { name: "Trip" }));
     await edit(user, "bookings");
@@ -706,7 +828,7 @@ describe("Adding a trip", () => {
     expect(await answer("What’s on in the parks")).toBeVisible();
     expect(screen.queryByText(/until you arrive/)).not.toBeInTheDocument();
     expect(screen.queryByText(/made-up/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Your bookings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your day" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Live queues, park times and shows/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See live queue times" })).toHaveAttribute(
       "href",
@@ -728,7 +850,6 @@ describe("Adding a trip", () => {
     await press(user, "Skip");
     await user.click(await screen.findByRole("link", { name: "Now" }));
     expect(await screen.findByText("1 day until you arrive")).toBeVisible();
-    expect(screen.getByText("Nothing booked for today.")).toBeVisible();
   });
 
   it("keeps dates picked on the first step when it is skipped", async () => {

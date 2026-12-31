@@ -20,6 +20,8 @@ export function explain(result: Recommendation, snapshot: Snapshot, choice = 0):
   switch (decision.kind) {
     case "activity": {
       const best = decision.ranked[choice] ?? decision.ranked[0];
+      if (result.stage === "next-stop")
+        return { headline: `Head to ${best.activity.name}`, body: describeChosen(result, best) };
       return {
         headline: `Try ${best.activity.name}`,
         body: describeActivity(result, snapshot, best, decision.ranked[choice + 1]),
@@ -41,7 +43,7 @@ export function explain(result: Recommendation, snapshot: Snapshot, choice = 0):
         table: "Ask at the door, as tables can be booked up.",
       };
       return {
-        headline: `${capitalise(decision.meal)} at ${decision.restaurant.name}`,
+        headline: `${decision.meal ? capitalise(decision.meal) : "Eat"} at ${decision.restaurant.name}`,
         body: `${kindOfMeal[service]} Open until ${formatParisTime(closesAt)}.`,
       };
     }
@@ -70,7 +72,7 @@ export function explain(result: Recommendation, snapshot: Snapshot, choice = 0):
       if (walkMinutes === null || arriveAt === null || spareMinutes === null)
         return {
           headline: `Head to ${commitment.title}`,
-          body: `It starts at ${starts}. We don't have a walking time from here, so allow extra.`,
+          body: `It starts at ${starts}. Allow time to get there.`,
         };
       const arrival = `It's a ${walkMinutes}-minute walk, so you'd arrive around ${formatParisTime(arriveAt)} for ${starts}.`;
       const early = spareMinutes + commitment.arrivalBufferMinutes;
@@ -81,6 +83,19 @@ export function explain(result: Recommendation, snapshot: Snapshot, choice = 0):
             ? " You'll be there in time, but with less margin than you wanted."
             : " Nothing else fits comfortably before then.";
       return { headline: `Head to ${commitment.title} now`, body: arrival + consequence };
+    }
+    case "under-way": {
+      const { kind, title, startsAt } = decision.commitment;
+      const time = formatParisTime(startsAt);
+      const started = {
+        meal: `Your table was booked for ${time}.`,
+        "character-meal": `Your table was booked for ${time}.`,
+        "premier-access": `Your slot started at ${time}.`,
+        show: `It started at ${time}.`,
+        fireworks: `It started at ${time}.`,
+        "character-meet": `It started at ${time}.`,
+      };
+      return { headline: `Enjoy ${title}`, body: started[kind] };
     }
     case "need-height":
       return {
@@ -145,6 +160,26 @@ function describeActivity(
   return sentences.join(" ");
 }
 
+/** What to know about a ride they have already said yes to. */
+function describeChosen(
+  { nextBooking, freshness }: Recommendation,
+  { activity, issues, waitMinutes }: Evaluation,
+): string {
+  if (issues.some(({ code }) => code === "closed" || code === "down"))
+    return "It isn't running right now, so you may want another idea.";
+  if (waitMinutes === null)
+    return "We can't see its queue right now, so check the sign at the entrance first.";
+  const usual = activity.usualWaitMinutes;
+  const sentences = [
+    ...(usual === null ? [] : [`The queue is usually about ${countMinutes(usual)}.`]),
+    ...(nextBooking ? [`You're free until ${describeStart(nextBooking.commitment)}.`] : []),
+    ...(freshness.waits === "stale" ? [describeAge(freshness.waitsAgeMinutes ?? 0)] : []),
+  ];
+  return sentences.join(" ") || "It's in your day.";
+}
+
+const describeAge = (minutes: number) => `The queue was last checked ${countMinutes(minutes)} ago.`;
+
 /** One line on why this ride, for someone whose walking times we don't know. */
 function describePick(
   { nextBooking, freshness }: Recommendation,
@@ -172,9 +207,8 @@ function describePick(
   const [reason = "it's the best of the live queues", second] = reasons;
   const free = nextBooking && `you're free until ${describeStart(nextBooking.commitment)}`;
   const parts = free ? [free, reason] : second ? [reason, second] : [reason];
-  const age = freshness.waitsAgeMinutes ?? 0;
   const checked =
-    freshness.waits === "stale" ? ` The queue was last checked ${countMinutes(age)} ago.` : "";
+    freshness.waits === "stale" ? ` ${describeAge(freshness.waitsAgeMinutes ?? 0)}` : "";
   return `${capitalise(parts.join(", and "))}.${checked}`;
 }
 

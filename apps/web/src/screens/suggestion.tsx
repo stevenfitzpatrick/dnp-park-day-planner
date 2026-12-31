@@ -1,38 +1,64 @@
-import { formatParisTime, minutesBetween } from "@planner/planning-engine";
-import { MapPin, RefreshCw, Ruler } from "lucide-react";
+import {
+  type Commitment,
+  formatParisTime,
+  minutesBetween,
+  parisDate,
+} from "@planner/planning-engine";
+import { CalendarCheck, Check, MapPin, Play, RefreshCw, Ruler, SkipForward } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { rideFacts } from "../data/ride-facts.ts";
 import { ridePlaces } from "../data/ride-places.ts";
 import { showFacts } from "../data/show-facts.ts";
+import { useToday } from "../state/clock.ts";
 import { formatPrice } from "../state/meal-cost.ts";
 import { useMenus } from "../state/menus.ts";
 import { waitLength } from "../state/queues.ts";
 import { areaName, type WhatsNext } from "../state/whats-next.ts";
 import { Button } from "../ui/controls.tsx";
+import { AddSuggested, type Asked, finishBooking, markDone } from "./day-adding.tsx";
+import { useDayPlan } from "./day-items.tsx";
 import { waitColours } from "./wait.tsx";
 
 export function Suggestion({
-  next: { result, body, id },
-  onSomethingElse,
+  next: { result, body, id, dayItemId },
+  onSkip,
+  onMoved,
 }: {
   next: WhatsNext;
-  onSomethingElse: () => void;
+  onSkip: () => void;
+  /** After a tap that changes the answer. */
+  onMoved: () => void;
 }) {
-  const { decision } = result;
+  const { decision, stage } = result;
+  const plan = stage === "suggestion" ? planFor(result) : null;
   return (
     <>
       <div className="flex min-h-[5.5rem] min-w-0 items-start gap-4 desk:min-h-[4rem] desk:items-center">
         <div className="min-w-0 flex-1 space-y-2">
+          {stage !== "suggestion" && <InPlanTag stage={stage} />}
           <p>{body}</p>
           <Whereabouts decision={decision} />
         </div>
         <Figure result={result} />
       </div>
-      <div className="flex flex-wrap content-center items-center gap-2 empty:hidden *:flex-1">
-        {id && (
-          <Button onClick={onSomethingElse}>
-            <RefreshCw aria-hidden="true" size={20} className="shrink-0" /> Something else
+      <div className="flex flex-wrap content-center items-center gap-2 empty:hidden *:flex-auto">
+        {plan && (
+          <AddSuggested {...plan} onAdded={onMoved}>
+            <Check aria-hidden="true" size={20} className="shrink-0" /> Let's go
+          </AddSuggested>
+        )}
+        {dayItemId && decision.kind !== "head-to-booking" && (
+          <DoneButton itemId={dayItemId} onDone={onMoved} />
+        )}
+        {id && stage === "suggestion" && (
+          <Button onClick={onSkip}>
+            <SkipForward aria-hidden="true" size={20} className="shrink-0" /> Skip
+          </Button>
+        )}
+        {stage === "next-stop" && (
+          <Button onClick={onSkip}>
+            <RefreshCw aria-hidden="true" size={20} className="shrink-0" /> Other ideas
           </Button>
         )}
         {decision.kind === "need-height" && (
@@ -46,6 +72,44 @@ export function Suggestion({
         )}
       </div>
     </>
+  );
+}
+
+const tags = {
+  "next-stop": { words: "In your day", icon: CalendarCheck, colours: "bg-good-soft text-good" },
+  "under-way": { words: "On now", icon: Play, colours: "bg-sun text-on-sun" },
+};
+
+function InPlanTag({ stage }: { stage: keyof typeof tags }) {
+  const { words, icon: Icon, colours } = tags[stage];
+  return (
+    <p
+      className={`flex w-fit items-center gap-1.5 rounded-full px-3 py-1 font-semibold text-sm ${colours}`}
+    >
+      <Icon
+        aria-hidden="true"
+        size={16}
+        className={`shrink-0 ${stage === "under-way" ? "fill-current" : ""}`}
+      />{" "}
+      {words}
+    </p>
+  );
+}
+
+function DoneButton({ itemId, onDone }: { itemId: string; onDone: () => void }) {
+  const item = useDayPlan(useToday()).ahead.find(({ id }) => id === itemId);
+  if (!item) return null;
+  return (
+    <Button
+      variant="primary"
+      onClick={() => {
+        if (item.entry) markDone(item.entry);
+        else finishBooking(item.booking);
+        onDone();
+      }}
+    >
+      <Check aria-hidden="true" size={20} className="shrink-0" /> Done
+    </Button>
   );
 }
 
@@ -65,6 +129,29 @@ export function FirstRide({ next }: { next: WhatsNext | null }) {
 
 type Decision = WhatsNext["result"]["decision"];
 
+function planFor({
+  decision,
+  evaluatedAt,
+}: WhatsNext["result"]): Pick<Asked, "thing" | "when"> | null {
+  const when = { someTimeOn: parisDate(evaluatedAt) };
+  switch (decision.kind) {
+    case "activity": {
+      const { id, name } = decision.ranked[0].activity;
+      return { thing: { kind: "ride", placeId: id, name }, when };
+    }
+    case "meal": {
+      const { id, name } = decision.restaurant;
+      return { thing: { kind: "meal", placeId: id, name }, when };
+    }
+    case "performance": {
+      const { id, name, startsAt } = decision.performance;
+      return { thing: { kind: "show", placeId: id.split(" ")[0] ?? id, name }, when: { startsAt } };
+    }
+    default:
+      return null;
+  }
+}
+
 function Whereabouts({ decision }: { decision: Decision }) {
   switch (decision.kind) {
     case "activity":
@@ -76,6 +163,10 @@ function Whereabouts({ decision }: { decision: Decision }) {
       const venue = showFacts(id.split(" ")[0] ?? "")?.venue ?? areaName(parkId);
       return venue ? <Place>{venue}</Place> : null;
     }
+    case "head-to-booking":
+      return <CommitmentPlace commitment={decision.route.commitment} />;
+    case "under-way":
+      return <CommitmentPlace commitment={decision.commitment} />;
     case "meal":
       return <MealPlace restaurant={decision.restaurant} />;
     default:
@@ -91,6 +182,11 @@ const Place = ({ children }: { children: ReactNode }) => (
     </span>
   </p>
 );
+
+function CommitmentPlace({ commitment: { placeId, areaId } }: { commitment: Commitment }) {
+  const venue = showFacts(placeId)?.venue ?? areaName(areaId);
+  return venue ? <Place>{venue}</Place> : null;
+}
 
 function RidePlace({ id }: { id: string }) {
   const minimum = rideFacts.get(id)?.minHeightCm;
@@ -166,8 +262,18 @@ function Figure({ result: { decision, evaluatedAt, freshness } }: Pick<WhatsNext
       return (
         <FigureBox
           colours={calm}
-          value={formatParisTime(decision.route.commitment.startsAt)}
-          caption="starts"
+          value={minutesBetween(evaluatedAt, decision.route.commitment.startsAt)}
+          unit="min"
+          caption="to go"
+        />
+      );
+    case "under-way":
+      return (
+        <FigureBox
+          colours="bg-good-soft text-good"
+          {...(decision.startedMinutesAgo === 0
+            ? { value: "Now", caption: "starting" }
+            : { value: decision.startedMinutesAgo, unit: "min", caption: "in" })}
         />
       );
     default:

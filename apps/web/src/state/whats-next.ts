@@ -27,9 +27,13 @@ import type { Sky, Weather } from "./weather.ts";
 /** What has been done today and what is coming up, with or without a trip. */
 export type DaySoFar = {
   doneRideIds: string[];
+  /** Rides and meals already chosen for today, so they are not suggested again. */
+  plannedIds: string[];
   ateAt: Instant[];
   plans: Commitment[];
   lastRideId: string | null;
+  /** What they said "Let's go" to, and the ride, restaurant or plan it stands for. */
+  chosen: { entryId: string; id: string | null } | null;
 };
 
 export type WhatsNextInput = {
@@ -53,8 +57,10 @@ export type WhatsNext = {
   result: Recommendation;
   headline: string;
   body: string;
-  /** What "Something else" passes over. Null when there is nothing to swap. */
+  /** What "Skip" passes over. Null when there is nothing to swap. */
   id: string | null;
+  /** The entry or booking in Your day that this is about, when it is not just an idea. */
+  dayItemId: string | null;
   /** What to pass over to see something else, starting again once everything has been seen. */
   passOverNext: string[];
 };
@@ -191,7 +197,18 @@ const performancesToday = (all: Performance[], now: Instant): Snapshot["performa
   }));
 };
 
-function toSnapshot(input: WhatsNextInput): Snapshot {
+type Repeats = "no-repeats" | "repeats";
+
+const hiddenIds = ({ doneRideIds, plannedIds }: DaySoFar, repeats: Repeats) =>
+  repeats === "repeats" ? plannedIds : [...plannedIds, ...doneRideIds];
+
+function dayItemIdOf({ decision, stage }: Recommendation, { chosen }: DaySoFar): string | null {
+  if (decision.kind === "head-to-booking") return decision.route.commitment.id;
+  if (decision.kind === "under-way") return decision.commitment.id;
+  return stage === "next-stop" ? (chosen?.entryId ?? null) : null;
+}
+
+function toSnapshot(input: WhatsNextInput, repeats: Repeats): Snapshot {
   const { now, hours, queues, performances, weather, trip, day, passedOver } = input;
   const { parks, isOpen } = parksToday(hours, trip, now);
   const rides = queues.status === "known" ? queues.rides : [];
@@ -216,7 +233,7 @@ function toSnapshot(input: WhatsNextInput): Snapshot {
     ateAt: day.ateAt,
     completedCommitmentIds: passedOver,
     completedActivityIds: day.doneRideIds,
-    skippedActivityIds: isOpen ? passedOver : [],
+    skippedActivityIds: isOpen ? [...passedOver, ...hiddenIds(day, repeats)] : [],
     weather:
       weather.status === "known"
         ? {
@@ -247,9 +264,11 @@ function idOf({ decision }: Recommendation): string | null {
     case "performance":
       return decision.performance.id;
     case "meal":
-      return decision.meal;
+      return decision.meal ?? decision.restaurant.id;
     case "head-to-booking":
       return decision.route.commitment.id;
+    case "under-way":
+      return decision.commitment.id;
     case "waits-unknown":
       return decision.options[0]?.activity.id ?? null;
     default:
@@ -266,6 +285,7 @@ function standingOf({ decision }: Recommendation): Standing {
       return decision.ranked[0].feasible ? 2 : 1;
     case "performance":
     case "meal":
+    case "under-way":
     case "parks-closed":
       return 2;
     case "head-to-booking":
@@ -278,36 +298,45 @@ function standingOf({ decision }: Recommendation): Standing {
 
 const isRide = (id: string) => rideNames.has(id);
 
-function answer(input: WhatsNextInput): WhatsNext {
-  const { showingId, passedOver } = input;
-  const snapshot = toSnapshot(input);
-  const isShowing = showingId !== null && !passedOver.includes(showingId);
+function answer(input: WhatsNextInput, repeats: Repeats = "no-repeats"): WhatsNext {
+  const { showingId, passedOver, day } = input;
+  const snapshot = toSnapshot(input, repeats);
+  const isShowing =
+    showingId !== null && ![...passedOver, ...hiddenIds(day, repeats)].includes(showingId);
   const result = recommend(snapshot, preferencesOf(input), {
     showingId: isShowing ? showingId : null,
+    chosenId: day.chosen?.id ?? null,
   });
   const id = idOf(result);
   return {
     result,
     ...explain(result, snapshot),
     id,
+    dayItemId: dayItemIdOf(result, day),
     passOverNext: id ? [...passedOver.filter((other) => other !== id), id] : passedOver,
   };
 }
 
 /** The one place the live feeds become planner input. Null when nothing useful is known. */
 export function whatsNext(input: WhatsNextInput): WhatsNext | null {
-  const { passedOver } = input;
+  const { passedOver, day } = input;
   const best = (a: WhatsNext, b: WhatsNext) =>
     standingOf(b.result) > standingOf(a.result) ? b : a;
   const first = answer(input);
-  if (standingOf(first.result) === 2 || passedOver.length === 0)
+  if (standingOf(first.result) === 2 || passedOver.length + day.doneRideIds.length === 0)
     return standingOf(first.result) === 0 && input.hours.status !== "known" ? null : first;
 
-  // Every good ride has been passed over, so go round again, leaving the last one until later.
+  // Every good ride has been done or passed over, so go round again, leaving the last one until later.
   const others = passedOver.filter((id) => !isRide(id));
   const last = passedOver.findLast(isRide);
-  const again = [[...others, ...(last ? [last] : [])], others, []]
-    .map((ids) => answer({ ...input, passedOver: ids, showingId: null }))
+  const rounds: [string[], Repeats][] = [
+    [[...others, ...(last ? [last] : [])], "no-repeats"],
+    [others, "no-repeats"],
+    [others, "repeats"],
+    [[], "repeats"],
+  ];
+  const again = rounds
+    .map(([ids, repeats]) => answer({ ...input, passedOver: ids, showingId: null }, repeats))
     .reduce(best, first);
   return standingOf(again.result) === 0 && input.hours.status !== "known" ? null : again;
 }
