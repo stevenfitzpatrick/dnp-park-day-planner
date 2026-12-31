@@ -1,18 +1,14 @@
-import { CalendarCheck, Clock, Flag, Utensils } from "lucide-react";
+import { Clock } from "lucide-react";
 import type { ReactNode } from "react";
-import { jumpToSection, useSectionInView } from "../state/section-in-view.ts";
+import { useSectionInView } from "../state/section-in-view.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Stack } from "../ui/layout.tsx";
-import { Bookings, EarlyAccess, ParkHoursOnDay, parks, ShowTimes } from "./day-cards.tsx";
+import { Bookings, EarlyAccess, ParkHoursToday, parks } from "./day-cards.tsx";
 import { Restaurants } from "./restaurants-card.tsx";
+import { ShowTimes } from "./show-times.tsx";
+import { type Part, PartLink, partLooks } from "./today-parts.tsx";
 import { useTodaySummary } from "./today-summary.ts";
 
-type Part = "shows" | "bookings" | "restaurants";
-const partLooks = {
-  shows: { name: "Shows", icon: Flag },
-  bookings: { name: "Your bookings", icon: CalendarCheck },
-  restaurants: { name: "Restaurants", icon: Utensils },
-};
 const withTrip: Part[] = ["shows", "bookings", "restaurants"];
 const withoutTrip = withTrip.filter((part) => part !== "bookings");
 
@@ -54,21 +50,17 @@ function SideMenu({ parts }: { parts: Part[] }) {
           const { name, icon: Icon } = partLooks[part];
           return (
             <li key={part}>
-              <a
-                href={`#${part}`}
-                aria-current={current === part ? "location" : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  jumpToSection(part);
-                }}
-                className="flex min-h-[56px] min-w-0 items-center gap-3 rounded-[18px] px-4 py-2 text-accent hover:bg-paper aria-[current=location]:bg-accent aria-[current=location]:bg-linear-to-r aria-[current=location]:from-accent aria-[current=location]:to-accent-end aria-[current=location]:text-on-accent"
+              <PartLink
+                part={part}
+                isCurrent={current === part}
+                className="min-h-[56px] min-w-0 gap-3 rounded-[18px] px-4 py-2 hover:bg-paper"
               >
                 <Icon aria-hidden="true" size={22} className="shrink-0" />
                 <span className="min-w-0">
                   <span className="block font-bold text-lg leading-snug">{name}</span>{" "}
                   <span className="block text-sm">{summary[part]}</span>
                 </span>
-              </a>
+              </PartLink>
             </li>
           );
         })}
@@ -79,7 +71,7 @@ function SideMenu({ parts }: { parts: Part[] }) {
 
 function ParkTimesStrip() {
   return (
-    <section className="@container rounded-3xl border border-line bg-surface px-[24px] py-4">
+    <section className="@container rounded-3xl border border-line bg-surface px-card py-4">
       <div className="grid items-center gap-x-8 gap-y-3 @min-[56rem]:grid-cols-[auto_1fr_1fr]">
         <h2 className="flex items-center gap-2 font-bold text-title text-xl">
           <Clock aria-hidden="true" size={22} className="shrink-0" />
@@ -95,7 +87,7 @@ function ParkTimesStrip() {
               <EarlyAccess parkId={id} />
             </div>
             <div className="min-h-11 @min-[24rem]:text-right">
-              <ParkHoursOnDay parkId={id} />
+              <ParkHoursToday parkId={id} />
             </div>
           </div>
         ))}

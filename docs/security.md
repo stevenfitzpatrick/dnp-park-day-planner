@@ -9,7 +9,7 @@ The repository is public, so assume everything committed is read by strangers an
 
 ## What enforces it
 
-- `.gitignore` blocks `.env` files, keys and a `/private` folder.
+- `.gitignore` blocks `.env` files, keys, a `/private` folder and the local database in `/.local`.
 - A pre-commit hook refuses `.env` files and scans staged files for secrets.
 - The same secret scan runs on GitHub for every push.
 - **Owner to confirm:** GitHub Settings > Advanced Security > Secret Protection and Push protection are on.
@@ -27,6 +27,8 @@ matters too.
 - For an urgent security fix under three days old, add that exact version to
   `minimumReleaseAgeExclude`, and remove it once the release is three days old.
 - Tools installed outside the lockfile, such as `@playwright/cli`, are pinned where we document them.
+- `overrides` holds a safe version of a package that another package still asks for in an unsafe one.
+  Remove an override once the package above it asks for a safe version itself.
 
 ## In the browser
 
@@ -39,6 +41,9 @@ matters too.
   the same 16 days, never the trip's own dates.
 - The browser asks ThemeParks.wiki for the whole resort's live feed. It too sees the visitor's IP
   address, and nothing about their trip.
+- Vercel also sends headers that stop browsers guessing file types, sharing the page's address with
+  other sites, or giving any page here the camera, microphone, location, payments or USB. Allow
+  location in `apps/web/vercel.json` when the park map needs it.
 - Data read back from storage is validated and discarded if it does not match.
 - Trip details stay in the browser unless someone signs in and saves a trip to their account. Anyone
   using that browser can read them. Signing out takes saved trips off the device, and so does losing
@@ -64,11 +69,14 @@ matters too.
 - Every trip route goes through `canOpen` in `access.ts`. New routes and AI tools must too. Someone
   else's trip answers 404, including for the app's owner.
 - Take the person from the session, never from the request.
-- Settings are read once by `readConfig`, which stops the server if one is missing or malformed. They
-  live only in the host's settings, for production only. The server refuses to start in a preview, even
-  if a setting is shared with it by mistake.
+- Settings are read once by `readConfig`, which stops the server if one is missing or malformed. The
+  live ones exist only in the host's settings, for production only. A local copy has its own Google
+  client and secret in `.env`, and a database folder instead of a connection to Neon. The server
+  refuses to start in a preview, even if a setting is shared with it by mistake.
 - Changes are accepted only from the app's own address. Never trust `*.vercel.app`: anyone can host
   there.
+- Deleting an account removes the person, their trips and favourites, their place on shared trips and
+  their invite. Copies already on their other devices stay until they sign out there.
 - Log an error's name, never its message. Database errors quote the trip being saved.
 
 ## If a secret leaks

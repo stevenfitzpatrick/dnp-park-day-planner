@@ -7,7 +7,7 @@ What we know, and how we know it. Checked by calling the services on 29 December
 | Waits, closures          | [ThemeParks.wiki](https://www.themeparks.wiki/api) | Both parks. 42 of 49 attractions had a wait                                                                                                                              |
 | Show times               | ThemeParks.wiki                                    | 33 of 40 shows had times that day. Later days need one request per show                                                                                                  |
 | Park hours               | ThemeParks.wiki                                    | Hours and early access, about two months ahead through the month addresses                                                                                               |
-| Restaurant hours         | ThemeParks.wiki                                    | A month ahead for 31 of 52 restaurants, one request each. Missing means unknown, not closed                                                                              |
+| Restaurant hours         | ThemeParks.wiki                                    | Today from the live feed. Later days need one request each. Missing means unknown, not closed                                                                            |
 | Positions                | ThemeParks.wiki                                    | All attractions and restaurants, 21 of 50 shows                                                                                                                          |
 | Backup waits             | [Queue-Times](https://queue-times.com/pages/api)   | Lists both parks. Must show "Powered by Queue-Times.com" with a link                                                                                                     |
 | Weather                  | [Open-Meteo](https://open-meteo.com/en/docs)       | Live in the header and the castle picture, fetched by each visitor's browser. **Not seen working from our cloud sessions**, whose shared address is over the daily limit |
@@ -22,8 +22,9 @@ What we know, and how we know it. Checked by calling the services on 29 December
 The Rides screen reads the resort's live feed from each visitor's browser, every 5 minutes while the
 page is showing and the parks are open. Checked against the feed on 29 December 2026.
 
-- We show the ordinary (standby) queue only. The feed also has single rider waits. Its paid return time
-  is Premier Access, and we show only whether that is on sale, not the price or the time slot.
+- We show the ordinary (standby) wait, and the single rider wait where a ride has that queue. An empty
+  single rider wait on an open ride shows as unknown. The paid return time is Premier Access, and we
+  show only whether that is on sale, not the price or the time slot.
 - Closing times need one request per ride, so each is fetched only as its row comes near the screen,
   then every 30 minutes. The whole list is on the page, so fetching them all at once would be wasteful. The feed allows 300 requests a minute from one address.
 - The refresh icon asks again at once, unless the last answer is under a minute old. The
@@ -73,6 +74,20 @@ standby queues in the shared live feed.
   Mickey's PhilharMagic is left out because it had no 2026 average.
 - A "big ride" is one we class as a thrill ride, or one whose usual queue is 40 minutes or more.
 
+## Which closed rides Park vibes shows
+
+- The feed's `DOWN` means a ride has stopped for now. It always shows.
+- A `CLOSED` ride seems to keep the `lastUpdated` of the moment it closed. On 31 December 2026 Crush's
+  Coaster still said 6 September. So up to seven days counts as a surprise and always shows, and longer
+  counts as long-term. Seven days is our judgement.
+- A long-term closure or refurbishment only shows for a big ride, by the rule above. The owner asked for
+  this on 31 December 2026: small rides and railway stations that are shut for months are not news.
+- For a recent closure we ask the feed for the ride's own hours. One that has finished for the day, or
+  has not started yet, is left out. While we are still asking, it is left out too. If the hours can't be
+  read, it shows, because the ride is closed either way.
+- Each park shows at most five, today's first and then the rides with the longest usual queues, and says
+  how many more there are.
+
 ## A next ride without a trip
 
 With no trip saved, the Now screen still suggests a ride, from the same live queues, park hours and
@@ -101,6 +116,19 @@ The Trip screen lists every day of the visitor's own trip.
   figures agree with the sheet's yearly averages.
 - **Not seen working from our cloud sessions**, for the same daily limit as the header weather.
 
+## Weather for the next opening
+
+While both parks are closed, the Now screen shows the weather for the next day either park opens.
+After midnight in Paris that is today. It uses the same daily forecast as the Trip screen.
+
+- The packing tips are fixed wording in `apps/web/src/state/opening-weather.ts`, not a planner
+  suggestion.
+- "Rain is possible" covers a wet sky with under a 40% chance of rain, and a dry sky with 40% or more.
+- Hats and gloves are for a high of 8° or less, a warm layer for a low of 7° or less, and sun cream
+  and water for a high of 27° or more. These limits and the 40% are our own judgement.
+- When the forecast fails we say so and show what is usual for the month.
+- With no known opening time we show no weather.
+
 ## Next parade and show
 
 The header reads the same live feed as the queue times, fetched once for both. Checked against the feed on 29 December 2026.
@@ -121,8 +149,8 @@ The header reads the same live feed as the queue times, fetched once for both. C
 ## Park times and show times for a day
 
 The cards on Now and Today use the real clock and always show today in Paris, whatever the dates of
-the trip. The Trip screen has the same cards for a chosen day of the trip. Checked against the feed on
-29 December 2026.
+the trip. On the Trip screen, "Your days" gives each day's park hours, with buttons that open that day's
+shows and restaurants once they are published. Checked against the feed on 29 and 31 December 2026.
 
 - `/schedule` covers 31 days. `/schedule/2027/02` covers a month, and hours ran to 26 February. March
   was empty, so we say "Not published yet".
@@ -130,16 +158,26 @@ the trip. The Trip screen has the same cards for a chosen day of the trip. Check
   per show (24 to 26), kept for up to 12 hours and asked for only when a later day is on screen.
 - Shows were listed up to 30 days ahead, but some stopped sooner. An empty day means not published
   yet, never "no shows".
+- Shows and restaurants both list exactly today and the 30 days after it. For a later trip day we ask for
+  neither, which saves about 77 requests, and show no buttons.
+- Both parks had the same hours on every day listed, so one line covers both. If they differ, each park
+  is named.
 - If one show's schedule fails, we name it instead of leaving it out silently.
 
 ## Restaurants on the Today screen
 
 The card groups restaurants by land, for the day shown. Checked against the feed on 30 December 2026.
 
+- Today's hours come from `operatingHours` in the live feed the app already loads, plus one request for
+  the list of restaurants. On the evening of 30 December 2026 the feed held the same hours as each
+  restaurant's own schedule, for all 30 that had any that day. The next day's hours were there two
+  minutes after midnight in Paris.
+- If the feed has no restaurant hours for today, we read each restaurant's own schedule instead, one
+  request each (51), every hour. A later day on the Trip screen always needs that. Hours are never
+  copied into this repository: they change around holidays, and the feed's terms forbid a lasting copy.
 - `CLOSED` in the live feed often only means outside today's hours. At 09:45, 26 restaurants said closed
-  and all of them had hours for later that day. So we read each restaurant's own schedule, one request
-  each, every hour while the Today screen is showing, and work out open, opening soon,
-  later or closed ourselves. "Soon" is the 60 minutes the park hours use.
+  and all of them had hours for later that day. So we work out open, opening soon, later or closed from
+  the hours ourselves. "Soon" is the 60 minutes the park hours use.
 - A restaurant with hours on other days but none on this one counts as closed all day. This is our
   reading, not something the feed says. It matched the ice cream parlours, which only list weekends or
   holidays in January.
@@ -161,6 +199,8 @@ The card groups restaurants by land, for the day shown. Checked against the feed
   hours, and link to the official Village page, whose address came from a web search. We have not opened
   that page, because the site refuses automated readers. See
   [the facts file](disneyland-paris-facts.md#disney-village-restaurants).
+- The feed has nothing for the hotels either. Their restaurants are typed in and grouped by hotel, with no
+  opening hours. See [the facts file](disneyland-paris-facts.md#hotel-restaurants).
 - "Character Dining at Plaza Gardens Restaurant" is a second entry for Plaza Gardens, so we skip it.
 
 ## Links to official show pages
@@ -169,6 +209,13 @@ The card groups restaurants by land, for the day shown. Checked against the feed
 the addresses through a web search on 29 December 2026, because the site refuses automated readers. **We
 have not opened the pages.** They mix the site's English versions, since we kept each address as found.
 Goofy's Imaginary Orchestra had no page, so it has no link.
+
+## Where shows play and what they are
+
+The feed gives a show's park but not its theatre, land or description. We typed both into
+`apps/web/src/data/show-facts.ts`, matched by `externalId`, with the descriptions in our own words. See
+[the facts file](disneyland-paris-facts.md#where-each-show-plays-and-what-it-is) for sources and the date
+checked. A show that isn't in the file names only its park, with no description.
 
 ## Sleeping, opening soon and closing soon
 
@@ -190,8 +237,11 @@ queues during a real Extra Magic Time.**
 
 - The park schedule lists it as `EXTRA_HOURS`. No entry means no display.
 - Nothing in the feed lists the early rides. We read each ride's own hours, about 40 requests, only while
-  the display is showing. A ride counts as early if its hours start before Extra Magic Time ends. That
-  gave 13 rides for the next day: 5 in Disneyland Park and 8 in Disney Adventure World.
+  the display is showing. The day's answers are kept in that visitor's browser, so opening the app again
+  that day asks only for rides that could not be checked. The next day's answers replace them. A change
+  made after the first check shows the next day, but the live queues still decide what is open.
+- A ride counts as early if its hours start before Extra Magic Time ends. That gave 13 rides for the
+  next day: 5 in Disneyland Park and 8 in Disney Adventure World.
 - Once it has started, the live queues decide what is open. A listed ride that is not running says so,
   and a ride reported open is shown even if it was not listed.
 - Main Street Vehicles are left out. They were listed from 08:00, but they are not a queue to plan for.

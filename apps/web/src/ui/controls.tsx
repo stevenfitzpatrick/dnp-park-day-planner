@@ -19,20 +19,7 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import { Button as SdkButton } from "@ui-sdk/react/button";
-import {
-  CalendarDay,
-  CalendarGrid,
-  CalendarHeading,
-  CalendarNext,
-  CalendarPrevious,
-  CalendarWeekday,
-  CalendarWeekdays,
-  CalendarWeeks,
-  DatePicker,
-  DatePickerContent,
-  DatePickerInput,
-  DatePickerTrigger,
-} from "@ui-sdk/react/date-picker";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import {
   Dialog,
   DialogBackdrop,
@@ -44,13 +31,6 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import {
-  NumberInput,
-  NumberInputControl,
-  NumberInputDecrement,
-  NumberInputGroup,
-  NumberInputIncrement,
-} from "@ui-sdk/react/number-input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import {
   type ListData,
@@ -66,7 +46,7 @@ import {
   SelectValueIcon,
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { TimeInput } from "@ui-sdk/react/time-input";
+import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from "@ui-sdk/react/tabs";
 import {
   createToaster,
   Toast,
@@ -77,26 +57,15 @@ import {
 } from "@ui-sdk/react/toast";
 import { Toggle, ToggleGroup, ToggleIcon } from "@ui-sdk/react/toggle";
 import {
-  CalendarDays,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   CircleAlert,
   type LucideIcon,
-  Minus,
-  Plus,
+  SlidersHorizontal,
   Star,
   X,
 } from "lucide-react";
-import {
-  type FocusEvent,
-  Fragment,
-  type ReactNode,
-  type SyntheticEvent,
-  useMemo,
-  useState,
-} from "react";
+import { type FocusEvent, Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import { focusOnMount } from "./focus.ts";
 
@@ -134,10 +103,11 @@ export function Notices() {
 
 const buttonStyles = {
   primary:
-    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent hover:to-accent",
+    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent ring-on-fill hover:to-accent",
   secondary: "border border-field bg-surface text-ink hover:bg-paper",
-  onNight: "border border-white/70 text-white hover:bg-white/15 focus-visible:outline-sun",
-  quiet: "text-accent underline underline-offset-4 hover:decoration-2",
+  onNight:
+    "border border-white/70 text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun",
+  quiet: "text-accent underline decoration-current/50 underline-offset-4 hover:decoration-current",
 };
 
 const buttonClass = (variant: keyof typeof buttonStyles) =>
@@ -170,7 +140,7 @@ export function ButtonLink({ to, children }: { to: string; children: ReactNode }
 }
 
 const iconButtonStyles = {
-  onNight: "text-white hover:bg-white/15 focus-visible:outline-sun",
+  onNight: "text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun",
   onCard: "text-accent hover:bg-paper",
 };
 
@@ -197,6 +167,26 @@ export function IconButton({
       title={label}
       onClick={(event) => onPress(event.currentTarget)}
       className={iconButtonClass(variant)}
+    >
+      {children}
+    </SdkButton>
+  );
+}
+
+export function WholeRowButton({
+  label,
+  onPress,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <SdkButton
+      aria-label={label}
+      onClick={onPress}
+      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border border-field pr-3 pl-2 font-semibold text-accent text-sm after:absolute after:inset-0 hover:bg-paper"
     >
       {children}
     </SdkButton>
@@ -256,7 +246,7 @@ export function AccountButton({ onPress, children }: { onPress: () => void; chil
   return (
     <SdkButton
       onClick={onPress}
-      className="grid min-h-[44px] min-w-[44px] shrink-0 place-content-center justify-items-center gap-0.5 rounded-full text-white hover:bg-white/15 focus-visible:outline-sun desk:min-h-12 desk:border desk:border-white/70 desk:px-3"
+      className="grid min-h-[44px] min-w-[44px] shrink-0 place-content-center justify-items-center gap-0.5 rounded-full text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun desk:min-h-12 desk:border desk:border-white/70 desk:px-3"
     >
       {children}
     </SdkButton>
@@ -283,7 +273,7 @@ export function DetailsPopover({
         align={align}
         sideOffset={8}
         collisionPadding={12}
-        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-[16px] text-ink shadow-scene outline-none transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
+        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-card text-ink shadow-scene outline-none popover-motion"
       >
         <PopoverTitle className="mb-3 font-bold text-title">{title}</PopoverTitle>
         {children}
@@ -295,22 +285,32 @@ export function DetailsPopover({
 export function FoldingList({
   label,
   startOpen,
+  level = "h3",
   sections,
 }: {
   label: string;
   startOpen: boolean;
-  sections: { id: string; title: string; summary: ReactNode; content: ReactNode }[];
+  level?: "h3" | "h4";
+  sections: {
+    id: string;
+    title: string;
+    icon?: ReactNode;
+    summary: ReactNode;
+    content: ReactNode;
+  }[];
 }) {
   const [first] = sections;
+  const Heading = level;
   return (
     <Accordion multiple aria-label={label} defaultValue={startOpen && first ? [first.id] : []}>
-      {sections.map(({ id, title, summary, content }) => (
+      {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
-          <AccordionHeader>
-            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl py-2.5 text-left">
-              <span className="min-w-0">
+          <AccordionHeader render={<Heading />}>
+            <AccordionTrigger className="group flex card-row min-h-[44px] items-center justify-between gap-4 rounded-xl py-2.5 text-left">
+              {icon}
+              <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
-                <span className="mt-1 flex flex-wrap gap-1.5">{summary}</span>
+                <span className="block text-muted text-sm">{summary}</span>
               </span>
               <ChevronDown
                 aria-hidden="true"
@@ -319,8 +319,46 @@ export function FoldingList({
               />
             </AccordionTrigger>
           </AccordionHeader>
+          <AccordionPanel className="-mx-2 h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+            <div className="px-2 pt-0.5 pb-3">{content}</div>
+          </AccordionPanel>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  );
+}
+
+export function FoldingParts({
+  label,
+  startOpen,
+  parts,
+}: {
+  label: string;
+  startOpen: string[];
+  parts: { id: string; title: string; count: string; preview: string; content: ReactNode }[];
+}) {
+  return (
+    <Accordion multiple hiddenUntilFound aria-label={label} defaultValue={startOpen}>
+      {parts.map(({ id, title, count, preview, content }) => (
+        <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
+          <AccordionHeader>
+            <AccordionTrigger className="group flex card-row min-h-[56px] items-center gap-4 rounded-xl py-2 text-left">
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-bold text-accent text-lg">{title}</span>{" "}
+                  <span className="whitespace-nowrap text-muted text-sm">{count}</span>
+                </span>{" "}
+                <span className="block text-muted text-sm group-data-open:hidden">{preview}</span>
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                size={20}
+                className="shrink-0 text-accent motion-safe:transition-transform group-data-open:rotate-180"
+              />
+            </AccordionTrigger>
+          </AccordionHeader>
           <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
-            <div className="pb-3">{content}</div>
+            {content}
           </AccordionPanel>
         </AccordionItem>
       ))}
@@ -350,113 +388,41 @@ export function SwitchField({
       <Switch
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
-        className="relative flex h-[32px] w-[56px] shrink-0 items-center rounded-full border border-transparent bg-field p-[3px] after:absolute after:-inset-[7px] motion-safe:transition-colors data-checked:bg-good forced-colors:data-checked:bg-[Highlight]"
+        className="star-switch relative h-[36px] w-[68px] shrink-0 rounded-full outline-offset-2 after:absolute after:-inset-[5px]"
       >
-        <SwitchThumb className="size-[24px] rounded-full bg-surface motion-safe:transition-transform data-checked:translate-x-[24px] forced-colors:bg-[ButtonText] forced-colors:data-checked:bg-[HighlightText]" />
+        <span aria-hidden="true" className="trails" />
+        <SwitchThumb className="thumb">
+          <Star aria-hidden="true" size={26} strokeWidth={1.9} className="star" />
+        </SwitchThumb>
       </Switch>
     </Field>
   );
 }
 
-/** Long labels wrap beside their control, until large text leaves no room and it drops below. */
-const fieldLabel = "flex-1 basis-20 font-medium";
+export const FilterArea = ({ children }: { children: ReactNode }) => (
+  <Collapsible>{children}</Collapsible>
+);
 
-const stepButton =
-  "grid size-[44px] shrink-0 place-items-center rounded-lg border border-field bg-surface disabled:opacity-40";
-
-/**
- * An impossible number is shown back with an error and reported as unknown (null). UI SDK would
- * quietly move it to the nearest limit, so 1100 cm would become 220 cm and pass every height
- * rule. That is why the limits are kept here and not passed to `NumberInput`.
- */
-export function NumberField({
-  label,
-  hideLabel = false,
-  unit,
-  value,
-  min,
-  max,
-  step = 1,
-  startAt,
-  onChange,
-}: {
-  label: string;
-  hideLabel?: boolean;
-  unit?: string;
-  value: number | null;
-  min: number;
-  max: number;
-  step?: number;
-  startAt?: number;
-  onChange: (value: number | null) => void;
-}) {
-  // What is in the box while it differs from the saved value: mid-edit, or rejected.
-  const [draft, setDraft] = useState<number | null>();
-  const [rejected, setRejected] = useState(false);
-  const shown = draft === undefined ? value : draft;
-  const isAllowed = (n: number | null) => n === null || (n >= min && n <= max);
-  const invalid = rejected && !isAllowed(shown);
-
-  const settle = (next: number | null) => {
-    const allowed = isAllowed(next);
-    setRejected(!allowed);
-    setDraft(allowed ? undefined : next);
-    onChange(allowed ? next : null);
-  };
-
+export function FilterButton({ chosen }: { chosen: number }) {
   return (
-    <Field
-      invalid={invalid}
-      className="flex min-h-12 flex-wrap items-center justify-between gap-x-2"
-    >
-      <FieldLabel className={hideLabel ? "sr-only" : fieldLabel}>
-        {label} {unit && <span className="font-normal text-muted">({unit})</span>}
-      </FieldLabel>
-      <NumberInput
-        value={shown}
-        step={step}
-        format={{ useGrouping: false }}
-        onValueChange={(next, details) => {
-          const typed = details.reason === "input-change" || details.reason === "input-commit";
-          const starts = shown === null && startAt !== undefined;
-          if (typed || next === null || (isAllowed(next) && !starts) || !isAllowed(shown)) {
-            setDraft(next);
-            return;
-          }
-          // Stepping stops at a limit, and starts from one when the box is empty.
-          details.cancel();
-          if (starts) {
-            settle(startAt);
-            return;
-          }
-          settle(Math.min(max, Math.max(min, next)));
-        }}
-        onValueCommit={settle}
-      >
-        <NumberInputGroup className="flex items-center gap-1">
-          <NumberInputDecrement aria-label={`Decrease ${label}`} className={stepButton}>
-            <Minus aria-hidden="true" size={18} />
-          </NumberInputDecrement>
-          <NumberInputControl
-            placeholder="?"
-            className="min-h-[44px] w-16 rounded-lg border border-field bg-surface text-center tabular-nums aria-invalid:border-2 aria-invalid:border-bad"
-          />
-          <NumberInputIncrement aria-label={`Increase ${label}`} className={stepButton}>
-            <Plus aria-hidden="true" size={18} />
-          </NumberInputIncrement>
-        </NumberInputGroup>
-      </NumberInput>
-      {invalid && (
-        <FieldError match role="alert" className="w-full py-1 text-bad text-sm">
-          Not used. Enter a number from {min} to {max}.
-        </FieldError>
-      )}
-    </Field>
+    <CollapsibleTrigger className="flex min-h-[44px] items-center gap-2 rounded-full border border-field px-3 font-semibold text-accent text-sm desk:px-4 hover:bg-paper data-open:border-accent data-open:bg-paper">
+      <SlidersHorizontal aria-hidden="true" size={18} className="shrink-0 max-[24rem]:hidden" />
+      {chosen > 0 ? `Filter (${chosen})` : "Filter"}
+    </CollapsibleTrigger>
   );
 }
 
+export const FilterPanel = ({ children }: { children: ReactNode }) => (
+  <CollapsiblePanel className="h-(--collapsible-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+    {children}
+  </CollapsiblePanel>
+);
+
+/** Long labels wrap beside their control, until large text leaves no room and it drops below. */
+export const fieldLabel = "flex-1 basis-20 font-medium";
+
 const toggleClass =
-  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
+  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent data-pressed:ring-on-fill forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
 
 export function ToggleChoice<T extends string>({
   label,
@@ -510,31 +476,33 @@ export function TicketChoice<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <ToggleGroup
-      aria-label={label}
-      deselectable={false}
-      value={[value]}
-      onValueChange={([id]) => {
-        const option = options.find((o) => o.id === id);
-        if (option) onChange(option.id);
-      }}
-      className="flex flex-wrap gap-1.5 desk:gap-2"
-    >
-      {options.map(({ id, name, icon: Icon }) => (
-        <Toggle
-          key={id}
-          value={id}
-          className="ticket flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
-        >
-          <ToggleIcon className="shrink-0">
-            <Icon className="size-[16px] desk:size-[22px]" />
-          </ToggleIcon>
-          <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-1 desk:pl-3">
-            {name}
-          </span>
-        </Toggle>
-      ))}
-    </ToggleGroup>
+    <div className="@container">
+      <ToggleGroup
+        aria-label={label}
+        deselectable={false}
+        value={[value]}
+        onValueChange={([id]) => {
+          const option = options.find((o) => o.id === id);
+          if (option) onChange(option.id);
+        }}
+        className="flex flex-wrap gap-1.5 @min-[30rem]:gap-2"
+      >
+        {options.map(({ id, name, icon: Icon }) => (
+          <Toggle
+            key={id}
+            value={id}
+            className="ticket data-pressed:ring-on-fill flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight @min-[30rem]:gap-3 @min-[30rem]:px-4 @min-[30rem]:text-base"
+          >
+            <ToggleIcon className="shrink-0">
+              <Icon className="size-[16px] @min-[20rem]:size-[18px] @min-[30rem]:size-[24px]" />
+            </ToggleIcon>
+            <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-1 @min-[30rem]:pl-3">
+              {name}
+            </span>
+          </Toggle>
+        ))}
+      </ToggleGroup>
+    </div>
   );
 }
 
@@ -588,8 +556,8 @@ export function ConfirmButton({
       >
         {label}
       </AlertDialogTrigger>
-      <AlertDialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
-      <AlertDialogContent className="fixed inset-0 m-auto h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-[24px] text-ink">
+      <AlertDialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
+      <AlertDialogContent className="fixed inset-0 m-auto dialog-motion h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-card text-ink">
         <AlertDialogTitle className="font-bold text-title text-xl">{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
         <div className="flex flex-wrap justify-end gap-2 pt-2">
@@ -623,10 +591,10 @@ export function GuideDialog({
       }}
     >
       <DialogTrigger className={buttonClass("quiet")}>{title}</DialogTrigger>
-      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 overflow-y-auto rounded-3xl border border-line bg-surface p-[24px] text-ink outline-none"
+        className="fixed inset-0 m-auto dialog-motion h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-scroller rounded-3xl border border-line bg-surface p-card text-ink outline-none"
       >
         <DialogTitle className="font-bold text-title text-xl">{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -658,26 +626,100 @@ export function Panel({
   );
 }
 
-export function PanelLink({
+type PanelPage = { id: string; name: string; icon: LucideIcon; content: ReactNode };
+
+const backToTop = ({ currentTarget }: { currentTarget: Element }) => {
+  const panel = currentTarget.closest("dialog, [role=dialog]");
+  if (panel) panel.scrollTop = 0;
+};
+
+export function PagedPanelLink({
   title,
-  label,
-  spokenLabel,
+  intro,
+  picture,
+  trigger,
+  triggerClass,
+  pages,
+  keepsHeight = false,
+  className = "",
   children,
 }: {
   title: string;
-  label: string;
-  spokenLabel: string;
-  children: ReactNode;
+  intro: string;
+  picture: ReactNode;
+  trigger: ReactNode;
+  triggerClass: string;
+  pages: PanelPage[];
+  keepsHeight?: boolean;
+  className?: string;
+  children?: ReactNode;
 }) {
+  const [first] = pages;
+  if (!first) return null;
+  const hasTabs = pages.length > 1;
   return (
     <Dialog>
-      <DialogTrigger
-        aria-label={spokenLabel}
-        className="-my-2.5 min-h-[44px] pr-3 text-left font-semibold text-accent text-sm underline underline-offset-4 hover:decoration-2"
+      <DialogTrigger className={triggerClass}>{trigger}</DialogTrigger>
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
+      <DialogContent
+        initialFocus="content"
+        className={`fixed inset-0 m-auto dialog-motion max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs || keepsHeight ? "scrollbar-gutter-stable h-[52rem]" : "h-fit"} ${className}`}
       >
-        {label}
-      </DialogTrigger>
-      <PanelContent title={title}>{children}</PanelContent>
+        <Tabs defaultValue={first.id}>
+          <div className="tall:sticky top-0 z-10 bg-(image:--panel-top) bg-surface pt-[16px] pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pl-card">
+            <div className={`flex items-start gap-3 pb-3 ${hasTabs ? "" : "border-line border-b"}`}>
+              {picture}
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="text-balance font-bold text-2xl text-title leading-tight">
+                  {title}
+                </DialogTitle>
+                <p className="text-muted">{intro}</p>
+              </div>
+              <DialogClose
+                aria-label="Close"
+                className="-mt-1.5 -mr-1.5 desk:-mr-2.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+              >
+                <X aria-hidden="true" size={22} />
+              </DialogClose>
+            </div>
+            {hasTabs && (
+              <TabsList
+                aria-label={title}
+                className="@container flex flex-wrap border-line border-b"
+              >
+                {pages.map(({ id, name, icon: Icon }) => (
+                  <TabsTab
+                    key={id}
+                    value={id}
+                    onClick={backToTop}
+                    className="relative -mb-px flex min-h-[48px] flex-auto @min-[17.5rem]:flex-row flex-col items-center justify-center @min-[17.5rem]:gap-1.5 gap-0.5 whitespace-nowrap rounded-lg px-1.5 @max-[17.5rem]:py-1.5 text-muted -outline-offset-7 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] hover:text-ink data-selected:after:bg-accent data-selected:font-semibold data-selected:text-accent"
+                  >
+                    <TabsTabIcon className="shrink-0">
+                      <Icon aria-hidden="true" size={18} />
+                    </TabsTabIcon>
+                    <span
+                      data-label={name}
+                      className="before:invisible before:block before:h-0 before:overflow-hidden before:font-semibold before:content-[attr(data-label)]"
+                    >
+                      {name}
+                    </span>
+                  </TabsTab>
+                ))}
+              </TabsList>
+            )}
+          </div>
+          <div className="pt-6 pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pb-[20px] pl-card">
+            {hasTabs
+              ? pages.map(({ id, content }) => (
+                  <TabsPanel key={id} value={id}>
+                    {content}
+                  </TabsPanel>
+                ))
+              : first.content}
+            {children}
+          </div>
+        </Tabs>
+      </DialogContent>
     </Dialog>
   );
 }
@@ -685,10 +727,10 @@ export function PanelLink({
 function PanelContent({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] overflow-y-auto border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
+        className="fixed inset-0 m-auto dialog-motion h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] rounded-scroller border border-line bg-surface p-card text-ink outline-none rounded-3xl"
       >
         <div className="mb-2 flex items-start justify-between gap-3">
           <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
@@ -705,22 +747,20 @@ function PanelContent({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-const inputBox =
+export const inputBox =
   "min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface group-data-invalid/field:border-2 group-data-invalid/field:border-bad";
 
-const popupBox =
-  "z-50 border border-line bg-surface text-ink shadow-scene outline-none [--sheet-backdrop:rgb(0_0_0/0.6)] data-[presentation=popover]:rounded-3xl data-[presentation=sheet]:rounded-t-3xl data-[presentation=sheet]:pb-[max(24px,env(safe-area-inset-bottom))]";
+export const popupBox =
+  "z-50 border border-line bg-surface text-ink shadow-scene outline-none [--sheet-backdrop:rgb(0_0_0/0.6)] data-[presentation=popover]:popover-motion data-[presentation=popover]:rounded-3xl data-[presentation=sheet]:rounded-t-3xl data-[presentation=sheet]:pb-[max(24px,env(safe-area-inset-bottom))]";
 
-type InputProps = {
+export type InputProps = {
   label: string;
   value: string;
   error?: string | undefined;
   onChange: (value: string) => void;
 };
 
-const segmentedBox = `${inputBox} flex items-center tabular-nums focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-2`;
-
-function LabelledField({
+export function LabelledField({
   label,
   hideLabel = false,
   labelAbove = false,
@@ -765,209 +805,6 @@ function LabelledField({
         {error ?? problem}
       </FieldError>
     </Field>
-  );
-}
-
-export function TimeField({ label, value, error, onChange }: InputProps) {
-  return (
-    <LabelledField label={label} error={error} problem="Finish the time, or clear it.">
-      <TimeInput
-        hourCycle={24}
-        value={value || null}
-        onValueChange={(next) => onChange(next ?? "")}
-        className={`${segmentedBox} px-2 [&_input]:min-h-[36px] [&_input]:w-9 [&_input]:rounded-md [&_input]:bg-transparent [&_input]:text-center [&_input]:outline-none [&_input]:placeholder:text-muted [&_input]:selection:bg-accent [&_input]:selection:text-on-accent [&_input]:focus:bg-accent [&_input]:focus:text-on-accent [&_input]:focus:placeholder:text-on-accent`}
-      />
-    </LabelledField>
-  );
-}
-
-const monthButton =
-  "grid size-[44px] place-items-center rounded-full text-accent hover:bg-paper data-disabled:opacity-40";
-
-const dateInput =
-  "min-h-[42px] w-[7rem] min-w-[5.5rem] rounded-lg phone:flex-1 bg-transparent text-center outline-none placeholder:text-muted";
-
-const showProblem = ({ target }: FocusEvent) => {
-  if (target instanceof HTMLInputElement) target.checkValidity();
-};
-
-type DateRange = { first: string; last: string };
-
-const dayAt = ({ target }: SyntheticEvent) =>
-  target instanceof Element
-    ? target.closest<HTMLElement>("[data-value]:not([data-disabled])")?.dataset.value
-    : undefined;
-
-const toRange = (a: string, b: string): DateRange =>
-  a < b ? { first: a, last: b } : { first: b, last: a };
-
-function RangeDays({
-  value,
-  hint,
-  endHint,
-  summarise,
-}: {
-  value: DateRange | null;
-  hint: string;
-  endHint: string;
-  summarise: (range: DateRange) => string;
-}) {
-  const [start, setStart] = useState<string>();
-  const [focused, setFocused] = useState<string>();
-  const [hovered, setHovered] = useState<string>();
-  const end = hovered ?? focused;
-  const picking = start && end && start !== end ? toRange(start, end) : null;
-  const range = start ? picking : value;
-  const pick = (event: SyntheticEvent) => {
-    const day = dayAt(event);
-    if (day) setStart(start ? undefined : day);
-  };
-  return (
-    <>
-      <CalendarGrid
-        onClick={pick}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") pick(event);
-          if (event.key === "Escape") setStart(undefined);
-        }}
-        onFocus={(event) => setFocused(dayAt(event))}
-        onPointerOver={(event) => setHovered(dayAt(event))}
-        onPointerLeave={() => setHovered(undefined)}
-        className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-[2px]"
-      >
-        <CalendarWeekdays>
-          {(index) => (
-            <CalendarWeekday
-              index={index}
-              className="h-[32px] font-medium text-[14px] text-muted"
-            />
-          )}
-        </CalendarWeekdays>
-        <CalendarWeeks>
-          {(cell) => (
-            <CalendarDay
-              value={cell.date}
-              className="h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-range-middle:rounded-none data-range-middle:bg-accent/15 data-range-end:bg-accent data-range-start:bg-accent data-today:font-bold data-range-end:text-on-accent data-range-start:text-on-accent data-disabled:opacity-40 data-today:underline data-today:underline-offset-4 forced-colors:data-range-end:bg-[Highlight] forced-colors:data-range-start:bg-[Highlight]"
-            />
-          )}
-        </CalendarWeeks>
-      </CalendarGrid>
-      <p
-        aria-live="polite"
-        className={`grid min-h-12 place-items-center pt-2 text-center ${range ? "font-bold" : "text-muted text-sm"}`}
-      >
-        {range ? summarise(range) : start ? endHint : hint}
-      </p>
-    </>
-  );
-}
-
-export function DateRangeField({
-  label,
-  startLabel,
-  endLabel,
-  hint,
-  endHint,
-  summarise,
-  problem,
-  value,
-  min,
-  maxDays,
-  error,
-  onChange,
-}: {
-  label: string;
-  startLabel: string;
-  endLabel: string;
-  hint: string;
-  endHint: string;
-  summarise: (range: DateRange) => string;
-  problem: string;
-  value: DateRange | null;
-  min: string;
-  maxDays: number;
-  error?: string | undefined;
-  onChange: (value: DateRange | null) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [box, setBox] = useState<HTMLElement | null>(null);
-  const { first = null, last = null } = value ?? {};
-  const range = useMemo(
-    (): [string, string] | null => (first && last ? [first, last] : null),
-    [first, last],
-  );
-  return (
-    <LabelledField
-      label={label}
-      note={value ? summarise(value) : undefined}
-      error={error}
-      problem={problem}
-      onBlur={showProblem}
-    >
-      <DatePicker
-        mode="range"
-        className="min-w-0 max-w-full phone:w-full"
-        locale="en-GB"
-        timeZone="Europe/Paris"
-        presentation="auto"
-        value={range}
-        min={min}
-        maxDays={maxDays}
-        open={open}
-        onOpenChange={setOpen}
-        onValueChange={(next) => {
-          const [first, last] = Array.isArray(next) ? next : [];
-          onChange(first && last ? { first, last } : null);
-        }}
-      >
-        <div ref={setBox} className={`${segmentedBox} phone:flex-wrap`}>
-          <DatePickerInput
-            aria-label={startLabel}
-            inputMode="none"
-            placeholder={startLabel}
-            onClick={() => setOpen(true)}
-            className={dateInput}
-          />
-          <span aria-hidden="true" className="text-muted">
-            –
-          </span>
-          <DatePickerInput
-            end
-            aria-label={endLabel}
-            inputMode="none"
-            placeholder={endLabel}
-            onClick={() => setOpen(true)}
-            className={dateInput}
-          />
-          <DatePickerTrigger
-            aria-label={`Open the calendar for ${label}`}
-            className="grid size-[42px] shrink-0 place-items-center rounded-lg text-accent"
-          >
-            <CalendarDays aria-hidden="true" size={20} />
-          </DatePickerTrigger>
-        </div>
-        <DatePickerContent
-          anchor={box}
-          align="end"
-          sideOffset={8}
-          collisionPadding={12}
-          className={`${popupBox} p-[12px]`}
-        >
-          <div className="mx-auto w-[308px] max-w-full">
-            <div className="flex items-center justify-between">
-              <CalendarPrevious className={monthButton}>
-                <ChevronLeft aria-hidden="true" size={22} />
-              </CalendarPrevious>
-              <CalendarHeading className="font-bold text-title" />
-              <CalendarNext className={monthButton}>
-                <ChevronRight aria-hidden="true" size={22} />
-              </CalendarNext>
-            </div>
-            <RangeDays value={value} hint={hint} endHint={endHint} summarise={summarise} />
-          </div>
-        </DatePickerContent>
-      </DatePicker>
-    </LabelledField>
   );
 }
 
@@ -1078,7 +915,7 @@ export function SelectField<T extends string>({
           align={labelAbove ? "start" : "end"}
           sideOffset={8}
           collisionPadding={12}
-          className={`${popupBox} max-h-[min(26rem,var(--available-height))] min-w-(--anchor-width) max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain p-[8px] data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:max-w-none`}
+          className={`${popupBox} max-h-[min(26rem,var(--available-height))] min-w-(--anchor-width) max-w-[calc(100vw-24px)] rounded-scroller overscroll-contain p-[8px] data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:max-w-none`}
         >
           {groups.map((group) =>
             group.name ? (

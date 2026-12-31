@@ -1,9 +1,19 @@
-import { Clock, FastForward, type LucideIcon, RollerCoaster, Ruler, Users } from "lucide-react";
+import {
+  Baby,
+  Clock,
+  FastForward,
+  type LucideIcon,
+  RollerCoaster,
+  Ruler,
+  User,
+  Users,
+} from "lucide-react";
 import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
 import { type RideFacts, rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { useCurrentTime } from "../state/clock.ts";
 import { useNight } from "../state/live-queues.ts";
 import type { PremierAccessSale, Queue } from "../state/queues.ts";
+import { hasParentSwap, hasPremierAccess, hasSingleRider } from "../state/ride-filters.ts";
 import { CHECKING_CLOSING_TIME, describeClosing, rideHours } from "../state/ride-hours.ts";
 
 const premierAccessLabels: Record<PremierAccessSale, string> = {
@@ -14,7 +24,15 @@ const premierAccessLabels: Record<PremierAccessSale, string> = {
 
 const kindLabels = { family: "Family friendly", thrill: "Thrill ride" };
 
-export function RideDetails({ ride }: { ride: Queue }) {
+export const ROOM_FOR_CLOSING_TIME = "min-w-[min(13rem,100%)]";
+
+export function RideDetails({
+  ride,
+  singleRiderBesideWait = false,
+}: {
+  ride: Queue;
+  singleRiderBesideWait?: boolean;
+}) {
   const facts = rideFacts.get(ride.id) ?? UNCHECKED_RIDE;
   const { night, isCheckingHours } = useNight();
   const [nearScreen, setNearScreen] = useState(
@@ -33,12 +51,17 @@ export function RideDetails({ ride }: { ride: Queue }) {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const premierAccess = ride.premierAccess ?? (facts.hasPremierAccess ? "available" : null);
+  const premierAccess = ride.premierAccess ?? (hasPremierAccess(ride) ? "available" : null);
   return (
     <div
       ref={watchPosition}
       className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted text-sm"
     >
+      {hasSingleRider(ride) && !singleRiderBesideWait && (
+        <Detail icon={User} highlighted>
+          {describeSingleRider(ride)}
+        </Detail>
+      )}
       {premierAccess && (
         <Detail icon={FastForward} highlighted={premierAccess === "available"}>
           {premierAccessLabels[premierAccess]}
@@ -50,13 +73,23 @@ export function RideDetails({ ride }: { ride: Queue }) {
           {kindLabels[facts.kind]}
         </Detail>
       )}
+      {hasParentSwap(ride) && <Detail icon={Baby}>Parent swap</Detail>}
       {!night && (
-        <Detail icon={Clock}>
-          {nearScreen && !isCheckingHours ? <ClosingTime ride={ride} /> : CHECKING_CLOSING_TIME}
-        </Detail>
+        <div className={ROOM_FOR_CLOSING_TIME}>
+          <Detail icon={Clock}>
+            {nearScreen && !isCheckingHours ? <ClosingTime ride={ride} /> : CHECKING_CLOSING_TIME}
+          </Detail>
+        </div>
       )}
     </div>
   );
+}
+
+function describeSingleRider({ status, singleRider }: Queue) {
+  if (status !== "open") return "Single rider";
+  const minutes = singleRider?.waitMinutes ?? null;
+  if (minutes === null) return "Single rider, wait unknown";
+  return minutes === 0 ? "Single rider, no queue" : `Single rider ${minutes} min`;
 }
 
 function ClosingTime({ ride }: { ride: Queue }) {

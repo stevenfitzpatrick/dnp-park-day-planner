@@ -197,6 +197,39 @@ that day, and that ride was closed.
 **For the app:** the list in `apps/web/src/data/ride-facts.ts` says which rides can sell it. The live
 feed adds whether it is on sale, full for now or finished for the day.
 
+## Single rider
+
+Checked 30 December 2026. Reported: [Sortir à Paris][sap-single], [Ayther][ayther-single] and
+[DLP Tips][dlptips-single]. They and the ThemeParks.wiki feed agree on the same nine rides. We found no
+official page that automated readers can open.
+
+- **Disneyland Park:** Indiana Jones, Star Wars Hyperspace Mountain.
+- **Disney Adventure World:** Avengers Assemble: Flight Force, Crush's Coaster, Frozen Ever After,
+  Ratatouille, RC Racer, Spider-Man W.E.B. Adventure, Toy Soldiers Parachute Drop.
+- It is free, needs no booking and is separate from Premier Access. It fills empty seats, so a group is
+  split up and nobody chooses a seat.
+- Height limits still apply. Under-7s must ride beside someone aged 15 or over, so it does not suit them.
+- The queue can close while its ride stays open.
+- Crush's Coaster has been closed since September 2026 and is not expected back before summer 2027.
+
+**For the app:** the list is in `apps/web/src/data/ride-facts.ts`, and the live feed adds the wait. A
+ride with the queue but no wait shows the wait as unknown, because the queue may be closed.
+
+## Parent swap (Baby Switch or Rider Switch)
+
+Checked 30 December 2026. Official: [visiting questions][off-visiting]. Reported: [Dein DLRP][dein-swap].
+
+- For adults with a child who can't ride. One adult rides while another stays with the child, then they
+  swap, and the second does not queue again. Official.
+- There is no official list of rides. The resort says to ask staff in either park. Official.
+- Dein DLRP names nine: Big Thunder Mountain, Star Wars Hyperspace Mountain, Indiana Jones, Star Tours,
+  Tower of Terror, Crush's Coaster, Avengers Assemble: Flight Force, RC Racer and Toy Soldiers
+  Parachute Drop. It adds that any ride a child is afraid of may offer it. Reported.
+- [DLP Tips][dlptips-swap] gives the same nine only as rides to ask about, not as confirmed.
+
+**For the app:** the nine are in `apps/web/src/data/ride-facts.ts`. They are the same as our thrill rides
+today, but are recorded separately because either list can change. Always say to ask at the entrance.
+
 ## Height limits
 
 Checked 29 December 2026. Official: the [accessibility map][off-access-map] of March 2026, for Autopia
@@ -312,6 +345,34 @@ news from November 2025: [Disney Village projects][off-village-news].
 **For the app:** the list is typed in by hand, so check it again when the Village changes. We treat
 Annette's as closed until 1 March 2027, our own cautious guess, and as unknown after that.
 
+## Hotel restaurants
+
+Checked 30 December 2026. Reported: which places each hotel has, from [Julie Ears' restaurant
+list][je-restaurants] and [Dein DLRP's table][dlrp-dining]. Official: the hotels' menu PDFs, on the same
+server as the park menus.
+
+| Hotel               | Table service                         | Buffet                              | Bar                                 | Coffee    |
+| ------------------- | ------------------------------------- | ----------------------------------- | ----------------------------------- | --------- |
+| Disneyland Hotel    | La Forêt Secrète, La Table de Lumière | Royal Banquet                       | Fleur de Lys Bar                    |           |
+| Hotel New York      | Manhattan Restaurant                  | Downtown Restaurant                 | Bleecker Street Lounge, Skyline Bar |           |
+| Newport Bay Club    | Yacht Club                            | Cape Cod                            | Captain's Quarters                  |           |
+| Sequoia Lodge       |                                       | Beaver Creek Tavern, Hunter's Grill | Redwood Bar and Lounge              |           |
+| Hotel Cheyenne      |                                       | Chuck Wagon Café                    | Red Garter Saloon                   | Starbucks |
+| Hotel Santa Fe      |                                       | La Cantina                          | Rio Grande Bar                      | Starbucks |
+| Davy Crockett Ranch |                                       | Crockett's Tavern                   | Crockett's Saloon                   |           |
+
+- **Official:** the buffets serve dinner from 18:00, until 22:00, 22:30 or 23:00. Only Royal Banquet
+  also serves lunch. Hunter's Grill prints no times.
+- **Official:** most of the hotel buffets' prices do not apply on 24 and 31 December.
+- **Official:** most menus are dated between March and December 2026. Yacht Club and Redwood are October
+  2025. La Table de Lumière prints no date, so we use the file's own date, November 2026.
+- **Reported:** La Forêt Secrète is dinner only, Wednesday to Sunday. We found no official menu for it, or
+  for the two hotel Starbucks.
+- We left out Les Villages Nature, which is not one of the seven Disney hotels.
+
+**For the app:** the list is in `apps/web/src/data/hotel-restaurants.ts` and shows no opening hours, because
+the feed has none. The times printed on a menu are shown inside that menu.
+
 ## Shows and fireworks
 
 Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Reported:
@@ -326,6 +387,24 @@ Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Report
 
 **For the app:** store the arrival time separately from the start time. The planner should aim for the
 arrival time.
+
+### Where each show plays and what it is
+
+Checked 31 December 2026. Reported by [Sortir à Paris][sap-shows] and its
+[Christmas][sap-christmas], [Rise of Doom][sap-doom] and [Doctor Strange][sap-strange] articles,
+[Julie Ears][je-all-shows], [Pixie Dust DLP][pd-festive] (the once-a-day Christmas shows),
+[Disney Tourist Blog][dtb-christmas] and [BonjourMouse][bm-shows]. Official:
+[the princess cavalcade][dpb-cavalcade].
+
+- The feed gives a show's park but not its theatre or land, and gives no description. Both are typed in.
+- The princess cavalcade starts by the future Lion King land, goes to the Regal View Restaurant and
+  comes back. We call that Adventure Way, which is our own shorthand.
+- Reports disagree on which studio Stitch Live! uses, so we name only World Premiere Plaza.
+- Several shows are seasonal: the Christmas ones end around 6 January 2027, Rise of Doom on 28 February
+  2027, and The Lion King pauses from 6 January to 12 February 2027.
+
+**For the app:** the list is in `apps/web/src/data/show-facts.ts`, matched by the feed's `externalId`.
+Descriptions are one short line in our own words. A show we have not typed names only its park.
 
 [at-2027]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/disneylandr-paris-introduces-new-meal-plans-2027
 [at-hotels]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/five-reasons-stay-disneyland-paris-hotel-now-sale
@@ -350,6 +429,15 @@ arrival time.
 [dfb-plaza]: https://www.disneyfoodblog.com/2026/04/14/a-popular-disney-restaurant-is-getting-a-major-refurbishment-and-will-be-closed-until-2027/
 [dining-emt]: https://www.disneydining.com/disney-extra-magic-time-cut-cj1/
 [sap-premier]: https://www.sortiraparis.com/en/what-to-visit-in-paris/walks/articles/351578-disney-premier-access-at-disneyland-paris-prices-and-how-the-skip-the-line-passes-work
+[bm-shows]: https://bonjourmouse.com/shows
+[dpb-cavalcade]: https://disneyparksblog.com/dlp/disney-princess-cavalcade-at-disneyland-paris/
+[dtb-christmas]: https://www.disneytouristblog.com/disneyland-paris-christmas/
+[je-all-shows]: https://julieears.com/en/shows/
+[pd-festive]: https://pixiedustdlp.com/2026/11/10/festive-surprise-shows-dlp/
+[sap-christmas]: https://www.sortiraparis.com/en/news/christmas-and-holidays/articles/44467-christmas-2026-at-disneyland-paris-dates-and-program-of-disney-s-enchanted-christmas-with-world-of-frozen
+[sap-doom]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/359860-disneyland-paris-doctor-doom-takes-control-of-marvel-avengers-campus-this-winter
+[sap-shows]: https://www.sortiraparis.com/en/what-to-see-in-paris/shows/guides/352302-disneyland-paris-which-show-to-see-during-your-visit-the-practical-guide
+[sap-strange]: https://www.sortiraparis.com/en/what-to-see-in-paris/shows/articles/320061-doctor-strange-mystic-mysteries-the-disneyland-paris-show-at-avengers-campus
 [je-shows]: https://julieears.com/en/guides/disneyland-paris-guaranteed-access-shows/
 [off-plans-old]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/meal-plans-and-breakfast-arrivals-up-to-31st-march-2027/
 [off-plans-new]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/meal-plans-arrivals-from-1st-april-2027/
@@ -361,6 +449,12 @@ arrival time.
 [off-premier]: https://www.disneyholidays.co.uk/disneyland-paris/planning-holiday/disney-premier-access/
 [je-premier]: https://julieears.com/us/guides/disneyland-paris-premier-access/
 [dotm-premier]: https://dreamingofthemagic.com/disneyland-paris-premier-access/
+[sap-single]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/guides/352144-disneyland-paris-which-rides-offer-single-rider-lines-to-bypass-the-queue
+[ayther-single]: https://ayther.fr/single-rider-a-disneyland-paris-la-liste-2026/
+[dlptips-single]: https://dlptips.com/single-rider-lines-at-disneyland-paris/
+[off-visiting]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/visiting-disneyland-paris/
+[dein-swap]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/services/baby-switch.html
+[dlptips-swap]: https://dlptips.com/advice/rider-swap/
 [je-heights]: https://julieears.com/en/guides/disneyland-paris-height-restrictions/
 [mh-heights]: https://mousehacking.com/blog/disneyland-paris-height-requirements
 [dlpguide-heights]: https://dlpguide.com/planning/advice/ride-restrictions/

@@ -1,0 +1,64 @@
+@utility dim-motion {
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 100ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 320ms ease-out;
+
+    &[data-ending-style] {
+      transition: opacity 220ms ease-in;
+    }
+  }
+}
+
+@utility dialog-motion {
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 100ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 240ms ease-out,
+      translate 380ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    &[data-starting-style] {
+      translate: 0 32px;
+    }
+    &[data-ending-style] {
+      translate: 0 20px;
+      transition:
+        opacity 220ms ease-in,
+        translate 220ms ease-in;
+    }
+  }
+}
+
+@utility popover-motion {
+  transform-origin: var(--transform-origin);
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 100ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 180ms ease-out,
+      scale 260ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      scale: 0.96;
+    }
+    &[data-ending-style] {
+      transition:
+        opacity 150ms ease-in,
+        scale 150ms ease-in;
+    }
+  }
+}

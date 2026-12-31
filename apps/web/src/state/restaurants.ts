@@ -6,30 +6,28 @@ import {
   toMs,
 } from "@planner/planning-engine";
 import { z } from "zod";
+import { hotelsWithRestaurants } from "../data/hotel-restaurants.ts";
 import {
   DISNEY_VILLAGE,
   landNames,
   type RestaurantType,
   restaurantFacts,
   restaurantTypes,
+  type TypedInPlace,
   villageRestaurants,
 } from "../data/restaurant-facts.ts";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
 import { SOON_MINUTES } from "./park-hours.ts";
 import type { ResortLive } from "./resort-live.ts";
-import { type OpenPeriod, parseRideHours } from "./ride-hours.ts";
+import { type OpenPeriod, parseRideHours, readOpenPeriods } from "./ride-hours.ts";
 
 const API = "https://api.themeparks.wiki/v1/entity";
 const RESORT = `${API}/e8d0207f-da8a-4048-bec8-117aa946b2c2`;
 const MINUTES_FOR_THE_FEED_TO_SAY_OPEN = 15;
 
-type Restaurant = {
-  id: string;
-  name: string;
-  land: string;
-  type: RestaurantType;
-  periods: OpenPeriod[];
-};
+type RestaurantPlace = { id: string; name: string; land: string; type: RestaurantType };
+type Restaurant = RestaurantPlace & { periods: OpenPeriod[] };
+type KnownList = { status: "known"; places: RestaurantPlace[]; measuredAt: number };
 type KnownRestaurants = {
   status: "known";
   restaurants: Restaurant[];
@@ -87,6 +85,30 @@ export function readRestaurantStatuses(liveData: unknown[]): RestaurantStatuses 
   );
 }
 
+export type RestaurantPeriods = ReadonlyMap<string, OpenPeriod[]>;
+
+const liveHoursSchema = z.object({
+  entityType: z.literal("RESTAURANT"),
+  id: z.string(),
+  operatingHours: z.array(z.looseObject({ type: z.string() })),
+});
+
+export function readRestaurantPeriods(liveData: unknown[]): RestaurantPeriods {
+  return new Map(
+    liveData.flatMap((entry) => {
+      const { data } = liveHoursSchema.safeParse(entry);
+      const periods = readOpenPeriods(
+        data?.operatingHours.map(({ type, startTime, endTime }) => ({
+          type,
+          openingTime: startTime,
+          closingTime: endTime,
+        })) ?? [],
+      );
+      return data && periods ? [[data.id, periods] as const] : [];
+    }),
+  );
+}
+
 const childrenSchema = z.object({
   children: z.array(
     z.looseObject({
@@ -109,14 +131,24 @@ const answersSchema = z.array(
 
 const withoutSubtitle = (name: string) => name.replace(/ [–-] .+$/, "");
 
-export async function askForRestaurantHours(ask: (url: string) => Promise<unknown>) {
-  const { children } = childrenSchema.parse(await ask(`${RESORT}/children`));
-  const restaurants = children.flatMap(({ id, name, entityType, parentId }) => {
+function readRestaurantList(body: unknown): RestaurantPlace[] | null {
+  const feed = childrenSchema.safeParse(body);
+  if (!feed.success) return null;
+  return feed.data.children.flatMap(({ id, name, entityType, parentId }) => {
     const facts = restaurantFacts(id, parentId ?? "");
     return entityType === "RESTAURANT" && facts
       ? [{ id, name: withoutSubtitle(name), ...facts }]
       : [];
   });
+}
+
+export function parseRestaurantList(body: unknown, now: number): KnownList | Unknown {
+  const places = readRestaurantList(body);
+  return places?.length ? { status: "known", places, measuredAt: now } : UNKNOWN;
+}
+
+export async function askForRestaurantHours(ask: (url: string) => Promise<unknown>) {
+  const restaurants = readRestaurantList(await ask(`${RESORT}/children`)) ?? [];
   return Promise.all(
     restaurants.map(async (restaurant) => ({
       ...restaurant,
@@ -145,6 +177,36 @@ export function parseRestaurantHours(body: unknown, now: number): KnownRestauran
     measuredAt: now,
   };
 }
+
+export const restaurantList = createLiveStore({
+  url: `${RESORT}/children`,
+  refreshEveryMinutes: 60,
+  keepForMinutes: 12 * 60,
+  parse: parseRestaurantList,
+});
+
+/** The live feed lists today's hours, which saves asking for each restaurant's own schedule. */
+export const liveFeedHasHoursFor = (live: ResortLive, day: string): boolean =>
+  live.status === "known" &&
+  [...live.restaurantPeriods.values()].some((periods) =>
+    periods.some(({ opensAt }) => parisDate(opensAt) === day),
+  );
+
+export const hoursFromLiveFeed = (
+  list: Live<KnownList>,
+  { restaurantPeriods }: Pick<Extract<ResortLive, { status: "known" }>, "restaurantPeriods">,
+): RestaurantHours =>
+  list.status === "known"
+    ? {
+        status: "known",
+        restaurants: list.places.map((place) => ({
+          ...place,
+          periods: restaurantPeriods.get(place.id) ?? [],
+        })),
+        missingNames: [],
+        measuredAt: list.measuredAt,
+      }
+    : list;
 
 export const restaurantHours = createLiveStore({
   url: askForRestaurantHours,
@@ -219,7 +281,8 @@ export function restaurantsOnDay(
   const stateOf = ({ id, periods }: Restaurant): RestaurantState | null => {
     const isBeingRefurbished = statusOf(id) === "refurbishment";
     if (isBeingRefurbished && (isToday || periods.length === 0)) return { kind: "refurbishment" };
-    if (periods.length === 0) return null;
+    if (periods.length === 0)
+      return isToday && statusOf(id) === "closed" ? { kind: "closed" } : null;
     return isToday ? stateToday(periods, now, isReportedClosed(id)) : stateLater(periods, day);
   };
 
@@ -240,6 +303,8 @@ export function restaurantsOnDay(
     .filter(({ types }) => types.length > 0);
 }
 
+const typedInPlace = ({ name }: TypedInPlace) => ({ id: name, name });
+
 export function villageOnDay(day: string): LandOnDay {
   const isShut = ({ closedBefore = "" }: { closedBefore?: string }) => day < closedBefore;
   const types = restaurantTypes.flatMap(({ type }): TypeOnDay[] => {
@@ -251,12 +316,21 @@ export function villageOnDay(day: string): LandOnDay {
             type,
             restaurants: places
               .filter(isShut)
-              .map(({ name }) => ({ id: name, name, state: { kind: "refurbishment" } })),
-            withoutHours: places
-              .filter((place) => !isShut(place))
-              .map(({ name }) => ({ id: name, name })),
+              .map((place) => ({ ...typedInPlace(place), state: { kind: "refurbishment" } })),
+            withoutHours: places.filter((place) => !isShut(place)).map(typedInPlace),
           },
         ];
   });
   return { name: DISNEY_VILLAGE, types, hasHours: false };
 }
+
+export const hotelsByType = hotelsWithRestaurants.map(({ hotel, places }) => ({
+  hotel,
+  count: places.length,
+  types: restaurantTypes.flatMap(({ type }): TypeOnDay[] => {
+    const ofType = places.filter((place) => place.type === type);
+    return ofType.length > 0
+      ? [{ type, restaurants: [], withoutHours: ofType.map(typedInPlace) }]
+      : [];
+  }),
+}));

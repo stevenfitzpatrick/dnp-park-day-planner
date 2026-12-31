@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { notRideIds } from "../data/ride-feed.ts";
-import { arrangeRides, keepOrder, queuesNow, waitLength } from "./queues.ts";
+import { arrangeRides, queuesNow, waitLength } from "./queues.ts";
 import { parseResort } from "./resort-live.ts";
 
 const NOW = Date.UTC(2030, 0, 5, 12);
@@ -31,6 +31,8 @@ describe("reading the queues", () => {
           status: "open",
           waitMinutes: 25,
           premierAccess: null,
+          singleRider: null,
+          statusSince: NOW - 10 * MINUTE,
         },
       ],
     });
@@ -65,6 +67,21 @@ describe("reading the queues", () => {
   ])("reads Premier Access that is %s, even without a standby wait", (state, expected) => {
     expect(read(ride({ queue: { PAID_RETURN_TIME: { state } } }))).toMatchObject({
       rides: [{ waitMinutes: null, premierAccess: expected }],
+    });
+  });
+
+  it.each([
+    ["a wait", { waitTime: 10 }, { waitMinutes: 10 }],
+    ["no wait", { waitTime: null }, { waitMinutes: null }],
+    ["a wait that makes no sense", { waitTime: -5 }, { waitMinutes: null }],
+  ])("reads a single rider queue with %s", (_, SINGLE_RIDER, singleRider) => {
+    expect(read(ride({ queue: { SINGLE_RIDER } }))).toMatchObject({ rides: [{ singleRider }] });
+  });
+
+  it("drops the single rider wait of a ride that isn't open", () => {
+    const queue = { SINGLE_RIDER: { waitTime: 10 } };
+    expect(read(ride({ status: "DOWN", queue }))).toMatchObject({
+      rides: [{ singleRider: { waitMinutes: null } }],
     });
   });
 
@@ -125,6 +142,8 @@ describe("arranging the rides", () => {
     status: "open" as const,
     waitMinutes,
     premierAccess: null,
+    singleRider: null,
+    statusSince: null,
     ...changes,
   });
   const dumbo = { id: "dumbo", name: "Dumbo", parkId: "disneyland-park" };
@@ -200,13 +219,5 @@ describe("arranging the rides", () => {
     });
     expect(ids(open)).toEqual(["here"]);
     expect(unknown.map(({ name }) => name)).toEqual(["Crush's Coaster"]);
-  });
-});
-
-describe("keepOrder", () => {
-  it("keeps rides where the reader last saw them, with new ones at the end", () => {
-    const rides = [{ id: "new" }, { id: "b" }, { id: "a" }];
-    const shown = [{ id: "a" }, { id: "gone" }, { id: "b" }];
-    expect(keepOrder(rides, shown).map(({ id }) => id)).toEqual(["a", "b", "new"]);
   });
 });

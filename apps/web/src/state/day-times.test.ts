@@ -3,9 +3,11 @@ import {
   bookingProgress,
   describeHours,
   evenGap,
+  hoursByPark,
   hoursOn,
   howSoon,
   parkHoursFor,
+  partsOfDay,
   showsOnDay,
 } from "./day-times.ts";
 import { parkHours } from "./park-hours.ts";
@@ -27,6 +29,26 @@ describe("bookings on a day", () => {
   it("leaves out bookings for other days", () => {
     expect(bookingsOn(sampleTrip, sampleTrip.day)).toEqual(sampleTrip.plan.bookings);
     expect(bookingsOn(sampleTrip, "2030-01-05")).toEqual([]);
+  });
+});
+
+describe("the parks' hours together", () => {
+  const schedule = (name: string, closes: string) => ({
+    park: { id: name, name },
+    days: [{ opensAt: paris("09:30"), closesAt: paris(closes) }],
+    earlyEntry: [],
+  });
+  const names = (...parks: Parameters<typeof hoursByPark>[0]) =>
+    hoursByPark(parks, "2030-01-05").map(({ name }) => name);
+
+  it("names the parks only when their hours differ", () => {
+    expect(names(schedule("One", "22:00"), schedule("Two", "22:00"))).toEqual([null]);
+    expect(names(schedule("One", "22:00"), schedule("Two", "21:00"))).toEqual(["One", "Two"]);
+  });
+
+  it("keeps to the chosen park", () => {
+    const both = [schedule("One", "22:00"), schedule("Two", "22:00")];
+    expect(hoursByPark(both, "2030-01-05", "Two")).toMatchObject([{ name: "Two" }]);
   });
 });
 
@@ -78,10 +100,32 @@ describe("shows on a day", () => {
   it("lists what is still to come by next start, and what has finished", () => {
     const { upcoming, finished } = showsOnDay(list, "2030-01-05", paris("12:00"));
     expect(upcoming).toMatchObject([
-      { name: "Late", next: paris("13:00"), later: [] },
-      { name: "Often", next: paris("14:00"), later: [paris("15:00")] },
+      { name: "Late", next: paris("13:00"), later: [], hasStarted: false },
+      { name: "Often", next: paris("14:00"), later: [paris("15:00")], hasStarted: true },
     ]);
     expect(finished).toBe(1);
+  });
+
+  it("groups shows by how soon they start today, and by time of day later on", () => {
+    const list = [
+      performance("Now", paris("12:30")),
+      performance("Edge", paris("13:00")),
+      performance("After", paris("13:01")),
+      performance("Night", paris("18:00")),
+    ];
+    const names = (now: string | null) =>
+      partsOfDay(showsOnDay(list, "2030-01-05", paris("12:00")).upcoming, now).map(
+        ({ name, shows }) => [name, shows.map((show) => show.name)],
+      );
+    expect(names(paris("12:00"))).toEqual([
+      ["Starting within the hour", ["Now", "Edge"]],
+      ["Later today", ["After"]],
+      ["This evening", ["Night"]],
+    ]);
+    expect(names(null)).toEqual([
+      ["Afternoon", ["Now", "Edge", "After"]],
+      ["Evening", ["Night"]],
+    ]);
   });
 
   it("names a gap only for a long, regular run", () => {

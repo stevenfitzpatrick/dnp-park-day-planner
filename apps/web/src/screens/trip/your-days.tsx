@@ -1,11 +1,14 @@
 import { formatDay, formatParisTime, listDays, parisDate } from "@planner/planning-engine";
 import { Drama, type LucideIcon, Sparkles, Ticket, Users, UtensilsCrossed } from "lucide-react";
 import type { Booking } from "../../state/trip.ts";
-import { bookingsOn } from "../../state/trip.ts";
+import { bookingPartySize, bookingsOn } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Badge } from "../../ui/layout.tsx";
+import { AddToDay } from "./add-to-day.tsx";
 import { BookingsEditor } from "./bookings-editor.tsx";
+import { DayParkHours, DayShowsAndRestaurants } from "./day-outlook.tsx";
 import { DoneButton, EditablePart } from "./editable-part.tsx";
+import { ParkForEachDay } from "./park-choice.tsx";
 
 const kindIcons: Record<Booking["kind"], LucideIcon> = {
   meal: UtensilsCrossed,
@@ -18,7 +21,7 @@ const kindIcons: Record<Booking["kind"], LucideIcon> = {
 
 export function YourDays() {
   return (
-    <section className="min-w-0 rounded-3xl border border-line bg-surface p-[16px] desk:p-[24px]">
+    <section className="min-w-0 rounded-3xl border border-line bg-surface p-card">
       <EditablePart
         part="bookings"
         name="Bookings"
@@ -26,6 +29,7 @@ export function YourDays() {
         title="Your days"
         form={(done) => (
           <BookingsEditor>
+            <ParkForEachDay />
             <DoneButton onPress={done} />
           </BookingsEditor>
         )}
@@ -58,43 +62,59 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
   const bookings = bookingsOn(trip, day);
   const [, number] = formatDay(day).split(" ");
   return (
-    <li className="relative flex gap-3 pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
-      <span
-        aria-hidden="true"
-        className="relative grid size-[44px] shrink-0 place-items-center rounded-full bg-accent font-bold text-lg text-on-accent"
-      >
-        {number}
-      </span>
-      <div className="min-w-0 flex-1 pt-2">
-        <h3 className="font-bold">{formatDay(day)}</h3>
-        {!isInTrip && <Badge tone="warn">Outside your trip dates</Badge>}
-        {day === dates?.first && arrivesAt && (
-          <p className="text-muted text-sm">Arrive about {formatParisTime(arrivesAt)}</p>
-        )}
-        {day === dates?.last && leavesAt && (
-          <p className="text-muted text-sm">Leave about {formatParisTime(leavesAt)}</p>
-        )}
-        {bookings.length === 0 ? (
-          <p className="text-muted text-sm">Nothing booked</p>
-        ) : (
+    <li className="relative pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
+      <div className="relative flex gap-4">
+        <span
+          aria-hidden="true"
+          className="relative grid size-[44px] shrink-0 place-items-center rounded-full bg-accent font-bold text-lg text-on-accent"
+        >
+          {number}
+        </span>
+        <div className="min-w-0 flex-1 pt-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-bold">{formatDay(day)}</h3>
+            {isInTrip && (
+              <div className="-my-[6px] flex">
+                <AddToDay day={day} />
+              </div>
+            )}
+          </div>
+          {isInTrip ? (
+            <DayParkHours day={day} />
+          ) : (
+            <Badge tone="warn">Outside your trip dates</Badge>
+          )}
+          {day === dates?.first && arrivesAt && (
+            <p className="text-muted text-sm">Arrive about {formatParisTime(arrivesAt)}</p>
+          )}
+          {day === dates?.last && leavesAt && (
+            <p className="text-muted text-sm">Leave about {formatParisTime(leavesAt)}</p>
+          )}
+          {bookings.length === 0 && <p className="text-muted text-sm">Nothing booked</p>}
+        </div>
+      </div>
+      <div className="pl-[60px]">
+        {bookings.length > 0 && (
           <ul>
             {bookings.map((booking) => (
               <BookingRow key={booking.id} booking={booking} />
             ))}
           </ul>
         )}
+        {isInTrip && <DayShowsAndRestaurants day={day} />}
       </div>
     </li>
   );
 }
 
 function BookingRow({ booking }: { booking: Booking }) {
-  const { areas } = useTrip().snapshot;
+  const { trip, snapshot } = useTrip();
   const Icon = kindIcons[booking.kind];
-  const area = areas.find(({ id }) => id === booking.areaId)?.name;
-  const people = booking.partySize === null ? null : `for ${booking.partySize}`;
+  const area = snapshot.areas.find(({ id }) => id === booking.areaId)?.name;
+  const partySize = bookingPartySize(trip.plan, booking);
+  const people = partySize === null ? null : `for ${partySize}`;
   return (
-    <li className="flex items-center gap-3 border-line border-t py-2.5 first:border-t-0">
+    <li className="flex items-center gap-4 border-line border-t py-2.5 first:border-t-0">
       <span className="grid size-[40px] shrink-0 place-items-center rounded-full bg-paper text-accent">
         <Icon aria-hidden="true" size={20} />
       </span>

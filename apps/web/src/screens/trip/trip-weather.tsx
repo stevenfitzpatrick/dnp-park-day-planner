@@ -1,16 +1,15 @@
 import { formatDay } from "@planner/planning-engine";
-import { CalendarDays, Info } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useCurrentTime } from "../../state/clock.ts";
 import { resortForecast, type TripDayWeather, weatherForTrip } from "../../state/daily-forecast.ts";
 import type { TripDates } from "../../state/trip.ts";
 import { describeSky } from "../../state/weather.ts";
-import { DetailsPopover } from "../../ui/controls.tsx";
 import { Section } from "../../ui/layout.tsx";
 import { WeatherIcon } from "../../ui/weather-icon.tsx";
+import { AboutTheWeather } from "../about-the-weather.tsx";
 
 const monthName = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long" });
-const sourceLink = "inline-flex min-h-[44px] items-center text-accent underline underline-offset-4";
 
 export function TripWeather({ dates }: { dates: TripDates }) {
   const forecast = useSyncExternalStore(resortForecast.subscribe, resortForecast.current);
@@ -37,8 +36,8 @@ export function TripWeather({ dates }: { dates: TripDates }) {
 
 function DayRow({ weather }: { weather: TripDayWeather }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 border-line border-t py-2.5 first:border-t-0 desk:flex-col desk:justify-start desk:gap-2 desk:rounded-2xl desk:border-t-0 desk:bg-paper desk:p-4 desk:text-center">
-      <div className="flex items-center gap-3 desk:flex-col desk:gap-2">
+    <li className="flex flex-wrap items-center justify-between gap-x-2 border-line border-t py-2.5 first:border-t-0 desk:flex-col desk:justify-start desk:gap-2 desk:rounded-2xl desk:border-t-0 desk:bg-paper desk:p-4 desk:text-center">
+      <div className="flex items-center gap-3 min-[24rem]:gap-4 desk:flex-col desk:gap-2">
         <span className="grid size-[44px] shrink-0 place-items-center rounded-full bg-night text-white desk:order-1">
           {weather.kind === "forecast" ? (
             <WeatherIcon sky={weather.sky} isDay />
@@ -99,40 +98,5 @@ function Figures({ weather }: { weather: TripDayWeather }): ReactNode {
             : `${Math.round(weather.rainChance)}% chance of rain`}
       </p>
     </>
-  );
-}
-
-function AboutTheWeather() {
-  return (
-    <DetailsPopover
-      title="About this weather"
-      align="end"
-      triggerClass="grid size-[44px] place-items-center rounded-full text-accent hover:bg-paper"
-      trigger={
-        <>
-          <Info aria-hidden="true" size={20} />
-          <span className="sr-only">About this weather</span>
-        </>
-      }
-    >
-      <div className="space-y-2">
-        <p>
-          It covers the area around the resort. A forecast more than a week ahead is marked early,
-          because it can still change a lot.
-        </p>
-        <p>
-          Usual weather is the average for the month from 1993 to 2020. A rainy day there means at
-          least 1&nbsp;mm of rain.
-        </p>
-        <div className="grid justify-items-start">
-          <a href="https://open-meteo.com/" className={sourceLink}>
-            Weather data by Open-Meteo.com
-          </a>
-          <a href="https://www.data.gouv.fr/datasets/fiches-climatologiques" className={sourceLink}>
-            Averages from Météo-France
-          </a>
-        </div>
-      </div>
-    </DetailsPopover>
   );
 }

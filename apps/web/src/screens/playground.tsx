@@ -7,7 +7,8 @@ import {
 import { Fragment, useState } from "react";
 import type { Trip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { Button, NumberField, SelectField, SwitchField, TimeField } from "../ui/controls.tsx";
+import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
+import { NumberField, TimeField } from "../ui/date-and-number-fields.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 
@@ -36,7 +37,7 @@ export function PlaygroundScreen() {
         <section
           aria-label="Current answer"
           aria-live="polite"
-          className="rounded-3xl border border-field bg-night p-4 text-white desk:p-[24px]"
+          className="rounded-3xl border border-field bg-night p-card text-white"
         >
           <p className="font-bold text-lg">{answer.headline}</p>
           <p className="mt-1">{answer.body}</p>

@@ -3,9 +3,10 @@ import { Drama, Flag, type LucideIcon, Utensils } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useCurrentTime } from "../state/clock.ts";
 import {
-  fireworksLeftToday,
   nextPerformance,
+  type Performance,
   type PerformanceKind,
+  performancesLeftToday,
 } from "../state/performances.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { nextBookingToday } from "../state/trip.ts";
@@ -15,7 +16,12 @@ import { FireworkIcon } from "../ui/firework-icon.ts";
 import { formatDuration } from "../ui/format.ts";
 import { ShowName } from "../ui/show-name.tsx";
 
-type Row = { id: string; name: ReactNode; startsAt: Instant; detail: string };
+type Row = {
+  id: string;
+  name: ReactNode;
+  startsAt: Instant;
+  detail: string;
+};
 
 type Kind = { kind: PerformanceKind; label: string; icon: LucideIcon };
 
@@ -24,6 +30,17 @@ const kinds: Kind[] = [
   { kind: "show", label: "Show", icon: Drama },
   { kind: "parade", label: "Parade", icon: Flag },
 ];
+
+const LISTED_IN_POP_UP = 3;
+
+const rowOf = ({ kind, code, name, park, startsAt }: Performance, label: string, now: Instant) => ({
+  id: `${kind} ${code} ${startsAt}`,
+  name: <ShowName code={code} name={name} />,
+  startsAt,
+  detail: [label, `in ${formatDuration(minutesBetween(now, startsAt))}`, park]
+    .filter(Boolean)
+    .join(", "),
+});
 
 const tagShape = (busy: boolean) =>
   `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full ${busy ? "px-[8px]" : "px-[11px]"}`;
@@ -48,7 +65,10 @@ export function ComingUp() {
   const upcoming =
     daytime.length > 0
       ? daytime
-      : fireworksLeftToday(live, now).map((performance) => ({ ...fireworks, ...performance }));
+      : performancesLeftToday(live, "fireworks", now).map((performance) => ({
+          ...fireworks,
+          ...performance,
+        }));
   const tags = daytime.length > 0 ? daytime : upcoming.slice(0, 1);
   const feed = listed.some(({ next }) => next.status === "unknown") ? "unknown" : live.status;
   const missing =
@@ -62,14 +82,7 @@ export function ComingUp() {
             .join(". ");
 
   const rows: Row[] = [
-    ...upcoming.map(({ kind, label, code, name, park, startsAt }) => ({
-      id: `${kind} ${code}`,
-      name: <ShowName code={code} name={name} />,
-      startsAt,
-      detail: [label, `in ${formatDuration(minutesBetween(now, startsAt))}`, park]
-        .filter(Boolean)
-        .join(", "),
-    })),
+    ...upcoming.map((performance) => rowOf(performance, performance.label, now)),
     ...(booking
       ? [
           {
@@ -96,7 +109,15 @@ export function ComingUp() {
         </Tag>
       )}
       {tags.map(({ kind, label, icon, startsAt }) => (
-        <Tag key={kind} rows={rows} missing={missing} busy={booking !== null} icon={icon}>
+        <Tag
+          key={kind}
+          rows={performancesLeftToday(live, kind, now)
+            .slice(0, LISTED_IN_POP_UP)
+            .map((performance) => rowOf(performance, label, now))}
+          missing={kind === "fireworks" ? missing : ""}
+          busy={booking !== null}
+          icon={icon}
+        >
           <span>
             {label} <strong className="clock-face">{formatParisTime(startsAt)}</strong>
           </span>
@@ -142,12 +163,12 @@ function Tag({
   children: ReactNode;
 }) {
   const colours = yours
-    ? "bg-sun text-on-sun focus-visible:outline-white"
+    ? "bg-sun text-on-sun focus-visible:outline-on-sun"
     : "bg-white/12 hover:bg-white/20 focus-visible:outline-sun";
   return (
     <DetailsPopover
       title="Coming up"
-      triggerClass={`arrives ${tagShape(busy)} ${colours}`}
+      triggerClass={`arrives press-on-fill ${tagShape(busy)} ${colours}`}
       trigger={
         <>
           {!busy && <Icon aria-hidden="true" size={18} className="shrink-0" />}

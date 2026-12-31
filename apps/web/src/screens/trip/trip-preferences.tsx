@@ -1,10 +1,11 @@
 import { useTrip } from "../../state/trip-context.tsx";
-import { NumberField, SwitchField, ToggleList } from "../../ui/controls.tsx";
+import { SwitchField, ToggleList } from "../../ui/controls.tsx";
+import { NumberField } from "../../ui/date-and-number-fields.tsx";
 import { DoneButton, EditablePart } from "./editable-part.tsx";
 
 export function TripPreferences() {
   return (
-    <section className="min-w-0 rounded-3xl border border-line bg-surface p-[16px] desk:p-[24px]">
+    <section className="min-w-0 rounded-3xl border border-line bg-surface p-card">
       <EditablePart
         part="preferences"
         name="Preferences"

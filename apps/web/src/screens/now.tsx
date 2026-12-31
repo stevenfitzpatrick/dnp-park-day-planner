@@ -20,6 +20,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
+import { useClosures } from "../state/closures.ts";
+import { UNKNOWN } from "../state/live-store.ts";
+import { openingDay } from "../state/opening-weather.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { queuesNow } from "../state/queues.ts";
 import { resortLive } from "../state/resort-live.ts";
@@ -28,17 +31,19 @@ import type { Trip, TripAction } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
 import { Hero, PageBody } from "../ui/hero.tsx";
-import { Section } from "../ui/layout.tsx";
+import { Section, Stack } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
-import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { Bookings, ParkTimes } from "./day-cards.tsx";
 import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
-import { ParkBusyness } from "./park-busyness.tsx";
+import { OpeningWeather } from "./opening-weather.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
+import { ParkVibes } from "./park-vibes.tsx";
 import { RideIdeaCard } from "./ride-idea-card.tsx";
+import { ShowTimes } from "./show-times.tsx";
 import { ParkToday } from "./trip/park-choice.tsx";
 
 const answerCard =
-  "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] bg-surface p-[16px] shadow-scene desk:gap-x-12 desk:p-[32px] desk:lg:grid-cols-[1fr_20rem]";
+  "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] border border-transparent bg-surface p-card shadow-scene desk:gap-x-12 desk:lg:grid-cols-[1fr_20rem]";
 
 export function NowScreen() {
   const { trip, snapshot, preferences, recommendation, dispatch } = useTrip();
@@ -57,6 +62,7 @@ export function NowScreen() {
   const magicTime = asleep && trip.plan.stay.extraMagicTime !== false ? earlyEntry : null;
   const words = magicTime ? extraMagicWords(magicTime, now) : asleep && moodWords[asleep.mood];
   const MoodIcon = words?.icon;
+  const nextOpeningDay = asleep?.mood === "sleeping" ? openingDay(asleep.parks) : null;
   const notices = resort.status === "normal" ? resort.notices : [];
 
   const hasTrip = trip.stage === "own";
@@ -67,6 +73,9 @@ export function NowScreen() {
   const idea = hasTrip ? null : rideIdea(queues, hours, now, passedOver);
   const findingIdea =
     !hasTrip && (resort.status === "checking" || (!closed && queues.status === "checking"));
+  const closures = useClosures(ridesMayBeOpen ? queues : UNKNOWN, now);
+  const [closuresSettled, setClosuresSettled] = useState(false);
+  if (!closuresSettled && !closures.isChecking) setClosuresSettled(true);
   const settling = resort.status === "checking" || findingIdea ? "settling" : "";
 
   const result = wantsBreak ? recommend(snapshot, preferences, { wantsBreak }) : recommendation;
@@ -131,8 +140,9 @@ export function NowScreen() {
                 <p>{moodWords[asleep.mood].body}</p>
                 <ParkMoodList parks={asleep.parks} now={now} />
               </div>
-              {(asleep.mood === "opening-soon" || hasTrip) && (
-                <div className="grid content-center gap-2">
+              {(asleep.mood === "opening-soon" || nextOpeningDay || hasTrip) && (
+                <div className="grid content-center gap-4">
+                  {nextOpeningDay && <OpeningWeather day={nextOpeningDay} now={now} />}
                   {asleep.mood === "opening-soon" && <QueueTimesLink />}
                   {hasTrip && (
                     <Button onClick={act(() => setPractising(true))}>
@@ -264,7 +274,7 @@ export function NowScreen() {
                 <Link
                   viewTransition
                   to="/trip#people"
-                  className="inline-block py-2 font-semibold text-accent underline"
+                  className="-mx-2 inline-block rounded-lg px-2 py-2 font-semibold text-accent underline"
                 >
                   Add heights on the Trip screen
                 </Link>
@@ -272,40 +282,47 @@ export function NowScreen() {
             </section>
           )}
 
-          {ridesMayBeOpen && <ParkBusyness />}
-
-          {hasTrip && (
-            <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
-              <Section title="Where you are" icon={MapPin}>
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
-                  <ParkToday />
-                  <SelectField
-                    label="Current area"
-                    value={trip.currentAreaId}
-                    options={snapshot.areas}
-                    onChange={(areaId) => dispatch({ type: "set-area", areaId })}
-                  />
-                  <SwitchField
-                    label="We're tired"
-                    description="Favours shorter walks"
-                    checked={trip.plan.preferences.tired}
-                    onChange={(tired) => dispatch({ type: "set-preferences", change: { tired } })}
-                  />
+          {ridesMayBeOpen && <ParkVibes queues={queues} closures={closures.byPark} now={now} />}
+          <div className={closuresSettled ? "" : "settling [--settle-after:4s]"}>
+            <Stack>
+              {hasTrip && (
+                <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
+                  <Section title="Where you are" icon={MapPin}>
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-x-12">
+                      <ParkToday />
+                      <SelectField
+                        label="Current area"
+                        value={trip.currentAreaId}
+                        options={snapshot.areas}
+                        onChange={(areaId) => dispatch({ type: "set-area", areaId })}
+                      />
+                      <SwitchField
+                        label="We're tired"
+                        description="Favours shorter walks"
+                        checked={trip.plan.preferences.tired}
+                        onChange={(tired) =>
+                          dispatch({ type: "set-preferences", change: { tired } })
+                        }
+                      />
+                    </div>
+                    <p className="mt-2 text-muted text-sm">
+                      The suggestion on this page still uses made-up queues, hours and its own
+                      clock, which Done, Booking done and Break over move forward. Park vibes, park
+                      times and show times are real, and count from the real time in Paris.
+                    </p>
+                  </Section>
+                  <History trip={trip} onUndo={undo} />
                 </div>
-                <p className="mt-2 text-muted text-sm">
-                  The suggestion on this page still uses made-up queues, hours and its own clock,
-                  which Done, Booking done and Break over move forward. How busy it is, park times
-                  and show times are real, and count from the real time in Paris.
-                </p>
-              </Section>
-              <History trip={trip} onUndo={undo} />
-            </div>
-          )}
-          <SparkleHeading>{hasTrip ? "The rest of your day" : "Today in the parks"}</SparkleHeading>
-          <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
-            {hasTrip && <Bookings />}
-            <ParkTimes />
-            <ShowTimes />
+              )}
+              <SparkleHeading>
+                {hasTrip ? "The rest of your day" : "Today in the parks"}
+              </SparkleHeading>
+              <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
+                {hasTrip && <Bookings />}
+                <ParkTimes />
+                <ShowTimes />
+              </div>
+            </Stack>
           </div>
         </PageBody>
       </div>

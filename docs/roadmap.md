@@ -15,7 +15,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] Sign-in switched on in the live app ([accounts and keys](sign-in-setup.md))
 - [x] Next real parade and show in the header
 - [x] Live queue times and ride closures on the Rides screen
-- [x] How busy each park is, and its shortest big-ride queue, on the Now screen
+- [x] Park vibes on the Now screen: how busy each park is, its shortest big-ride queue and its closed
+      rides
 - [x] Sleeping, opening soon and closing soon displays on the Now screen, from real park hours
 - [x] Extra Magic Time display on the Now screen, with the rides open early and their queues
 - [x] Premier Access, height limit, type and closing time for each ride on the Rides screen
@@ -32,7 +33,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] A picture and small badge for each Disney hotel, in the hotel list and on the Trip screen
 - [x] Save trips to an account, open them on any device, and combine edits made without signal
 - [x] Share a trip from the Trip screen
-- [ ] Invite other families, with a privacy page and account deletion first
+- [x] Delete your own account from the account menu
+- [ ] Invite other families, with a privacy page first
 - [ ] Use arrival, leaving and breakfast answers when planning a day
 - [x] Install on a phone, with an "Add to home screen" button
 - [x] Opens without signal, with the saved trip and bookings. Live waits, hours and weather show as

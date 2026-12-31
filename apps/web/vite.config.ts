@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { localApi } from "./local-api.ts";
 import { savedApp } from "./service-worker/plugin.ts";
 
 /**
@@ -34,8 +35,9 @@ const csp: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), csp, savedApp()],
+  plugins: [react(), tailwindcss(), csp, savedApp(), localApi()],
   define: { "import.meta.env.VERCEL_ENV": JSON.stringify(process.env.VERCEL_ENV ?? "") },
+  server: { port: 5173, strictPort: true },
   preview: { proxy: { "/api": "http://127.0.0.1:4174" } },
   test: {
     environment: "jsdom",

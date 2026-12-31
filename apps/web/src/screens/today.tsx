@@ -1,12 +1,9 @@
 import { formatDay } from "@planner/planning-engine";
 import { useToday } from "../state/clock.ts";
-import { useTrip } from "../state/trip-context.tsx";
 import { useWideScreen } from "../state/wide-screen.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
-import { Stack } from "../ui/layout.tsx";
-import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
-import { Restaurants } from "./restaurants-card.tsx";
 import { TodayOnDesktop } from "./today-on-desktop.tsx";
+import { TodayOnPhone } from "./today-on-phone.tsx";
 import { ParkToday } from "./trip/park-choice.tsx";
 
 export function TodayScreen() {
@@ -22,17 +19,5 @@ export function TodayScreen() {
         {isWide ? <TodayOnDesktop /> : <TodayOnPhone />}
       </PageBody>{" "}
     </>
-  );
-}
-
-function TodayOnPhone() {
-  const { trip } = useTrip();
-  return (
-    <Stack>
-      <ParkTimes />
-      {trip.stage === "own" && <Bookings />}
-      <Restaurants />
-      <ShowTimes />
-    </Stack>
   );
 }

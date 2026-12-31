@@ -1,0 +1,34 @@
+@utility skeleton {
+  --skeleton-tone: var(--color-line);
+
+  @variant stars-moving {
+    animation: skeleton-breathe 1.6s ease-in-out infinite alternate;
+  }
+  @media (forced-colors: active) {
+    --skeleton-tone: GrayText;
+  }
+}
+
+/* The bar is one line of text tall, so real words take its place without moving anything. */
+@utility skeleton-bar {
+  display: inline-block;
+  max-width: 100%;
+  height: 1lh;
+  background: var(--skeleton-tone);
+  clip-path: inset(0.28em 0 round 0.4em);
+  forced-color-adjust: none;
+  vertical-align: top;
+}
+
+@utility skeleton-block {
+  display: block;
+  flex-shrink: 0;
+  background: var(--skeleton-tone);
+  forced-color-adjust: none;
+}
+
+@keyframes skeleton-breathe {
+  to {
+    opacity: 0.55;
+  }
+}

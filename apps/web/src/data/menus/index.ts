@@ -5,6 +5,7 @@ import { discoveryland } from "./discoveryland.ts";
 import { disneyVillage } from "./disney-village.ts";
 import { fantasyland } from "./fantasyland.ts";
 import { frontierland } from "./frontierland.ts";
+import { hotelMenus } from "./hotels.ts";
 import { mainStreet } from "./main-street.ts";
 import type { Menu } from "./menu.ts";
 
@@ -17,7 +18,8 @@ const menus = new Map<string, Menu>(
     discoveryland,
     adventureWorld,
     disneyVillage,
-  ].flatMap((land) => Object.entries(land)),
+    hotelMenus,
+  ].flatMap((group) => Object.entries(group)),
 );
 
 export const MENUS_CHECKED_ON = "30 December 2026";

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { parseResort, type ResortLive } from "./resort-live.ts";
 import {
   askForRestaurantHours,
+  hoursFromLiveFeed,
+  liveFeedHasHoursFor,
   parseRestaurantHours,
+  parseRestaurantList,
   restaurantsOnDay,
   villageOnDay,
 } from "./restaurants.ts";
@@ -161,6 +164,69 @@ describe("restaurants on a day", () => {
       states(restaurantsOnDay([late], noLive, "2030-01-10", at(time, "2030-01-10")));
     expect(stateAt("00:10")).toEqual(["late: open"]);
     expect(stateAt("00:40")).toEqual(["late: later"]);
+  });
+});
+
+describe("today's hours from the live feed", () => {
+  const today = "2030-01-09";
+  const restaurant = (id: string, status: string, operatingHours?: object[]) => ({
+    entityType: "RESTAURANT",
+    id,
+    status,
+    ...(operatingHours && { operatingHours }),
+  });
+  const hours = (type = "OPERATING", day = today) => ({
+    type,
+    startTime: `${day}T09:00:00+01:00`,
+    endTime: `${day}T20:00:00+01:00`,
+  });
+  const liveWith = (...liveData: object[]) => {
+    const live = parseResort({ liveData }, Date.parse(at("12:00")));
+    if (live.status !== "known") throw new Error("Expected a known feed");
+    return live;
+  };
+
+  it("needs only the list of restaurants besides the feed", () => {
+    const list = parseRestaurantList(
+      {
+        children: [CASEYS, HYPERION, "stand"].map((id) => ({
+          id,
+          name: `Example ${id}`,
+          entityType: "RESTAURANT",
+          parentId: DISNEYLAND,
+        })),
+      },
+      1,
+    );
+    const live = liveWith(
+      restaurant(CASEYS, "OPERATING", [hours()]),
+      restaurant(HYPERION, "CLOSED"),
+    );
+    const read = hoursFromLiveFeed(list, live);
+    if (read.status !== "known") throw new Error("Expected known hours");
+    const onDay = restaurantsOnDay(read.restaurants, live, today, at("12:00"));
+    expect(states(onDay)).toEqual([`${CASEYS}: open`, `${HYPERION}: closed`]);
+    expect(
+      onDay?.flatMap(({ types }) => types.flatMap(({ withoutHours }) => withoutHours)),
+    ).toMatchObject([{ id: "stand" }]);
+  });
+
+  it.each([
+    ["has today's hours", liveWith(restaurant(CASEYS, "CLOSED", [hours()])), true],
+    [
+      "still has yesterday's hours",
+      liveWith(restaurant(CASEYS, "CLOSED", [hours("OPERATING", "2030-01-08")])),
+      false,
+    ],
+    ["lists no hours", liveWith(restaurant(CASEYS, "CLOSED")), false],
+    [
+      "lists hours we can't read",
+      liveWith(restaurant(CASEYS, "CLOSED", [{ type: "OPERATING", startTime: "soon" }])),
+      false,
+    ],
+    ["is unavailable", noLive, false],
+  ])("is used only when the feed %s", (_, live, isUsed) => {
+    expect(liveFeedHasHoursFor(live, today)).toBe(isUsed);
   });
 });
 

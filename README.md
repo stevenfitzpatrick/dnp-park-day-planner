@@ -22,16 +22,16 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173. No API keys or accounts are needed. To switch sign-in on for
-the live app, see [docs/sign-in-setup.md](docs/sign-in-setup.md).
+Open http://localhost:5173. No API keys or accounts are needed, except to sign in. To switch
+that on, locally or for the live app, see [docs/sign-in-setup.md](docs/sign-in-setup.md).
 
-| Command         | What it does                                           |
-| --------------- | ------------------------------------------------------ |
-| `pnpm check`    | Lint, secret scan, typecheck, unit tests and build     |
-| `pnpm test`     | Unit and component tests                               |
-| `pnpm test:e2e` | Phone-sized browser tests against the production build |
-| `pnpm preview`  | Serve the last `pnpm build` locally                    |
-| `pnpm format`   | Fix formatting                                         |
+| Command         | What it does                                       |
+| --------------- | -------------------------------------------------- |
+| `pnpm check`    | Lint, secret scan, typecheck, unit tests and build |
+| `pnpm test`     | Unit and component tests                           |
+| `pnpm test:e2e` | Phone and desktop browser tests, production build  |
+| `pnpm preview`  | Serve the last `pnpm build` locally                |
+| `pnpm format`   | Fix formatting                                     |
 
 The first browser test run needs `pnpm --filter @planner/web exec playwright install chromium`. If
 you already have a Chromium, set `PLAYWRIGHT_CHROMIUM_PATH` to it instead.
@@ -64,7 +64,7 @@ you already have a Chromium, set `PLAYWRIGHT_CHROMIUM_PATH` to it instead.
 ## Find your way around
 
 - `apps/web`: the screens.
-- `apps/api`: sign-in, saved trips, sharing and invitations. Built and tested, not yet deployed.
+- `apps/api`: sign-in, saved trips, sharing and invitations. `pnpm dev` runs it with a local database.
 - `packages/trip`: the shape of a saved trip, shared by the screens and the API.
 - `packages/planning-engine`: the decision-maker. No screens, network or storage.
 - [Product brief](docs/product-brief.md), [roadmap](docs/roadmap.md),

@@ -51,3 +51,20 @@ test("a signal too weak to answer still opens the app", async ({ page, context }
   await expect(page.getByRole("heading", { level: 1, name: "Rides" })).toBeVisible();
   stuck.resolve();
 });
+
+test.describe("before the app is saved on the device", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("a screen that can't be loaded says so, then opens once it can", async ({ page }) => {
+    await page.route(/\/assets\/trip-(?!context)[^/]*\.js$/, (route) => route.abort());
+    await page.goto("/app");
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Trip" })
+      .click();
+    await expect(page.getByRole("heading", { name: "This page didn't load" })).toBeFocused();
+    await page.unroute(/\/assets\/trip-(?!context)[^/]*\.js$/);
+    await page.getByRole("button", { name: "Load again" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeVisible();
+  });
+});

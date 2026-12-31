@@ -8,6 +8,19 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - In Claude Code cloud sessions Chromium is preinstalled:
   `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm test:e2e --trace off`.
 
+## Browser tests
+
+They are the slowest check, so each one must earn its place: it should fail for a bug a visitor would
+notice, that a unit or component test can't catch.
+
+- Test rules, wording and lists in Vitest. Use a browser for layout, focus, scrolling, saving, going
+  offline and signing in.
+- Don't test that a style has the value the stylesheet gives it, or how the scenery is drawn.
+- Tests run at phone size only. Add `{ tag: "@both-sizes" }` when a desktop could break differently,
+  or `{ tag: "@desktop-only" }` for something phones don't have.
+- `expectAccessible` checks light and dark together. Never repeat a test for each mode or width.
+- Extend a test that already opens the screen before adding another.
+
 ## Rules that matter
 
 1. **This repository is public.** Never commit secrets, real bookings, trip dates, hotels, names,
@@ -26,8 +39,12 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - Build every control (button, field, picker, dropdown, dialog, popup) from UI SDK. Load the `ui-sdk`
   skill before adding or changing one. Never use a bare `<button>`, `<input>`, `<select>` or
   `<dialog>`. If UI SDK has no part for the job, ask the owner first.
-- Only `apps/web/src/ui/controls.tsx` imports UI SDK. It is in beta; its docs for the installed
+- Only `controls.tsx` and `date-and-number-fields.tsx` in `apps/web/src/ui` import UI SDK. The second
+  keeps the calendar and number boxes out of the first download, so only screens loaded later may
+  import it. UI SDK is in beta; its docs for the installed
   version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
+- Give every card and pop-up `p-card`, and a tappable row inside one `card-row`, so all text starts on
+  the same line as the card's heading. Leave 16 px (`gap-4`) between a round picture and its text.
 - Use the named colours in `apps/web/src/styles.css`, never raw ones such as `bg-white`, so dark mode
   works without extra classes.
 - Treat React's `useEffect` as a last resort, only for syncing with something outside React that
@@ -74,6 +91,19 @@ screen done. A desktop should feel like a website, not a stretched phone: use th
 
 In Claude Code cloud sessions, set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` and
 `PLAYWRIGHT_MCP_SANDBOX=false` first. Do not turn the sandbox off anywhere else.
+
+## Showing the owner a change
+
+Vercel allows 100 deployments a day, so they are kept for changes going live. `apps/web/vercel.json`
+deploys only `main` and branches named `preview/...`; pushing any other branch deploys nothing.
+
+- **Owner on their Mac, or not sure:** show the branch locally, with `pnpm dev` or the web app alone on
+  another port. Don't make a Vercel preview.
+- **Owner says they are on their phone:** once the change is ready to look at, push it with
+  `git push origin HEAD:refs/heads/preview/<topic>`. Each push uses one deployment, so push again only
+  when there is something new to see. Vercel's status on that commit links to a page with a Visit
+  button. Delete the `preview/` branch when the pull request merges.
+- Open the pull request from the normal working branch, never from `preview/`.
 
 ## Commits
 

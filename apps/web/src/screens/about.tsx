@@ -2,7 +2,7 @@ import { USUAL_QUEUES_YEAR } from "../data/usual-queues.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 
-const textLink = "text-accent underline underline-offset-4";
+const textLink = "rounded-sm text-accent underline underline-offset-4 outline-offset-0";
 
 export function AboutScreen() {
   return (
@@ -39,6 +39,10 @@ export function AboutScreen() {
                 them with your account, so they follow you to your other devices.
               </p>
               <p>
+                You can delete your account from the account button at the top. That removes your
+                name, email address, saved trips and favourites from our database.
+              </p>
+              <p>
                 We looked up the height limits by hand and mostly from fan guides, because Disney's
                 own ride pages could not be read. Whether a ride is family friendly or a thrill ride
                 is our own judgement.
@@ -63,7 +67,9 @@ export function AboutScreen() {
                 How busy each park is on the Now screen is our own estimate, not a visitor count. We
                 add up the live queues and compare them with those rides' average queues in{" "}
                 {USUAL_QUEUES_YEAR}, which we looked up on Queue-Times.com. Big rides are thrill
-                rides and those that usually have the longest queues.{" "}
+                rides and those that usually have the longest queues. Under Closed right now we list
+                rides that have stopped or have not opened in the last week, and big rides closed
+                for longer.{" "}
                 <a href="https://queue-times.com/" className={textLink}>
                   Powered by Queue-Times.com
                 </a>
@@ -77,12 +83,13 @@ export function AboutScreen() {
                 We leave out playgrounds, walk-throughs, the shooting gallery, character meets and
                 reserved viewing areas, and shorten some ride and restaurant names. The feed does
                 not say which land a restaurant is in or what type it is, so we added those from fan
-                guides. Disney Village is not in the feed at all: we typed in its restaurants from
-                fan guides on 30 December 2026, without opening hours. The menus are typed in too,
-                in our own words, from the restaurants' own published menus, and each one shows its
-                date. We leave out Christmas dishes, and found no official menu for the two food
-                trucks, Annette's Diner or McDonald's. Show names link to their official pages where
-                we found one.
+                guides. Disney Village and the hotels are not in the feed at all: we typed in their
+                restaurants from fan guides on 30 December 2026, without opening hours. The menus
+                are typed in too, in our own words, from the restaurants' own published menus, and
+                each one shows its date. We leave out Christmas dishes, and found no official menu
+                for the two food trucks, Annette's Diner, McDonald's, La Forêt Secrète or the
+                Starbucks in two of the hotels. Show names link to their official pages where we
+                found one.
               </p>
               <p>
                 <a href="https://open-meteo.com/" className={textLink}>

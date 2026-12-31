@@ -115,6 +115,16 @@ const sameTimeOn = (day: string, instant: string) =>
 export const bookingsOn = (trip: Trip, day: string): Booking[] =>
   trip.plan.bookings.filter(({ startsAt }) => parisDate(startsAt) === day);
 
+/** Everyone on the trip goes to a table booking. Other bookings hold their own number. */
+export const bookingPartySize = (plan: Plan, booking: Booking): number | null =>
+  booking.kind === "meal" ? plan.party.length : booking.partySize;
+
+/** The day a new booking starts on: today during the trip, otherwise the first day of the trip. */
+export function newBookingDay({ day, plan: { dates } }: Trip): string {
+  if (!dates) return day;
+  return day >= dates.first && day <= dates.last ? day : dates.first;
+}
+
 function parkIdsOn(plan: Plan, day: string): string[] {
   const chosen = plan.stay.ticket === "one-park" ? plan.parkByDay[day] : undefined;
   return chosen ? [chosen] : sampleSnapshot.ticketedParkIds;

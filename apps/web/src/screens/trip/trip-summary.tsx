@@ -16,7 +16,7 @@ export function TripSummary({ datesReceived }: { datesReceived: number | undefin
   return (
     <section className="min-w-0 rounded-3xl border border-line bg-surface">
       {hotel && <HotelPicture hotel={hotel} shape="banner" />}
-      <div className="divide-y divide-line px-[16px] *:py-4 desk:px-[24px]">
+      <div className="divide-y divide-line px-card *:py-4 *:last:pb-card">
         <EditablePart
           part="hotel"
           name="Hotel"
@@ -89,7 +89,7 @@ function Dates({ plan: { dates, arrivesAt, leavesAt } }: { plan: Plan }) {
   if (!dates) return <p className="text-muted">Dates not added yet</p>;
   return (
     <div className="@container">
-      <dl className="grid gap-3 @min-[13rem]:grid-cols-2">
+      <dl className="grid gap-3 @min-[13rem]:grid-cols-[repeat(2,auto)]">
         <DateEnd label="Arrive" day={dates.first} at={arrivesAt} />
         <DateEnd label="Leave" day={dates.last} at={leavesAt} />
       </dl>

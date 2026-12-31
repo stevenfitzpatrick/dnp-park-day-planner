@@ -7,7 +7,7 @@ import {
   type Snapshot,
 } from "@planner/planning-engine";
 import { sampleSnapshot } from "@planner/planning-engine/fixtures";
-import { Plus } from "lucide-react";
+import { MapPin, Plus, Utensils } from "lucide-react";
 import { type ReactNode, type SubmitEvent, useState } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -17,17 +17,12 @@ import {
   restaurants,
   shows,
 } from "../../data/places.ts";
-import type { Booking } from "../../state/trip.ts";
+import { type Booking, bookingPartySize, newBookingDay } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
-import {
-  Button,
-  ConfirmButton,
-  NumberField,
-  SelectField,
-  TextField,
-  TimeField,
-} from "../../ui/controls.tsx";
+import { Button, ConfirmButton, SelectField, TextField } from "../../ui/controls.tsx";
+import { NumberField, TimeField } from "../../ui/date-and-number-fields.tsx";
 import { focusFirstError, focusOnMount } from "../../ui/focus.ts";
+import { RoundIcon } from "../../ui/hotel-art.tsx";
 import { Badge } from "../../ui/layout.tsx";
 import { BookingPlaceBadge } from "../../ui/restaurant-art.tsx";
 import { type BookingDraft, useBookingDraft } from "./booking-draft.tsx";
@@ -123,7 +118,7 @@ const newDraft = (kind: Kind, day: string, partySize: number): BookingDraft => (
   areaId: "",
   durationMinutes: kinds[kind].duration,
   arrivalBufferMinutes: kinds[kind].early,
-  partySize: kinds[kind].forPeople ? partySize : null,
+  partySize: kind === "character-meal" ? partySize : null,
 });
 
 const toDraft = ({ startsAt, ...booking }: Booking): BookingDraft => ({
@@ -180,6 +175,7 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
       <ul>
         {bookings.map((booking) => {
           const day = parisDate(booking.startsAt);
+          const partySize = bookingPartySize(trip.plan, booking);
           const spoken = <span className="sr-only">{booking.title}</span>;
           return (
             <li key={booking.id} className="border-line border-t py-2 first:border-t-0">
@@ -187,7 +183,7 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
               <p className="text-muted text-sm">
                 {formatDay(day)}, {formatParisTime(booking.startsAt)},{" "}
                 {placeName(snapshot, booking.areaId)}
-                {booking.partySize !== null && `, for ${booking.partySize}`}
+                {partySize !== null && `, for ${partySize}`}
               </p>
               {outsideDates(day) && <Badge tone="warn">Outside your trip dates</Badge>}
               <div className="-mx-3 flex flex-wrap">
@@ -209,21 +205,31 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
           );
         })}
       </ul>
-      <fieldset>
-        <legend className="mb-2 font-medium">Add a booking</legend>
-        <div className="flex flex-wrap gap-2">
-          {kindOrder.map((kind) => (
-            <Button
-              key={kind}
-              onClick={() => open(newDraft(kind, trip.day, trip.plan.party.length))}
-            >
-              <Plus aria-hidden="true" size={18} /> {kinds[kind].add}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
+      <NewBookingChoice day={newBookingDay(trip)} onChoose={open} />
       {children}
     </>
+  );
+}
+
+export function NewBookingChoice({
+  day,
+  onChoose,
+}: {
+  day: string;
+  onChoose: (draft: BookingDraft) => void;
+}) {
+  const { party } = useTrip().trip.plan;
+  return (
+    <fieldset>
+      <legend className="mb-2 font-medium">Add a booking</legend>
+      <div className="flex flex-wrap gap-2">
+        {kindOrder.map((kind) => (
+          <Button key={kind} onClick={() => onChoose(newDraft(kind, day, party.length))}>
+            <Plus aria-hidden="true" size={18} /> {kinds[kind].add}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -242,16 +248,18 @@ const listedPlaces = ({ areas, parks }: Snapshot, places: Place[]) =>
 
 type BookingErrors = { [field in "choice" | "title" | "time" | "areaId"]?: string | undefined };
 
-function BookingForm({
+export function BookingForm({
   draft,
   setDraft,
   takesFocus,
+  asksDay = true,
   onSave,
   onCancel,
 }: {
   draft: BookingDraft;
   setDraft: (draft: BookingDraft) => void;
   takesFocus: boolean;
+  asksDay?: boolean;
   onSave: (booking: Booking) => void;
   onCancel: () => void;
 }) {
@@ -263,6 +271,7 @@ function BookingForm({
     setErrors({ ...errors, ...Object.fromEntries(cleared) });
   };
   const words = kinds[draft.kind];
+  const asksDetails = draft.kind !== "meal";
   const { dates } = trip.plan;
   const tripDays = dates ? listDays(dates.first, dates.last) : [];
   const days = tripDays.includes(draft.startedOnDay) ? tripDays : [draft.startedOnDay, ...tripDays];
@@ -296,16 +305,25 @@ function BookingForm({
       </h3>
       {words.places.length > 0 && (
         <SelectField
+          labelAbove={words.forPeople}
           label={words.name}
           value={draft.choice}
           error={errors.choice}
           options={[
-            { id: "", name: "Choose one" },
+            {
+              id: "",
+              name: "Choose one",
+              ...(words.forPeople && { icon: <RoundIcon icon={Utensils} /> }),
+            },
             ...listedPlaces(snapshot, words.places).map((place) => ({
               ...place,
               ...(words.forPeople && { icon: <BookingPlaceBadge place={place} /> }),
             })),
-            { id: ELSEWHERE, name: "Somewhere else" },
+            {
+              id: ELSEWHERE,
+              name: "Somewhere else",
+              ...(words.forPeople && { icon: <RoundIcon icon={MapPin} /> }),
+            },
           ]}
           onChange={(choice) => {
             const place = words.places.find((p) => p.id === choice);
@@ -343,7 +361,7 @@ function BookingForm({
       ) : (
         draft.areaId && <p className="text-muted text-sm">In {placeName(snapshot, draft.areaId)}</p>
       )}
-      {days.length > 1 && (
+      {asksDay && days.length > 1 && (
         <SelectField
           label="Day"
           value={draft.day}
@@ -357,37 +375,41 @@ function BookingForm({
         error={errors.time}
         onChange={(time) => change({ time })}
       />
-      {words.forPeople && (
-        <NumberField
-          label="People"
-          value={draft.partySize}
-          min={1}
-          max={20}
-          onChange={(partySize) => change({ partySize })}
-        />
+      {asksDetails && (
+        <>
+          {words.forPeople && (
+            <NumberField
+              label="People"
+              value={draft.partySize}
+              min={1}
+              max={20}
+              onChange={(partySize) => change({ partySize })}
+            />
+          )}
+          <NumberField
+            label="Lasts about"
+            unit="min"
+            value={draft.durationMinutes}
+            min={5}
+            max={300}
+            step={5}
+            onChange={(durationMinutes) => {
+              if (durationMinutes !== null) change({ durationMinutes });
+            }}
+          />
+          <NumberField
+            label="Arrive early by"
+            unit="min"
+            value={draft.arrivalBufferMinutes}
+            min={0}
+            max={90}
+            step={5}
+            onChange={(arrivalBufferMinutes) => {
+              if (arrivalBufferMinutes !== null) change({ arrivalBufferMinutes });
+            }}
+          />
+        </>
       )}
-      <NumberField
-        label="Lasts about"
-        unit="min"
-        value={draft.durationMinutes}
-        min={5}
-        max={300}
-        step={5}
-        onChange={(durationMinutes) => {
-          if (durationMinutes !== null) change({ durationMinutes });
-        }}
-      />
-      <NumberField
-        label="Arrive early by"
-        unit="min"
-        value={draft.arrivalBufferMinutes}
-        min={0}
-        max={90}
-        step={5}
-        onChange={(arrivalBufferMinutes) => {
-          if (arrivalBufferMinutes !== null) change({ arrivalBufferMinutes });
-        }}
-      />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary">
           Save booking

@@ -43,7 +43,7 @@ function Reading({ weather }: { weather: Weather }) {
     <DetailsPopover
       title="Weather at the resort"
       align="end"
-      triggerClass="arrives flex min-h-[44px] items-center gap-1.5 rounded-full text-left focus-visible:outline-sun"
+      triggerClass="arrives flex min-h-[44px] items-center -mx-1 gap-1.5 rounded-full px-1 text-left press-on-fill focus-visible:outline-sun"
       trigger={
         <>
           <WeatherIcon sky={sky} isDay={isDay} />
@@ -64,7 +64,7 @@ function Reading({ weather }: { weather: Weather }) {
       </p>
       <a
         href="https://open-meteo.com/"
-        className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
+        className="-mx-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-accent underline underline-offset-4"
       >
         Weather data by Open-Meteo.com
       </a>

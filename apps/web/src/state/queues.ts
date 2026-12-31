@@ -13,6 +13,8 @@ export type Queue = {
   status: QueueStatus;
   waitMinutes: number | null;
   premierAccess: PremierAccessSale | null;
+  singleRider: { waitMinutes: number | null } | null;
+  statusSince: number | null;
 };
 export type QueueReport = { rides: Queue[]; lastChangeAt: number | null };
 type Ride = { id: string; name: string; parkId: string | null };
@@ -34,6 +36,8 @@ const premierAccessSales = new Map<string, PremierAccessSale>([
   ["FINISHED", "finished"],
 ]);
 
+const waitSchema = z.object({ waitTime: z.number().int().nonnegative().nullish().catch(null) });
+
 const attractionSchema = z.object({
   entityType: z.literal("ATTRACTION"),
   id: z.string().min(1),
@@ -43,6 +47,7 @@ const attractionSchema = z.object({
   queue: z
     .object({
       STANDBY: z.object({ waitTime: z.number().int().nonnegative() }).nullish().catch(null),
+      SINGLE_RIDER: waitSchema.nullish().catch(null),
       PAID_RETURN_TIME: z.object({ state: z.string() }).nullish().catch(null),
     })
     .nullish()
@@ -67,7 +72,7 @@ export function readQueues(liveData: unknown[]): QueueReport {
     lastChangeAt: changes.length > 0 ? Math.max(...changes) : null,
     rides: attractions
       .filter(({ id }) => !notRideIds.has(id))
-      .map(({ id, name, parkId, status, queue }) => {
+      .map(({ id, name, parkId, status, queue, lastUpdated }) => {
         const known = statuses.get(status ?? "") ?? "unknown";
         return {
           id,
@@ -76,6 +81,10 @@ export function readQueues(liveData: unknown[]): QueueReport {
           status: known,
           waitMinutes: known === "open" ? (queue?.STANDBY?.waitTime ?? null) : null,
           premierAccess: premierAccessSales.get(queue?.PAID_RETURN_TIME?.state ?? "") ?? null,
+          singleRider: queue?.SINGLE_RIDER
+            ? { waitMinutes: known === "open" ? (queue.SINGLE_RIDER.waitTime ?? null) : null }
+            : null,
+          statusSince: lastUpdated ? Date.parse(lastUpdated) : null,
         };
       }),
   };
@@ -101,7 +110,14 @@ export function queuesOvernight(live: ResortLive): QueuesNow {
   if (live.status !== "known") return live;
   const rides = live.queues.rides.map(
     (ride): Queue =>
-      ride.status === "open" ? { ...ride, status: "closed", waitMinutes: null } : ride,
+      ride.status === "open"
+        ? {
+            ...ride,
+            status: "closed",
+            waitMinutes: null,
+            singleRider: ride.singleRider && { waitMinutes: null },
+          }
+        : ride,
   );
   return rides.length === 0
     ? { status: "unknown" }
@@ -131,12 +147,6 @@ export const shortestFirst = (a: Waiting, b: Waiting) =>
 const favouritesFirst = (a: ArrangedRide, b: ArrangedRide) =>
   Number(b.isFavourite) - Number(a.isFavourite) || byName(a, b);
 
-export function keepOrder<Ride extends { id: string }>(rides: Ride[], shown: { id: string }[]) {
-  const places = new Map(shown.map(({ id }, place) => [id, place]));
-  const placeOf = ({ id }: Ride) => places.get(id) ?? shown.length;
-  return rides.toSorted((a, b) => placeOf(a) - placeOf(b));
-}
-
 export function arrangeRides({
   queues,
   rides,
@@ -155,7 +165,18 @@ export function arrangeRides({
     const name = rideNames.get(id);
     return name === undefined || reported.has(id)
       ? []
-      : [{ id, name, parkId: null, status: "unknown", waitMinutes: null, premierAccess: null }];
+      : [
+          {
+            id,
+            name,
+            parkId: null,
+            status: "unknown",
+            waitMinutes: null,
+            premierAccess: null,
+            singleRider: null,
+            statusSince: null,
+          },
+        ];
   });
   const all = [...queues, ...unreportedFavourites]
     .map((queue): ArrangedRide => {

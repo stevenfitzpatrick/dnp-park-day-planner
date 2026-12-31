@@ -8,6 +8,7 @@ import goldBurst from "../assets/scene/firework-gold.svg";
 import pinkBurst from "../assets/scene/firework-pink.svg";
 import type { ClosedMood } from "../state/park-hours.ts";
 import { resortWeather, type Weather } from "../state/weather.ts";
+import { Landmark } from "./landmark.tsx";
 import { WeatherBehind, WeatherInFront } from "./scene-weather.tsx";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
@@ -175,11 +176,11 @@ function CastleAtNight() {
   );
 }
 
-type SceneProps = { visitors: boolean; mood?: ClosedMood | undefined };
+type SceneProps = { home: boolean; mood?: ClosedMood | undefined };
 
-export function LiveScene({ visitors, mood }: SceneProps) {
+export function LiveScene({ home, mood }: SceneProps) {
   const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
-  return <Scene visitors={visitors} mood={mood} weather={weather} />;
+  return <Scene home={home} mood={mood} weather={weather} />;
 }
 
 function restWhenOffScreen(scene: HTMLElement | null) {
@@ -191,7 +192,8 @@ function restWhenOffScreen(scene: HTMLElement | null) {
   return () => observer.disconnect();
 }
 
-export function Scene({ visitors, mood, weather }: SceneProps & { weather?: Weather }) {
+export function Scene({ home, mood, weather }: SceneProps & { weather?: Weather }) {
+  const visitors = home && mood !== "sleeping";
   const known = weather?.status === "known" ? weather : null;
   return (
     <div
@@ -219,6 +221,7 @@ export function Scene({ visitors, mood, weather }: SceneProps & { weather?: Weat
           <Fireworks shells={encoreFireworks} className="firework-encore" />
         </div>
       )}
+      {home && <Landmark visitors={visitors} />}
       <div className="castle-frame scene-castle">
         <CastleAtNight />
         {mood === "sleeping" && <Snores />}

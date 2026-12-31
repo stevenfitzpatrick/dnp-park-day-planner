@@ -1,7 +1,8 @@
-import { formatParisTime } from "@planner/planning-engine";
+import { formatParisTime, toMs } from "@planner/planning-engine";
 import {
   CalendarCheck,
   Check,
+  ChevronRight,
   CircleQuestionMark,
   Clock,
   Coffee,
@@ -10,53 +11,71 @@ import {
   IceCreamCone,
   type LucideIcon,
   ShoppingBag,
-  Soup,
   Store,
   Utensils,
   X,
 } from "lucide-react";
 import { Fragment, useSyncExternalStore } from "react";
+import { menuFor } from "../data/menus/index.ts";
 import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
+import { askNothing } from "../state/live-store.ts";
+import { shortPrice } from "../state/meal-cost.ts";
 import { resortLive } from "../state/resort-live.ts";
 import {
+  hotelsByType,
+  hoursFromLiveFeed,
   type LandOnDay,
+  liveFeedHasHoursFor,
   type RestaurantOnDay,
   type RestaurantState,
   restaurantHours,
+  restaurantList,
   restaurantsOnDay,
   type TypeOnDay,
   villageOnDay,
 } from "../state/restaurants.ts";
+import { BuffetDish } from "../ui/buffet-icon.ts";
 import { FoldingList } from "../ui/controls.tsx";
+import { HotelBadge } from "../ui/hotel-art.tsx";
 import { Section } from "../ui/layout.tsx";
 import { RestaurantBadge } from "../ui/restaurant-art.tsx";
 import { useDay } from "./day-cards.tsx";
-import { SeeMenu } from "./restaurant-menu.tsx";
+import { OpenMenu } from "./restaurant-menu.tsx";
 
-export function Restaurants({ day: picked }: { day?: string }) {
-  const { day, label } = useDay(picked);
+export function Restaurants() {
+  const { today, label } = useDay();
   return (
     <Section title="Restaurants" icon={Utensils} action={label}>
-      <OpeningHours day={day} />
+      <RestaurantsOn day={today} />
     </Section>
   );
 }
 
 export function useRestaurantsOn(day: string) {
-  const { now } = useDay();
-  const hours = useSyncExternalStore(restaurantHours.subscribe, restaurantHours.current);
+  const { now, today } = useDay();
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
+  const isInLiveFeed = day === today && liveFeedHasHoursFor(live, day);
+  const isWaiting = day === today && live.status === "checking";
+  const list = useSyncExternalStore(
+    isInLiveFeed ? restaurantList.subscribe : askNothing,
+    restaurantList.current,
+  );
+  const schedules = useSyncExternalStore(
+    isInLiveFeed || isWaiting ? askNothing : restaurantHours.subscribe,
+    restaurantHours.current,
+  );
+  const hours = isInLiveFeed && live.status === "known" ? hoursFromLiveFeed(list, live) : schedules;
   const lands =
     hours.status === "known" ? restaurantsOnDay(hours.restaurants, live, day, now) : null;
   return { hours, lands };
 }
 
-function OpeningHours({ day }: { day: string }) {
+export function RestaurantsOn({ day }: { day: string }) {
   const { today } = useDay();
   const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
     return (
-      <p className="min-h-[81.5625rem] desk:min-h-[77.1875rem] text-muted">
+      <p className="min-h-[112.8125rem] desk:min-h-[87.0625rem] text-muted">
         Checking opening hours
       </p>
     );
@@ -73,20 +92,23 @@ function OpeningHours({ day }: { day: string }) {
         </p>
       )}
       <FoldingList
-        label="Restaurants by land"
+        label="Restaurants by area"
         startOpen={lands !== null}
-        sections={[...(lands ?? []), villageOnDay(day)].map((land) => ({
-          id: land.name,
-          title: land.name,
-          summary: <Totals land={land} />,
-          content: land.hasHours ? (
-            <RestaurantsByType types={land.types} />
-          ) : (
-            <WithoutHours types={land.types} />
-          ),
-        }))}
+        sections={[
+          ...[...(lands ?? []), villageOnDay(day)].map((land) => ({
+            id: land.name,
+            title: land.name,
+            summary: <LandSummary land={land} />,
+            content: land.hasHours ? (
+              <RestaurantsByType types={land.types} saysNoHours />
+            ) : (
+              <VillageRestaurants types={land.types} />
+            ),
+          })),
+          allHotels,
+        ]}
       />
-      <div className="space-y-2 border-line border-t pt-2.5 text-muted text-sm empty:hidden">
+      <div className="space-y-2 border-line border-t pt-2.5 text-muted text-sm">
         {someHaveNoHours && (
           <p>
             Many snack stands list no hours, so they may be open or closed. Check the park's app.
@@ -95,244 +117,251 @@ function OpeningHours({ day }: { day: string }) {
         {hours.status === "known" && hours.missingNames.length > 0 && (
           <p>Could not check: {hours.missingNames.join(", ")}.</p>
         )}
+        <p>Prices are a rough guide for one adult. The menu says what they cover.</p>
         {lands && day > today && <p>Planned hours, which can change.</p>}
       </div>
     </div>
   );
 }
 
-function WithoutHours({ types }: { types: TypeOnDay[] }) {
+const isDueToOpen = ({ state }: RestaurantOnDay) => "opensAt" in state || state.kind === "open";
+
+export const countWithHours = (lands: LandOnDay[]) =>
+  lands.flatMap(({ types }) => types.flatMap(({ restaurants }) => restaurants)).filter(isDueToOpen)
+    .length;
+
+const hotelPlaces = hotelsByType.reduce((total, { count }) => total + count, 0);
+const hotelSections = hotelsByType.map(({ hotel, count, types }) => ({
+  id: hotel.id,
+  title: hotel.name,
+  icon: <HotelBadge hotelId={hotel.id} />,
+  summary: `${count} places to eat or drink`,
+  content: <RestaurantsByType types={types} level="h5" />,
+}));
+
+const allHotels = {
+  id: "hotels",
+  title: "Disney hotels",
+  summary: `${hotelPlaces} places in ${hotelsByType.length} hotels`,
+  content: (
+    <>
+      <p className="pb-2 text-muted text-sm">
+        We have no live hours for these. Many of the menus say when meals are served.
+      </p>
+      <FoldingList
+        label="Restaurants by hotel"
+        startOpen={false}
+        level="h4"
+        sections={hotelSections}
+      />
+    </>
+  ),
+};
+
+function VillageRestaurants({ types }: { types: TypeOnDay[] }) {
   return (
     <>
-      <p className="pb-3 text-muted text-sm">
+      <p className="text-muted text-sm">
         We have no opening hours for Disney Village.{" "}
         <a
           href="https://www.disneylandparis.com/en-usd/destinations/disney-village"
-          className="-my-3 inline-block min-h-[44px] py-3 text-accent underline underline-offset-4"
+          className="text-link -my-0.5"
         >
           See the official page
         </a>
       </p>
-      <RestaurantsByType types={types} listNames />
+      <RestaurantsByType types={types} />
     </>
   );
 }
 
-type Status = "open" | "planned" | "soon" | "later" | "closed";
+const listFormat = new Intl.ListFormat("en-GB", { type: "unit" });
 
-const statuses: Record<
-  Status,
-  { name: string; count: (n: number) => string; icon: LucideIcon; look: string }
-> = {
-  open: {
-    name: "Open",
-    count: (n) => `${n} open`,
-    icon: Check,
-    look: "border-good bg-good text-surface",
-  },
-  planned: {
-    name: "Due to open",
-    count: (n) => `${n} due to open`,
-    icon: CalendarCheck,
-    look: "border-good bg-good-soft text-good",
-  },
-  soon: {
-    name: "Opening soon",
-    count: (n) => `${n} opening soon`,
-    icon: Hourglass,
-    look: "border-warn bg-warn-soft text-warn",
-  },
-  later: {
-    name: "Later",
-    count: (n) => `${n} later`,
-    icon: Clock,
-    look: "border-field bg-surface text-muted",
-  },
-  closed: {
-    name: "Closed",
-    count: (n) => `${n} closed`,
-    icon: X,
-    look: "border-bad bg-bad-soft text-bad",
-  },
-};
-const statusOrder: Status[] = ["open", "planned", "soon", "later", "closed"];
+function landStatuses({ types }: LandOnDay): Status[] {
+  const states = types.flatMap(({ restaurants }) => restaurants.map(({ state }) => state));
+  const count = (kind: RestaurantState["kind"]) =>
+    states.filter((state) => state.kind === kind).length;
+  const counted = (look: Look, count: number, words: string): Status[] =>
+    count > 0 ? [{ look, words: `${count} ${words}` }] : [];
 
-function statusOf({ kind }: RestaurantState): Status {
-  switch (kind) {
-    case "refurbishment":
-    case "closed":
-    case "not-open-now":
-    case "finished":
-      return "closed";
-    default:
-      return kind;
-  }
+  const open = [
+    ...counted("open", count("open"), "open now"),
+    ...counted("planned", count("planned"), "due to open"),
+  ];
+  if (open.length > 0) return [...open, ...counted("soon", count("soon"), "opening soon")];
+
+  const [next] = states
+    .flatMap((state) => (state.kind === "soon" || state.kind === "later" ? [state] : []))
+    .sort((a, b) => toMs(a.opensAt) - toMs(b.opensAt));
+  if (next) return [{ look: next.kind, words: `First opens ${formatParisTime(next.opensAt)}` }];
+
+  const withoutHours = types.reduce((total, type) => total + type.withoutHours.length, 0);
+  return [
+    ...counted("unknown", withoutHours, "with no hours listed"),
+    ...counted("closed", states.length, "closed"),
+  ];
 }
 
-function StatusPill({ status, children }: { status: Status; children: string }) {
-  const { icon: Icon, look } = statuses[status];
-  return (
-    <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-bold text-xs ${look}`}
-    >
-      <Icon aria-hidden="true" size={13} strokeWidth={3} className="shrink-0" />
-      {children}
-    </span>
-  );
-}
-
-function Totals({ land }: { land: LandOnDay }) {
-  const unknown = land.hasHours
-    ? 0
-    : land.types.reduce((total, { withoutHours }) => total + withoutHours.length, 0);
-  const inLand = land.types.flatMap(({ restaurants }) =>
-    restaurants.map(({ state }) => statusOf(state)),
-  );
+function LandSummary({ land }: { land: LandOnDay }) {
+  const names = listFormat.format(land.types.map(({ type }) => typeLooks[type].inSummary));
   return (
     <>
-      {unknown > 0 && (
-        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-field bg-surface px-2.5 py-0.5 font-bold text-muted text-xs">
-          <CircleQuestionMark aria-hidden="true" size={13} strokeWidth={3} className="shrink-0" />
-          {unknown} with no hours
-        </span>
-      )}
-      {statusOrder.map((status) => {
-        const count = inLand.filter((other) => other === status).length;
-        return (
-          count > 0 && (
-            <Fragment key={status}>
-              {" "}
-              <StatusPill status={status}>{statuses[status].count(count)}</StatusPill>
-            </Fragment>
-          )
-        );
-      })}
+      {landStatuses(land).map(({ look, words }) => (
+        <Fragment key={look}>
+          <span className={`font-bold ${looks[look].colour}`}>{words}</span>
+          {" · "}
+        </Fragment>
+      ))}
+      {`${names.charAt(0).toUpperCase()}${names.slice(1)}`}
     </>
   );
 }
 
-const typeIcons: Record<RestaurantType, LucideIcon> = {
-  table: ConciergeBell,
-  buffet: Soup,
-  quick: ShoppingBag,
-  lounge: Coffee,
-  snacks: IceCreamCone,
-  other: Store,
+const typeLooks: Record<RestaurantType, { icon: LucideIcon; inSummary: string }> = {
+  table: { icon: ConciergeBell, inSummary: "sit-down" },
+  buffet: { icon: BuffetDish, inSummary: "buffet" },
+  quick: { icon: ShoppingBag, inSummary: "quick service" },
+  lounge: { icon: Coffee, inSummary: "bars" },
+  snacks: { icon: IceCreamCone, inSummary: "snacks" },
+  other: { icon: Store, inSummary: "other places" },
 };
 
 function RestaurantsByType({
   types,
-  listNames = false,
+  level: Heading = "h4",
+  saysNoHours = false,
 }: {
   types: TypeOnDay[];
-  listNames?: boolean;
+  level?: "h4" | "h5";
+  saysNoHours?: boolean;
 }) {
-  return (
-    <div className="divide-y divide-line rounded-2xl border border-line bg-paper px-3.5">
-      {types.map((group) => (
-        <TypeGroup key={group.type} group={group} listNames={listNames} />
-      ))}
-    </div>
-  );
-}
-
-function TypeGroup({
-  group: { type, restaurants, withoutHours },
-  listNames,
-}: {
-  group: TypeOnDay;
-  listNames: boolean;
-}) {
-  const Icon = typeIcons[type];
-  const name = restaurantTypes.find((known) => known.type === type)?.name;
-  return (
-    <div className="py-3">
-      <div className="flex items-center gap-2.5">
-        <Icon aria-hidden="true" size={20} className="shrink-0 text-accent" />
-        <h4 className="font-bold text-accent leading-snug">{name}</h4>
-      </div>
-      {restaurants.length > 0 && (
-        <ul className="pt-1">
+  return types.map(({ type, restaurants, withoutHours }) => {
+    const { icon: Icon } = typeLooks[type];
+    return (
+      <div key={type} className="@container pt-3">
+        <Heading className="flex items-center gap-2 pb-1 font-bold text-accent text-sm">
+          <Icon aria-hidden="true" size={18} className="shrink-0" />
+          {restaurantTypes.find((known) => known.type === type)?.name}
+        </Heading>
+        <ul className="divide-y divide-line">
           {restaurants.map((restaurant) => (
-            <RestaurantRow key={restaurant.id} restaurant={restaurant} />
+            <RestaurantRow
+              key={restaurant.id}
+              place={restaurant}
+              status={statusOf(restaurant.state)}
+            />
           ))}
-        </ul>
-      )}
-      {listNames && withoutHours.length > 0 && (
-        <ul className="pt-1">
           {withoutHours.map((place) => (
-            <li
+            <RestaurantRow
               key={place.id}
-              className="flex items-center gap-2.5 py-1.5 font-semibold leading-snug"
-            >
-              <RestaurantBadge place={place} />
-              <PlaceWithMenu place={place} />
-            </li>
+              place={place}
+              status={saysNoHours ? noHoursListed : undefined}
+            />
           ))}
         </ul>
-      )}
-      {!listNames && withoutHours.length > 0 && (
-        <div className="pt-1 text-sm">
-          <p className="text-muted">No hours listed:</p>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-x-3 gap-y-2 pt-1.5">
-            {withoutHours.map((place) => (
-              <li key={place.id} className="flex items-center gap-2 leading-snug">
-                <RestaurantBadge place={place} />
-                <PlaceWithMenu place={place} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
+      </div>
+    );
+  });
 }
 
-function PlaceWithMenu({ place: { id, name } }: { place: { id: string; name: string } }) {
+type Look = "open" | "planned" | "soon" | "later" | "closed" | "unknown";
+type Status = { look: Look; words: string };
+
+const looks: Record<Look, { icon: LucideIcon; colour: string }> = {
+  open: { icon: Check, colour: "text-good" },
+  planned: { icon: CalendarCheck, colour: "text-good" },
+  soon: { icon: Hourglass, colour: "text-warn" },
+  later: { icon: Clock, colour: "text-muted" },
+  closed: { icon: X, colour: "text-bad" },
+  unknown: { icon: CircleQuestionMark, colour: "text-muted" },
+};
+
+const noHoursListed: Status = { look: "unknown", words: "No hours listed" };
+
+function statusOf(state: RestaurantState): Status {
+  switch (state.kind) {
+    case "open":
+      return { look: "open", words: `Open until ${formatParisTime(state.closesAt)}` };
+    case "planned":
+      return {
+        look: "planned",
+        words: `Open ${formatParisTime(state.opensAt)} to ${formatParisTime(state.closesAt)}`,
+      };
+    case "soon":
+      return { look: "soon", words: `Opens soon, ${formatParisTime(state.opensAt)}` };
+    case "later":
+      return { look: "later", words: `Opens ${formatParisTime(state.opensAt)}` };
+    case "finished":
+      return { look: "closed", words: `Closed at ${formatParisTime(state.closesAt)}` };
+    case "not-open-now":
+      return { look: "closed", words: "Not open right now" };
+    case "closed":
+      return { look: "closed", words: "Closed all day" };
+    case "refurbishment":
+      return { look: "closed", words: "Being refurbished" };
+  }
+}
+
+function StatusLine({ status: { look, words } }: { status: Status }) {
+  const { icon: Icon, colour } = looks[look];
   return (
-    <span className="min-w-0">
-      <span className="block">{name}</span>
-      <SeeMenu id={id} name={name} />
+    <span className={`status flex items-center gap-1.5 font-bold text-sm ${colour}`}>
+      {look === "unknown" ? (
+        <Icon aria-hidden="true" size={18} strokeWidth={2.5} className="shrink-0" />
+      ) : (
+        <span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-current">
+          <Icon aria-hidden="true" size={12} strokeWidth={3.5} className="text-surface" />
+        </span>
+      )}
+      {words}
     </span>
   );
 }
 
-function RestaurantRow({ restaurant }: { restaurant: RestaurantOnDay }) {
-  const { name, state } = restaurant;
-  const status = statusOf(state);
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 py-1.5">
-      <RestaurantBadge place={restaurant} />
-      <span className="flex-1 basis-32">
-        <span
-          className={`block leading-snug ${status === "closed" ? "text-muted" : "font-semibold"}`}
-        >
-          {name}
-        </span>{" "}
-        <span className="block text-muted text-sm tabular-nums">{describe(state)}</span>
-        <SeeMenu id={restaurant.id} name={name} />
+const rowClass = "restaurant-row card-row min-h-[72px] py-2.5";
+
+function RestaurantRow({
+  place,
+  status,
+}: {
+  place: { id: string; name: string };
+  status: Status | undefined;
+}) {
+  const menu = menuFor(place.id, place.name);
+  const isClosed = status?.look === "closed";
+  const row = (
+    <>
+      <span className={`badge ${isClosed ? "opacity-60 grayscale" : ""}`}>
+        <RestaurantBadge place={place} size={52} />
       </span>
-      <StatusPill status={status}>{statuses[status].name}</StatusPill>
+      <span className="name leading-snug">
+        <span className={`block font-bold ${isClosed ? "text-muted" : ""}`}>{place.name}</span>{" "}
+        {menu && <span className="block text-muted text-sm">{menu.food}</span>}
+      </span>{" "}
+      {status && <StatusLine status={status} />}{" "}
+      {menu?.cost && (
+        <span className="price text-sm leading-snug">
+          <span className="whitespace-nowrap font-bold">{shortPrice(menu.cost.adult)}</span>{" "}
+          <span className="text-muted">per adult</span>
+        </span>
+      )}{" "}
+      {menu && (
+        <span className="chevron text-accent">
+          <ChevronRight aria-hidden="true" size={18} />
+          <span className="sr-only">See menu</span>
+        </span>
+      )}
+    </>
+  );
+  return (
+    <li>
+      {menu ? (
+        <OpenMenu place={place} menu={menu} className={`${rowClass} rounded-xl hover:bg-paper`}>
+          {row}
+        </OpenMenu>
+      ) : (
+        <div className={rowClass}>{row}</div>
+      )}
     </li>
   );
-}
-
-function describe(state: RestaurantState): string {
-  switch (state.kind) {
-    case "refurbishment":
-      return "Being refurbished";
-    case "closed":
-      return "All day";
-    case "not-open-now":
-      return `Due to be open until ${formatParisTime(state.closesAt)}`;
-    case "soon":
-    case "later":
-      return `Opens ${formatParisTime(state.opensAt)}`;
-    case "open":
-      return `Until ${formatParisTime(state.closesAt)}`;
-    case "finished":
-      return `Since ${formatParisTime(state.closesAt)}`;
-    case "planned":
-      return `${formatParisTime(state.opensAt)} to ${formatParisTime(state.closesAt)}`;
-  }
 }

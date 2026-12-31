@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { App } from "./app.tsx";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { App, everyScreenReady } from "./app.tsx";
 import { forgetAccount } from "./state/account.ts";
 import { favourites } from "./state/favourites.ts";
 import { homeScreen } from "./state/home-screen.ts";
@@ -11,7 +11,8 @@ import { resortLive } from "./state/resort-live.ts";
 import { loadTrip, saveTrip } from "./state/storage.ts";
 import { newTrip, sampleTrip } from "./state/trip.ts";
 
-beforeAll(() => {
+beforeAll(async () => {
+  await everyScreenReady();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 
@@ -112,7 +113,7 @@ describe("Live weather", () => {
 describe("Next parade and show", () => {
   const header = () => screen.getByRole("banner");
 
-  it("shows the next real times with the park and a visible credit", async () => {
+  it("opens only the parade from the parade time, and only the next three shows from the show time", async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 54), toFake: ["Date"] });
     const listing = (name: string, externalId: string, time: string) => ({
       entityType: "SHOW",
@@ -125,16 +126,28 @@ describe("Next parade and show", () => {
     const liveData = [
       listing("Example Parade", "P1GS01", "17:30"),
       listing("Example Musical", "P1GS02", "18:05"),
+      listing("Example Concert", "P1GS03", "18:30"),
+      listing("Example Musical", "P1GS02", "19:05"),
+      listing("Example Late Show", "P1GS04", "20:00"),
     ];
     vi.stubGlobal("fetch", async () => Response.json({ liveData }));
     open("/app");
     const parade = await within(header()).findByRole("button", { name: "Parade 17:30" });
-    expect(within(header()).getByRole("button", { name: "Show 18:05" })).toBeVisible();
+    const show = within(header()).getByRole("button", { name: "Show 18:05" });
     expect(header()).not.toHaveTextContent("lunch");
     fireEvent.click(parade);
-    const popover = await screen.findByRole("dialog", { hidden: true });
-    expect(popover).toHaveTextContent("17:30Example ParadeParade, in 36 min, Disneyland Park");
-    expect(popover).toHaveTextContent("18:05Example MusicalShow, in 1 h 11 min, Disneyland Park");
+    const parades = await screen.findByRole("dialog", { hidden: true });
+    expect(parades).toHaveTextContent("17:30Example ParadeParade, in 36 min, Disneyland Park");
+    expect(parades).not.toHaveTextContent("Example Musical");
+    fireEvent.click(parade);
+    await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).toBeNull());
+    fireEvent.click(show);
+    const shows = await screen.findByRole("dialog", { hidden: true });
+    expect(shows).toHaveTextContent("18:05Example MusicalShow, in 1 h 11 min, Disneyland Park");
+    expect(within(shows).getAllByRole("listitem", { hidden: true })).toHaveLength(3);
+    expect(shows).toHaveTextContent("18:30Example Concert");
+    expect(shows).toHaveTextContent("19:05Example Musical");
+    expect(shows).not.toHaveTextContent("Example Parade");
     vi.useRealTimers();
   });
 
@@ -256,12 +269,57 @@ describe("The rest of the day", () => {
     expect(await within(card("Park times")).findByText("09:30 to 22:00")).toBeVisible();
     expect(card("Park times")).toHaveTextContent("Closes in 6 h");
     expect(card("Park times")).toHaveTextContent("Disney Adventure WorldHours unknown");
-    expect(card("Show times")).toHaveTextContent("17:30in 1 h 30 minThen 18:30");
+    expect(card("Show times")).toHaveTextContent("Later today 1 show");
+    expect(card("Show times")).toHaveTextContent("Disneyland · Frontierland Theater");
+    expect(card("Show times")).toHaveTextContent("Also at 18:30");
     expect(card("Show times")).toHaveTextContent("1 finished earlier today.");
     expect(
       within(card("Show times")).getByRole("link", { name: /Example Lion Show.*official site/ }),
     ).toHaveAttribute("href", expect.stringMatching(/^https:\/\/www\.disneylandparis\.com\//));
     expect(card("Your bookings")).toHaveTextContent("Nothing booked for today.");
+    vi.useRealTimers();
+  });
+
+  it("filters the show times by park", async () => {
+    atFourInTheAfternoon();
+    const show = (name: string, externalId: string, parkId: string, ...times: string[]) => ({
+      entityType: "SHOW",
+      name,
+      externalId,
+      parkId,
+      status: "OPERATING",
+      showtimes: times.map((time) => ({ startTime: `2030-07-05T${time}:00+02:00` })),
+    });
+    stubFeeds({
+      "/live": {
+        liveData: [
+          show("Example Lion Show", "P1GS34", DISNEYLAND, "12:00", "16:20"),
+          show(
+            "Example Avenue Show",
+            "P2GS00",
+            "ca888437-ebb4-4d50-aed2-d227f7096968",
+            "16:05",
+            "19:00",
+          ),
+          show("Example Night Lights", "P1GS99", DISNEYLAND, "22:00"),
+        ],
+      },
+    });
+    const user = open("/today");
+    const shows = card("Show times");
+    const soon = await within(shows).findByRole("button", { name: /^Starting within the hour/ });
+    expect(soon).toHaveAccessibleName(/2 shows/);
+    expect(shows).toHaveTextContent("16:05in 5 minExample Avenue ShowAdventure World");
+    expect(shows).toHaveTextContent("Last one today");
+    expect(within(shows).getByRole("button", { name: /^This evening/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await user.click(within(shows).getByRole("button", { name: "Disneyland" }));
+    expect(shows).not.toHaveTextContent("Example Avenue Show");
+    expect(shows).toHaveTextContent("22:00Example Night Lights");
+    expect(shows).toHaveTextContent("Fireworks");
+    expect(shows).toHaveTextContent("Only once today");
     vi.useRealTimers();
   });
 
@@ -299,13 +357,54 @@ describe("The rest of the day", () => {
     for (const name of ["Park times", "Show times", "Your bookings", "Restaurants"])
       expect(card(name)).not.toHaveTextContent("Mon 8 July");
     await user.click(screen.getByRole("link", { name: "Trip" }));
-    await screen.findByRole("heading", { name: "Look ahead" });
-    expect(card("Restaurants")).toHaveTextContent("Mon 8 July");
-    expect(await within(card("Park times")).findByText("Opens in 3 days")).toBeVisible();
-    expect(card("Park times")).toHaveTextContent("Disney Adventure WorldNot published yet");
-    expect(await within(card("Show times")).findByText("17:30")).toBeVisible();
-    expect(card("Show times")).toHaveTextContent("Mon 8 July");
-    expect(card("Show times")).not.toHaveTextContent("18:30");
+    const days = card("Your days");
+    const showsButton = await within(days).findByRole("button", { name: "1 show on Mon 8 July" });
+    expect(await within(days).findByText("Disneyland Park open 09:30 to 22:00")).toBeVisible();
+    expect(days).toHaveTextContent("Disney Adventure World hours not published yet");
+    expect(within(days).getAllByRole("button", { name: / on .* July$/ })).toEqual([showsButton]);
+    await user.click(showsButton);
+    const popUp = await screen.findByRole("dialog", { hidden: true });
+    expect(popUp).toHaveTextContent("17:30Example Show");
+    expect(popUp).not.toHaveTextContent("18:30");
+    vi.useRealTimers();
+  });
+
+  it("asks only for park hours when the trip is beyond the published times", async () => {
+    atFourInTheAfternoon();
+    const day = "2030-08-05";
+    const { dates: _, ...plan } = sampleTrip.plan;
+    saveTrip({
+      ...sampleTrip,
+      stage: "own",
+      day,
+      plan: {
+        ...plan,
+        dates: { first: day, last: "2030-08-06" },
+        bookings: [],
+        stay: { ...plan.stay, ticket: "one-park" },
+        parkByDay: { [day]: "disneyland-park" },
+      },
+    });
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      if (url.endsWith("/schedule/2030/08")) return Response.json(hours(day));
+      throw new Error("Tests have no network");
+    });
+    const user = open("/trip");
+    const days = card("Your days");
+    expect(await within(days).findByText("Open 09:30 to 22:00")).toBeVisible();
+    expect(days).toHaveTextContent(
+      "Park not decidedPark hours not published yet They'll appear here",
+    );
+    expect(asked.some((url) => url.endsWith("/children"))).toBe(false);
+
+    await edit(user, "bookings");
+    await choose(user, "Tue 6 August", "Disney Adventure World");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(card("Your days")).toHaveTextContent(
+      "Disney Adventure WorldPark hours not published yet",
+    );
     vi.useRealTimers();
   });
 
@@ -451,6 +550,9 @@ describe("A saved trip", () => {
     expect(main.getByText("Breakfast not added")).toBeVisible();
     expect(main.getByText("Example lunch")).toBeVisible();
     expect(main.getByText("Outside your trip dates")).toBeVisible();
+    expect(
+      main.getAllByRole("button", { name: /^Add to/ }).map((button) => button.ariaLabel),
+    ).toEqual(["Add to Sat 9 March", "Add to Sun 10 March"]);
     expect(main.queryAllByRole("textbox")).toHaveLength(0);
     expect(main.queryAllByRole("switch")).toHaveLength(0);
 
@@ -563,10 +665,20 @@ describe("Adding a trip", () => {
     await press(user, "Table");
     await choose(user, "Restaurant", "Bistrot Chez Rémy");
     expect(screen.getByText("In Worlds of Pixar, Disney Adventure World")).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "People" })).toHaveValue("3");
+    for (const name of ["People", "Lasts about (min)", "Arrive early by (min)"])
+      expect(screen.queryByRole("textbox", { name })).not.toBeInTheDocument();
     await typeTime(user, "Starts at", "18:30");
     await press(user, "Save booking");
     expect(await screen.findByText("Saved Bistrot Chez Rémy.")).toHaveFocus();
+    expect(screen.getByText(/18:30, Worlds of Pixar, Disney Adventure World, for 3/)).toBeVisible();
+    expect(loadTrip().plan.bookings).toMatchObject([
+      {
+        kind: "meal",
+        startsAt: expect.stringContaining(day(10)),
+        durationMinutes: 60,
+        arrivalBufferMinutes: 10,
+      },
+    ]);
     await press(user, "See my plan");
     await user.click(await screen.findByRole("link", { name: "Now" }));
 
@@ -699,10 +811,42 @@ describe("Adding a trip", () => {
     await press(user, "Next");
     await press(user, "Next");
     await press(user, "Show");
+    expect(screen.getByRole("textbox", { name: "Lasts about (min)" })).toHaveValue("30");
     await press(user, "Save booking");
     expect(screen.getByLabelText("Show")).toHaveFocus();
     expect(screen.getByLabelText("Starts at")).toBeInvalid();
     expect(screen.queryByRole("button", { name: "See my plan" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the timings of a table booked before the form got shorter", async () => {
+    const user = await addTrip();
+    enterDates(day(5), day(5));
+    await press(user, "Skip");
+    await screen.findByRole("heading", { name: "Dates" });
+    const trip = loadTrip();
+    const dinner = {
+      id: "dinner",
+      kind: "meal",
+      title: "Example Bistro",
+      placeId: "fantasyland",
+      areaId: "fantasyland",
+      startsAt: `${day(5)}T17:30:00.000Z`,
+      durationMinutes: 90,
+      arrivalBufferMinutes: 25,
+      partySize: 4,
+    } as const;
+    cleanup();
+    saveTrip({ ...trip, plan: { ...trip.plan, bookings: [dinner] } });
+    open("/trip");
+    await screen.findByText("Example Bistro");
+    await edit(user, "bookings");
+    await press(user, "Change Example Bistro");
+    expect(screen.queryByRole("textbox", { name: "Lasts about (min)" })).not.toBeInTheDocument();
+    await typeTime(user, "Starts at", "19:00");
+    await press(user, "Save booking");
+    expect(loadTrip().plan.bookings).toMatchObject([
+      { startsAt: `${day(5)}T18:00:00.000Z`, durationMinutes: 90, arrivalBufferMinutes: 25 },
+    ]);
   });
 
   it("sends a link to a later step back to the dates", async () => {
@@ -720,12 +864,12 @@ describe("Adding a trip", () => {
   });
 });
 
-describe("How busy it is now", () => {
+describe("Park vibes", () => {
   const PARK = "dae968d5-630d-4719-8b06-3d107e944401";
-  const busyCard = async () => {
-    const heading = await screen.findByRole("heading", { name: "How busy it is now" });
+  const vibesCard = async () => {
+    const heading = await screen.findByRole("heading", { name: "Park vibes" });
     const card = heading.closest("section");
-    if (!card) throw new Error("The busyness card is missing");
+    if (!card) throw new Error("The Park vibes card is missing");
     return within(card);
   };
   const ride = (id: string, waitTime: number, status = "OPERATING", parkId = PARK) => ({
@@ -748,7 +892,7 @@ describe("How busy it is now", () => {
     ];
     vi.stubGlobal("fetch", async () => Response.json({ liveData }));
     open("/app");
-    const card = await busyCard();
+    const card = await vibesCard();
     expect(await card.findByText("Very busy")).toBeVisible();
     expect(card.getByText("Queues are 100% longer than usual")).toBeVisible();
     expect(card.getByText("Indiana Jones and the Temple of Peril")).toBeVisible();
@@ -760,10 +904,74 @@ describe("How busy it is now", () => {
     ]);
   });
 
+  it("lists surprise closures and big lasting ones, but not a ride finished for the day", async () => {
+    vi.useFakeTimers({ now: Date.parse("2030-01-15T12:00:00+01:00"), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const ago = (days: number) => new Date(Date.now() - days * 24 * 60 * 60_000).toISOString();
+    const closed = (id: string, name: string, days: number, status = "CLOSED") => ({
+      ...ride(id, 0, status),
+      name,
+      lastUpdated: ago(days),
+    });
+    const FINISHED = "finished-ride";
+    const liveData = [
+      ride("852d957c-382e-4afb-bb74-70c9a79055df", 40),
+      closed("7c5b2c2d-1082-4e5c-b155-dc492db16e6e", "Peter Pan's Flight", 0, "DOWN"),
+      closed("5d0ce227-7ad0-4402-a95b-6cf56f25a8ec", "Indiana Jones", 60),
+      closed("small-lasting", "Small Station", 60),
+      closed("small-surprise", "Small Surprise", 1),
+      closed(FINISHED, "Finished Ride", 0),
+    ];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.includes("/schedule")) return Response.json({ liveData });
+      const finished = { type: "OPERATING", openingTime: ago(0.002), closingTime: ago(0.001) };
+      return Response.json({ schedule: url.includes(FINISHED) ? [finished] : [] });
+    });
+    open("/app");
+    const card = await vibesCard();
+    await card.findByText("Small Surprise");
+    expect(card.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Peter Pan's FlightStopped for now",
+      "Small SurpriseNot opened today",
+      "Indiana Jones and the Temple of PerilSince November 2029",
+    ]);
+  });
+
+  it("holds back what is below a trip's suggestion until closures are known, and only once", async () => {
+    vi.useFakeTimers({ now: Date.parse("2030-01-15T12:00:00+01:00"), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const { promise: hoursMayAnswer, resolve: answerHours } = Promise.withResolvers<void>();
+    const recentlyClosed = (id: string) => ({
+      ...ride(id, 0, "CLOSED"),
+      lastUpdated: "2030-01-15T10:30:00Z",
+    });
+    const liveData = [
+      ride("852d957c-382e-4afb-bb74-70c9a79055df", 40),
+      recentlyClosed("first-closed"),
+    ];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("-closed/schedule")) await hoursMayAnswer;
+      return Response.json(url.includes("/schedule") ? { schedule: [] } : { liveData });
+    });
+    open("/app");
+    const card = await vibesCard();
+    const below = await screen.findByRole("heading", { name: "The rest of your day" });
+    await card.findByText("Big Thunder Mountain");
+    expect(below.closest(".settling")).not.toBeNull();
+    answerHours();
+    await card.findByText("first-closed");
+    expect(below.closest(".settling")).toBeNull();
+    liveData.push(recentlyClosed("second-closed"));
+    vi.setSystemTime(Date.parse("2030-01-15T12:10:00+01:00"));
+    await act(() => resortLive.refreshNow());
+    await card.findByText("second-closed");
+    expect(below.closest(".settling")).toBeNull();
+  });
+
   it("says unknown, not quiet, when the feed cannot be reached", async () => {
     open("/app");
-    const card = await busyCard();
-    expect(await card.findAllByText("Unknown")).toHaveLength(2);
+    const card = await vibesCard();
+    expect(await card.findAllByText("Unknown")).toHaveLength(4);
     expect(card.queryByText("Quiet")).toBeNull();
   });
 });
@@ -833,8 +1041,35 @@ describe("Rides", () => {
     ]);
     expect(await star("Dumbo")).toHaveAttribute("aria-pressed", "true");
     expect(rows(await cardNamed("Status unknown"))).toEqual([
-      "Crush's CoasterDisney Adventure WorldPremier Access107 cm or tallerThrill rideClosing time unknown",
+      "Crush's CoasterDisney Adventure WorldSingle riderPremier Access107 cm or tallerThrill rideParent swapClosing time unknown",
     ]);
+  });
+
+  it("filters the rides, and puts the single rider wait beside the normal one", async () => {
+    const racer = {
+      ...ride("RC Racer", 30, "OPERATING", STUDIO, "15bad9c3-8378-4ac5-ab90-2f8d0ee09d26"),
+      queue: { STANDBY: { waitTime: 30 }, SINGLE_RIDER: { waitTime: 10 } },
+    };
+    vi.stubGlobal("fetch", async () => Response.json({ liveData: [...feed, racer] }));
+    const user = open("/rides");
+    const card = await queueCard();
+    expect(await card.findByText("Single rider 10 min")).toBeVisible();
+    expect(card.queryByRole("switch")).toBeNull();
+    await user.click(card.getByRole("button", { name: "Filter" }));
+    await user.click(card.getByRole("switch", { name: "Single rider (1)" }));
+    expect(card.getByText("1 open ride matches.")).toBeVisible();
+    expect(rows(card)).toEqual([
+      "RC RacerDisney Adventure World30 minSingle rider 10 min120 cm or tallerThrill rideParent swapClosing time unknown",
+    ]);
+    expect(screen.queryByRole("heading", { name: "Closed" })).toBeNull();
+    await user.click(card.getByRole("switch", { name: "No height limit (1)" }));
+    expect(card.getByText("No open rides match.")).toBeVisible();
+    await user.click(card.getByRole("button", { name: "Filter (2)" }));
+    expect(card.getByText("No open rides match.")).toBeVisible();
+    await user.click(card.getByRole("button", { name: "Filter (2)" }));
+    await user.click(card.getByRole("switch", { name: "No height limit (1)" }));
+    await user.click(card.getByRole("switch", { name: "Single rider (1)" }));
+    expect(rows(card)).toHaveLength(4);
   });
 
   it("moves a ride into the favourites and back out as soon as its star is pressed", async () => {
@@ -977,13 +1212,31 @@ describe("Today", () => {
     const user = open("/today");
     const card = await restaurantsCard();
     await user.click(
-      await card.findByRole("button", { name: "Disney Village 15 with no hours 1 closed" }),
+      await card.findByRole("button", {
+        name: /^Disney Village 15 with no hours listed · 1 closed/,
+      }),
     );
     expect(card.getByText("Annette's Diner").closest("li")).toHaveTextContent("Being refurbished");
     expect(card.getByText("Casa Giulia")).toBeVisible();
-    expect(card.queryByText("Open")).not.toBeInTheDocument();
+    expect(card.queryByText(/^Open/)).not.toBeInTheDocument();
     expect(card.getByRole("link", { name: "See the official page" })).toBeVisible();
     vi.useRealTimers();
+  });
+
+  it("lists the hotels' restaurants under each hotel, with their menus", async () => {
+    const user = open("/today");
+    const card = await restaurantsCard();
+    await user.click(
+      await card.findByRole("button", { name: "Disney hotels 22 places in 7 hotels" }),
+    );
+    expect(card.queryByText("La Cantina")).not.toBeInTheDocument();
+    await user.click(card.getByRole("button", { name: "Hotel Santa Fe 3 places to eat or drink" }));
+    expect(card.getByText("La Cantina")).toBeVisible();
+    await user.click(card.getByRole("button", { name: /^La Cantina .*See menu$/ }));
+    expect(await screen.findByRole("dialog", { hidden: true })).toHaveTextContent(
+      "Adult breakfast",
+    );
+    expect(screen.queryByText("Starbucks at Hotel Cheyenne")).not.toBeInTheDocument();
   });
 
   it("groups restaurants by land and type, opens the first land and unfolds the others", async () => {
@@ -1032,27 +1285,31 @@ describe("Today", () => {
     const user = open("/today");
     const card = await restaurantsCard();
     expect(
-      await card.findByRole("button", { name: "Main Street, U.S.A. 1 opening soon" }),
+      await card.findByRole("button", {
+        name: "Main Street, U.S.A. First opens 11:00 · Quick service",
+      }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(card.getByRole("listitem")).toHaveTextContent(
-      "Example Corner Opens 11:00See menuOpening soon",
+      "Example Corner Hot dogs Opens soon, 11:00 €9.80–12 per adult See menu",
     );
-    await user.click(card.getByRole("button", { name: "Discoveryland 1 closed" }));
+    await user.click(
+      card.getByRole("button", {
+        name: "Discoveryland 1 with no hours listed · 1 closed · Quick service, snacks",
+      }),
+    );
     expect(card.getAllByRole("listitem")[1]).toHaveTextContent(
-      "Example Café All daySee menuClosed",
+      "Example Café Burgers, nuggets and salads Closed all day €15–17.50 per adult See menu",
     );
     expect(
       card.getAllByRole("heading", { level: 4 }).map(({ textContent }) => textContent),
     ).toEqual(["Quick service", "Quick service", "Snacks and kiosks"]);
-    expect(card.getByText("No hours listed:").nextElementSibling).toHaveTextContent(
-      "Example Stand",
-    );
-    expect(card.getAllByRole("button", { name: /^See menu/ })).toHaveLength(3);
-    await user.click(card.getByRole("button", { name: "See menu for Example Café" }));
+    expect(card.getByText("Example Stand").closest("li")).toHaveTextContent("No hours listed");
+    expect(card.getAllByRole("button", { name: /See menu$/ })).toHaveLength(3);
+    await user.click(card.getByRole("button", { name: /^Example Café/ }));
     const menu = within(await screen.findByRole("dialog", { hidden: true }));
     expect(
-      menu.getByText("Plant-based burger (vegan)", { selector: "li *" }).closest("li"),
-    ).toHaveTextContent("€12");
+      menu.getByText("Plant-based burger", { selector: "li *" }).closest("li"),
+    ).toHaveTextContent("Plant-based burger vegan €12");
     expect(menu.getByText("Rough cost for your group").closest("section")).toHaveTextContent(
       "About €40.50 to €45.502 adults €30 to €351 child €10.50",
     );
@@ -1060,6 +1317,95 @@ describe("Today", () => {
       "target",
       "_blank",
     );
+    expect(menu.queryByText("Small chicken burger")).not.toBeInTheDocument();
+    await user.click(menu.getByRole("tab", { name: "Children", hidden: true }));
+    expect(menu.getByRole("tabpanel", { name: "Children", hidden: true })).toHaveTextContent(
+      "Small chicken burger",
+    );
+    expect(menu.queryByText("Plant-based burger")).not.toBeInTheDocument();
+    await user.click(menu.getByRole("tab", { name: "Drinks", hidden: true }));
+    expect(menu.getByRole("heading", { name: "Drinks", hidden: true })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("keeps a menu with nothing for children on one page", async () => {
+    const user = open("/today");
+    const card = await restaurantsCard();
+    await user.click(await card.findByRole("button", { name: /^Disney hotels/ }));
+    await user.click(card.getByRole("button", { name: /^Newport Bay/ }));
+    await user.click(card.getByRole("button", { name: /^Captain's Quarters/ }));
+    const menu = within(await screen.findByRole("dialog", { hidden: true }));
+    expect(menu.queryByRole("tab", { hidden: true })).not.toBeInTheDocument();
+    expect(menu.getByText("Drinks")).toBeInTheDocument();
+  });
+});
+
+describe("Restaurants from the live feed", () => {
+  it("asks for no restaurant's own hours when the live feed has them", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 9, 11, 0), toFake: ["Date"] });
+    const caseys = {
+      id: "d5c26c67-691b-4250-985f-fdda5e5ac233",
+      name: "Example Corner",
+      entityType: "RESTAURANT",
+      parentId: "dae968d5-630d-4719-8b06-3d107e944401",
+    };
+    const today = {
+      type: "OPERATING",
+      startTime: "2030-01-09T11:00:00+01:00",
+      endTime: "2030-01-09T21:00:00+01:00",
+    };
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      return Response.json({
+        children: [caseys],
+        liveData: [{ ...caseys, status: "OPERATING", operatingHours: [today] }],
+      });
+    });
+    open("/today");
+    expect(
+      await screen.findByRole("button", { name: /^Main Street, U.S.A. 1 open now/ }),
+    ).toBeInTheDocument();
+    expect(asked.filter((url) => url.includes(caseys.id))).toEqual([]);
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["REFURBISHMENT", null, "1 closed", "Being refurbished"],
+    ["CLOSED", null, "1 closed", "Closed all day"],
+    ["CLOSED", ["09:00", "11:00"], "1 closed", "Closed at 11:00"],
+    ["CLOSED", ["11:00", "21:00"], "1 closed", "Not open right now"],
+    ["CLOSED", ["12:30", "21:00"], "First opens 12:30", "Opens soon, 12:30"],
+    ["CLOSED", ["18:00", "21:00"], "First opens 18:00", "Opens 18:00"],
+    ["OPERATING", ["11:00", "21:00"], "1 open now", "Open until 21:00"],
+  ] as const)("says in words when a %s place has hours %j", async (status, hours, land, row) => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 9, 11, 0), toFake: ["Date"] });
+    const at = (time: string) => `2030-01-09T${time}:00+01:00`;
+    const place = (id: string, name: string) => ({
+      id,
+      name,
+      entityType: "RESTAURANT",
+      parentId: "dae968d5-630d-4719-8b06-3d107e944401",
+    });
+    const caseys = place("d5c26c67-691b-4250-985f-fdda5e5ac233", "Example Corner");
+    const hyperion = place("2683a803-03c4-48b6-9bbd-a7298400a675", "Example Café");
+    const period = ([from, to]: readonly [string, string]) => [
+      { type: "OPERATING", startTime: at(from), endTime: at(to) },
+    ];
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        children: [caseys, hyperion],
+        liveData: [
+          { ...caseys, status, operatingHours: hours ? period(hours) : [] },
+          { ...hyperion, status: "OPERATING", operatingHours: period(["11:00", "21:00"]) },
+        ],
+      }),
+    );
+    open("/today");
+    expect(
+      await screen.findByRole("button", { name: `Main Street, U.S.A. ${land} · Quick service` }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Example Corner/ })).toHaveTextContent(row);
     vi.useRealTimers();
   });
 });
