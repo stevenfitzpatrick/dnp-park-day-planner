@@ -7,7 +7,7 @@ import {
   type Snapshot,
 } from "@planner/planning-engine";
 import { sampleSnapshot } from "@planner/planning-engine/fixtures";
-import { Plus } from "lucide-react";
+import { MapPin, Plus, Utensils } from "lucide-react";
 import { type ReactNode, type SubmitEvent, useState } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -22,6 +22,7 @@ import { useTrip } from "../../state/trip-context.tsx";
 import { Button, ConfirmButton, SelectField, TextField } from "../../ui/controls.tsx";
 import { NumberField, TimeField } from "../../ui/date-and-number-fields.tsx";
 import { focusFirstError, focusOnMount } from "../../ui/focus.ts";
+import { RoundIcon } from "../../ui/hotel-art.tsx";
 import { Badge } from "../../ui/layout.tsx";
 import { BookingPlaceBadge } from "../../ui/restaurant-art.tsx";
 import { type BookingDraft, useBookingDraft } from "./booking-draft.tsx";
@@ -292,16 +293,25 @@ function BookingForm({
       </h3>
       {words.places.length > 0 && (
         <SelectField
+          labelAbove={words.forPeople}
           label={words.name}
           value={draft.choice}
           error={errors.choice}
           options={[
-            { id: "", name: "Choose one" },
+            {
+              id: "",
+              name: "Choose one",
+              ...(words.forPeople && { icon: <RoundIcon icon={Utensils} /> }),
+            },
             ...listedPlaces(snapshot, words.places).map((place) => ({
               ...place,
               ...(words.forPeople && { icon: <BookingPlaceBadge place={place} /> }),
             })),
-            { id: ELSEWHERE, name: "Somewhere else" },
+            {
+              id: ELSEWHERE,
+              name: "Somewhere else",
+              ...(words.forPeople && { icon: <RoundIcon icon={MapPin} /> }),
+            },
           ]}
           onChange={(choice) => {
             const place = words.places.find((p) => p.id === choice);
