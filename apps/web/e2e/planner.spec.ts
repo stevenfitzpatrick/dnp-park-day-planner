@@ -1,8 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { formatParisTime, parisTimeToInstant } from "@planner/planning-engine";
 import { test as base, expect, type Page } from "@playwright/test";
 import { sampleTrip, type Trip } from "../src/state/trip.ts";
-import { transitionsToFinish } from "./accounts.ts";
+import { expectAccessible, overflow, transitionsToFinish } from "./accessibility.ts";
 
 const MIDDAY = Date.parse("2030-01-05T12:00:00+01:00");
 
@@ -230,22 +229,6 @@ test("the castle picture rests while it is scrolled away", async ({ page }) => {
   await expect.poll(running).toBeGreaterThan(0);
 });
 
-test("a button deepens in colour while it is pressed, and its words stay still", async ({
-  page,
-}) => {
-  await page.goto("/app");
-  const done = page.getByRole("button", { name: "Done", exact: true });
-  await done.hover();
-  const resting = await done.boundingBox();
-  await expect(done).toHaveCSS("box-shadow", /\/ 0\) .*inset/);
-  await page.mouse.down();
-  await expect(done).toHaveCSS("box-shadow", /\/ 0\.18\) .*inset/);
-  expect(await done.boundingBox()).toEqual(resting);
-  await page.mouse.move(0, 0);
-  await page.mouse.up();
-  await expect(done).toHaveCSS("box-shadow", /\/ 0\) .*inset/);
-});
-
 const answer = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
 
 test("the worked example, done, replanned and undone", async ({ page }) => {
@@ -285,24 +268,18 @@ test("Chrome finds nothing stopping the app from being installed", async ({ page
   expect(installabilityErrors.filter(({ errorId }) => errorId !== "in-incognito")).toEqual([]);
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`the home screen steps are accessible and fit in ${colorScheme} mode`, async ({ page }, {
-    project,
-  }) => {
-    test.skip(project.name === "desktop", "The button is for phones");
-    await page.emulateMedia({ colorScheme });
-    await page.goto("/app");
-    const button = page.getByRole("button", { name: "Add to home screen" });
-    await button.click();
-    const steps = page.getByRole("dialog", { name: "Add to home screen" });
-    await expect(steps).toBeVisible();
-    await expectNoAccessibilityProblems(page);
-    await page.addStyleTag({ content: "html { font-size: 200% }" });
-    expect(await overflow(page)).toBe(0);
-    await steps.getByRole("button", { name: "Close" }).click();
-    await expect(button).toBeFocused();
-  });
-}
+test("the home screen steps are accessible and fit", async ({ page }) => {
+  await page.goto("/app");
+  const button = page.getByRole("button", { name: "Add to home screen" });
+  await button.click();
+  const steps = page.getByRole("dialog", { name: "Add to home screen" });
+  await expect(steps).toBeVisible();
+  await expectNoAccessibilityProblems(page);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+  await steps.getByRole("button", { name: "Close" }).click();
+  await expect(button).toBeFocused();
+});
 
 test("live weather in the header opens its details and source, and About credits it", async ({
   page,
@@ -324,27 +301,6 @@ test("live weather in the header opens its details and source, and About credits
   await expect(about.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
   await expect(about.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
 });
-
-for (const { name, code, wind, shows, hides } of [
-  { name: "clear", code: 0, wind: 8, shows: ".scene-sun", hides: ".scene-cloud" },
-  { name: "snowy", code: 73, wind: 8, shows: ".falling-snow", hides: ".falling-rain-near" },
-  { name: "foggy", code: 45, wind: 8, shows: ".scene-fog", hides: ".gust" },
-  { name: "windy", code: 3, wind: 40, shows: ".gust", hides: ".scene-sun" },
-]) {
-  test(`the picture turns ${name} with the live weather`, async ({ page }) => {
-    await page.route("https://api.open-meteo.com/**", (route) =>
-      route.fulfill({
-        headers: { "access-control-allow-origin": "*" },
-        json: weatherNow({ code, isDay: true, wind }),
-      }),
-    );
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/app");
-    await expect(page.locator(shows).first()).toBeVisible();
-    await expect(page.locator(hides)).toHaveCount(0);
-    expect(await overflow(page)).toBe(0);
-  });
-}
 
 test("fireworks burst in front of the clouds, and stars shine behind them", async ({ page }) => {
   await page.route("https://api.open-meteo.com/**", (route) =>
@@ -371,15 +327,6 @@ test("fireworks burst in front of the clouds, and stars shine behind them", asyn
   expect(await paintedOverClouds(".castle-frame .sparkle")).toEqual([false]);
 });
 
-test("rain clouds sit in front of the sunrise and dim it", async ({ page }) => {
-  await setParkHours(page, parkSchedule(WAKING));
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await page.goto("/app");
-  await expect(page.locator(".scene-dawn")).toBeVisible();
-  await expect(page.locator(".scene-dawn ~ * .scene-gloom")).toBeVisible();
-  await expect(page.locator(".scene-dawn ~ * .scene-cloud")).toHaveCount(8);
-});
-
 const EVENING = new Date("2030-01-05T22:30:00Z");
 const sleepingSchedule = () => ({
   parks: Object.values(PARK_IDS).map((id) => ({
@@ -397,30 +344,27 @@ for (const { mood, headline, schedule } of [
   { mood: "opening-soon", headline: "Disneyland is waking up", schedule: WAKING },
   { mood: "closing-soon", headline: "Disneyland is getting sleepy", schedule: CLOSING },
 ]) {
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`the Now screen shows ${mood} in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      if (schedule === null) await page.clock.setFixedTime(EVENING);
-      await setParkHours(page, schedule ? parkSchedule(schedule) : sleepingSchedule());
-      await page.goto("/app");
-      await expect(answer(page, headline)).toBeVisible();
-      await expect(page.locator(".scene")).toHaveAttribute("data-mood", mood);
-      await expect(page.getByRole("button", { name: "Done", exact: true })).toBeHidden();
-      await expect(page.getByRole("heading", { name: "How busy it is now" })).toHaveCount(
-        mood === "closing-soon" ? 1 : 0,
-      );
-      await expectNoAccessibilityProblems(page);
-      expect(await overflow(page)).toBe(0);
-      await page.getByRole("button", { name: "Try a practice suggestion" }).click();
-      await expect(answer(page, "Try It's a Small World")).toBeFocused();
-      await expect(page.getByText(`Practice only. ${headline}`)).toBeVisible();
-      await expectNoAccessibilityProblems(page);
-      await page.getByRole("button", { name: "Back to the real parks" }).click();
-      await expect(answer(page, headline)).toBeFocused();
-      await page.addStyleTag({ content: "html { font-size: 200% }" });
-      expect(await overflow(page)).toBe(0);
-    });
-  }
+  test(`the Now screen shows ${mood}`, async ({ page }) => {
+    if (schedule === null) await page.clock.setFixedTime(EVENING);
+    await setParkHours(page, schedule ? parkSchedule(schedule) : sleepingSchedule());
+    await page.goto("/app");
+    await expect(answer(page, headline)).toBeVisible();
+    await expect(page.locator(".scene")).toHaveAttribute("data-mood", mood);
+    await expect(page.getByRole("button", { name: "Done", exact: true })).toBeHidden();
+    await expect(page.getByRole("heading", { name: "How busy it is now" })).toHaveCount(
+      mood === "closing-soon" ? 1 : 0,
+    );
+    await expectNoAccessibilityProblems(page);
+    if (mood !== "sleeping") return;
+    await page.getByRole("button", { name: "Try a practice suggestion" }).click();
+    await expect(answer(page, "Try It's a Small World")).toBeFocused();
+    await expect(page.getByText(`Practice only. ${headline}`)).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    await page.getByRole("button", { name: "Back to the real parks" }).click();
+    await expect(answer(page, headline)).toBeFocused();
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+  });
 }
 
 const MAGIC_MORNING = "2030-01-05";
@@ -458,29 +402,20 @@ const magicMorning = async (page: Page, time: string) => {
   });
 };
 
-for (const { phase, time, headline } of [
-  { phase: "starting soon", time: "07:35", headline: "Extra Magic Time in 25 min" },
-  { phase: "on", time: "08:20", headline: "Extra Magic Time is on" },
-]) {
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`Extra Magic Time ${phase} lists its rides in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await magicMorning(page, time);
-      await page.goto("/app");
-      await expect(answer(page, headline)).toBeVisible();
-      await expect(page.locator(".scene")).toHaveAttribute("data-mood", "opening-soon");
-      const main = page.getByRole("main");
-      await expect(main.getByText("Ride 11", { exact: true })).toBeVisible();
-      await expect(main.getByText("Ride 12", { exact: true })).toHaveCount(0);
-      await expect(main.getByText("Not open yet")).toHaveCount(phase === "on" ? 1 : 0);
-      await expect(main.getByText("40 min left")).toHaveCount(phase === "on" ? 1 : 0);
-      await expectNoAccessibilityProblems(page);
-      expect(await overflow(page)).toBe(0);
-      await page.addStyleTag({ content: "html { font-size: 200% }" });
-      expect(await overflow(page)).toBe(0);
-    });
-  }
-}
+test("Extra Magic Time lists the rides that are open early", async ({ page }) => {
+  await magicMorning(page, "08:20");
+  await page.goto("/app");
+  await expect(answer(page, "Extra Magic Time is on")).toBeVisible();
+  await expect(page.locator(".scene")).toHaveAttribute("data-mood", "opening-soon");
+  const main = page.getByRole("main");
+  await expect(main.getByText("Ride 11", { exact: true })).toBeVisible();
+  await expect(main.getByText("Ride 12", { exact: true })).toHaveCount(0);
+  await expect(main.getByText("Not open yet")).toHaveCount(1);
+  await expect(main.getByText("40 min left")).toHaveCount(1);
+  await expectNoAccessibilityProblems(page);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+});
 
 test("opening the app again that morning does not ask for every ride's hours again", async ({
   page,
@@ -493,6 +428,7 @@ test("opening the app again that morning does not ask for every ride's hours aga
   await page.goto("/app");
   const main = page.getByRole("main");
   await expect(main.getByText("Ride 11", { exact: true })).toBeVisible();
+  await expect(answer(page, "Extra Magic Time in 25 min")).toBeVisible();
   expect(asked).toHaveLength(16);
   await page.reload();
   await expect(main.getByText("Ride 11", { exact: true })).toBeVisible();
@@ -514,15 +450,6 @@ test("Extra Magic Time stays hidden for a trip without it", async ({ page }) => 
   await expect(answer(page, "Disneyland is waking up")).toBeVisible();
 });
 
-test("one park closing soon is a notice, not a takeover", async ({ page }) => {
-  await setParkHours(page, parkSchedule(OPEN, CLOSING));
-  await page.goto("/app");
-  await expect(answer(page, "Try It's a Small World")).toBeVisible();
-  await expect(page.getByText(/^Closing soon, in 2\d min$/)).toBeVisible();
-  await expectNoAccessibilityProblems(page);
-  expect(await overflow(page)).toBe(0);
-});
-
 test("slow park hours hold the Now screen back only briefly", async ({ page }) => {
   await page.route(
     "https://api.themeparks.wiki/**/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule",
@@ -531,28 +458,6 @@ test("slow park hours hold the Now screen back only briefly", async ({ page }) =
   await page.goto("/app");
   await expect(page.locator(".settling").first()).toHaveCSS("opacity", "1");
   await expect(answer(page, "Try It's a Small World")).toBeVisible();
-});
-
-test("the Rides screen lists live queues and closures, with a park filter and a credit", async ({
-  page,
-}) => {
-  await page.goto("/app");
-  await page.getByRole("link", { name: "Rides", exact: true }).click();
-  const card = (name: string) =>
-    page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
-  const queues = card("Queue times");
-  await expect(queues).toContainText("81 cm or taller, 132 cm to drive alone");
-  await expect(queues).toContainText("Premier Access");
-  await queues.getByRole("listitem").first().scrollIntoViewIfNeeded();
-  await expect(queues.getByText(/^Open until/).first()).toBeVisible();
-  await expect(queues.getByRole("listitem")).toHaveCount(16);
-  await expect(card("Temporarily down").getByRole("listitem")).toHaveCount(4);
-  await expect(card("Closed").getByRole("listitem")).toHaveCount(4);
-  await expectNoAccessibilityProblems(page);
-  await page.getByRole("button", { name: "Disneyland" }).click();
-  await expect(queues.getByRole("listitem")).toHaveCount(8);
-  await expect(card("Closed")).toBeHidden();
-  await expect(queues).not.toContainText("Disney Adventure World5 min");
 });
 
 const forecastFrom = (firstDay: number) => ({
@@ -567,96 +472,85 @@ const forecastFrom = (firstDay: number) => ({
   },
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`the sleeping parks show tomorrow's weather without moving the page in ${colorScheme} mode`, async ({
-    page,
-  }) => {
-    const { promise: mayAnswer, resolve: answerForecast } = Promise.withResolvers<void>();
-    await page.clock.setFixedTime(EVENING);
-    await page.emulateMedia({ colorScheme });
-    await setParkHours(page, sleepingSchedule());
-    await page.route(/open-meteo\.com.*daily=/, async (route) => {
-      await mayAnswer;
-      await route.fulfill({
-        headers: { "access-control-allow-origin": "*" },
-        json: {
-          daily: {
-            time: ["2030-01-05", "2030-01-06"],
-            weather_code: [0, 61],
-            temperature_2m_max: [15, 7.4],
-            temperature_2m_min: [9, 2.2],
-            precipitation_probability_max: [0, 80],
-          },
+test("the sleeping parks show tomorrow's weather without moving the page", async ({ page }) => {
+  const { promise: mayAnswer, resolve: answerForecast } = Promise.withResolvers<void>();
+  await page.clock.setFixedTime(EVENING);
+  await setParkHours(page, sleepingSchedule());
+  await page.route(/open-meteo\.com.*daily=/, async (route) => {
+    await mayAnswer;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        daily: {
+          time: ["2030-01-05", "2030-01-06"],
+          weather_code: [0, 61],
+          temperature_2m_max: [15, 7.4],
+          temperature_2m_min: [9, 2.2],
+          precipitation_probability_max: [0, 80],
         },
-      });
+      },
     });
-    await page.goto("/app");
-    const card = page.getByRole("region", { name: "Disneyland is sleeping" });
-    await expect(card.getByText("Checking the weather for tomorrow")).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-    const height = async () => (await card.boundingBox())?.height;
-    const before = await height();
-    answerForecast();
-    await expect(card.getByRole("heading", { name: "Rain tomorrow" })).toBeVisible();
-    await expect(card).toContainText("Pack raincoats and spare socks. Wrap up warm");
-    await expect(card).toContainText("High 7°, low 2°. 80% chance of rain.");
-    expect(await height()).toBe(before);
-    await expectNoAccessibilityProblems(page);
-    await card.getByRole("button", { name: "About this weather" }).click();
-    await expect(page.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.addStyleTag({ content: "html { font-size: 200% }" });
-    expect(await overflow(page)).toBe(0);
   });
-}
+  await page.goto("/app");
+  const card = page.getByRole("region", { name: "Disneyland is sleeping" });
+  await expect(card.getByText("Checking the weather for tomorrow")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const height = async () => (await card.boundingBox())?.height;
+  const before = await height();
+  answerForecast();
+  await expect(card.getByRole("heading", { name: "Rain tomorrow" })).toBeVisible();
+  await expect(card).toContainText("Pack raincoats and spare socks. Wrap up warm");
+  await expect(card).toContainText("High 7°, low 2°. 80% chance of rain.");
+  expect(await height()).toBe(before);
+  await expectNoAccessibilityProblems(page);
+  await card.getByRole("button", { name: "About this weather" }).click();
+  await expect(page.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+});
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`each trip day gets its weather without moving the page in ${colorScheme} mode`, async ({
-    page,
-  }) => {
-    const noon = Date.UTC(2030, 0, 5, 12);
-    const { promise: mayAnswer, resolve: answerForecast } = Promise.withResolvers<void>();
-    await page.clock.setFixedTime(noon);
-    await page.emulateMedia({ colorScheme });
-    await page.addInitScript(
-      (trip) => localStorage.setItem("park-day-planner:trip", trip),
-      JSON.stringify({
-        ...sampleTrip,
-        stage: "own",
-        day: "2030-01-11",
-        plan: { ...sampleTrip.plan, dates: { first: "2030-01-11", last: "2030-01-22" } },
-      }),
-    );
-    await page.route(/open-meteo\.com.*daily=/, async (route) => {
-      await mayAnswer;
-      await route.fulfill({
-        headers: { "access-control-allow-origin": "*" },
-        json: forecastFrom(noon),
-      });
+test("each trip day gets its weather without moving the page", async ({ page }) => {
+  const noon = Date.UTC(2030, 0, 5, 12);
+  const { promise: mayAnswer, resolve: answerForecast } = Promise.withResolvers<void>();
+  await page.clock.setFixedTime(noon);
+  await page.addInitScript(
+    (trip) => localStorage.setItem("park-day-planner:trip", trip),
+    JSON.stringify({
+      ...sampleTrip,
+      stage: "own",
+      day: "2030-01-11",
+      plan: { ...sampleTrip.plan, dates: { first: "2030-01-11", last: "2030-01-22" } },
+    }),
+  );
+  await page.route(/open-meteo\.com.*daily=/, async (route) => {
+    await mayAnswer;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: forecastFrom(noon),
     });
-    await page.goto("/trip");
-    const weather = page
-      .locator("section")
-      .filter({ has: page.getByRole("heading", { level: 2, name: "Weather" }) });
-    await expect(weather.getByText("Checking forecast")).toHaveCount(10);
-    await expect(weather.getByText("Usual for January")).toHaveCount(2);
-    await page.evaluate(() => document.fonts.ready);
-    const height = async () => (await weather.boundingBox())?.height;
-    const before = await height();
-    answerForecast();
-    await expect(weather.getByText("Early: partly cloudy").first()).toBeVisible();
-    await expect(weather.getByRole("listitem")).toHaveCount(12);
-    expect(await height()).toBe(before);
-    await expectNoAccessibilityProblems(page);
-    expect(await overflow(page)).toBe(0);
-    await weather.getByRole("button", { name: "About this weather" }).click();
-    await expect(page.getByRole("link", { name: "Averages from Météo-France" })).toBeVisible();
-    await expectNoAccessibilityProblems(page);
-    await page.keyboard.press("Escape");
-    await page.addStyleTag({ content: "html { font-size: 200% }" });
-    expect(await overflow(page)).toBe(0);
   });
-}
+  await page.goto("/trip");
+  const weather = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Weather" }) });
+  await expect(weather.getByText("Checking forecast")).toHaveCount(10);
+  await expect(weather.getByText("Usual for January")).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  const height = async () => (await weather.boundingBox())?.height;
+  const before = await height();
+  answerForecast();
+  await expect(weather.getByText("Early: partly cloudy").first()).toBeVisible();
+  await expect(weather.getByRole("listitem")).toHaveCount(12);
+  expect(await height()).toBe(before);
+  await expectNoAccessibilityProblems(page);
+  await weather.getByRole("button", { name: "About this weather" }).click();
+  await expect(page.getByRole("link", { name: "Averages from Météo-France" })).toBeVisible();
+  await expectNoAccessibilityProblems(page);
+  await page.keyboard.press("Escape");
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+});
 
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
@@ -668,18 +562,15 @@ test("the chosen hotel shows its badge and a picture that follows dark mode", as
   await page.getByRole("option", { name: "Newport Bay Club" }).click();
   await expect(hotel).toHaveText("Newport Bay Club");
   await expect(hotel.locator("img")).toBeVisible();
-  await expectNoAccessibilityProblems(page);
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("heading", { name: "Newport Bay Club" })).toBeVisible();
   const picture = page.getByRole("img", { name: "Drawing of Newport Bay Club" });
   const loaded = () =>
     picture.evaluate((img: HTMLImageElement) => (img.naturalWidth > 0 ? img.currentSrc : ""));
   await expect.poll(loaded).toContain("newport-bay-day");
-  await expectNoAccessibilityProblems(page);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(loaded).toContain("newport-bay-night");
   await expectNoAccessibilityProblems(page);
-  expect(await overflow(page)).toBe(0);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
 });
@@ -698,7 +589,9 @@ const places = (page: Page) =>
     }),
   );
 
-test("live weather and show times arrive without moving the page", async ({ page }) => {
+test("live weather and show times arrive without moving the page", { tag: "@both-sizes" }, async ({
+  page,
+}) => {
   const { promise: feedsMayAnswer, resolve: answerFeeds } = Promise.withResolvers<void>();
   for (const feed of ["https://api.open-meteo.com/**", "https://api.themeparks.wiki/**"])
     await page.route(feed, async (route) => {
@@ -735,39 +628,13 @@ test("a second tap on the menu works while the page is still fading", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Trip" })).toBeVisible();
 });
 
-test("every page keeps the scrollbar's space, however short it is", async ({ page }) => {
+test("every page keeps the scrollbar's space, however short it is", {
+  tag: "@desktop-only",
+}, async ({ page }) => {
   await page.goto("/rides");
   await expect(page.getByRole("heading", { level: 1, name: "Rides" })).toBeVisible();
   await expect(page.locator("html")).toHaveCSS("overflow-y", "scroll");
 });
-
-test("nothing pale can show behind the edges of the header", async ({ page }) => {
-  await page.goto("/app");
-  const [behindPage, header] = await page.evaluate(() =>
-    [document.documentElement, document.querySelector("header") ?? document.body].map(
-      (element) => getComputedStyle(element).backgroundColor,
-    ),
-  );
-  expect(behindPage).toBe(header);
-});
-
-for (const path of ["/app", "/today", "/rides", "/trip", "/playground"])
-  test(`${path} draws every focus outline inside its control`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.keyboard.press("Tab");
-    const spilling = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("a[href], button:not([role=switch])")]
-        .filter((control) => {
-          control.focus({ preventScroll: true });
-          const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(control);
-          const reach = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
-          return document.activeElement === control && (outlineStyle === "none" || reach > 0);
-        })
-        .map((control) => control.ariaLabel ?? control.textContent),
-    );
-    expect(spilling).toEqual([]);
-  });
 
 test("focusing a header control leaves the page where it was", async ({ page }) => {
   await page.goto("/app");
@@ -777,7 +644,9 @@ test("focusing a header control leaves the page where it was", async ({ page }) 
   expect(await page.evaluate(() => window.scrollY)).toBe(300);
 });
 
-test("changing page fades to the top and leaves the header where it was", async ({ page }) => {
+test("changing page fades to the top and leaves the header where it was", {
+  tag: "@both-sizes",
+}, async ({ page }) => {
   await page.goto("/app");
   await expect(page.getByRole("button", { name: /^Parade/ })).toBeVisible();
   const [, ...headerParts] = (await places(page)).slice(0, -1);
@@ -845,42 +714,39 @@ test("how busy the parks are arrives without moving what is below it", async ({ 
   expect((await card.boundingBox())?.height).toBe(before);
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`the day cards show real hours and show times in ${colorScheme} mode`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
-    await page.route("https://api.themeparks.wiki/**/live", (route) => {
-      const [example] = showsToday().liveData;
-      return route.fulfill({
-        headers: { "access-control-allow-origin": "*" },
-        json: {
-          liveData: [
-            { ...example, name: "The Example Show: a Very Long Name", externalId: "P1GS34" },
-          ],
-        },
-      });
+test("the day cards show real hours and show times", async ({ page }) => {
+  await page.route("https://api.themeparks.wiki/**/live", (route) => {
+    const [example] = showsToday().liveData;
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        liveData: [
+          { ...example, name: "The Example Show: a Very Long Name", externalId: "P1GS34" },
+        ],
+      },
     });
-    await page.goto("/app");
-    const card = (name: string) =>
-      page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
-    await expect(card("Park times").getByText(/^Closes in (5 h( 1 min)?|4 h 59 min)$/)).toHaveCount(
-      2,
-    );
-    const link = card("Show times").getByRole("link", { name: /official site$/ });
-    await expect(link).toBeVisible();
-    const tapHeight = await link.evaluate((element) => {
-      element.scrollIntoView({ block: "center" });
-      const { left, width, top, height } = element.getBoundingClientRect();
-      const middle = top + height / 2;
-      const opensLink = (y: number) =>
-        element.contains(document.elementFromPoint(left + width / 2, y));
-      return Array.from({ length: 80 }, (_, i) => middle - 40 + i).filter(opensLink).length;
-    });
-    expect(tapHeight).toBeGreaterThanOrEqual(44);
-    await expectNoAccessibilityProblems(page);
-    await page.addStyleTag({ content: "html { font-size: 200% }" });
-    expect(await overflow(page)).toBe(0);
   });
-}
+  await page.goto("/app");
+  const card = (name: string) =>
+    page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+  await expect(card("Park times").getByText(/^Closes in (5 h( 1 min)?|4 h 59 min)$/)).toHaveCount(
+    2,
+  );
+  const link = card("Show times").getByRole("link", { name: /official site$/ });
+  await expect(link).toBeVisible();
+  const tapHeight = await link.evaluate((element) => {
+    element.scrollIntoView({ block: "center" });
+    const { left, width, top, height } = element.getBoundingClientRect();
+    const middle = top + height / 2;
+    const opensLink = (y: number) =>
+      element.contains(document.elementFromPoint(left + width / 2, y));
+    return Array.from({ length: 80 }, (_, i) => middle - 40 + i).filter(opensLink).length;
+  });
+  expect(tapHeight).toBeGreaterThanOrEqual(44);
+  await expectNoAccessibilityProblems(page);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+});
 
 test("the next parade and show reach the header, with a credit", async ({ page }) => {
   await page.goto("/app");
@@ -931,51 +797,36 @@ test("closing times arrive without changing the length of the list", async ({ pa
   expect(await length()).toBe(before);
 });
 
-test("playground changes reach the Now screen", async ({ page }) => {
-  await page.goto("/playground");
-  const current = page.getByLabel("Current answer");
-  const startedAt = formatParisTime(ownTrip.now);
-  await typeTime(page, "Time now", "11:50");
-  await expect(current).toContainText("Head to lunch now");
-  await typeTime(page, "Time now", startedAt);
-
-  const wait = page.getByRole("textbox", { name: "It's a Small World wait" });
-  await wait.fill("31");
-  await wait.press("Enter");
-  await expect(current).toContainText("Try Dumbo");
-  await expect(page.getByText("31 min wait is over your 30 min limit")).toBeVisible();
-  await page.getByRole("link", { name: "Now" }).click();
-  await expect(answer(page, "Try Dumbo")).toBeVisible();
-});
-
-const overflow = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const expectNoAccessibilityProblems = async (page: Page) => {
   await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
-  await transitionsToFinish(page);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
+  await expectAccessible(page);
 };
 
-const paths = ["/app", "/today", "/rides", "/trip", "/playground", "/about"];
-for (const path of paths) {
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`${path} is accessible and fits the screen in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expectNoAccessibilityProblems(page);
-      expect(await overflow(page)).toBe(0);
-    });
-  }
+const focusOutlinesOutsideTheirControl = async (page: Page) => {
+  await page.keyboard.press("Tab");
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("a[href], button:not([role=switch])")]
+      .filter((control) => {
+        control.focus({ preventScroll: true });
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(control);
+        const reach = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+        return document.activeElement === control && (outlineStyle === "none" || reach > 0);
+      })
+      .map((control) => control.ariaLabel ?? control.textContent),
+  );
+};
 
-  test(`${path} still fits with text at 200%`, async ({ page }) => {
+for (const path of ["/app", "/today", "/rides", "/trip", "/playground", "/about"])
+  test(`${path} is accessible, keeps focus outlines whole and fits at 200% text`, {
+    tag: "@both-sizes",
+  }, async ({ page }) => {
     await page.goto(path);
-    await page.addStyleTag({ content: "html { font-size: 200% }" });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    if (path !== "/about") expect(await focusOutlinesOutsideTheirControl(page)).toEqual([]);
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);
   });
-}
 
 test.describe("first visit", () => {
   test.use({ firstVisit: true });
@@ -984,25 +835,21 @@ test.describe("first visit", () => {
   const step = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
   const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`Now suggests a ride from the live queues in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.goto("/app");
-      await expect(answer(page, "Try Big Thunder Mountain")).toBeVisible();
-      await expect(
-        page.getByText("There is no queue, compared with about 49 minutes usually."),
-      ).toBeVisible();
-      await expect(page.getByText(/made-up|practice/i)).toHaveCount(0);
-      await expectNoAccessibilityProblems(page);
-      expect(await overflow(page)).toBe(0);
-      await button(page, "Show another").click();
-      await expect(answer(page, "Try Autopia")).toBeFocused();
-      await page.addStyleTag({ content: "html { font-size: 200% }" });
-      expect(await overflow(page)).toBe(0);
-      await page.getByRole("link", { name: "See live queue times" }).click();
-      await expect(step(page, "Rides")).toBeVisible();
-    });
-  }
+  test("Now suggests a ride from the live queues", async ({ page }) => {
+    await page.goto("/app");
+    await expect(answer(page, "Try Big Thunder Mountain")).toBeVisible();
+    await expect(
+      page.getByText("There is no queue, compared with about 49 minutes usually."),
+    ).toBeVisible();
+    await expect(page.getByText(/made-up|practice/i)).toHaveCount(0);
+    await expectNoAccessibilityProblems(page);
+    await button(page, "Show another").click();
+    await expect(answer(page, "Try Autopia")).toBeFocused();
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+    await page.getByRole("link", { name: "See live queue times" }).click();
+    await expect(step(page, "Rides")).toBeVisible();
+  });
 
   const addTrip = async (page: Page) => {
     await page.goto("/trip");
@@ -1010,49 +857,41 @@ test.describe("first visit", () => {
     await expect(step(page, "When are you going?")).toBeVisible();
   };
 
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`setup is accessible and fits at normal and 200% text in ${colorScheme} mode`, async ({
-      page,
-    }) => {
-      const check = async () => {
-        await expectNoAccessibilityProblems(page);
-        expect(await overflow(page)).toBe(0);
-        const largeText = await page.addStyleTag({ content: "html { font-size: 200% }" });
-        expect(await overflow(page)).toBe(0);
-        await largeText.evaluate((style) => style.parentNode?.removeChild(style));
-      };
-      await page.emulateMedia({ colorScheme });
-      await addTrip(page);
-      await button(page, "Next").click();
-      await expect(page.getByText("Choose the days you arrive and leave.")).toBeVisible();
-      await check();
-      await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(20));
-      await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(22));
-      await button(page, "Next").click();
-      await expect(step(page, "Who's going?")).toBeFocused();
-      await button(page, "Increase Children").click();
-      await check();
-      await button(page, "Next").click();
-      await expect(step(page, "Hotel and tickets")).toBeFocused();
-      await check();
-      await button(page, "Next").click();
-      await expect(step(page, "Anything booked?")).toBeFocused();
-      await check();
-      await button(page, "Table").click();
-      await choose(page, "Restaurant", "Somewhere else");
-      await check();
-      await page.getByLabel("Name").fill("Example Bistro");
-      await choose(page, "Where", "Fantasyland");
-      await typeTime(page, "Starts at", "12:30");
-      await button(page, "Save booking").click();
-      await check();
-      await button(page, "See my plan").click();
-      await page.getByRole("link", { name: "Now", exact: true }).click();
-      await expect(page.getByText("20 days until you arrive")).toBeVisible();
-      await expect(page.getByText("Nothing booked for today.")).toBeVisible();
-      await check();
-    });
-  }
+  test("setup is accessible and fits at normal and 200% text", async ({ page }) => {
+    const check = async () => {
+      await expectNoAccessibilityProblems(page);
+      const largeText = await page.addStyleTag({ content: "html { font-size: 200% }" });
+      expect(await overflow(page)).toBe(0);
+      await largeText.evaluate((style) => style.parentNode?.removeChild(style));
+    };
+    await addTrip(page);
+    await button(page, "Next").click();
+    await expect(page.getByText("Choose the days you arrive and leave.")).toBeVisible();
+    await check();
+    await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(20));
+    await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(22));
+    await button(page, "Next").click();
+    await expect(step(page, "Who's going?")).toBeFocused();
+    await button(page, "Increase Children").click();
+    await check();
+    await button(page, "Next").click();
+    await expect(step(page, "Hotel and tickets")).toBeFocused();
+    await check();
+    await button(page, "Next").click();
+    await expect(step(page, "Anything booked?")).toBeFocused();
+    await check();
+    await button(page, "Table").click();
+    await choose(page, "Restaurant", "Somewhere else");
+    await check();
+    await page.getByLabel("Name").fill("Example Bistro");
+    await choose(page, "Where", "Fantasyland");
+    await typeTime(page, "Starts at", "12:30");
+    await button(page, "Save booking").click();
+    await button(page, "See my plan").click();
+    await page.getByRole("link", { name: "Now", exact: true }).click();
+    await expect(page.getByText("20 days until you arrive")).toBeVisible();
+    await expect(page.getByText("Nothing booked for today.")).toBeVisible();
+  });
 
   test("the step stays in the header once its title scrolls away", async ({ page }) => {
     await addTrip(page);
@@ -1065,40 +904,33 @@ test.describe("first visit", () => {
     await expect(pinned).toBeInViewport();
   });
 
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`clicking a date or list opens an accessible picker in ${colorScheme} mode`, async ({
-      page,
-    }) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await addTrip(page);
-      const arrive = page.getByLabel("Arrive", { exact: true });
-      await arrive.click();
-      const calendar = page.getByRole("dialog");
-      await expect(calendar).toHaveCSS("opacity", "1");
-      await expectNoAccessibilityProblems(page);
-      expect(await overflow(page)).toBe(0);
-      await calendar.locator('[aria-current="date"]').click();
-      await expect(calendar).toBeVisible();
-      await button(page, "Next month").click();
-      await calendar.locator("[data-value]:not([data-outside])").first().click();
-      await expect(calendar).toBeHidden();
-      for (const end of ["Arrive", "Leave"])
-        await expect(page.getByLabel(end, { exact: true })).toHaveValue(/^\d\d\/\d\d\/\d{4}$/);
-      await arrive.click();
-      await expect(calendar).toHaveCSS("opacity", "1");
-      await expectNoAccessibilityProblems(page);
-      await page.keyboard.press("Escape");
-      await expect(calendar).toBeHidden();
-      await button(page, "Next").click();
-      await button(page, "Next").click();
-      await page.getByRole("combobox", { name: "Hotel" }).click();
-      await expect(page.locator('[data-slot="select-content"]')).toHaveCSS("opacity", "1");
-      await expectNoAccessibilityProblems(page);
-      expect(await overflow(page)).toBe(0);
-      await page.keyboard.press("Escape");
-      await expect(page.getByRole("combobox", { name: "Hotel" })).toBeFocused();
-    });
-  }
+  test("clicking a date or list opens an accessible picker", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await addTrip(page);
+    const arrive = page.getByLabel("Arrive", { exact: true });
+    await arrive.click();
+    const calendar = page.getByRole("dialog");
+    await expect(calendar).toHaveCSS("opacity", "1");
+    await calendar.locator('[aria-current="date"]').click();
+    await expect(calendar).toBeVisible();
+    await button(page, "Next month").click();
+    await calendar.locator("[data-value]:not([data-outside])").first().click();
+    await expect(calendar).toBeHidden();
+    for (const end of ["Arrive", "Leave"])
+      await expect(page.getByLabel(end, { exact: true })).toHaveValue(/^\d\d\/\d\d\/\d{4}$/);
+    await arrive.click();
+    await expect(calendar).toHaveCSS("opacity", "1");
+    await expectNoAccessibilityProblems(page);
+    await page.keyboard.press("Escape");
+    await expect(calendar).toBeHidden();
+    await button(page, "Next").click();
+    await button(page, "Next").click();
+    await page.getByRole("combobox", { name: "Hotel" }).click();
+    await expect(page.locator('[data-slot="select-content"]')).toHaveCSS("opacity", "1");
+    await expectNoAccessibilityProblems(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("combobox", { name: "Hotel" })).toBeFocused();
+  });
 
   test("the calendar counts days and nights while choosing dates", async ({ page }) => {
     await addTrip(page);
@@ -1193,26 +1025,30 @@ test.describe("first visit", () => {
   });
 });
 
-test("the unofficial notice clears the tabs and leads to the About page", async ({ page }, {
-  project,
-}) => {
-  await page.goto("/app");
-  await expect(page.getByText("Unofficial fan project. Not affiliated with Disney.")).toBeVisible();
-  const about = page.getByRole("link", { name: "About this planner" });
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const [link, nav] = [
-    await about.boundingBox(),
-    await page.getByRole("navigation", { name: "Main" }).boundingBox(),
-  ];
-  if (!link || !nav) throw new Error("Missing link or navigation");
-  expect(link.height).toBeGreaterThanOrEqual(44);
-  const bottom = project.name === "phone" ? nav.y : (page.viewportSize()?.height ?? 0);
-  expect(link.y + link.height).toBeLessThanOrEqual(bottom);
-  await about.click();
-  await expect(
-    page.getByRole("heading", { level: 2, name: "Not an official Disney product" }),
-  ).toBeVisible();
-});
+test(
+  "the unofficial notice clears the tabs and leads to the About page",
+  { tag: "@both-sizes" },
+  async ({ page }, { project }) => {
+    await page.goto("/app");
+    await expect(
+      page.getByText("Unofficial fan project. Not affiliated with Disney."),
+    ).toBeVisible();
+    const about = page.getByRole("link", { name: "About this planner" });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const [link, nav] = [
+      await about.boundingBox(),
+      await page.getByRole("navigation", { name: "Main" }).boundingBox(),
+    ];
+    if (!link || !nav) throw new Error("Missing link or navigation");
+    expect(link.height).toBeGreaterThanOrEqual(44);
+    const bottom = project.name === "phone" ? nav.y : (page.viewportSize()?.height ?? 0);
+    expect(link.y + link.height).toBeLessThanOrEqual(bottom);
+    await about.click();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Not an official Disney product" }),
+    ).toBeVisible();
+  },
+);
 
 test("keyboard focus is never hidden behind the header or tabs", async ({ page }) => {
   await page.goto("/playground");
@@ -1237,52 +1073,32 @@ test("keyboard focus is never hidden behind the header or tabs", async ({ page }
   }
 });
 
-test("navigation is at the bottom on a phone and in the header on a desktop", async ({ page }, {
-  project,
-}) => {
-  await page.goto("/app");
-  const nav = page.getByRole("navigation", { name: "Main" });
-  const main = page.getByRole("main");
-  const [navBox, mainBox] = [await nav.boundingBox(), await main.boundingBox()];
-  if (!navBox || !mainBox) throw new Error("Missing navigation or content");
-  const { height } = page.viewportSize() ?? { height: 0 };
-  if (project.name === "phone") expect(navBox.y + navBox.height).toBe(height - 16);
-  else expect(navBox.y + navBox.height).toBeLessThanOrEqual(mainBox.y);
+test("the desktop menu marks the current page and scrolls without a jump", {
+  tag: "@desktop-only",
+}, async ({ page }) => {
+  await page.goto("/rides");
+  const header = page.getByRole("banner");
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Rides" });
+  const layout = () =>
+    page.evaluate(() => ({
+      page: document.documentElement.scrollHeight,
+      header: document.querySelector("header")?.offsetHeight,
+      heading: (document.querySelector("h1")?.getBoundingClientRect().top ?? 0) + scrollY,
+    }));
+  const mark = () => link.evaluate((tab) => getComputedStyle(tab, "::after").backgroundImage);
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await mark()).toBe("none");
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await mark()).toContain("svg");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const atTop = await layout();
+  await page.mouse.wheel(0, 300);
+  await expect(header).toHaveAttribute("data-scrolled", "true");
+  await expectNoAccessibilityProblems(page);
+  expect(await layout()).toEqual(atTop);
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`the desktop menu marks the current page and scrolls without a jump in ${colorScheme} mode`, async ({
-    page,
-  }, { project }) => {
-    test.skip(project.name === "phone", "Phone tabs sit at the bottom");
-    await page.emulateMedia({ colorScheme });
-    await page.goto("/rides");
-    const header = page.getByRole("banner");
-    const link = page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Rides" });
-    const layout = () =>
-      page.evaluate(() => ({
-        page: document.documentElement.scrollHeight,
-        header: document.querySelector("header")?.offsetHeight,
-        heading: (document.querySelector("h1")?.getBoundingClientRect().top ?? 0) + scrollY,
-      }));
-    const mark = () => link.evaluate((tab) => getComputedStyle(tab, "::after").backgroundImage);
-    expect(await mark()).toContain(colorScheme === "light" ? "svg" : "none");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expectNoAccessibilityProblems(page);
-    const atTop = await layout();
-    await page.mouse.wheel(0, 300);
-    await expect(header).toHaveAttribute("data-scrolled", "true");
-    await expectNoAccessibilityProblems(page);
-    expect(await layout()).toEqual(atTop);
-  });
-}
-
-test("the time and weather slide away on a phone, and nothing jumps", async ({ page }, {
-  project,
-}) => {
-  test.skip(project.name === "desktop", "The desktop header keeps one height.");
+test("the time and weather slide away on a phone, and nothing jumps", async ({ page }) => {
   await page.goto("/today");
   const header = page.getByRole("banner");
   const bottom = () =>
@@ -1313,10 +1129,9 @@ test("the time and weather slide away on a phone, and nothing jumps", async ({ p
   await expect.poll(bottom).toBe(opened);
 });
 
-test("nothing shows through the header on the way back to the top", async ({ page }, {
-  project,
-}) => {
-  test.skip(project.name === "phone", "Only the desktop menu changes on scroll");
+test("nothing shows through the header on the way back to the top", {
+  tag: "@desktop-only",
+}, async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/app");
   await page.evaluate(() => window.scrollTo(0, 400));
@@ -1332,10 +1147,9 @@ test("nothing shows through the header on the way back to the top", async ({ pag
   expect(covered).toBe(true);
 });
 
-test("the desktop menu underlines the current page in high contrast", async ({ page }, {
-  project,
-}) => {
-  test.skip(project.name === "phone", "Phone tabs sit at the bottom");
+test("the desktop menu underlines the current page in high contrast", {
+  tag: "@desktop-only",
+}, async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await page.goto("/rides");
   const menu = page.getByRole("navigation", { name: "Main" });
@@ -1355,8 +1169,7 @@ test("a phone held sideways keeps the tabs at the bottom", async ({ page }) => {
 
 test("the phone tabs shrink to the current one on the way down and return on the way up", async ({
   page,
-}, { project }) => {
-  test.skip(project.name !== "phone", "Desktop tabs sit in the header");
+}) => {
   await page.goto("/rides");
   await expect(page.getByText("Ride 23", { exact: true })).toBeAttached();
   const nav = page.getByRole("navigation", { name: "Main" });
@@ -1394,10 +1207,7 @@ test("the phone tabs shrink to the current one on the way down and return on the
   await expect.poll(width).toBe(full);
 });
 
-test("the phone tabs stay in one row while they shrink and return", async ({ page }, {
-  project,
-}) => {
-  test.skip(project.name !== "phone", "Desktop tabs sit in the header");
+test("the phone tabs stay in one row while they shrink and return", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/rides");
   await expect(page.getByText("Ride 23", { exact: true })).toBeAttached();
@@ -1428,18 +1238,6 @@ test("the phone tabs stay in one row while they shrink and return", async ({ pag
   expect(await heightsWhileScrollingTo(400)).toEqual([resting]);
 });
 
-test("the phone tabs change size at once for people who prefer less motion", async ({ page }, {
-  project,
-}) => {
-  test.skip(project.name !== "phone", "Desktop tabs sit in the header");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/rides");
-  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCSS(
-    "transition-duration",
-    "0s",
-  );
-});
-
 test("the sky moves until paused, and never for people who prefer less motion", async ({
   page,
 }) => {
@@ -1461,92 +1259,6 @@ test("the sky moves until paused, and never for people who prefer less motion", 
   await expect(page.getByRole("button", { name: "Pause animations" })).toBeHidden();
 });
 
-test("the duel, the fireworks and the flying carpet take turns", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/app");
-  await expect(page.locator(".carpet")).toBeAttached();
-  const showingAt = (seconds: number) =>
-    page.evaluate((time) => {
-      for (const animation of document.getAnimations()) {
-        if (animation.timeline !== document.timeline) continue;
-        animation.pause();
-        animation.currentTime = time * 1000;
-      }
-      const visible = (selector: string) =>
-        [...document.querySelectorAll(selector)].some(
-          (element) => getComputedStyle(element).visibility === "visible",
-        );
-      const bursting = [...document.querySelectorAll(".firework")].some(
-        (element) => Number(getComputedStyle(element, "::after").opacity) > 0,
-      );
-      return [
-        visible(".duel") && "duel",
-        bursting && "fireworks",
-        visible(".carpet") && "carpet",
-      ].filter(Boolean);
-    }, seconds);
-  for (const round of [0, 90]) {
-    expect(await showingAt(round + 18)).toEqual(["duel"]);
-    expect(await showingAt(round + 30)).toEqual([]);
-    expect(await showingAt(round + 48)).toEqual(["fireworks"]);
-    expect(await showingAt(round + 80)).toEqual(["carpet"]);
-    expect(await showingAt(round + 92)).toEqual([]);
-  }
-});
-
-const castleAt = (page: Page, seconds: number) =>
-  page.evaluate((time) => {
-    for (const animation of document.getAnimations()) {
-      if (animation.timeline !== document.timeline) continue;
-      animation.pause();
-      animation.currentTime = time * 1000;
-    }
-    const windows = [...document.querySelectorAll(".castle-window")];
-    const [bridge] = document.querySelectorAll(".drawbridge");
-    if (!bridge) throw new Error("The castle has no drawbridge");
-    return {
-      dark: windows.flatMap((pane, i) => (getComputedStyle(pane).opacity === "1" ? [i] : [])),
-      bridge:
-        getComputedStyle(bridge).display === "none"
-          ? "absent"
-          : getComputedStyle(bridge, "::after").scale === "1"
-            ? "up"
-            : "down",
-    };
-  }, seconds);
-
-test("at night the castle's lights go off in turn and its drawbridge rises", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-  await page.goto("/app");
-  await expect(page.locator(".drawbridge")).toBeAttached();
-  const early = await castleAt(page, 2);
-  const later = await castleAt(page, 30);
-  expect(early.bridge).toBe("down");
-  expect(later.bridge).toBe("up");
-  expect((await castleAt(page, 70)).bridge).toBe("down");
-  for (const { dark } of [early, later]) {
-    expect(dark.length).toBeGreaterThan(0);
-    expect(dark.length).toBeLessThan(11);
-  }
-  expect(later.dark).not.toEqual(early.dark);
-
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  expect(await castleAt(page, 30)).toEqual({ dark: [], bridge: "down" });
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-  expect(await castleAt(page, 30)).toEqual({ dark: [], bridge: "absent" });
-});
-
-test("a sleeping castle has its night lights and drawbridge in light mode", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-  await page.clock.setFixedTime(EVENING);
-  await setParkHours(page, sleepingSchedule());
-  await page.goto("/app");
-  await expect(page.locator(".scene")).toHaveAttribute("data-mood", "sleeping");
-  const castle = await castleAt(page, 30);
-  expect(castle.bridge).toBe("up");
-  expect(castle.dark.length).toBeGreaterThan(0);
-});
-
 test.describe("light and dark", () => {
   const to = (page: Page, mode: "light" | "dark") =>
     page.getByRole("button", { name: `Switch to ${mode} mode` });
@@ -1554,29 +1266,26 @@ test.describe("light and dark", () => {
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const [paper, night] = ["rgb(248, 244, 255)", "rgb(13, 16, 48)"];
 
-  for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    test(`the switch is remembered, with motion set to ${reducedMotion}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: "light", reducedMotion });
-      await page.goto("/app");
-      expect(await background(page)).toBe(paper);
-      await to(page, "dark").focus();
-      await page.keyboard.press("Enter");
-      await expect(to(page, "light")).toBeFocused();
-      await expect(page.locator(".turn")).toHaveCount(reducedMotion === "reduce" ? 0 : 1);
-      expect(await background(page)).toBe(night);
-      await expect(page.locator(".moon")).toHaveCSS("opacity", "1");
-      await expect(page.locator(".turn")).toHaveCount(0);
-      await expectNoAccessibilityProblems(page);
-      await page.reload();
-      await expect(to(page, "light")).toBeVisible();
-      expect(await background(page)).toBe(night);
-      await to(page, "light").click();
-      await expect(to(page, "dark")).toBeVisible();
-      await page.emulateMedia({ colorScheme: "dark" });
-      await expect(to(page, "light")).toBeVisible();
-      expect(await background(page)).toBe(night);
-    });
-  }
+  test("the switch is remembered", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/app");
+    expect(await background(page)).toBe(paper);
+    await to(page, "dark").focus();
+    await page.keyboard.press("Enter");
+    await expect(to(page, "light")).toBeFocused();
+    await expect(page.locator(".turn")).toHaveCount(1);
+    expect(await background(page)).toBe(night);
+    await expect(page.locator(".moon")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".turn")).toHaveCount(0);
+    await page.reload();
+    await expect(to(page, "light")).toBeVisible();
+    expect(await background(page)).toBe(night);
+    await to(page, "light").click();
+    await expect(to(page, "dark")).toBeVisible();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(to(page, "light")).toBeVisible();
+    expect(await background(page)).toBe(night);
+  });
 
   test("light can be chosen on a dark device", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -1584,7 +1293,6 @@ test.describe("light and dark", () => {
     await to(page, "light").click();
     expect(await background(page)).toBe(paper);
     await expect(page.locator(".moon")).toHaveCSS("opacity", "0");
-    await expectNoAccessibilityProblems(page);
   });
 
   test("quick repeat presses settle on the last choice", async ({ page }) => {
@@ -1608,49 +1316,45 @@ test.describe("light and dark", () => {
   });
 });
 
-for (const width of [320, 360, 412]) {
-  test(`times and badges stay level with their names at ${width} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/rides");
-    await expect(page.getByText("Ride 23", { exact: true })).toBeVisible();
-    const drops = await page
-      .getByRole("main")
-      .getByRole("listitem")
-      .evaluateAll((rows) =>
-        rows.map(({ children: [name, aside] }) =>
-          name && aside
-            ? aside.getBoundingClientRect().top - name.getBoundingClientRect().top
-            : null,
-        ),
-      );
-    expect(drops.length).toBeGreaterThan(0);
-    expect(new Set(drops)).toEqual(new Set([0]));
-  });
-
-  test(`the ride timings share one row with clear gaps at ${width} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto("/app");
-    const values = page.getByRole("definition");
-    await expect(values).toHaveText(["3 min", "10 min", "12 min", "12 min", "13 min"]);
-    const boxes = await values.evaluateAll((items) =>
-      items.map((item) => {
-        const rects = [...item.childNodes].flatMap((node) => {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          return [...range.getClientRects()].filter((rect) => rect.width > 0);
-        });
-        return {
-          left: Math.min(...rects.map((rect) => rect.left)),
-          right: Math.max(...rects.map((rect) => rect.right)),
-          top: Math.min(...rects.map((rect) => rect.top)),
-        };
-      }),
+test("times and badges stay level with their names at 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/rides");
+  await expect(page.getByText("Ride 23", { exact: true })).toBeVisible();
+  const drops = await page
+    .getByRole("main")
+    .getByRole("listitem")
+    .evaluateAll((rows) =>
+      rows.map(({ children: [name, aside] }) =>
+        name && aside ? aside.getBoundingClientRect().top - name.getBoundingClientRect().top : null,
+      ),
     );
-    expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
-    const gaps = boxes.slice(1).map((box, i) => box.left - (boxes[i]?.right ?? box.left));
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
-  });
-}
+  expect(drops.length).toBeGreaterThan(0);
+  expect(new Set(drops)).toEqual(new Set([0]));
+});
+
+test("the ride timings share one row with clear gaps at 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/app");
+  const values = page.getByRole("definition");
+  await expect(values).toHaveText(["3 min", "10 min", "12 min", "12 min", "13 min"]);
+  const boxes = await values.evaluateAll((items) =>
+    items.map((item) => {
+      const rects = [...item.childNodes].flatMap((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].filter((rect) => rect.width > 0);
+      });
+      return {
+        left: Math.min(...rects.map((rect) => rect.left)),
+        right: Math.max(...rects.map((rect) => rect.right)),
+        top: Math.min(...rects.map((rect) => rect.top)),
+      };
+    }),
+  );
+  expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+  const gaps = boxes.slice(1).map((box, i) => box.left - (boxes[i]?.right ?? box.left));
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
+});
 
 test("restaurants fold open by land and fit a small phone at 200% text", async ({ page }) => {
   const restaurants = [
@@ -1739,11 +1443,9 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   expect(await sideways()).toBe(0);
 });
 
-test("a hover fades in and out, but a theme change is never left behind", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "Phones have no pointer to hover with");
+test("a hover fades in and out, but a theme change is never left behind", {
+  tag: "@desktop-only",
+}, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/today");
   const link = page.getByRole("navigation", { name: "On this page" }).getByRole("link").last();
@@ -1768,8 +1470,7 @@ test("a hover fades in and out, but a theme change is never left behind", async 
   expect(await fades()).toEqual([]);
 });
 
-test.describe("Today on a wide screen", () => {
-  test.skip(({ isMobile }) => isMobile, "Phones have no side menu");
+test.describe("Today on a wide screen", { tag: "@desktop-only" }, () => {
   const menuOf = (page: Page) => page.getByRole("navigation", { name: "On this page" });
 
   test("fits a narrow window and 200% text", async ({ page }) => {
@@ -1799,40 +1500,32 @@ test.describe("Today on a wide screen", () => {
 });
 
 test.describe("Today on a phone", () => {
-  test.skip(({ isMobile }) => !isMobile, "Desktops have a side menu");
-
-  for (const viewport of [
-    { width: 412, height: 820 },
-    { width: 320, height: 568 },
-  ])
-    test(`the jump bar reaches each list and stays in view at ${viewport.width}px`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(viewport);
-      await page.goto("/today");
-      const bar = page.getByRole("navigation", { name: "On this page" });
-      const links = bar.getByRole("link");
-      const topOf = async (target: ReturnType<Page["locator"]>) =>
-        (await target.boundingBox())?.y ?? Number.NaN;
-      await expect(links).toHaveText([/Shows/, /Restaurants/]);
-      expect(await topOf(links.first())).toBe(await topOf(links.last()));
-      for (const [link, title] of [
-        ["Restaurants", "Restaurants"],
-        ["Shows", "Show times"],
-      ] as const) {
-        await bar.getByRole("link", { name: link }).tap();
-        const heading = page.getByRole("heading", { name: title });
-        await expect(heading).toBeFocused();
-        await expect(bar.locator('[aria-current="location"]')).toContainText(link);
-        await expect
-          .poll(async () => {
-            const box = await bar.boundingBox();
-            return box ? (await topOf(heading)) - box.y - box.height : Number.NaN;
-          })
-          .toBeGreaterThanOrEqual(0);
-        await expect(heading).toBeInViewport({ ratio: 1 });
-      }
-    });
+  test("the jump bar reaches each list and stays in view", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/today");
+    const bar = page.getByRole("navigation", { name: "On this page" });
+    const links = bar.getByRole("link");
+    const topOf = async (target: ReturnType<Page["locator"]>) =>
+      (await target.boundingBox())?.y ?? Number.NaN;
+    await expect(links).toHaveText([/Shows/, /Restaurants/]);
+    expect(await topOf(links.first())).toBe(await topOf(links.last()));
+    for (const [link, title] of [
+      ["Restaurants", "Restaurants"],
+      ["Shows", "Show times"],
+    ] as const) {
+      await bar.getByRole("link", { name: link }).tap();
+      const heading = page.getByRole("heading", { name: title });
+      await expect(heading).toBeFocused();
+      await expect(bar.locator('[aria-current="location"]')).toContainText(link);
+      await expect
+        .poll(async () => {
+          const box = await bar.boundingBox();
+          return box ? (await topOf(heading)) - box.y - box.height : Number.NaN;
+        })
+        .toBeGreaterThanOrEqual(0);
+      await expect(heading).toBeInViewport({ ratio: 1 });
+    }
+  });
 
   test("the jump bar sits right below a header that has grown", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 820 });

@@ -6,6 +6,7 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 /** Runs against the production build, so the content security policy is tested too. */
 export default defineConfig({
   testDir: "e2e",
+  fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
@@ -16,8 +17,12 @@ export default defineConfig({
     ...(executablePath && { launchOptions: { executablePath } }),
   },
   projects: [
-    { name: "phone", use: { ...devices["Pixel 7"] } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "phone", grepInvert: /@desktop-only/, use: { ...devices["Pixel 7"] } },
+    {
+      name: "desktop",
+      grep: /@both-sizes|@desktop-only/,
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: [
     {
