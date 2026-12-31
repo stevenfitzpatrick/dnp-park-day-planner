@@ -27,8 +27,9 @@ export const newDevice = async (browser: Browser, email: string) => {
   return page;
 };
 
-export const editPreferences = (page: Page) =>
-  page.getByRole("button", { name: "Edit preferences" }).click();
+export const openTrip = (page: Page) => page.getByRole("button", { name: "Edit trip" });
+
+export const editTrip = (page: Page) => openTrip(page).click();
 
 export const reachesAccount = async (page: Page, change: () => Promise<void>) => {
   const sent = page.waitForResponse(
@@ -40,8 +41,6 @@ export const reachesAccount = async (page: Page, change: () => Promise<void>) =>
   await change();
   await sent;
 };
-
-export const openTrip = (page: Page) => page.getByRole("button", { name: "Edit dates" });
 
 export const saveFirstTrip = async (page: Page, email: string) => {
   await openSignIn(page, [email]);
