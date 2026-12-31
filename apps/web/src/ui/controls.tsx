@@ -161,22 +161,6 @@ export function Button({
   );
 }
 
-export function PressArea({
-  className,
-  onPress,
-  children,
-}: {
-  className: string;
-  onPress: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <SdkButton onClick={onPress} className={className}>
-      {children}
-    </SdkButton>
-  );
-}
-
 export function ButtonLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <Link viewTransition to={to} className={buttonClass("secondary")}>

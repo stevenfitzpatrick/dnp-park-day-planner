@@ -9,7 +9,6 @@ import { TodayScreen } from "./screens/today.tsx";
 import { BookingDraftProvider } from "./screens/trip/booking-draft.tsx";
 import { TripScreen } from "./screens/trip.tsx";
 import { WelcomeScreen } from "./screens/welcome.tsx";
-import { WhatsNextPreview } from "./screens/whats-next-preview.tsx";
 import { TripProvider } from "./state/trip-context.tsx";
 
 export function App() {
@@ -19,7 +18,6 @@ export function App() {
         <Routes>
           <Route element={<Shell />}>
             <Route path="/app" element={<NowScreen />} />
-            <Route path="/looks" element={<WhatsNextPreview />} />
             <Route path="/today" element={<TodayScreen />} />
             <Route path="/rides" element={<RidesScreen />} />
             <Route path="/trip" element={<TripScreen />} />
