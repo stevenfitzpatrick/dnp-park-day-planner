@@ -282,7 +282,7 @@ export function FoldingList({
       {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader>
-            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl py-2.5 text-left">
+            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left -outline-offset-3">
               {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}

@@ -1670,6 +1670,10 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   await expect(page.getByRole("heading", { name: "In the Disney hotels" })).toBeVisible();
   await page.getByRole("button", { name: /^Hotel Cheyenne/ }).press("Enter");
   await expect(page.getByText("Chuck Wagon Café")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Hotel Cheyenne/ })).toHaveCSS(
+    "outline-offset",
+    "-3px",
+  );
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
