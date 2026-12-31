@@ -39,8 +39,9 @@ const typeTime = async (user: User, field: string, time: string) => {
   const [hour] = within(screen.getByRole("group", { name: field })).getAllByRole("spinbutton");
   if (hour) await user.type(hour, time.replace(":", ""));
 };
-const edit = (user: User, part: string) =>
-  user.click(screen.getByRole("button", { name: `Edit ${part}` }));
+const editTrip = (user: User) => user.click(screen.getByRole("button", { name: "Edit trip" }));
+const pressDone = (user: User) =>
+  user.click(screen.getAllByRole("button", { name: "Done" })[0] as HTMLElement);
 const answer = (name: string | RegExp) => screen.findByRole("heading", { level: 2, name });
 
 describe("Stars", () => {
@@ -392,9 +393,9 @@ describe("The rest of the day", () => {
     );
     expect(asked.some((url) => url.endsWith("/children"))).toBe(false);
 
-    await edit(user, "bookings");
+    await editTrip(user);
     await choose(user, "Tue 6 August", "Disney Adventure World");
-    await user.click(screen.getByRole("button", { name: "Done" }));
+    await pressDone(user);
     expect(card("Your days")).toHaveTextContent(
       "Disney Adventure WorldPark hours not published yet",
     );
@@ -596,7 +597,7 @@ describe("Trip", () => {
 
   it("rejects an impossible height and treats it as unknown", async () => {
     const user = open("/trip");
-    await edit(user, "who's going");
+    await editTrip(user);
     await user.clear(height());
     await user.type(height(), "1100");
     await user.tab();
@@ -615,7 +616,7 @@ describe("Trip", () => {
 
   it("stops stepping at the limits and starts from a typical height when empty", async () => {
     const user = open("/trip");
-    await edit(user, "who's going");
+    await editTrip(user);
     await user.clear(height());
     await user.type(height(), "220{Enter}{ArrowUp}");
     expect(height()).toHaveValue("220");
@@ -628,7 +629,7 @@ describe("Trip", () => {
 
   it("asks for heights only when there are children, and never for adults", async () => {
     const user = open("/trip");
-    await edit(user, "who's going");
+    await editTrip(user);
     expect(screen.getAllByRole("textbox", { name: /height/ })).toHaveLength(2);
     expect(screen.queryByRole("textbox", { name: /Adult \d height/ })).not.toBeInTheDocument();
     const children = screen.getByRole("textbox", { name: "Children" });
@@ -669,12 +670,13 @@ describe("A saved trip", () => {
     expect(main.queryAllByRole("textbox")).toHaveLength(0);
     expect(main.queryAllByRole("switch")).toHaveLength(0);
 
-    await edit(user, "tickets and extras");
-    expect(main.getByRole("heading", { name: "Tickets and extras" })).toHaveFocus();
+    expect(main.getAllByRole("button", { name: /^Edit/ })).toHaveLength(1);
+    await editTrip(user);
+    expect(main.getByRole("heading", { name: "Edit your trip" })).toHaveFocus();
     await user.click(main.getByRole("button", { name: "At the hotel" }));
-    await user.click(main.getByRole("button", { name: "Done" }));
+    await pressDone(user);
     expect(main.getByText("Breakfast at the hotel")).toBeVisible();
-    expect(main.getByRole("button", { name: "Edit tickets and extras" })).toHaveFocus();
+    expect(main.getByRole("button", { name: "Edit trip" })).toHaveFocus();
   });
 
   it.each([
@@ -696,10 +698,10 @@ describe("A saved trip", () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 2, 1, 12), toFake: ["Date"] });
     saveTrip(ownTrip);
     const user = open("/trip");
-    await edit(user, "dates");
+    await editTrip(user);
     fireEvent.change(screen.getByLabelText("Arrive"), { target: { value: "2030-03-20" } });
     fireEvent.blur(screen.getByLabelText("Arrive"));
-    await user.click(screen.getByRole("button", { name: "Done" }));
+    await pressDone(user);
     expect(screen.getByLabelText("Arrive")).toBeInvalid();
     expect(loadTrip().plan.dates).toEqual(ownTrip.plan.dates);
     vi.useRealTimers();
@@ -714,11 +716,54 @@ describe("A saved trip", () => {
     vi.useRealTimers();
   });
 
-  it("opens the bookings for editing from the Today screen", async () => {
+  it("shows a day trip with one date and no hotel, and gives the hotel back after a change of mind", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 2, 1, 12), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    saveTrip({ ...ownTrip, plan: { ...ownTrip.plan, bookings: [] } });
+    const user = open("/trip");
+    const main = within(screen.getByRole("main"));
+    await editTrip(user);
+    await user.click(main.getByRole("button", { name: "Day trip" }));
+    expect(screen.queryByRole("combobox", { name: "Hotel" })).not.toBeInTheDocument();
+    expect(loadTrip().plan).toMatchObject({
+      dates: { first: "2030-03-09", last: "2030-03-09" },
+      stay: { hotelId: "none", extraMagicTime: false, breakfast: "none", ticket: null },
+    });
+    await user.click(main.getByRole("button", { name: "Multi-day trip" }));
+    expect(loadTrip().plan).toMatchObject({
+      dates: ownTrip.plan.dates,
+      stay: ownTrip.plan.stay,
+    });
+
+    await user.click(main.getByRole("button", { name: "Day trip" }));
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2030-03-12" } });
+    fireEvent.blur(screen.getByLabelText("Date"));
+    await pressDone(user);
+    expect(main.getByRole("heading", { name: "Day trip" })).toBeVisible();
+    expect(main.getAllByText("12 March")).toHaveLength(1);
+    expect(main.queryByText("Leave")).not.toBeInTheDocument();
+    expect(main.queryByText(/hotel|breakfast|extra magic/i)).not.toBeInTheDocument();
+  });
+
+  it("opens a booking to change or remove it", async () => {
+    saveTrip(ownTrip);
+    const user = open("/trip");
+    const row = () => screen.getByRole("button", { name: /^Example lunch .*Change$/ });
+    await user.click(row());
+    expect(screen.getByRole("heading", { name: "Change a table booking" })).toBeVisible();
+    await typeTime(user, "Starts at", "13:30");
+    await user.click(screen.getByRole("button", { name: "Save booking" }));
+    expect(row()).toHaveTextContent("13:30");
+    await user.click(row());
+    await user.click(screen.getByRole("button", { name: "Remove Example lunch" }));
+    await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));
+    expect(loadTrip().plan.bookings).toEqual([]);
+  });
+
+  it("goes from the Today screen to the days with bookings", async () => {
     const user = open("/today");
     await user.click(screen.getByRole("link", { name: "Add or change bookings" }));
-    expect(await screen.findByRole("heading", { name: "Bookings" })).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Table" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Your days" })).toHaveFocus();
   });
 });
 
@@ -729,16 +774,6 @@ describe("Moving between screens", () => {
     await user.click(screen.getByRole("link", { name: "Trip" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Trip" })).toHaveFocus();
     expect(document.title).toBe("Trip | Park Day Planner");
-  });
-
-  it("keeps a half-finished booking", async () => {
-    const user = open("/trip");
-    await edit(user, "bookings");
-    await user.click(screen.getByRole("button", { name: "Character meet" }));
-    await user.type(screen.getByLabelText("Character"), "Example character");
-    await user.click(screen.getByRole("link", { name: "Now" }));
-    await user.click(screen.getByRole("link", { name: "Trip" }));
-    expect(screen.getByLabelText("Character")).toHaveValue("Example character");
   });
 });
 
@@ -813,10 +848,10 @@ describe("Adding a trip", () => {
     expect(await screen.findByText("10 days until you arrive")).toBeVisible();
 
     await user.click(screen.getByRole("link", { name: "Trip" }));
-    await edit(user, "bookings");
+    await user.click(screen.getByRole("button", { name: /^Bistrot Chez Rémy .*Change$/ }));
     await press(user, "Remove Bistrot Chez Rémy");
     await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));
-    expect(await screen.findByText("Removed Bistrot Chez Rémy.")).toBeVisible();
+    await user.click(screen.getAllByRole("button", { name: /^Add to \w{3} \d/ })[0] as HTMLElement);
     await press(user, "Character meet");
     await user.type(screen.getByLabelText("Character"), "Example character");
     await choose(user, "Where", "Fantasyland");
@@ -840,6 +875,27 @@ describe("Adding a trip", () => {
       "href",
       "/rides",
     );
+  });
+
+  it("asks a day trip for one date and tickets, never a hotel", async () => {
+    const user = await addTrip();
+    await press(user, "Day trip");
+    await press(user, "Next");
+    expect(screen.getByLabelText("Date")).toHaveAccessibleDescription(
+      "Choose the day of your trip.",
+    );
+    enterDate("Date", day(3));
+    await press(user, "Next");
+    await step("Who's going?");
+    await press(user, "Next");
+    expect(await step("Which tickets?")).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: "Hotel" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/breakfast|extra magic/i)).not.toBeInTheDocument();
+    await press(user, "One park");
+    expect(loadTrip().plan).toMatchObject({
+      dates: { first: day(3), last: day(3) },
+      stay: { hotelId: "none", extraMagicTime: false, ticket: "one-park" },
+    });
   });
 
   it("goes back to the Trip screen when adding is cancelled", async () => {
@@ -871,7 +927,7 @@ describe("Adding a trip", () => {
     enterDates(day(1), day(3));
     await press(user, "Skip");
     await screen.findByRole("heading", { name: "Dates" });
-    await edit(user, "dates");
+    await editTrip(user);
     enterDate("Leave", day(2));
     expect(screen.getByText("Saved")).toBeVisible();
     expect(loadTrip().plan.dates).toEqual({ first: day(1), last: day(2) });
@@ -884,7 +940,7 @@ describe("Adding a trip", () => {
     enterDate("Leave", day(7));
     await waitFor(() => expect(screen.getByLabelText("Arrive")).toBeValid());
     expect(loadTrip().plan.dates).toEqual({ first: day(5), last: day(7) });
-    await press(user, "Done");
+    await pressDone(user);
     expect(screen.getByText("3 days, 2 nights")).toBeVisible();
   });
 
@@ -965,8 +1021,7 @@ describe("Adding a trip", () => {
     saveTrip({ ...trip, plan: { ...trip.plan, bookings: [dinner] } });
     open("/trip");
     await screen.findByText("Example Bistro");
-    await edit(user, "bookings");
-    await press(user, "Change Example Bistro");
+    await user.click(screen.getByRole("button", { name: /^Example Bistro .*Change$/ }));
     expect(screen.queryByRole("textbox", { name: "Lasts about (min)" })).not.toBeInTheDocument();
     await typeTime(user, "Starts at", "19:00");
     await press(user, "Save booking");

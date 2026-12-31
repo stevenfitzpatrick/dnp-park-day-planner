@@ -9,16 +9,16 @@ import { libraryIn, openSaved } from "../state/trip-store.ts";
 import { Button, ConfirmButton } from "../ui/controls.tsx";
 import { focusPageHeading } from "../ui/focus.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
-import { Section, Stack } from "../ui/layout.tsx";
+import { Section } from "../ui/layout.tsx";
 import { Invitations } from "./invitations.tsx";
 import { ShareTrip } from "./share-trip.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
 import { tripCheer } from "./trip/trip-cheer.ts";
-import { TripPreferences } from "./trip/trip-preferences.tsx";
 import { TripSummary } from "./trip/trip-summary.tsx";
 import { TripWeather } from "./trip/trip-weather.tsx";
 import { YourDays } from "./trip/your-days.tsx";
 import {
+  AddAnotherTrip,
   AddTrip,
   Clashes,
   LostTrip,
@@ -36,7 +36,15 @@ export function TripScreen() {
   const open = openSaved(state);
   return (
     <>
-      <PageTitle title="Trip" action={<ShareTrip key={open?.id} />}>
+      <PageTitle
+        title="Trip"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <ShareTrip key={open?.id} />
+            {hasTrip && <AddAnotherTrip />}
+          </div>
+        }
+      >
         {hasTrip ? <TripCheer /> : "Your dates, group and bookings."}
       </PageTitle>
       <PageBody>
@@ -49,7 +57,7 @@ export function TripScreen() {
           </Section>
         )}
         {hasTrip ? (
-          <TripEditor key={open?.id} />
+          <OwnTrip key={open?.id} />
         ) : (
           (state.invitations.length === 0 || account?.canCreateTrips) && <NoTrip />
         )}
@@ -124,7 +132,7 @@ function NoTrip() {
   );
 }
 
-function TripEditor() {
+function OwnTrip() {
   const { dates } = useTrip().trip.plan;
   const [, setBookingDraft] = useBookingDraft();
   const { state, store } = useTrips();
@@ -140,10 +148,7 @@ function TripEditor() {
     <>
       <div className="grid items-start gap-4 desk:grid-cols-[1.25fr_1fr] desk:gap-6">
         <TripSummary datesReceived={open?.datesReceived} />
-        <Stack>
-          <YourDays />
-          <TripPreferences />
-        </Stack>
+        <YourDays />
       </div>
       {dates && <TripWeather dates={dates} />}
       <OtherTrips />

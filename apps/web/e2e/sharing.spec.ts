@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { expectAccessible } from "./accessibility.ts";
 import { invitePerson } from "./accounts.ts";
-import { editPreferences, newDevice, openTrip, reachesAccount, saveFirstTrip } from "./trips.ts";
+import { editTrip, newDevice, openTrip, reachesAccount, saveFirstTrip } from "./trips.ts";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -39,12 +39,12 @@ test("a shared trip is accepted, changed by its guest, then taken back", async (
   await accept(other).click();
   await expect(openTrip(other)).toBeVisible();
   await expect(other.getByRole("button", { name: "Delete this trip" })).toHaveCount(0);
-  await editPreferences(other);
+  await editTrip(other);
   const before = await thrills(other).isChecked();
   await reachesAccount(other, () => thrills(other).click());
 
   await page.reload();
-  await editPreferences(page);
+  await editTrip(page);
   await expect(thrills(page)).toBeChecked({ checked: !before });
   await shareButton(page).click();
   await panel.getByRole("button", { name: /^Remove/ }).click();

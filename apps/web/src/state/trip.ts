@@ -93,6 +93,10 @@ const member = (kind: Member["kind"], number: number): Member => ({
   ageYears: null,
 });
 
+/** A day trip has one date and no hotel stay. Anyone sleeping over has a later day to leave. */
+export const isDayTrip = ({ dates }: Pick<Plan, "dates">): boolean =>
+  dates !== null && dates.first === dates.last;
+
 export const newTrip: Trip = {
   ...sampleTrip,
   stage: "setup",

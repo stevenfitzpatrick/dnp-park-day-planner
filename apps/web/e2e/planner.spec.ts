@@ -662,14 +662,14 @@ test("tapping a date on the trip adds a booking to that day", async ({ page }) =
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/trip");
-  await page.getByRole("button", { name: "Edit hotel" }).click();
+  await page.getByRole("button", { name: "Edit trip" }).click();
   const hotel = page.getByRole("combobox", { name: "Hotel" });
   await hotel.click();
   await expect(page.getByRole("option").locator("img")).toHaveCount(7);
   await page.getByRole("option", { name: "Newport Bay Club" }).click();
   await expect(hotel).toHaveText("Newport Bay Club");
   await expect(hotel.locator("img")).toBeVisible();
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Done" }).first().click();
   await expect(page.getByRole("heading", { name: "Newport Bay Club" })).toBeVisible();
   const picture = page.getByRole("img", { name: "Drawing of Newport Bay Club" });
   const loaded = () =>
