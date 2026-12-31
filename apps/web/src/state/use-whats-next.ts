@@ -37,10 +37,10 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
   const day = useDaySoFar(now, performances);
   const [showingId, setShowingId] = useState<string | null>(null);
 
-  const isChecking =
-    isLoading ||
-    [hours, queues, weather, restaurants.hours].some(({ status }) => status === "checking");
-  const next = isChecking
+  const isWaitingForFeeds = [hours, queues, weather, restaurants.hours].some(
+    ({ status }) => status === "checking",
+  );
+  const answer = isWaitingForFeeds
     ? null
     : whatsNext({
         now,
@@ -56,6 +56,8 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
         passedOver,
         showingId,
       });
+  const needsPrices = isLoading && answer?.result.decision.kind === "meal";
+  const next = needsPrices ? null : answer;
   if (next && next.id !== showingId) setShowingId(next.id);
-  return { next, isChecking };
+  return { next, isChecking: isWaitingForFeeds || needsPrices };
 }
