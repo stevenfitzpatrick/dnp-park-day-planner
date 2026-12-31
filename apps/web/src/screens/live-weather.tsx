@@ -43,7 +43,7 @@ function Reading({ weather }: { weather: Weather }) {
     <DetailsPopover
       title="Weather at the resort"
       align="end"
-      triggerClass="arrives flex min-h-[44px] items-center gap-1.5 rounded-full text-left focus-visible:outline-sun"
+      triggerClass="arrives flex min-h-[44px] items-center gap-1.5 rounded-full text-left press-on-fill focus-visible:outline-sun"
       trigger={
         <>
           <WeatherIcon sky={sky} isDay={isDay} />

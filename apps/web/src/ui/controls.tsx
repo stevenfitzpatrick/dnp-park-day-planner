@@ -103,9 +103,10 @@ export function Notices() {
 
 const buttonStyles = {
   primary:
-    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent hover:to-accent",
+    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent press-on-fill hover:to-accent",
   secondary: "border border-field bg-surface text-ink hover:bg-paper",
-  onNight: "border border-white/70 text-white hover:bg-white/15 focus-visible:outline-sun",
+  onNight:
+    "border border-white/70 text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun",
   quiet: "text-accent underline decoration-current/50 underline-offset-4 hover:decoration-current",
 };
 
@@ -139,7 +140,7 @@ export function ButtonLink({ to, children }: { to: string; children: ReactNode }
 }
 
 const iconButtonStyles = {
-  onNight: "text-white hover:bg-white/15 focus-visible:outline-sun",
+  onNight: "text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun",
   onCard: "text-accent hover:bg-paper",
 };
 
@@ -225,7 +226,7 @@ export function AccountButton({ onPress, children }: { onPress: () => void; chil
   return (
     <SdkButton
       onClick={onPress}
-      className="grid min-h-[44px] min-w-[44px] shrink-0 place-content-center justify-items-center gap-0.5 rounded-full text-white hover:bg-white/15 focus-visible:outline-sun desk:min-h-12 desk:border desk:border-white/70 desk:px-3"
+      className="grid min-h-[44px] min-w-[44px] shrink-0 place-content-center justify-items-center gap-0.5 rounded-full text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun desk:min-h-12 desk:border desk:border-white/70 desk:px-3"
     >
       {children}
     </SdkButton>
@@ -265,11 +266,13 @@ export function FoldingList({
   label,
   startOpen,
   level = "h3",
+  boxed = false,
   sections,
 }: {
   label: string;
   startOpen: boolean;
   level?: "h3" | "h4";
+  boxed?: boolean;
   sections: {
     id: string;
     title: string;
@@ -281,11 +284,18 @@ export function FoldingList({
   const [first] = sections;
   const Heading = level;
   return (
-    <Accordion multiple aria-label={label} defaultValue={startOpen && first ? [first.id] : []}>
+    <Accordion
+      multiple
+      aria-label={label}
+      defaultValue={startOpen && first ? [first.id] : []}
+      className={boxed ? "rounded-2xl border border-line bg-paper" : undefined}
+    >
       {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader render={<Heading />}>
-            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left -outline-offset-3">
+            <AccordionTrigger
+              className={`group flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left -outline-offset-3 ${boxed ? "rounded-[15px] px-4" : "rounded-xl px-2"}`}
+            >
               {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
@@ -299,7 +309,7 @@ export function FoldingList({
             </AccordionTrigger>
           </AccordionHeader>
           <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
-            <div className="pb-3">{content}</div>
+            <div className={boxed ? "px-2 pb-3" : "pb-3"}>{content}</div>
           </AccordionPanel>
         </AccordionItem>
       ))}
@@ -363,7 +373,7 @@ export const FilterPanel = ({ children }: { children: ReactNode }) => (
 export const fieldLabel = "flex-1 basis-20 font-medium";
 
 const toggleClass =
-  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
+  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent data-pressed:press-on-fill forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
 
 export function ToggleChoice<T extends string>({
   label,

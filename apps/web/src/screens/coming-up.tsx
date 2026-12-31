@@ -147,7 +147,7 @@ function Tag({
   return (
     <DetailsPopover
       title="Coming up"
-      triggerClass={`arrives ${tagShape(busy)} ${colours}`}
+      triggerClass={`arrives press-on-fill ${tagShape(busy)} ${colours}`}
       trigger={
         <>
           {!busy && <Icon aria-hidden="true" size={18} className="shrink-0" />}
