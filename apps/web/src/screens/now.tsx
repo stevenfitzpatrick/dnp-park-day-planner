@@ -20,7 +20,7 @@ import { FirstRide, Suggestion } from "./suggestion.tsx";
 import { YourDayInShort } from "./your-day.tsx";
 
 const answerCard =
-  "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] border border-transparent bg-surface p-card shadow-scene desk:gap-x-12 desk:lg:grid-cols-[1fr_20rem]";
+  "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] border border-transparent bg-surface p-card shadow-scene desk:gap-x-12 desk:lg:grid-cols-[1fr_25rem]";
 
 const CLOSING_SOON = "closing-soon";
 
@@ -128,7 +128,7 @@ export function NowScreen() {
               <SparkleHeading>
                 {hasTrip ? "The rest of your day" : "Today in the parks"}
               </SparkleHeading>
-              <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
+              <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6">
                 <ParkTimes />
                 <ShowTimes />
               </div>
