@@ -465,6 +465,23 @@ for (const { phase, time, headline } of [
   }
 }
 
+test("opening the app again that morning does not ask for every ride's hours again", async ({
+  page,
+}) => {
+  await magicMorning(page, "07:35");
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (/ride-\d+\/schedule$/.test(request.url())) asked.push(request.url());
+  });
+  await page.goto("/app");
+  const main = page.getByRole("main");
+  await expect(main.getByText("Ride 11", { exact: true })).toBeVisible();
+  expect(asked).toHaveLength(16);
+  await page.reload();
+  await expect(main.getByText("Ride 11", { exact: true })).toBeVisible();
+  expect(asked).toHaveLength(16);
+});
+
 test("Extra Magic Time stays hidden for a trip without it", async ({ page }) => {
   await magicMorning(page, "08:20");
   const { plan } = ownTrip;

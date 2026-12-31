@@ -82,25 +82,25 @@ const schedules: Record<string, object[]> = {
   "other-park": [entry("OPERATING", "08:00", "21:00")],
   [MAIN_STREET_VEHICLES_ID]: [entry("OPERATING", "08:00", "15:00")],
 };
-const hours = async () =>
-  parseEarlyRideHours(
-    await askForEarlyRideHours(async (url) => {
-      if (url.endsWith("/children"))
-        return {
-          children: [
-            ...Object.keys(schedules).map((id) =>
-              child(id, id === "other-park" ? ADVENTURE : DISNEYLAND),
-            ),
-            child("broken"),
-            child("a-show", DISNEYLAND, "SHOW"),
-          ],
-        };
-      const id = url.split("/").at(-2) ?? "";
-      if (!schedules[id]) throw new Error("Not found");
-      return { schedule: schedules[id] };
-    }),
-    0,
-  );
+const feed = (asked: string[] = [], failing = ["broken"]) => {
+  const ids = [...Object.keys(schedules), "broken"];
+  return async (url: string) => {
+    if (url.endsWith("/children"))
+      return {
+        children: [
+          ...ids.map((id) => child(id, id === "other-park" ? ADVENTURE : DISNEYLAND)),
+          child("a-show", DISNEYLAND, "SHOW"),
+        ],
+      };
+    const id = url.split("/").at(-2) ?? "";
+    asked.push(id);
+    if (failing.includes(id)) throw new Error("Not found");
+    return { schedule: schedules[id] ?? [] };
+  };
+};
+const morning = Date.parse(at("07:30"));
+const hours = async (ask = feed(), now = morning) =>
+  parseEarlyRideHours(await askForEarlyRideHours(ask, now), now);
 const queues = (rides: [id: string, status: string, wait?: number][]) => {
   const now = Date.parse(at("08:20"));
   const live = parseResort(
@@ -168,5 +168,44 @@ describe("rides during Extra Magic Time", () => {
 
   it("is unknown when no ride's hours could be read", () => {
     expect(parseEarlyRideHours([], 0)).toEqual({ status: "unknown" });
+  });
+});
+
+describe("asking for each ride's hours", () => {
+  const later = Date.parse(at("08:20"));
+  const nextDay = morning + 24 * 60 * 60_000;
+
+  it("asks once a day, then only for rides it could not check", async () => {
+    const first: string[] = [];
+    const known = await hours(feed(first));
+    expect(first).toHaveLength(6);
+
+    const second: string[] = [];
+    expect(await hours(feed(second), later)).toEqual({ ...known, measuredAt: later });
+    expect(second).toEqual(["broken"]);
+
+    const third: string[] = [];
+    expect(await hours(feed(third, []), later)).toMatchObject({ missingNames: [] });
+    expect(third).toEqual(["broken"]);
+
+    const fourth: string[] = [];
+    await hours(feed(fourth), later);
+    expect(fourth).toEqual([]);
+  });
+
+  it("asks for every ride again on another day", async () => {
+    await hours();
+    const asked: string[] = [];
+    await hours(feed(asked), nextDay);
+    expect(asked).toHaveLength(6);
+  });
+
+  it("asks again when what was kept cannot be read", async () => {
+    await hours();
+    const [key = ""] = Object.keys(localStorage);
+    localStorage.setItem(key, JSON.stringify({ day: "2030-01-05", periods: { early: "soon" } }));
+    const asked: string[] = [];
+    await hours(feed(asked));
+    expect(asked).toHaveLength(6);
   });
 });
