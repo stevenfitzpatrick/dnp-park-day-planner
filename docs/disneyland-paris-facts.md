@@ -158,6 +158,8 @@ Reported:
 
 - People not staying at a Disney Hotel can book character meals only about 3 days ahead.
 - Table-service and buffet restaurants take bookings. Quick-service ones are not mentioned.
+- PYM Kitchen takes bookings, and booking ahead is strongly recommended (checked 31 December 2026,
+  [Dein DLRP on PYM Kitchen][dlrp-pym]).
 - Character meals are at Plaza Gardens (breakfast and dinner), Royal Banquet (lunch and dinner),
   Auberge de Cendrillon, Regal View, and La Table de Lumière (evening, Disneyland Hotel guests only).
 
@@ -487,6 +489,7 @@ Descriptions are one short line in our own words. A show we have not typed names
 [dlptips-types]: https://dlptips.com/disneyland-paris-dining-table-vs-buffet-vs-quick-service/
 [dlrp-dining]: https://dein-dlrp.de/en/disneyland-paris-holiday/dining.html
 [dlrp-victorias]: https://www.dein-dlrp.de/en/disneyland-resort-paris/disneyland-park/main-street-usa/victorias-home-style-restaurant.html
+[dlrp-pym]: https://www.dein-dlrp.de/en/disneyland-resort-paris/disney-adventure-world/avengers-campus/pym-kitchen.html
 [dlrp-tables]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/book-a-table.html
 [dlrp-characters]: https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/dining-with-disney-characters.html
 [mftuk-hours]: https://mickeyfromthe.uk/article/disneyland-paris-opening-times-full-park-hours-guide

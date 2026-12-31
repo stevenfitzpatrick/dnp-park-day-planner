@@ -59,7 +59,6 @@ export function RestaurantBadge({
 
 const listedNames = new Map([
   ["agrabah-cafe", "Agrabah Café Restaurant"],
-  ["billy-bobs", "Billy Bob's Country Western Saloon"],
   ["royal-banquet", "Royal Banquet"],
 ]);
 
