@@ -32,7 +32,7 @@ import {
   villageOnDay,
 } from "../state/restaurants.ts";
 import { FoldingList } from "../ui/controls.tsx";
-import { HotelBadge, HotelPicture } from "../ui/hotel-art.tsx";
+import { HotelBadge } from "../ui/hotel-art.tsx";
 import { Section } from "../ui/layout.tsx";
 import { RestaurantBadge } from "../ui/restaurant-art.tsx";
 import { useDay } from "./day-cards.tsx";
@@ -124,12 +124,7 @@ const hotelSections = hotelsByType.map(({ hotel, count, types }) => ({
   title: hotel.name,
   icon: <HotelBadge hotelId={hotel.id} />,
   summary: <span className="text-muted text-sm">{count} places to eat or drink</span>,
-  content: (
-    <div className="grid items-start gap-3 desk:grid-cols-2">
-      <HotelPicture hotel={hotel} />
-      <RestaurantsByType types={types} listNames />
-    </div>
-  ),
+  content: <RestaurantsByType types={types} listNames />,
 }));
 
 function InTheHotels() {

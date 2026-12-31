@@ -1014,13 +1014,12 @@ describe("Today", () => {
     vi.useRealTimers();
   });
 
-  it("lists the hotels' restaurants under each hotel, with its picture and menus", async () => {
+  it("lists the hotels' restaurants under each hotel, with their menus", async () => {
     const user = open("/today");
     const card = await restaurantsCard();
     expect(card.getByRole("heading", { name: "In the Disney hotels" })).toBeVisible();
     expect(card.queryByText("La Cantina")).not.toBeInTheDocument();
     await user.click(card.getByRole("button", { name: "Hotel Santa Fe 3 places to eat or drink" }));
-    expect(card.getByRole("img", { name: "Drawing of Hotel Santa Fe" })).toBeVisible();
     expect(card.getByText("La Cantina")).toBeVisible();
     await user.click(card.getByRole("button", { name: "See menu for La Cantina" }));
     expect(await screen.findByRole("dialog", { hidden: true })).toHaveTextContent(
