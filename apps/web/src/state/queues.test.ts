@@ -32,6 +32,7 @@ describe("reading the queues", () => {
           waitMinutes: 25,
           premierAccess: null,
           singleRider: null,
+          statusSince: NOW - 10 * MINUTE,
         },
       ],
     });
@@ -142,6 +143,7 @@ describe("arranging the rides", () => {
     waitMinutes,
     premierAccess: null,
     singleRider: null,
+    statusSince: null,
     ...changes,
   });
   const dumbo = { id: "dumbo", name: "Dumbo", parkId: "disneyland-park" };

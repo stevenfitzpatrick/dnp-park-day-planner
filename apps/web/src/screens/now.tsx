@@ -34,8 +34,8 @@ import { Countdown } from "./countdown.tsx";
 import { Bookings, ParkTimes } from "./day-cards.tsx";
 import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
 import { OpeningWeather } from "./opening-weather.tsx";
-import { ParkBusyness } from "./park-busyness.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
+import { ParkVibes } from "./park-vibes.tsx";
 import { RideIdeaCard } from "./ride-idea-card.tsx";
 import { ShowTimes } from "./show-times.tsx";
 import { ParkToday } from "./trip/park-choice.tsx";
@@ -277,7 +277,7 @@ export function NowScreen() {
             </section>
           )}
 
-          {ridesMayBeOpen && <ParkBusyness />}
+          {ridesMayBeOpen && <ParkVibes />}
 
           {hasTrip && (
             <div className="grid items-start gap-4 desk:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] desk:gap-6">
@@ -299,8 +299,8 @@ export function NowScreen() {
                 </div>
                 <p className="mt-2 text-muted text-sm">
                   The suggestion on this page still uses made-up queues, hours and its own clock,
-                  which Done, Booking done and Break over move forward. How busy it is, park times
-                  and show times are real, and count from the real time in Paris.
+                  which Done, Booking done and Break over move forward. Park vibes, park times and
+                  show times are real, and count from the real time in Paris.
                 </p>
               </Section>
               <History trip={trip} onUndo={undo} />

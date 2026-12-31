@@ -351,7 +351,7 @@ for (const { mood, headline, schedule } of [
     await expect(answer(page, headline)).toBeVisible();
     await expect(page.locator(".scene")).toHaveAttribute("data-mood", mood);
     await expect(page.getByRole("button", { name: "Done", exact: true })).toBeHidden();
-    await expect(page.getByRole("heading", { name: "How busy it is now" })).toHaveCount(
+    await expect(page.getByRole("heading", { name: "Park vibes" })).toHaveCount(
       mood === "closing-soon" ? 1 : 0,
     );
     await expectNoAccessibilityProblems(page);
@@ -703,7 +703,7 @@ test("how busy the parks are arrives without moving what is below it", async ({ 
   });
   await page.goto("/app");
   const card = page.locator("section", {
-    has: page.getByRole("heading", { name: "How busy it is now" }),
+    has: page.getByRole("heading", { name: "Park vibes" }),
   });
   await expect(card.getByText("Reading the live queues")).toHaveCount(2);
   await page.evaluate(() => document.fonts.ready);

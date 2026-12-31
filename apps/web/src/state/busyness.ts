@@ -18,6 +18,10 @@ function levelOf(percentOfUsual: number): BusyLevel {
   return percentOfUsual < 150 ? "busy" : "very-busy";
 }
 
+export const isBigRide = (id: string) =>
+  rideFacts.get(id)?.kind === "thrill" ||
+  (usualQueues.get(id)?.minutes ?? 0) >= BIG_RIDE_USUAL_QUEUE;
+
 const ridesIn = (rides: Queue[], parkId: string) => rides.filter((ride) => ride.parkId === parkId);
 
 const comparable = (rides: Queue[]) =>
@@ -44,10 +48,7 @@ export function parkBusyness(queues: QueuesNow, parkId: string): Busyness {
 export function shortestBigRide(queues: QueuesNow, parkId: string): BigRide | null {
   if (queues.status !== "known") return null;
   const [shortest] = comparable(ridesIn(queues.rides, parkId))
-    .filter(
-      ({ id, usual }) =>
-        rideFacts.get(id)?.kind === "thrill" || usual.minutes >= BIG_RIDE_USUAL_QUEUE,
-    )
+    .filter(({ id }) => isBigRide(id))
     .toSorted((a, b) => a.waitMinutes - b.waitMinutes || b.usual.minutes - a.usual.minutes);
   return shortest
     ? { id: shortest.id, name: shortest.usual.name, waitMinutes: shortest.waitMinutes }

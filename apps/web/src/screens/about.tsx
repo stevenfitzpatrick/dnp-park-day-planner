@@ -67,7 +67,9 @@ export function AboutScreen() {
                 How busy each park is on the Now screen is our own estimate, not a visitor count. We
                 add up the live queues and compare them with those rides' average queues in{" "}
                 {USUAL_QUEUES_YEAR}, which we looked up on Queue-Times.com. Big rides are thrill
-                rides and those that usually have the longest queues.{" "}
+                rides and those that usually have the longest queues. Under Closed right now we list
+                rides that have stopped or have not opened in the last week, and big rides closed
+                for longer.{" "}
                 <a href="https://queue-times.com/" className={textLink}>
                   Powered by Queue-Times.com
                 </a>
