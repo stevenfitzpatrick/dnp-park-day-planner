@@ -10,10 +10,13 @@ const notReady: Handler = () =>
     { status: 503, headers: { "cache-control": "no-store", "retry-after": "3600" } },
   );
 
-export function serve(environment: Record<string, string | undefined>): Handler {
+export function serve(
+  environment: Record<string, string | undefined>,
+  openDatabase = connect,
+): Handler {
   try {
     const config = readConfig(environment);
-    return createApp(connect(config.databaseUrl), config).fetch;
+    return createApp(openDatabase(config.databaseUrl), config).fetch;
   } catch (error) {
     console.error("Sign-in is off.", error instanceof Error ? error.message : "Unknown reason");
     return notReady;

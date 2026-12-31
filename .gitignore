@@ -12,6 +12,7 @@ coverage/
 *.pem
 *.key
 /private/
+/.local/
 *.local.json
 
 # Test and browser output

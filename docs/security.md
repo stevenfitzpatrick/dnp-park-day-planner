@@ -9,7 +9,7 @@ The repository is public, so assume everything committed is read by strangers an
 
 ## What enforces it
 
-- `.gitignore` blocks `.env` files, keys and a `/private` folder.
+- `.gitignore` blocks `.env` files, keys, a `/private` folder and the local database in `/.local`.
 - A pre-commit hook refuses `.env` files and scans staged files for secrets.
 - The same secret scan runs on GitHub for every push.
 - **Owner to confirm:** GitHub Settings > Advanced Security > Secret Protection and Push protection are on.
@@ -69,9 +69,10 @@ matters too.
 - Every trip route goes through `canOpen` in `access.ts`. New routes and AI tools must too. Someone
   else's trip answers 404, including for the app's owner.
 - Take the person from the session, never from the request.
-- Settings are read once by `readConfig`, which stops the server if one is missing or malformed. They
-  live only in the host's settings, for production only. The server refuses to start in a preview, even
-  if a setting is shared with it by mistake.
+- Settings are read once by `readConfig`, which stops the server if one is missing or malformed. The
+  live ones exist only in the host's settings, for production only. A local copy has its own Google
+  client and secret in `.env`, and a database folder instead of a connection to Neon. The server
+  refuses to start in a preview, even if a setting is shared with it by mistake.
 - Changes are accepted only from the app's own address. Never trust `*.vercel.app`: anyone can host
   there.
 - Deleting an account removes the person, their trips and favourites, their place on shared trips and
