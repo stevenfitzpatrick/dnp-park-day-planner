@@ -20,7 +20,7 @@ export function AddToDay({ day }: { day: string }) {
           setOpen(true);
         }}
       >
-        <Plus aria-hidden="true" size={16} /> Add
+        <Plus aria-hidden="true" size={22} />
       </WholeRowButton>
       <Panel title={title} open={isOpen} onOpenChange={setOpen}>
         {draft ? (
