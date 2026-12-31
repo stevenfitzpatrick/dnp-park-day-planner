@@ -1,6 +1,7 @@
 import {
   addMinutes,
   daysBetween,
+  formatParisTime,
   type Instant,
   minutesBetween,
   parisDate,
@@ -70,6 +71,7 @@ export type DayShow = {
   park: string | null;
   next: Instant;
   later: Instant[];
+  hasStarted: boolean;
 };
 
 export function showsOnDay(performances: Performance[], day: string, now: Instant) {
@@ -84,10 +86,34 @@ export function showsOnDay(performances: Performance[], day: string, now: Instan
     const [next, ...later] = times.flatMap(({ startsAt }) =>
       toMs(startsAt) > toMs(now) ? [startsAt] : [],
     );
-    if (first && next) upcoming.push({ ...first, next, later });
+    if (first && next)
+      upcoming.push({ ...first, next, later, hasStarted: first.startsAt !== next });
     else finished += 1;
   }
   return { upcoming: upcoming.sort((a, b) => toMs(a.next) - toMs(b.next)), finished };
+}
+
+export type PartOfDay = { id: string; name: string; shows: DayShow[] };
+
+const STARTING_SOON_MINUTES = 60;
+const AFTERNOON_FROM = "12:00";
+const EVENING_FROM = "18:00";
+
+export function partsOfDay(shows: DayShow[], now: Instant | null): PartOfDay[] {
+  const parts = now
+    ? { soon: "Starting within the hour", later: "Later today", evening: "This evening" }
+    : { morning: "Morning", afternoon: "Afternoon", evening: "Evening" };
+  const byPart: ReadonlyMap<string, DayShow[]> = Map.groupBy(shows, ({ next }) => {
+    if (now && minutesBetween(now, next) <= STARTING_SOON_MINUTES) return "soon";
+    const time = formatParisTime(next);
+    if (time >= EVENING_FROM) return "evening";
+    if (now) return "later";
+    return time < AFTERNOON_FROM ? "morning" : "afternoon";
+  });
+  return Object.entries(parts).flatMap(([id, name]) => {
+    const inPart = byPart.get(id);
+    return inPart ? [{ id, name, shows: inPart }] : [];
+  });
 }
 
 export function evenGap(times: Instant[]): number | null {

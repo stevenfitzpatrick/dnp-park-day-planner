@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { useSectionInView } from "../state/section-in-view.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Stack } from "../ui/layout.tsx";
-import { Bookings, EarlyAccess, ParkHoursOnDay, parks, ShowTimes } from "./day-cards.tsx";
+import { Bookings, EarlyAccess, ParkHoursOnDay, parks } from "./day-cards.tsx";
 import { Restaurants } from "./restaurants-card.tsx";
+import { ShowTimes } from "./show-times.tsx";
 import { type Part, PartLink, partLooks } from "./today-parts.tsx";
 import { useTodaySummary } from "./today-summary.ts";
 

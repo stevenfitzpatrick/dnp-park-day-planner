@@ -2,8 +2,9 @@ import { useSectionInView } from "../state/section-in-view.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Stack } from "../ui/layout.tsx";
 import { publishHeight } from "../ui/publish-height.ts";
-import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { Bookings, ParkTimes } from "./day-cards.tsx";
 import { Restaurants } from "./restaurants-card.tsx";
+import { ShowTimes } from "./show-times.tsx";
 import { type Part, PartLink, partLooks } from "./today-parts.tsx";
 import { useTodaySummary } from "./today-summary.ts";
 

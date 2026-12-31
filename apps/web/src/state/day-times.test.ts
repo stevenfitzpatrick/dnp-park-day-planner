@@ -6,6 +6,7 @@ import {
   hoursOn,
   howSoon,
   parkHoursFor,
+  partsOfDay,
   showsOnDay,
 } from "./day-times.ts";
 import { parkHours } from "./park-hours.ts";
@@ -78,10 +79,32 @@ describe("shows on a day", () => {
   it("lists what is still to come by next start, and what has finished", () => {
     const { upcoming, finished } = showsOnDay(list, "2030-01-05", paris("12:00"));
     expect(upcoming).toMatchObject([
-      { name: "Late", next: paris("13:00"), later: [] },
-      { name: "Often", next: paris("14:00"), later: [paris("15:00")] },
+      { name: "Late", next: paris("13:00"), later: [], hasStarted: false },
+      { name: "Often", next: paris("14:00"), later: [paris("15:00")], hasStarted: true },
     ]);
     expect(finished).toBe(1);
+  });
+
+  it("groups shows by how soon they start today, and by time of day later on", () => {
+    const list = [
+      performance("Now", paris("12:30")),
+      performance("Edge", paris("13:00")),
+      performance("After", paris("13:01")),
+      performance("Night", paris("18:00")),
+    ];
+    const names = (now: string | null) =>
+      partsOfDay(showsOnDay(list, "2030-01-05", paris("12:00")).upcoming, now).map(
+        ({ name, shows }) => [name, shows.map((show) => show.name)],
+      );
+    expect(names(paris("12:00"))).toEqual([
+      ["Starting within the hour", ["Now", "Edge"]],
+      ["Later today", ["After"]],
+      ["This evening", ["Night"]],
+    ]);
+    expect(names(null)).toEqual([
+      ["Afternoon", ["Now", "Edge", "After"]],
+      ["Evening", ["Night"]],
+    ]);
   });
 
   it("names a gap only for a long, regular run", () => {

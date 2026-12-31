@@ -31,12 +31,13 @@ import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
-import { Bookings, ParkTimes, ShowTimes } from "./day-cards.tsx";
+import { Bookings, ParkTimes } from "./day-cards.tsx";
 import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
 import { OpeningWeather } from "./opening-weather.tsx";
 import { ParkBusyness } from "./park-busyness.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
 import { RideIdeaCard } from "./ride-idea-card.tsx";
+import { ShowTimes } from "./show-times.tsx";
 import { ParkToday } from "./trip/park-choice.tsx";
 
 const answerCard =

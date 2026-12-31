@@ -308,6 +308,44 @@ export function FoldingList({
   );
 }
 
+export function FoldingParts({
+  label,
+  startOpen,
+  parts,
+}: {
+  label: string;
+  startOpen: string[];
+  parts: { id: string; title: string; count: string; preview: string; content: ReactNode }[];
+}) {
+  return (
+    <Accordion multiple hiddenUntilFound aria-label={label} defaultValue={startOpen}>
+      {parts.map(({ id, title, count, preview, content }) => (
+        <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
+          <AccordionHeader>
+            <AccordionTrigger className="group flex min-h-[56px] w-full items-center gap-3 rounded-xl px-1 py-2 text-left">
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-bold text-accent text-lg">{title}</span>{" "}
+                  <span className="whitespace-nowrap text-muted text-sm">{count}</span>
+                </span>{" "}
+                <span className="block text-muted text-sm group-data-open:hidden">{preview}</span>
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                size={20}
+                className="shrink-0 text-accent motion-safe:transition-transform group-data-open:rotate-180"
+              />
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+            {content}
+          </AccordionPanel>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  );
+}
+
 export function SwitchField({
   label,
   description,
@@ -418,31 +456,33 @@ export function TicketChoice<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <ToggleGroup
-      aria-label={label}
-      deselectable={false}
-      value={[value]}
-      onValueChange={([id]) => {
-        const option = options.find((o) => o.id === id);
-        if (option) onChange(option.id);
-      }}
-      className="flex flex-wrap gap-1.5 desk:gap-2"
-    >
-      {options.map(({ id, name, icon: Icon }) => (
-        <Toggle
-          key={id}
-          value={id}
-          className="ticket data-pressed:ring-on-fill flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
-        >
-          <ToggleIcon className="shrink-0">
-            <Icon className="size-[16px] desk:size-[22px]" />
-          </ToggleIcon>
-          <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-1 desk:pl-3">
-            {name}
-          </span>
-        </Toggle>
-      ))}
-    </ToggleGroup>
+    <div className="@container">
+      <ToggleGroup
+        aria-label={label}
+        deselectable={false}
+        value={[value]}
+        onValueChange={([id]) => {
+          const option = options.find((o) => o.id === id);
+          if (option) onChange(option.id);
+        }}
+        className="flex flex-wrap gap-1.5 @min-[30rem]:gap-2"
+      >
+        {options.map(({ id, name, icon: Icon }) => (
+          <Toggle
+            key={id}
+            value={id}
+            className="ticket data-pressed:ring-on-fill flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight @min-[30rem]:gap-3 @min-[30rem]:px-4 @min-[30rem]:text-base"
+          >
+            <ToggleIcon className="shrink-0">
+              <Icon className="size-[16px] @min-[20rem]:size-[18px] @min-[30rem]:size-[24px]" />
+            </ToggleIcon>
+            <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-1 @min-[30rem]:pl-3">
+              {name}
+            </span>
+          </Toggle>
+        ))}
+      </ToggleGroup>
+    </div>
   );
 }
 

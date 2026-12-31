@@ -192,6 +192,13 @@ the addresses through a web search on 29 December 2026, because the site refuses
 have not opened the pages.** They mix the site's English versions, since we kept each address as found.
 Goofy's Imaginary Orchestra had no page, so it has no link.
 
+## Where shows play and what they are
+
+The feed gives a show's park but not its theatre, land or description. We typed both into
+`apps/web/src/data/show-facts.ts`, matched by `externalId`, with the descriptions in our own words. See
+[the facts file](disneyland-paris-facts.md#where-each-show-plays-and-what-it-is) for sources and the date
+checked. A show that isn't in the file names only its park, with no description.
+
 ## Sleeping, opening soon and closing soon
 
 The Now screen reads both parks' hours from the schedule feed, every 30 minutes, and keeps the last

@@ -5,8 +5,9 @@ import { useToday } from "../../state/clock.ts";
 import type { TripDates } from "../../state/trip.ts";
 import { SelectField } from "../../ui/controls.tsx";
 import { Section, Stack } from "../../ui/layout.tsx";
-import { ParkTimes, ShowTimes } from "../day-cards.tsx";
+import { ParkTimes } from "../day-cards.tsx";
 import { Restaurants } from "../restaurants-card.tsx";
+import { ShowTimes } from "../show-times.tsx";
 import { ParkChoice } from "./park-choice.tsx";
 
 export function LookAhead({ dates }: { dates: TripDates }) {
