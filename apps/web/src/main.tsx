@@ -1,5 +1,6 @@
 // Must stay first: it has to run before any schema is created.
 import "./zod-config.ts";
+import "./try-agent/afternoon.ts";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

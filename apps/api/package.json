@@ -15,7 +15,9 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
+    "@planner/planning-engine": "workspace:*",
     "@planner/trip": "workspace:*",
+    "ai": "7.1.9",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "hono": "5.0.6",

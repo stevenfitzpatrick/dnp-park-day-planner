@@ -1,6 +1,6 @@
 import type { Stage } from "@planner/planning-engine";
 import { Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useClosures } from "../state/closures.ts";
 import { useLiveQueues } from "../state/live-queues.ts";
 import { UNKNOWN } from "../state/live-store.ts";
@@ -9,6 +9,8 @@ import { openingDay } from "../state/opening-weather.ts";
 import { passedOver } from "../state/passed-over.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { useWhatsNext } from "../state/use-whats-next.ts";
+import { isTryOut, useLook } from "../try-agent/settings.ts";
+import { useSmarterCard } from "../try-agent/smarter-card.tsx";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { Stack } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
@@ -29,6 +31,11 @@ const stageLabels: Record<Stage, string> = {
   "next-stop": "Your next stop",
   "under-way": "Happening now",
 };
+
+const AskOnCard = lazy(async () => ({
+  default: (await import("../try-agent/ask-bar.tsx")).AskOnCard,
+}));
+const useChangedCard = isTryOut ? useSmarterCard : () => null;
 
 const CLOSING_SOON = "closing-soon";
 
@@ -64,6 +71,9 @@ export function NowScreen() {
     focusAnswer();
   };
 
+  const look = useLook();
+  const smarter = useChangedCard(focusAnswer);
+  const changed = asleep || isFinding ? null : smarter?.answer;
   const headline = isFinding ? "Finding what’s next" : (next?.headline ?? "What’s on in the parks");
 
   return (
@@ -73,7 +83,8 @@ export function NowScreen() {
           <Countdown />
           <h1 tabIndex={-1} className="flex items-center gap-2 font-semibold text-lg desk:text-xl">
             {MoodIcon && <MoodIcon aria-hidden="true" size={22} className="shrink-0" />}
-            {words?.label ??
+            {changed?.label ??
+              words?.label ??
               stageLabels[isFinding ? "suggestion" : (next?.result.stage ?? "suggestion")]}
           </h1>
           <h2
@@ -82,7 +93,7 @@ export function NowScreen() {
             tabIndex={-1}
             className="text-balance font-bold text-4xl leading-tight tracking-tight desk:text-6xl desk:leading-none"
           >
-            {asleep ? words?.headline : headline}
+            {asleep ? words?.headline : (changed?.headline ?? headline)}
           </h2>
         </div>
       </Hero>
@@ -115,6 +126,8 @@ export function NowScreen() {
                   <p className="min-h-[9.5rem] text-muted desk:min-h-[4rem]">
                     Checking the queues, shows and restaurants.
                   </p>
+                ) : changed ? (
+                  changed.card
                 ) : next ? (
                   <Suggestion next={next} onSkip={skip} onMoved={focusAnswer} />
                 ) : (
@@ -124,6 +137,12 @@ export function NowScreen() {
                   </p>
                 )}
               </>
+            )}
+            {!isFinding && smarter?.below}
+            {!isFinding && look === "1" && (
+              <Suspense>
+                <AskOnCard />
+              </Suspense>
             )}
           </section>
 

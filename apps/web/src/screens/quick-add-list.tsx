@@ -31,8 +31,18 @@ type Choice = {
   when: When;
 };
 
-export function QuickAddList({ day, onAdded }: { day: string; onAdded: () => void }) {
-  const [query, setQuery] = useState("");
+export function QuickAddList({
+  day,
+  query: givenQuery,
+  onAdded,
+}: {
+  day: string;
+  /** Set when the screen around the list has its own box to type in. */
+  query?: string;
+  onAdded: () => void;
+}) {
+  const [ownQuery, setQuery] = useState("");
+  const query = givenQuery ?? ownQuery;
   const isToday = day === parisDate(useCurrentTime());
   const whenDone: When = isToday ? "now" : { someTimeOn: day };
   const rides = useRideChoices(whenDone);
@@ -73,9 +83,11 @@ export function QuickAddList({ day, onAdded }: { day: string; onAdded: () => voi
     );
   return (
     <>
-      <div className="px-card pb-2">
-        <SearchField label="Find a ride, show or restaurant" value={query} onChange={setQuery} />
-      </div>
+      {givenQuery === undefined && (
+        <div className="px-card pb-2">
+          <SearchField label="Find a ride, show or restaurant" value={query} onChange={setQuery} />
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-card pb-[max(20px,env(safe-area-inset-bottom))]">
         {groups.map(
           ({ title, choices }) =>

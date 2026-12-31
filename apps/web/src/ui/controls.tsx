@@ -54,6 +54,7 @@ import {
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from "@ui-sdk/react/tabs";
+import { Textarea } from "@ui-sdk/react/textarea";
 import {
   createToaster,
   Toast,
@@ -65,13 +66,18 @@ import {
 } from "@ui-sdk/react/toast";
 import { Toggle, ToggleGroup, ToggleIcon } from "@ui-sdk/react/toggle";
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   ChevronDown,
+  ChevronRight,
   CircleAlert,
   type LucideIcon,
+  Mic,
   Plus,
   Search,
   SlidersHorizontal,
+  Square,
   Star,
   X,
 } from "lucide-react";
@@ -1179,5 +1185,271 @@ export function SelectField<T extends string>({
         </SelectContent>
       </Select>
     </LabelledField>
+  );
+}
+
+const roundButton = "grid size-[44px] shrink-0 place-items-center rounded-full";
+const filledRound = `${roundButton} bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent ring-on-fill`;
+
+/** Where someone types or says what they want. Enter sends, and Shift with Enter starts a line. */
+export function Composer({
+  label,
+  value,
+  onChange,
+  onSend,
+  isBusy,
+  onStop,
+  onTalk,
+  isListening = false,
+  startIcon,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  onSend: (text: string) => void;
+  isBusy: boolean;
+  onStop: () => void;
+  onTalk: () => void;
+  isListening?: boolean;
+  startIcon?: ReactNode;
+}) {
+  const send = () => {
+    const text = value.trim();
+    if (!text || isBusy) return;
+    onChange("");
+    onSend(text);
+  };
+  return (
+    <Field className="flex items-end gap-0.5 rounded-[27px] border border-field bg-paper p-[3px] pl-4 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-focus">
+      <FieldLabel className="sr-only">{label}</FieldLabel>
+      {startIcon && <span className="grid h-[46px] place-items-center pr-2">{startIcon}</span>}
+      <Textarea
+        autoResize
+        rows={1}
+        submitShortcut="enter"
+        onSubmit={send}
+        enterKeyHint="send"
+        placeholder={isListening ? "Listening" : label}
+        value={value}
+        maxLength={400}
+        onValueChange={(next) => onChange(next)}
+        className="max-h-[7.5rem] min-h-[46px] min-w-0 flex-1 resize-none bg-transparent py-[11px] leading-[24px] outline-none placeholder:text-muted placeholder:opacity-100"
+      />
+      <SdkButton
+        aria-label={isListening ? "Stop listening" : "Say it instead"}
+        onClick={onTalk}
+        className={`${roundButton} my-px hover:bg-surface ${isListening ? "bg-surface text-title" : "text-accent"}`}
+      >
+        {isListening ? (
+          <Square aria-hidden="true" size={18} className="fill-current" />
+        ) : (
+          <Mic aria-hidden="true" size={22} />
+        )}
+      </SdkButton>
+      {isBusy ? (
+        <SdkButton aria-label="Stop" onClick={onStop} className={`${filledRound} my-px`}>
+          <Square aria-hidden="true" size={16} className="fill-current" />
+        </SdkButton>
+      ) : (
+        value.trim() && (
+          <SdkButton aria-label="Send" onClick={send} className={`${filledRound} my-px`}>
+            <ArrowUp aria-hidden="true" size={22} strokeWidth={2.4} />
+          </SdkButton>
+        )
+      )}
+    </Field>
+  );
+}
+
+/** Looks like the box it opens, so the sheet appears to grow out of it. */
+export function AskBar({
+  label,
+  icon,
+  onOpen,
+  onTalk,
+}: {
+  label: string;
+  icon: ReactNode;
+  onOpen: () => void;
+  onTalk: () => void;
+}) {
+  return (
+    <div className="flex items-center rounded-full border border-field bg-paper p-[3px]">
+      <SdkButton
+        onClick={onOpen}
+        className="flex min-h-[46px] min-w-0 flex-1 items-center gap-2.5 rounded-full pl-3.5 text-left text-muted"
+      >
+        {icon} {label}
+      </SdkButton>
+      <SdkButton
+        aria-label="Say it instead"
+        onClick={onTalk}
+        className={`${roundButton} text-accent hover:bg-surface`}
+      >
+        <Mic aria-hidden="true" size={22} />
+      </SdkButton>
+    </div>
+  );
+}
+
+const chipClass =
+  "inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border border-field bg-surface px-4 font-semibold text-[0.9375rem] text-ink hover:bg-paper [&_svg]:shrink-0 [&_svg]:text-accent";
+
+export function Chip({ onPress, children }: { onPress: () => void; children: ReactNode }) {
+  return (
+    <SdkButton onClick={onPress} className={chipClass}>
+      {children}
+    </SdkButton>
+  );
+}
+
+export function ChipToggles<T extends string>({
+  label,
+  options,
+  selected,
+  onChange,
+}: {
+  label: string;
+  options: readonly { id: T; name: string; icon: LucideIcon }[];
+  selected: T[];
+  onChange: (ids: T[], pressed: T | undefined) => void;
+}) {
+  return (
+    <ToggleGroup
+      multiple
+      aria-label={label}
+      value={selected}
+      onValueChange={(ids) => {
+        const chosen = options.map(({ id }) => id).filter((id) => ids.includes(id));
+        onChange(
+          chosen,
+          chosen.find((id) => !selected.includes(id)),
+        );
+      }}
+      className="flex flex-wrap gap-2"
+    >
+      {options.map(({ id, name, icon: Icon }) => (
+        <Toggle
+          key={id}
+          value={id}
+          className={`${chipClass} data-pressed:border-accent data-pressed:bg-accent/15 data-pressed:text-accent`}
+        >
+          <Icon aria-hidden="true" size={18} /> {name}
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+/** A quiet line that opens to show what was looked up. */
+export function TraceFold({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <Collapsible className="min-w-0">
+      <CollapsibleTrigger className="group -mx-1 flex min-h-[44px] max-w-full items-center gap-2 rounded-lg px-1 text-left text-muted text-sm hover:text-ink">
+        {title}
+        <ChevronRight
+          aria-hidden="true"
+          size={16}
+          className="shrink-0 motion-safe:transition-transform group-data-open:rotate-90"
+        />
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="h-(--collapsible-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+        <div className="mb-2 ml-[7px] border-line border-l pl-4 text-muted text-sm">{children}</div>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
+export const jumpToLatest = (
+  <SdkButton
+    aria-label="Jump to the latest"
+    className="absolute bottom-2 left-1/2 grid size-[44px] -translate-x-1/2 place-items-center rounded-full border border-field bg-surface text-accent shadow-lg data-[active=false]:pointer-events-none data-[active=false]:opacity-0 motion-safe:transition-opacity"
+  >
+    <ArrowDown aria-hidden="true" size={20} />
+  </SdkButton>
+);
+
+/** Sits beside the page on a wide screen, so the page stays in use. */
+export function SidePanel({ title, intro, open, onOpenChange, children }: SheetProps) {
+  return (
+    <Dialog open={open} modal={false} onOpenChange={(next) => onOpenChange(next)}>
+      <DialogContent
+        initialFocus="content"
+        className="fixed inset-y-0 right-0 left-auto z-30 m-0 flex h-dvh max-h-none w-[25rem] flex-col border-line border-l bg-surface pt-5 text-ink shadow-scene outline-none dialog-motion"
+      >
+        {sheetHeading(
+          <DialogTitle className={sheetTitleClass}>{title}</DialogTitle>,
+          intro,
+          <DialogClose aria-label="Close" className={sheetCloseClass}>
+            {sheetClose}
+          </DialogClose>,
+        )}
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function WideDialog({ title, intro, open, onOpenChange, children }: SheetProps) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
+      <DialogContent
+        initialFocus="content"
+        className="fixed inset-0 m-auto dialog-motion flex h-[min(44rem,calc(100dvh-48px))] w-[min(64rem,calc(100vw-48px))] flex-col overflow-hidden rounded-3xl border border-line bg-surface pt-5 text-ink outline-none"
+      >
+        {sheetHeading(
+          <DialogTitle className={sheetTitleClass}>{title}</DialogTitle>,
+          intro,
+          <DialogClose aria-label="Close" className={sheetCloseClass}>
+            {sheetClose}
+          </DialogClose>,
+        )}
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function FullScreen({
+  title,
+  open,
+  onOpenChange,
+  start,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  start: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <DialogContent
+        initialFocus="content"
+        className="talk-sky dialog-motion fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col overflow-y-auto text-white outline-none"
+      >
+        <DialogTitle className="sr-only">{title}</DialogTitle>
+        <div className="flex shrink-0 items-center justify-between px-4 pt-[max(12px,env(safe-area-inset-top))]">
+          {start}
+          <DialogClose
+            aria-label="Close"
+            className="grid size-[48px] place-items-center rounded-full press-on-fill hover:bg-white/15 focus-visible:outline-sun"
+          >
+            <X aria-hidden="true" size={24} />
+          </DialogClose>
+        </div>
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function TalkButton({ onPress }: { onPress: () => void }) {
+  return (
+    <SdkButton aria-label="Talk to your day helper" onClick={onPress} className="talk-button">
+      <Mic aria-hidden="true" size={26} />
+    </SdkButton>
   );
 }

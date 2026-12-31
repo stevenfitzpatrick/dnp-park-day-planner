@@ -257,6 +257,12 @@ function preferencesOf({ trip, favouriteIds }: WhatsNextInput): Preferences {
   };
 }
 
+/** What the helper is told about today: the same facts the suggestion is made from. */
+export const factsFor = (input: WhatsNextInput) => ({
+  snapshot: toSnapshot(input, "no-repeats"),
+  preferences: preferencesOf(input),
+});
+
 function idOf({ decision }: Recommendation): string | null {
   switch (decision.kind) {
     case "activity":

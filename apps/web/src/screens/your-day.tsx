@@ -1,23 +1,34 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { Check, ChevronRight, Plus, Route } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { Link } from "react-router";
 import { useToday } from "../state/clock.ts";
 import { useTrip } from "../state/trip-context.tsx";
+import { useLook } from "../try-agent/settings.ts";
 import { Button } from "../ui/controls.tsx";
 import { Section } from "../ui/layout.tsx";
 import { markDone } from "./day-adding.tsx";
 import { ComingUpItems, DoneItems, ItemDetail, ItemPicture, useDayPlan } from "./day-items.tsx";
 import { QuickAdd } from "./quick-add.tsx";
 
+const PlanTogether = lazy(async () => ({
+  default: (await import("../try-agent/plan-together.tsx")).PlanTogether,
+}));
+
 function AddSomething({ primary = false }: { primary?: boolean }) {
   const today = useToday();
   const [isOpen, setOpen] = useState(false);
+  const look = useLook();
   return (
     <>
       <Button variant={primary ? "primary" : "secondary"} onClick={() => setOpen(true)}>
-        <Plus aria-hidden="true" size={20} /> Add something
+        <Plus aria-hidden="true" size={20} /> {look === "2" ? "Add or ask" : "Add something"}
       </Button>
+      {look === "4" && (
+        <Suspense>
+          <PlanTogether />
+        </Suspense>
+      )}
       <QuickAdd day={today} open={isOpen} onOpenChange={setOpen} />
     </>
   );
@@ -141,7 +152,7 @@ export function YourDay({ wide = false }: { wide?: boolean }) {
       icon={Route}
       action={
         wide && (
-          <div className="pr-2">
+          <div className="flex gap-2 pr-2">
             <AddSomething />
           </div>
         )
@@ -154,7 +165,7 @@ export function YourDay({ wide = false }: { wide?: boolean }) {
         {comingUp}
       </div>
       {!wide && (
-        <div className="mt-2 grid">
+        <div className="mt-2 grid gap-2">
           <AddSomething primary />
         </div>
       )}

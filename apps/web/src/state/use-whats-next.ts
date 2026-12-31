@@ -12,7 +12,13 @@ import type { Performance } from "./performances.ts";
 import { useRestaurantHours } from "./restaurants-on.ts";
 import { useTrip } from "./trip-context.tsx";
 import { resortWeather } from "./weather.ts";
-import { type DaySoFar, type WhatsNext, whatsNext } from "./whats-next.ts";
+import {
+  type DaySoFar,
+  factsFor,
+  type WhatsNext,
+  type WhatsNextInput,
+  whatsNext,
+} from "./whats-next.ts";
 
 function useDaySoFar(now: Instant, performances: Performance[]): DaySoFar {
   const { trip } = useTrip();
@@ -23,7 +29,7 @@ function useDaySoFar(now: Instant, performances: Performance[]): DaySoFar {
   return daySoFar(entries, bookings, today, now, nextStop, performances);
 }
 
-export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking: boolean } {
+function useInput(now: Instant): Omit<WhatsNextInput, "showingId"> | null {
   const { trip } = useTrip();
   const { rideIds: favouriteIds } = useFavourites();
   const { live, queues } = useLiveQueues();
@@ -35,27 +41,35 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
   const passedOver = usePassedOver(Date.parse(now));
   const performances = live.status === "known" ? (live.performances ?? []) : [];
   const day = useDaySoFar(now, performances);
-  const [showingId, setShowingId] = useState<string | null>(null);
 
   const isChecking =
     isLoading ||
     [hours, queues, weather, restaurants.hours].some(({ status }) => status === "checking");
-  const next = isChecking
-    ? null
-    : whatsNext({
-        now,
-        hours,
-        queues,
-        performances,
-        weather,
-        lands: restaurants.lands ?? [],
-        adultPriceOf: menus?.adultPriceOf ?? (() => null),
-        trip: trip.stage === "own" ? trip : null,
-        favouriteIds,
-        day,
-        passedOver,
-        showingId,
-      });
+  if (isChecking) return null;
+  return {
+    now,
+    hours,
+    queues,
+    performances,
+    weather,
+    lands: restaurants.lands ?? [],
+    adultPriceOf: menus?.adultPriceOf ?? (() => null),
+    trip: trip.stage === "own" ? trip : null,
+    favouriteIds,
+    day,
+    passedOver,
+  };
+}
+
+export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking: boolean } {
+  const input = useInput(now);
+  const [showingId, setShowingId] = useState<string | null>(null);
+  const next = input && whatsNext({ ...input, showingId });
   if (next && next.id !== showingId) setShowingId(next.id);
-  return { next, isChecking };
+  return { next, isChecking: input === null };
+}
+
+export function useFactsForHelper(now: Instant) {
+  const input = useInput(now);
+  return input && factsFor({ ...input, showingId: null });
 }

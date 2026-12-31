@@ -9,6 +9,7 @@
 @import "./tickets.css";
 @import "./skeleton.css";
 @import "./star-switch.css";
+@import "./try-agent/talk.css";
 
 /* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
@@ -142,7 +143,7 @@
     position: fixed;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     left: var(--edge);
-    width: calc(100% - 2 * var(--edge));
+    width: calc(100% - 2 * var(--edge) - var(--beside, 0px));
     padding: 5px;
     border: 1px solid var(--color-glass-edge);
     border-radius: 33px;

@@ -31,6 +31,12 @@ export function localApi(): Plugin {
       server.middlewares.use(async (incoming, outgoing, next) => {
         if (!incoming.url?.startsWith("/api/")) return next();
         try {
+          if (incoming.url === "/api/try-agent") {
+            const { answerHelper } = await import("../api/src/try-agent/route.ts");
+            const { answerNodeRequest } = await import("../api/src/node-listener.ts");
+            await answerNodeRequest(incoming, outgoing, "http://localhost", answerHelper);
+            return;
+          }
           started ??= start();
           const { answerNodeRequest, appUrl, answer } = await started;
           await answerNodeRequest(incoming, outgoing, appUrl, answer);

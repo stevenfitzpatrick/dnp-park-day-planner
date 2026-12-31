@@ -15,10 +15,13 @@ export async function answerNodeRequest(
   for await (const chunk of incoming) chunks.push(chunk);
   const { method = "GET", url = "/" } = incoming;
   const hasBody = method !== "GET" && method !== "HEAD";
+  const whoeverAsked = new AbortController();
+  outgoing.once("close", () => whoeverAsked.abort());
   const response = await answer(
     new Request(new URL(url, appUrl), {
       method,
       headers,
+      signal: whoeverAsked.signal,
       ...(hasBody && { body: Buffer.concat(chunks) }),
     }),
   );
@@ -26,5 +29,12 @@ export async function answerNodeRequest(
     if (name !== "set-cookie") outgoing.setHeader(name, value);
   outgoing.setHeader("set-cookie", response.headers.getSetCookie());
   outgoing.writeHead(response.status);
-  outgoing.end(Buffer.from(await response.arrayBuffer()));
+  const reader = response.body?.getReader();
+  try {
+    for (let part = await reader?.read(); part && !part.done; part = await reader?.read())
+      outgoing.write(part.value);
+  } catch (error) {
+    if (!whoeverAsked.signal.aborted) throw error;
+  }
+  outgoing.end();
 }

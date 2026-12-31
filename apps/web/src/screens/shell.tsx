@@ -1,6 +1,6 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import frenchFlag from "../assets/french-flag.svg";
 import { useCurrentTime, useToday } from "../state/clock.ts";
@@ -8,6 +8,7 @@ import { useScrolled } from "../state/scrolled.ts";
 import { loadStarsPaused, saveStarsPaused } from "../state/storage.ts";
 import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
 import { useTrip } from "../state/trip-context.tsx";
+import { isTryOut, useLook } from "../try-agent/settings.ts";
 import { Brand } from "../ui/brand.tsx";
 import { Notices, TabBarAdd } from "../ui/controls.tsx";
 import { focusPageHeading } from "../ui/focus.ts";
@@ -38,6 +39,13 @@ const pageTitles = new Map([
   ["/about", "About"],
 ]);
 
+const TryOutBar = lazy(async () => ({
+  default: (await import("../try-agent/try-out-bar.tsx")).TryOutBar,
+}));
+const TalkToIt = lazy(async () => ({
+  default: (await import("../try-agent/talk.tsx")).TalkToIt,
+}));
+
 export function Shell() {
   const { pathname, hash, key } = useLocation();
   const [loadedKey] = useState(key);
@@ -56,18 +64,32 @@ export function Shell() {
   useEffect(() => {
     if (isNewPage && key) focusPageHeading();
   }, [isNewPage, key]);
+  const look = useLook();
   return (
-    <div data-stars={starsPaused ? "paused" : "moving"} className="shell flex min-h-dvh flex-col">
+    <div
+      data-stars={starsPaused ? "paused" : "moving"}
+      className={`shell flex min-h-dvh flex-col ${look === "3" ? "[--beside:76px]" : ""}`}
+    >
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-3"
       >
         Skip to content
       </a>
+      {isTryOut && (
+        <Suspense>
+          <TryOutBar />
+        </Suspense>
+      )}
       {settingUp ? <SetupHeader still={starsPaused} /> : <Header still={starsPaused} />}
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
       </main>
+      {look === "3" && (
+        <Suspense>
+          <TalkToIt />
+        </Suspense>
+      )}
       <Notices />
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
     </div>

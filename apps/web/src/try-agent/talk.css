@@ -1,0 +1,67 @@
+@utility orb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-shine);
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--color-sun),
+    var(--color-sunset-middle) 48%,
+    #6a45d8 85%
+  );
+  box-shadow:
+    0 0 34px 6px rgb(238 111 166 / 0.55),
+    0 0 90px 24px rgb(154 123 255 / 0.4);
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-phase="listening"] {
+      animation: orb-breathe 1.8s ease-in-out infinite alternate;
+    }
+    &[data-phase="thinking"] > * {
+      animation: orb-turn 2.4s linear infinite;
+    }
+    &[data-phase="speaking"] {
+      animation: orb-breathe 0.6s ease-in-out infinite alternate;
+    }
+  }
+}
+
+@keyframes orb-breathe {
+  to {
+    scale: 1.08;
+  }
+}
+
+@keyframes orb-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@utility talk-sky {
+  color-scheme: dark;
+  background:
+    url("../assets/scene/stars.svg") left top / 720px auto,
+    linear-gradient(#0a0d2c, #2b2270 62%, #7a3f98);
+}
+
+@utility talk-button {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10;
+  display: grid;
+  width: 66px;
+  height: 66px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-shine);
+  background: radial-gradient(circle at 35% 30%, #d9860f, #c23a7a 48%, #6a45d8 85%);
+  box-shadow: var(--shadow-glass);
+
+  @variant phone {
+    right: max(16px, calc((100% - 34rem) / 2));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
