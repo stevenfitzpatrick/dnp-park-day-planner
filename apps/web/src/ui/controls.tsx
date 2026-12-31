@@ -471,7 +471,7 @@ export function TicketChoice<T extends string>({
   onChange,
 }: {
   label: string;
-  options: readonly { id: T; name: string; icon: LucideIcon }[];
+  options: readonly { id: T; name: string; shortName?: string; icon: LucideIcon }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -485,19 +485,27 @@ export function TicketChoice<T extends string>({
           const option = options.find((o) => o.id === id);
           if (option) onChange(option.id);
         }}
-        className="flex flex-wrap gap-1.5 @min-[30rem]:gap-2"
+        className="ticket-group flex flex-wrap gap-1.5 @min-[30rem]:gap-2"
       >
-        {options.map(({ id, name, icon: Icon }) => (
+        {options.map(({ id, name, shortName, icon: Icon }) => (
           <Toggle
             key={id}
             value={id}
+            {...(shortName && { "aria-label": name })}
             className="ticket data-pressed:ring-on-fill flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight @min-[30rem]:gap-3 @min-[30rem]:px-4 @min-[30rem]:text-base"
           >
             <ToggleIcon className="shrink-0">
               <Icon className="size-[16px] @min-[20rem]:size-[18px] @min-[30rem]:size-[24px]" />
             </ToggleIcon>
             <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-1 @min-[30rem]:pl-3">
-              {name}
+              {shortName ? (
+                <>
+                  <span className="full-name">{name}</span>
+                  <span className="short-name">{shortName}</span>
+                </>
+              ) : (
+                name
+              )}
             </span>
           </Toggle>
         ))}

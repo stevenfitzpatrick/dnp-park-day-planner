@@ -9,7 +9,7 @@ import { type Part, PartLink, partLooks } from "./today-parts.tsx";
 import { useTodaySummary } from "./today-summary.ts";
 
 const parts: Part[] = ["shows", "restaurants"];
-const publishBarHeight = publishHeight("--jump-bar-height");
+const publishBarHeight = publishHeight("--pinned-bar-height");
 
 export function TodayOnPhone() {
   const { trip } = useTrip();
@@ -18,10 +18,10 @@ export function TodayOnPhone() {
       <JumpBar />
       <ParkTimes />
       {trip.stage === "own" && <Bookings />}
-      <div id="shows" className="below-jump-bar">
+      <div id="shows" className="below-pinned-bar">
         <ShowTimes />
       </div>
-      <div id="restaurants" className="below-jump-bar">
+      <div id="restaurants" className="below-pinned-bar">
         <Restaurants />
       </div>
     </Stack>
@@ -32,7 +32,7 @@ function JumpBar() {
   const summary = useTodaySummary();
   const current = useSectionInView(parts);
   return (
-    <nav aria-label="On this page" ref={publishBarHeight} className="jump-bar">
+    <nav aria-label="On this page" ref={publishBarHeight} className="pinned-bar">
       <ul className="flex flex-wrap gap-1 rounded-[29px] border border-line bg-surface p-[5px] shadow-lg">
         {parts.map((part) => {
           const { name, icon: Icon } = partLooks[part];
