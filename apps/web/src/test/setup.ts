@@ -52,6 +52,10 @@ class SizesNeverChange implements ResizeObserver {
   disconnect() {}
 }
 
+const openPopups = document.createElement("style");
+openPopups.textContent = "[popover] { display: block !important }";
+document.head.append(openPopups);
+
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", SizesNeverChange);
   vi.stubGlobal("IntersectionObserver", EverythingOnScreen);
