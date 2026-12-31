@@ -3,6 +3,7 @@ import {
   daysBetween,
   formatDay,
   formatParisTime,
+  formatShortDay,
   formatTripLength,
   listDays,
   minutesBetween,
@@ -60,5 +61,6 @@ describe("calendar days", () => {
 
   it("names a day", () => {
     expect(formatDay("2026-06-10")).toBe("Wed 10 June");
+    expect(formatShortDay("2030-01-06")).toBe("6 Jan");
   });
 });

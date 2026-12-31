@@ -417,6 +417,28 @@ server as the park menus.
 **For the app:** the list is in `apps/web/src/data/hotel-restaurants.ts` and shows no opening hours, because
 the feed has none. The times printed on a menu are shown inside that menu.
 
+## Seasons
+
+Checked 31 December 2026. Official: [when to visit][off-when], [2027 look ahead][dpb-2027].
+
+The resort runs named seasons with their own shows, food and decorations.
+
+| Season                       | Dates                               |
+| ---------------------------- | ----------------------------------- |
+| Disney Halloween Festival    | 26 September to 1 November 2026     |
+| Disney Enchanted Christmas   | 7 November 2026 to 6 January 2027   |
+| 35 Years of Disneyland Paris | From 12 April 2027, no end date yet |
+
+- **Official:** the first two are Disney's names for the seasons. The third is the wording Disney uses for
+  the anniversary, which has not been given a season name.
+- Disney had not announced Halloween or Christmas dates for 2027 on that day.
+- ThemeParks.wiki does not supply seasons. Its park schedule holds only hours and Extra Magic Time, for
+  about 30 days.
+
+**For the app:** the list is typed by hand in `apps/web/src/data/seasons.ts`, in the order the seasons
+start. It names the season on the Now screen and decorates the castle. Add each season when Disney
+announces it, and the anniversary's end date. When two overlap, the one that started last is shown.
+
 ## Shows and fireworks
 
 Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Reported:
@@ -518,4 +540,6 @@ Descriptions are one short line in our own words. A show we have not typed names
 [je-restaurants]: https://julieears.com/en/restaurants/
 [menu-hyperion]: https://media.disneylandparis.com/d4th/en-gb/images/P1DR01_cafe-hyperion.pdf
 [je-toad]: https://julieears.com/en/restaurants/toad-hall-restaurant/
+[off-when]: https://www.disneyholidays.co.uk/disneyland-paris/planning-holiday/when-to-visit
+[dpb-2027]: https://disneyparksblog.com/dlp/disneyland-paris-2027-dates-and-details/
 [off-viewing]: https://www.disneylandparis.com/en-usd/entertainment/reserved-viewing-area
