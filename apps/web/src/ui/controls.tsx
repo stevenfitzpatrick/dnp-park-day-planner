@@ -253,7 +253,7 @@ export function DetailsPopover({
         align={align}
         sideOffset={8}
         collisionPadding={12}
-        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-card text-ink shadow-scene outline-none transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
+        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-card text-ink shadow-scene outline-none popover-motion"
       >
         <PopoverTitle className="mb-3 font-bold text-title">{title}</PopoverTitle>
         {children}
@@ -536,8 +536,8 @@ export function ConfirmButton({
       >
         {label}
       </AlertDialogTrigger>
-      <AlertDialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
-      <AlertDialogContent className="fixed inset-0 m-auto h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-card text-ink">
+      <AlertDialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
+      <AlertDialogContent className="fixed inset-0 m-auto dialog-motion h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-card text-ink">
         <AlertDialogTitle className="font-bold text-title text-xl">{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
         <div className="flex flex-wrap justify-end gap-2 pt-2">
@@ -571,10 +571,10 @@ export function GuideDialog({
       }}
     >
       <DialogTrigger className={buttonClass("quiet")}>{title}</DialogTrigger>
-      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-scroller rounded-3xl border border-line bg-surface p-card text-ink outline-none"
+        className="fixed inset-0 m-auto dialog-motion h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-scroller rounded-3xl border border-line bg-surface p-card text-ink outline-none"
       >
         <DialogTitle className="font-bold text-title text-xl">{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -638,10 +638,10 @@ export function PagedPanelLink({
   return (
     <Dialog>
       <DialogTrigger className={triggerClass}>{trigger}</DialogTrigger>
-      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className={`fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
+        className={`fixed inset-0 m-auto dialog-motion max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
       >
         <Tabs defaultValue={first.id}>
           <div className="tall:sticky top-0 z-10 bg-surface pt-[16px] pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pl-card">
@@ -697,10 +697,10 @@ export function PagedPanelLink({
 function PanelContent({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] rounded-scroller border border-line bg-surface p-card text-ink outline-none rounded-3xl"
+        className="fixed inset-0 m-auto dialog-motion h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] rounded-scroller border border-line bg-surface p-card text-ink outline-none rounded-3xl"
       >
         <div className="mb-2 flex items-start justify-between gap-3">
           <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
@@ -721,7 +721,7 @@ export const inputBox =
   "min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface group-data-invalid/field:border-2 group-data-invalid/field:border-bad";
 
 export const popupBox =
-  "z-50 border border-line bg-surface text-ink shadow-scene outline-none [--sheet-backdrop:rgb(0_0_0/0.6)] data-[presentation=popover]:rounded-3xl data-[presentation=sheet]:rounded-t-3xl data-[presentation=sheet]:pb-[max(24px,env(safe-area-inset-bottom))]";
+  "z-50 border border-line bg-surface text-ink shadow-scene outline-none [--sheet-backdrop:rgb(0_0_0/0.6)] data-[presentation=popover]:popover-motion data-[presentation=popover]:rounded-3xl data-[presentation=sheet]:rounded-t-3xl data-[presentation=sheet]:pb-[max(24px,env(safe-area-inset-bottom))]";
 
 export type InputProps = {
   label: string;

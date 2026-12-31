@@ -78,6 +78,7 @@ test("someone can delete their account, and needs a new invite to return", async
   await expect(page.getByRole("alertdialog", { name: "Delete your account?" })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("alertdialog")).toBeHidden();
   await expect(remove).toBeFocused();
 
   await page.context().setOffline(true);
