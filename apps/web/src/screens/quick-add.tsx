@@ -1,9 +1,8 @@
 import { formatDay } from "@planner/planning-engine";
 import { lazy, Suspense } from "react";
 import { useToday } from "../state/clock.ts";
-import { useWideScreen } from "../state/wide-screen.ts";
 import { useLook } from "../try-agent/settings.ts";
-import { BottomSheet, TallDialog } from "../ui/controls.tsx";
+import { SheetOrDialog } from "../ui/controls.tsx";
 import { useQuestion } from "./day-adding.tsx";
 import { DidNotLoadHere } from "./later.tsx";
 
@@ -39,9 +38,8 @@ function PlainQuickAdd({ day, open, onOpenChange }: QuickAddProps) {
     : isToday
       ? "What have you just done?"
       : `Add to ${formatDay(day)}`;
-  const Sheet = useWideScreen() ? TallDialog : BottomSheet;
   return (
-    <Sheet
+    <SheetOrDialog
       title={title}
       intro={
         asksDay
@@ -54,6 +52,6 @@ function PlainQuickAdd({ day, open, onOpenChange }: QuickAddProps) {
       <Suspense>
         <QuickAddList day={day} onAdded={() => onOpenChange(false)} />
       </Suspense>
-    </Sheet>
+    </SheetOrDialog>
   );
 }

@@ -1,8 +1,7 @@
 import { Route, Utensils } from "lucide-react";
 import { Suspense, useState } from "react";
 import { QuickAddList } from "../screens/quick-add.tsx";
-import { useWideScreen } from "../state/wide-screen.ts";
-import { BottomSheet, Button, Chip, TallDialog } from "../ui/controls.tsx";
+import { Button, Chip, SheetOrDialog } from "../ui/controls.tsx";
 import { AskBox, Conversation, SheetFoot } from "./conversation.tsx";
 import { useHelper } from "./helper.ts";
 import { HelperStar } from "./star.tsx";
@@ -20,14 +19,13 @@ export function AddOrAsk({
 }) {
   const helper = useHelper();
   const [draft, setDraft] = useState("");
-  const Sheet = useWideScreen() ? TallDialog : BottomSheet;
   const hasStarted = helper.messages.length > 0;
   const change = (isOpen: boolean) => {
     onOpenChange(isOpen);
     if (!isOpen) voice.stop();
   };
   return (
-    <Sheet
+    <SheetOrDialog
       title="Add or ask"
       intro={hasStarted ? "" : "Type a name to add it, or say what you want."}
       open={open}
@@ -73,6 +71,6 @@ export function AddOrAsk({
           </Suspense>
         </>
       )}
-    </Sheet>
+    </SheetOrDialog>
   );
 }

@@ -29,13 +29,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
-import {
-  Drawer,
-  DrawerBackdrop,
-  DrawerClose,
-  DrawerContent,
-  DrawerTitle,
-} from "@ui-sdk/react/drawer";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
@@ -774,68 +767,45 @@ export function Panel({
   );
 }
 
-type SheetProps = {
+/** A sheet from the bottom on a phone, a centred dialog everywhere else. */
+export function SheetOrDialog({
+  title,
+  intro,
+  open,
+  onOpenChange,
+  children,
+}: {
   title: string;
   intro: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
-};
-
-const sheetHeading = (title: ReactNode, intro: string, close: ReactNode) => (
-  <div className="flex items-start gap-3 px-card pb-3">
-    <div className="min-w-0 flex-1">
-      {title}
-      <p className="text-muted">{intro}</p>
-    </div>
-    {close}
-  </div>
-);
-const sheetTitleClass = "font-bold text-title text-xl leading-tight";
-const sheetCloseClass =
-  "-mt-1.5 -mr-1.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper";
-const sheetClose = <X aria-hidden="true" size={22} />;
-
-export function BottomSheet({ title, intro, open, onOpenChange, children }: SheetProps) {
+}) {
   return (
-    <Drawer open={open} onOpenChange={(next) => onOpenChange(next)}>
-      <DrawerBackdrop className="bg-black/60" />
-      <DrawerContent
-        initialFocus="content"
-        className="flex h-[min(42rem,88dvh)] w-full flex-col rounded-t-[28px] bg-surface text-ink outline-none after:absolute after:inset-x-0 after:top-full after:h-[50dvh] after:bg-surface"
-      >
-        <span
-          aria-hidden="true"
-          className="mx-auto mt-2 mb-3 h-[4px] w-[36px] shrink-0 rounded-full bg-line"
-        />
-        {sheetHeading(
-          <DrawerTitle className={sheetTitleClass}>{title}</DrawerTitle>,
-          intro,
-          <DrawerClose aria-label="Close" className={sheetCloseClass}>
-            {sheetClose}
-          </DrawerClose>,
-        )}
-        {children}
-      </DrawerContent>
-    </Drawer>
-  );
-}
-
-export function TallDialog({ title, intro, open, onOpenChange, children }: SheetProps) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
+    <Dialog presentation="auto" open={open} onOpenChange={(next) => onOpenChange(next)}>
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto dialog-motion flex h-[min(42rem,calc(100dvh-32px))] w-[min(32rem,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl border border-line bg-surface pt-5 text-ink outline-none"
+        className="group/sheet flex flex-col bg-surface text-left text-ink outline-none data-[presentation=dialog]:fixed data-[presentation=dialog]:inset-0 data-[presentation=dialog]:m-auto data-[presentation=dialog]:h-[min(42rem,calc(100dvh-32px))] data-[presentation=sheet]:h-[min(42rem,88dvh)] data-[presentation=dialog]:w-[min(32rem,calc(100vw-32px))] data-[presentation=sheet]:max-h-(--available-height) data-[presentation=dialog]:overflow-hidden data-[presentation=dialog]:rounded-3xl data-[presentation=sheet]:rounded-t-[28px] data-[presentation=dialog]:border data-[presentation=dialog]:border-line data-[presentation=dialog]:pt-5 data-[presentation=dialog]:dialog-motion"
       >
-        {sheetHeading(
-          <DialogTitle className={sheetTitleClass}>{title}</DialogTitle>,
-          intro,
-          <DialogClose aria-label="Close" className={sheetCloseClass}>
-            {sheetClose}
-          </DialogClose>,
-        )}
+        <span
+          aria-hidden="true"
+          className="mx-auto mt-2 mb-3 h-[4px] w-[36px] shrink-0 rounded-full bg-line group-data-[presentation=dialog]/sheet:hidden"
+        />
+        <div className="flex items-start gap-3 px-card pb-3">
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="font-bold text-title text-xl leading-tight">
+              {title}
+            </DialogTitle>
+            <DialogDescription className="text-muted">{intro}</DialogDescription>
+          </div>
+          <DialogClose
+            aria-label="Close"
+            className="-mt-1.5 -mr-1.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+          >
+            <X aria-hidden="true" size={22} />
+          </DialogClose>
+        </div>
         {children}
       </DialogContent>
     </Dialog>
@@ -1369,6 +1339,29 @@ export const jumpToLatest = (
   </SdkButton>
 );
 
+type SheetProps = {
+  title: string;
+  intro: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+};
+
+const sheetHeading = (title: string, intro: string) => (
+  <div className="flex items-start gap-3 px-card pb-3">
+    <div className="min-w-0 flex-1">
+      <DialogTitle className="font-bold text-title text-xl leading-tight">{title}</DialogTitle>
+      <p className="text-muted">{intro}</p>
+    </div>
+    <DialogClose
+      aria-label="Close"
+      className="-mt-1.5 -mr-1.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+    >
+      <X aria-hidden="true" size={22} />
+    </DialogClose>
+  </div>
+);
+
 /** Sits beside the page on a wide screen, so the page stays in use. */
 export function SidePanel({ title, intro, open, onOpenChange, children }: SheetProps) {
   return (
@@ -1377,13 +1370,7 @@ export function SidePanel({ title, intro, open, onOpenChange, children }: SheetP
         initialFocus="content"
         className="fixed inset-y-0 right-0 left-auto z-30 m-0 flex h-dvh max-h-none w-[25rem] flex-col border-line border-l bg-surface pt-5 text-ink shadow-scene outline-none dialog-motion"
       >
-        {sheetHeading(
-          <DialogTitle className={sheetTitleClass}>{title}</DialogTitle>,
-          intro,
-          <DialogClose aria-label="Close" className={sheetCloseClass}>
-            {sheetClose}
-          </DialogClose>,
-        )}
+        {sheetHeading(title, intro)}
         {children}
       </DialogContent>
     </Dialog>
@@ -1398,13 +1385,7 @@ export function WideDialog({ title, intro, open, onOpenChange, children }: Sheet
         initialFocus="content"
         className="fixed inset-0 m-auto dialog-motion flex h-[min(44rem,calc(100dvh-48px))] w-[min(64rem,calc(100vw-48px))] flex-col overflow-hidden rounded-3xl border border-line bg-surface pt-5 text-ink outline-none"
       >
-        {sheetHeading(
-          <DialogTitle className={sheetTitleClass}>{title}</DialogTitle>,
-          intro,
-          <DialogClose aria-label="Close" className={sheetCloseClass}>
-            {sheetClose}
-          </DialogClose>,
-        )}
+        {sheetHeading(title, intro)}
         {children}
       </DialogContent>
     </Dialog>

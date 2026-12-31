@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useWideScreen } from "../state/wide-screen.ts";
-import { AskBar, BottomSheet, SidePanel } from "../ui/controls.tsx";
+import { AskBar, SheetOrDialog, SidePanel } from "../ui/controls.tsx";
 import { AskBox, Conversation, SheetFoot, Starters } from "./conversation.tsx";
 import { useHelper } from "./helper.ts";
 import { HelperStar } from "./star.tsx";
@@ -10,7 +10,7 @@ import { voice } from "./voice.ts";
 export function AskOnCard() {
   const [isOpen, setOpen] = useState(false);
   const helper = useHelper();
-  const Sheet = useWideScreen() ? SidePanel : BottomSheet;
+  const Sheet = useWideScreen() ? SidePanel : SheetOrDialog;
   const hasStarted = helper.messages.length > 0;
   return (
     <div className="border-line border-t pt-4 desk:lg:col-span-2">

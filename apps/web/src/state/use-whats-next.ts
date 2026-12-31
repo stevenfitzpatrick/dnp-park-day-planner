@@ -29,7 +29,10 @@ function useDaySoFar(now: Instant, performances: Performance[]): DaySoFar {
   return daySoFar(entries, bookings, today, now, nextStop, performances);
 }
 
-function useInput(now: Instant): Omit<WhatsNextInput, "showingId"> | null {
+function useInput(now: Instant): {
+  input: Omit<WhatsNextInput, "showingId"> | null;
+  isLoading: boolean;
+} {
   const { trip } = useTrip();
   const { rideIds: favouriteIds } = useFavourites();
   const { live, queues } = useLiveQueues();
@@ -42,34 +45,38 @@ function useInput(now: Instant): Omit<WhatsNextInput, "showingId"> | null {
   const performances = live.status === "known" ? (live.performances ?? []) : [];
   const day = useDaySoFar(now, performances);
 
-  const isChecking =
-    isLoading ||
-    [hours, queues, weather, restaurants.hours].some(({ status }) => status === "checking");
-  if (isChecking) return null;
-  return {
-    now,
-    hours,
-    queues,
-    performances,
-    weather,
-    lands: restaurants.lands ?? [],
-    adultPriceOf: menus?.adultPriceOf ?? (() => null),
-    trip: trip.stage === "own" ? trip : null,
-    favouriteIds,
-    day,
-    passedOver,
-  };
+  const isWaitingForFeeds = [hours, queues, weather, restaurants.hours].some(
+    ({ status }) => status === "checking",
+  );
+  const input = isWaitingForFeeds
+    ? null
+    : {
+        now,
+        hours,
+        queues,
+        performances,
+        weather,
+        lands: restaurants.lands ?? [],
+        adultPriceOf: menus?.adultPriceOf ?? (() => null),
+        trip: trip.stage === "own" ? trip : null,
+        favouriteIds,
+        day,
+        passedOver,
+      };
+  return { input, isLoading };
 }
 
 export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking: boolean } {
-  const input = useInput(now);
+  const { input, isLoading } = useInput(now);
   const [showingId, setShowingId] = useState<string | null>(null);
-  const next = input && whatsNext({ ...input, showingId });
+  const answer = input && whatsNext({ ...input, showingId });
+  const needsPrices = isLoading && answer?.result.decision.kind === "meal";
+  const next = needsPrices ? null : answer;
   if (next && next.id !== showingId) setShowingId(next.id);
-  return { next, isChecking: input === null };
+  return { next, isChecking: input === null || needsPrices };
 }
 
 export function useFactsForHelper(now: Instant) {
-  const input = useInput(now);
+  const { input } = useInput(now);
   return input && factsFor({ ...input, showingId: null });
 }

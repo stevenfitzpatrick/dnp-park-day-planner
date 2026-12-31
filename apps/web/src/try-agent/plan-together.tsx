@@ -5,7 +5,7 @@ import { useDayPlan } from "../screens/day-items.tsx";
 import { useToday } from "../state/clock.ts";
 import type { DayItem } from "../state/day-plan.ts";
 import { useWideScreen } from "../state/wide-screen.ts";
-import { BottomSheet, Button, Chip, IconButton, WideDialog } from "../ui/controls.tsx";
+import { Button, Chip, IconButton, SheetOrDialog, WideDialog } from "../ui/controls.tsx";
 import { addIdeas } from "./add-ideas.ts";
 import { AskBox, Conversation, SheetFoot } from "./conversation.tsx";
 import { type Helper, type Idea, ideaIdsOf, ideasIn, useHelper } from "./helper.ts";
@@ -16,7 +16,7 @@ import { voice } from "./voice.ts";
 export function PlanTogether() {
   const [isOpen, setOpen] = useState(false);
   const isWide = useWideScreen();
-  const Sheet = isWide ? WideDialog : BottomSheet;
+  const Sheet = isWide ? WideDialog : SheetOrDialog;
   return (
     <>
       <Button onClick={() => setOpen(true)}>

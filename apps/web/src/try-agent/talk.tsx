@@ -1,7 +1,6 @@
 import { Keyboard, Square } from "lucide-react";
 import { useState } from "react";
-import { useWideScreen } from "../state/wide-screen.ts";
-import { BottomSheet, Button, FullScreen, TalkButton, TallDialog } from "../ui/controls.tsx";
+import { Button, FullScreen, SheetOrDialog, TalkButton } from "../ui/controls.tsx";
 import { AskBox, Busy, Conversation, NotSent, Offered, SheetFoot } from "./conversation.tsx";
 import { type Helper, openQuestionIn, textOf, useHelper } from "./helper.ts";
 import { HelperStar } from "./star.tsx";
@@ -17,7 +16,6 @@ const phrases = [
 export function TalkToIt() {
   const helper = useHelper();
   const [view, setView] = useState<"closed" | "talking" | "text">("closed");
-  const Sheet = useWideScreen() ? TallDialog : BottomSheet;
   const close = () => {
     voice.stop();
     setView("closed");
@@ -48,7 +46,7 @@ export function TalkToIt() {
       >
         <Talking helper={helper} />
       </FullScreen>
-      <Sheet
+      <SheetOrDialog
         title={helper.messages.length > 0 ? "What we talked about" : "Your day helper"}
         intro=""
         open={view === "text"}
@@ -58,7 +56,7 @@ export function TalkToIt() {
         <SheetFoot>
           <AskBox helper={helper} label="Type, or tap to talk" />
         </SheetFoot>
-      </Sheet>
+      </SheetOrDialog>
     </>
   );
 }

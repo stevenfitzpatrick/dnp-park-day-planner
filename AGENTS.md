@@ -4,6 +4,9 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 
 ## Commands
 
+- Run `pnpm install` first in every new cloud session. It also adds UI SDK's own skill, which is not
+  committed because it comes with the installed version. If `ui-sdk` is not in your skill list after
+  that, read `.claude/skills/ui-sdk/SKILL.md` directly.
 - `pnpm check` must pass before every push. Run `pnpm test:e2e` too when screens change.
 - In Claude Code cloud sessions Chromium is preinstalled:
   `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm test:e2e --trace off`.
@@ -36,13 +39,18 @@ notice, that a unit or component test can't catch.
 
 - TypeScript strict. No `any`, no unchecked casts. Parse outside data with Zod at the boundary.
 - Use `type`, not `interface`. Biome enforces it.
-- Build every control (button, field, picker, dropdown, dialog, popup) from UI SDK. Load the `ui-sdk`
-  skill before adding or changing one. Never use a bare `<button>`, `<input>`, `<select>` or
-  `<dialog>`. If UI SDK has no part for the job, ask the owner first.
+- UI SDK comes first in all UI work. Load the `ui-sdk` skill before you start, and build every control
+  (button, field, picker, dropdown, dialog, popup) from its components. Look through its behaviours and
+  utilities (focus, keys, announcements, sheets) before writing your own. Never use a bare `<button>`,
+  `<input>`, `<select>` or `<dialog>`. If UI SDK has no part for the job, ask the owner first.
 - Only `controls.tsx` and `date-and-number-fields.tsx` in `apps/web/src/ui` import UI SDK. The second
   keeps the calendar and number boxes out of the first download, so only screens loaded later may
-  import it. UI SDK is in beta; its docs for the installed
-  version are in `apps/web/node_modules/@ui-sdk/react/docs/`.
+  import it.
+- This project uses React and UI SDK, which is in beta. Read
+  `apps/web/node_modules/@ui-sdk/react/docs/llms.txt` to see what the installed version has, then the
+  page for each part you use. For a custom component, read the relevant sections of `core.md` and
+  `rendering.md` in the same folder, start with one small working example, and test its keys and focus
+  with `@ui-sdk/core/testing`. UI SDK's own parts are already tested, so test only how we use them.
 - Give every card and pop-up `p-card`, and a tappable row inside one `card-row`, so all text starts on
   the same line as the card's heading. Leave 16 px (`gap-4`) between a round picture and its text.
 - Use the named colours in `apps/web/src/styles.css`, never raw ones such as `bg-white`, so dark mode
