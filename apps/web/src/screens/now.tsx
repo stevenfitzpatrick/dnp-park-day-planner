@@ -15,6 +15,7 @@ import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
 import { OpeningWeather } from "./opening-weather.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
 import { ParkVibes } from "./park-vibes.tsx";
+import { SeasonTag } from "./season-tag.tsx";
 import { ShowTimes } from "./show-times.tsx";
 import { FirstRide, Suggestion } from "./suggestion.tsx";
 
@@ -60,10 +61,16 @@ export function NowScreen() {
       <Hero size="home" mood={magicTime ? "opening-soon" : closed?.mood}>
         <div className={`space-y-1 desk:space-y-2 ${settling}`}>
           <Countdown />
-          <h1 tabIndex={-1} className="flex items-center gap-2 font-semibold text-lg desk:text-xl">
-            {MoodIcon && <MoodIcon aria-hidden="true" size={22} className="shrink-0" />}
-            {words?.label ?? "What next?"}
-          </h1>
+          <div className="flex flex-wrap-reverse items-center gap-x-4 gap-y-2">
+            <h1
+              tabIndex={-1}
+              className="flex items-center gap-2 font-semibold text-lg phone:min-w-full desk:text-xl"
+            >
+              {MoodIcon && <MoodIcon aria-hidden="true" size={22} className="shrink-0" />}
+              {words?.label ?? "What next?"}
+            </h1>
+            <SeasonTag />
+          </div>
           <h2
             id="answer"
             ref={headingRef}
