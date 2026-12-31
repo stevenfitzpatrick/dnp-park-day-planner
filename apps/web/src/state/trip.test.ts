@@ -11,6 +11,7 @@ import { loadTrip, saveTrip } from "./storage.ts";
 import {
   type Booking,
   bookingPartySize,
+  newBookingDay,
   newTrip,
   nextBookingToday,
   onToday,
@@ -116,6 +117,13 @@ describe("a family's own trip", () => {
     const grown = tripReducer(ownTrip, { type: "set-party-size", kind: "child", count: 3 });
     expect(bookingPartySize(grown.plan, dinner)).toBe(5);
     expect(bookingPartySize(grown.plan, { ...dinner, kind: "character-meal" })).toBe(4);
+  });
+
+  it("starts a new booking on a day of the trip", () => {
+    expect(newBookingDay(run(visit))).toBe(first);
+    expect(newBookingDay(onToday(ownTrip, "2027-01-04"))).toBe(first);
+    expect(newBookingDay(onToday(ownTrip, middle))).toBe(middle);
+    expect(newBookingDay(onToday(ownTrip, last))).toBe(last);
   });
 
   it("plans only around today's bookings", () => {

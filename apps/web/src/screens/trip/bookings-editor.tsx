@@ -17,7 +17,7 @@ import {
   restaurants,
   shows,
 } from "../../data/places.ts";
-import { type Booking, bookingPartySize } from "../../state/trip.ts";
+import { type Booking, bookingPartySize, newBookingDay } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Button, ConfirmButton, SelectField, TextField } from "../../ui/controls.tsx";
 import { NumberField, TimeField } from "../../ui/date-and-number-fields.tsx";
@@ -211,7 +211,7 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
           {kindOrder.map((kind) => (
             <Button
               key={kind}
-              onClick={() => open(newDraft(kind, trip.day, trip.plan.party.length))}
+              onClick={() => open(newDraft(kind, newBookingDay(trip), trip.plan.party.length))}
             >
               <Plus aria-hidden="true" size={18} /> {kinds[kind].add}
             </Button>

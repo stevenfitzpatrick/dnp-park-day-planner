@@ -628,7 +628,12 @@ describe("Adding a trip", () => {
     expect(await screen.findByText("Saved Bistrot Chez Rémy.")).toHaveFocus();
     expect(screen.getByText(/18:30, Worlds of Pixar, Disney Adventure World, for 3/)).toBeVisible();
     expect(loadTrip().plan.bookings).toMatchObject([
-      { kind: "meal", durationMinutes: 60, arrivalBufferMinutes: 10 },
+      {
+        kind: "meal",
+        startsAt: expect.stringContaining(day(10)),
+        durationMinutes: 60,
+        arrivalBufferMinutes: 10,
+      },
     ]);
     await press(user, "See my plan");
     await user.click(await screen.findByRole("link", { name: "Now" }));
