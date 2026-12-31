@@ -1153,6 +1153,26 @@ test(
   },
 );
 
+test("the park tickets stay in reach down the ride list, and a new park starts at its top", async ({
+  page,
+}) => {
+  await page.goto("/rides");
+  const ticket = page.getByRole("button", { name: "Adventure World" });
+  const heading = page.getByRole("heading", { name: "Queue times" });
+  await expect(ticket).toBeVisible();
+  await expect(page.getByRole("heading", { name: "About this list" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(heading).not.toBeInViewport();
+  await ticket.tap();
+  await expect(ticket).toHaveAttribute("aria-pressed", "true");
+  const gapBetween = async () => {
+    const [bar, title] = [await ticket.boundingBox(), await heading.boundingBox()];
+    return bar && title ? title.y - bar.y - bar.height : Number.NaN;
+  };
+  await expect.poll(gapBetween).toBeGreaterThan(0);
+  await expect(heading).toBeInViewport({ ratio: 1 });
+});
+
 test("keyboard focus is never hidden behind the header or tabs", async ({ page }) => {
   await page.goto("/playground");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -1650,7 +1670,7 @@ test.describe("Today on a phone", () => {
     const edges = () =>
       page.evaluate(() => {
         const header = document.querySelector("header")?.getBoundingClientRect().bottom;
-        const nav = document.querySelector("nav.jump-bar")?.getBoundingClientRect().top;
+        const nav = document.querySelector("nav.pinned-bar")?.getBoundingClientRect().top;
         return Math.abs((header ?? 0) - (nav ?? 1000));
       });
     await expect.poll(edges).toBeLessThan(2);

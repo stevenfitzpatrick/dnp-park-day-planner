@@ -67,12 +67,22 @@ export const useSectionInView = (ids: string[]) =>
     useCallback(() => jump?.id ?? sectionAtReadingLine(ids), [ids]),
   );
 
+function scrollTopFor(section: HTMLElement) {
+  const clearOfHeader = Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+  const wanted = section.getBoundingClientRect().top + window.scrollY - clearOfHeader;
+  return Math.round(Math.min(furthestScroll(), Math.max(0, wanted)));
+}
+
+/** For content that has just been swapped: goes back to its start, unless that is still to come. */
+export function returnToStart(section: HTMLElement) {
+  const top = scrollTopFor(section);
+  if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
+}
+
 export function jumpToSection(id: string) {
   const section = document.getElementById(id);
   if (!section) return;
-  const clearOfHeader = Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
-  const wanted = section.getBoundingClientRect().top + window.scrollY - clearOfHeader;
-  const top = Math.round(Math.min(furthestScroll(), Math.max(0, wanted)));
+  const top = scrollTopFor(section);
   jump = { id, top, arrived: isAt(top) };
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
