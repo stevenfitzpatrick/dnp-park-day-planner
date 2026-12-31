@@ -176,7 +176,7 @@ function ShowRow({
 }) {
   const about = showFacts(show.code)?.about;
   return (
-    <li className="grid grid-cols-[4.5rem_1fr] items-start gap-x-3 gap-y-1.5 border-line border-t px-1 py-3 first:border-t-0 @min-[38rem]:grid-cols-[5.5rem_1.2fr_1fr] @min-[38rem]:items-center">
+    <li className="grid grid-cols-[4.25rem_1fr] items-start gap-x-2 gap-y-1.5 border-line border-t px-1 py-3 first:border-t-0 @min-[38rem]:grid-cols-[5.5rem_1.2fr_1fr] @min-[38rem]:gap-x-3 @min-[38rem]:items-center">
       <div className="tabular-nums">
         <p className="font-bold text-xl leading-tight">{formatParisTime(show.next)}</p>
         {countdown}
@@ -235,11 +235,18 @@ const parkColours: ReadonlyMap<string, string> = new Map([
 
 function Place({ show }: { show: DayShow }) {
   const id = parks.find(({ name }) => name === show.park)?.id ?? "";
+  const ticket = parkTickets.get(id);
   const venue = showFacts(show.code)?.venue;
   return (
     <p className="text-muted text-sm">
-      <span className={`font-bold ${parkColours.get(id) ?? ""}`}>
-        {parkTickets.get(id)?.name ?? "Park unknown"}
+      <span className={`whitespace-nowrap font-bold ${parkColours.get(id) ?? ""}`}>
+        {ticket && (
+          <ticket.icon
+            aria-hidden="true"
+            className="mr-0.5 inline-block size-[16px] align-[-3px]"
+          />
+        )}
+        {ticket?.name ?? "Park unknown"}
       </span>
       {venue && ` · ${venue}`}
     </p>
