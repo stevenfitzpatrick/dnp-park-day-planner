@@ -128,12 +128,11 @@ function ALaCarte({ menu }: { menu: Menu }) {
 
 function DishList({ dishes }: { dishes: Dish[] }) {
   return (
-    <ul>
+    <ul className="divide-y divide-line">
       {dishes.map(({ name, price }) => (
-        <li key={name} className="flex items-baseline gap-2 py-2">
+        <li key={name} className="flex items-baseline justify-between gap-4 py-3">
           <span className="min-w-0 text-pretty">{name}</span>{" "}
-          <span aria-hidden="true" className="dish-dots" />
-          <span className="max-w-1/2 shrink-0 text-right font-semibold tabular-nums">
+          <span className="max-w-1/2 shrink-0 text-right font-semibold">
             {price ? (
               formatPrice(price)
             ) : (
