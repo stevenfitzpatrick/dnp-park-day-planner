@@ -97,6 +97,13 @@ describe("reading the queues", () => {
     });
   });
 
+  it("uses the popular English name for a ride we know, whatever the feed calls it", () => {
+    const pinocchio = "594dabd8-ddc1-4835-aafa-f654e10ed2db";
+    expect(read(ride({ id: pinocchio, name: "Les Voyages de Pinocchio" }))).toMatchObject({
+      rides: [{ name: "Pinocchio's Daring Journey" }],
+    });
+  });
+
   it("leaves out shows, walk-throughs and entries it cannot read", () => {
     const [walkThrough] = notRideIds;
     expect(

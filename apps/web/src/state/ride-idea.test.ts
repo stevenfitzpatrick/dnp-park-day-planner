@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rideNames } from "../data/ride-facts.ts";
 import type { ParkHours } from "./park-hours.ts";
 import type { Queue, QueuesNow } from "./queues.ts";
 import { rideIdea } from "./ride-idea.ts";
@@ -12,7 +13,7 @@ const RAILROAD = "a5afa85c-ee58-4f47-8626-fa4057e7d266";
 
 const open = (id: string, waitMinutes: number | null, parkId = "disneyland-park"): Queue => ({
   id,
-  name: id,
+  name: rideNames.get(id) ?? id,
   parkId,
   status: "open",
   waitMinutes,

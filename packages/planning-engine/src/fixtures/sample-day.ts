@@ -27,7 +27,7 @@ const ride = (
 });
 
 const extraActivities: Activity[] = [
-  ride("carousel", "Le Carrousel de Lancelot", "fantasyland", 3, "outdoor"),
+  ride("carousel", "Lancelot's Carousel", "fantasyland", 3, "outdoor"),
   ride("tea-cups", "Mad Hatter's Tea Cups", "fantasyland", 3, "outdoor"),
   ride("pirates", "Pirates of the Caribbean", "adventureland", 10, "indoor"),
   ride("big-thunder", "Big Thunder Mountain", "frontierland", 4, "outdoor", 102, "thrill"),

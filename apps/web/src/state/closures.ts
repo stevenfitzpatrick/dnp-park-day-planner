@@ -1,7 +1,7 @@
 import { type Instant, parisDate, toMs } from "@planner/planning-engine";
 import { useCallback, useSyncExternalStore } from "react";
 import { parkByFeedId } from "../data/ride-feed.ts";
-import { usualQueues } from "../data/usual-queues.ts";
+import { usualQueueMinutes } from "../data/usual-queues.ts";
 import { isBigRide, parkBusyness } from "./busyness.ts";
 import type { Queue, QueuesNow } from "./queues.ts";
 import { type RideHours, rideHours } from "./ride-hours.ts";
@@ -30,7 +30,7 @@ const isLasting = ({ kind }: ClosureReason) => kind === "long-term" || kind === 
 const mayBePlanned = ({ kind }: ClosureReason) =>
   kind === "closed-today" || kind === "not-opened-today";
 
-const usualMinutes = (id: string) => usualQueues.get(id)?.minutes ?? 0;
+const usualMinutes = (id: string) => usualQueueMinutes.get(id) ?? 0;
 
 export function closuresWorthKnowing(queues: QueuesNow, parkId: string, now: Instant): Closure[] {
   if (queues.status !== "known") return [];
@@ -39,7 +39,7 @@ export function closuresWorthKnowing(queues: QueuesNow, parkId: string, now: Ins
     .flatMap((ride): Closure[] => {
       const reason = reasonFor(ride, now);
       if (!reason || (isLasting(reason) && !isBigRide(ride.id))) return [];
-      return [{ id: ride.id, name: usualQueues.get(ride.id)?.name ?? ride.name, reason }];
+      return [{ id: ride.id, name: ride.name, reason }];
     })
     .toSorted(
       (a, b) =>
