@@ -1,24 +1,46 @@
 @font-face {
-  font-family: "Lora Variable";
+  font-family: "Playfair Display";
   font-style: normal;
   font-display: swap;
-  font-weight: 400 700;
-  src: url("@fontsource-variable/lora/files/lora-latin-wght-normal.woff2") format("woff2");
+  font-weight: 700;
+  src: url("@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/source-serif-4/files/source-serif-4-latin-600-normal.woff2") format("woff2");
 }
 
 @utility restaurant-menu {
-  font-family: var(--font-menu);
-  font-size-adjust: 0.5;
-  overflow-wrap: anywhere;
-}
+  --color-surface: light-dark(#fdf7ea, #2b1218);
+  --color-paper: light-dark(#f8eeda, #381a22);
+  --color-ink: light-dark(#3b2320, #fbeee0);
+  --color-muted: light-dark(#7a5a50, #d8b9ad);
+  --color-title: light-dark(#8b1e3f, #f2b8a6);
+  --color-accent: light-dark(#8b1e3f, #f0c987);
+  --color-line: light-dark(#d9c3a0, #5e3440);
 
-@utility menu-star {
-  display: inline-block;
-  flex: none;
-  width: 0.8em;
-  height: 0.8em;
-  background: currentColor;
-  mask: url("./assets/scene/sparkle.svg") center / contain no-repeat;
+  font-family: var(--font-menu);
+  font-weight: 400;
+  font-size-adjust: 0.475;
+  overflow-wrap: anywhere;
+
+  & :is(h2, h3, h4, dt) {
+    font-family: var(--font-menu-title);
+    font-size-adjust: 0.514;
+  }
 }
 
 @utility dish {
@@ -26,11 +48,9 @@
 
   & + &::before {
     display: block;
-    width: 0.6em;
-    height: 0.6em;
-    margin: 0.55em auto;
-    background: var(--color-title);
-    mask: url("./assets/scene/sparkle.svg") center / contain no-repeat;
+    width: 2em;
+    margin: 0.7em auto;
+    border-top: 1px solid --alpha(var(--color-title) / 55%);
     content: "";
   }
 }

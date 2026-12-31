@@ -11,7 +11,8 @@
 /* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
   --font-sans: "Cabin Variable", system-ui, sans-serif;
-  --font-menu: "Lora Variable", Georgia, "Noto Serif", serif;
+  --font-menu: "Source Serif 4", Georgia, "Noto Serif", serif;
+  --font-menu-title: "Playfair Display", Georgia, "Noto Serif", serif;
   --color-night: light-dark(#3a349e, #0a0d2c);
   --color-sun: #ffd36e;
   --color-on-sun: #231b52;

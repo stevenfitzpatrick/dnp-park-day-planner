@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@fontsource-variable/cabin": "6.0.1",
-    "@fontsource-variable/lora": "6.0.1",
+    "@fontsource/playfair-display": "6.0.1",
+    "@fontsource/source-serif-4": "6.0.1",
     "@planner/planning-engine": "workspace:*",
     "@planner/trip": "workspace:*",
     "@ui-sdk/core": "0.1.0-beta.26",

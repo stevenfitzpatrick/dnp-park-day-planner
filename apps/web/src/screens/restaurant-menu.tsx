@@ -16,7 +16,7 @@ export function SeeMenu({ id, name }: { id: string; name: string }) {
       spokenLabel={`See menu for ${name}`}
       className="restaurant-menu"
     >
-      <div className="space-y-5 text-base">
+      <div className="space-y-6 text-[1.0625rem]">
         <p className="text-muted">{menu.food}</p>
         {menu.cost && <GroupCost cost={menu.cost} />}
         <SetMenus menu={menu} />
@@ -30,7 +30,7 @@ export function SeeMenu({ id, name }: { id: string; name: string }) {
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4">
-      <h3 className="flex items-center gap-3 font-bold text-title text-lg before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+      <h3 className="flex items-center gap-3 font-bold text-title text-xl before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
         {title}
       </h3>
       {children}
@@ -59,33 +59,31 @@ function SetMenuGroup({
 }) {
   if (sets.length === 0) return null;
   return (
-    <div className="space-y-2.5">
-      <h4 className="flex items-center justify-center gap-2 font-bold text-accent">
+    <div>
+      <h4 className="flex items-center justify-center gap-2 pb-3 font-bold text-accent text-lg">
         <Icon aria-hidden="true" size={18} className="shrink-0" />
         {title}
       </h4>
-      {sets.map((set) => (
-        <SetMenuCard key={set.name} set={set} />
-      ))}
+      <div className="space-y-6 divide-y divide-line">
+        {sets.map((set) => (
+          <SetMenuDetails key={set.name} set={set} />
+        ))}
+      </div>
     </div>
   );
 }
 
-function SetMenuCard({ set }: { set: SetMenu }) {
+function SetMenuDetails({ set }: { set: SetMenu }) {
   return (
-    <div className="rounded-2xl border border-line bg-paper px-3.5 py-4 text-center">
-      <h5 className="text-balance font-bold">{set.name}</h5>
-      <p className="font-bold tabular-nums">{formatPrice(set.price)}</p>
+    <div className="pb-6 text-center last:pb-0">
+      <h5 className="text-balance font-semibold">{set.name}</h5>
+      <p className="font-semibold text-accent">{formatPrice(set.price)}</p>
       {set.note && <p className="text-balance text-muted text-sm">{set.note}</p>}
       {set.courses.length > 0 && (
         <dl className="space-y-5 pt-4">
           {set.courses.map(({ title, dishes }) => (
             <div key={title}>
-              <dt className="flex items-center justify-center gap-2.5 pb-2 font-bold text-accent text-lg">
-                <Star />
-                {title}
-                <Star />
-              </dt>
+              <dt className="pb-2 font-bold text-accent text-xl">{title}</dt>
               {dishes.map((dish) => (
                 <dd key={dish} className="dish">
                   {dish}
@@ -98,8 +96,6 @@ function SetMenuCard({ set }: { set: SetMenu }) {
     </div>
   );
 }
-
-const Star = () => <span aria-hidden="true" className="menu-star" />;
 
 function ALaCarte({ menu }: { menu: Menu }) {
   const groups = [
@@ -114,11 +110,7 @@ function ALaCarte({ menu }: { menu: Menu }) {
     <Part title="À la carte">
       {groups.map(({ title, dishes }) => (
         <div key={title}>
-          <h4 className="flex items-center justify-center gap-2.5 pb-1 font-bold text-accent text-lg">
-            <Star />
-            {title}
-            <Star />
-          </h4>
+          <h4 className="pb-1 text-center font-bold text-accent text-xl">{title}</h4>
           <DishList dishes={dishes} />
         </div>
       ))}
@@ -132,7 +124,7 @@ function DishList({ dishes }: { dishes: Dish[] }) {
       {dishes.map(({ name, price }) => (
         <li key={name} className="flex items-baseline justify-between gap-4 py-3">
           <span className="min-w-0 text-pretty">{name}</span>{" "}
-          <span className="max-w-1/2 shrink-0 text-right font-semibold">
+          <span className="max-w-1/2 shrink-0 text-right font-semibold text-accent">
             {price ? (
               formatPrice(price)
             ) : (

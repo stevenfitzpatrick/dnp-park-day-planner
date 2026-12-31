@@ -243,7 +243,10 @@ importers:
       '@fontsource-variable/cabin':
         specifier: 6.0.1
         version: 6.0.1
-      '@fontsource-variable/lora':
+      '@fontsource/playfair-display':
+        specifier: 6.0.1
+        version: 6.0.1
+      '@fontsource/source-serif-4':
         specifier: 6.0.1
         version: 6.0.1
       '@planner/planning-engine':
@@ -845,8 +848,11 @@ packages:
   '@fontsource-variable/cabin@6.0.1':
     resolution: {integrity: sha512-NWnKQ8l0JvpYa18BmkIO8C2v4oba4Q+thGWvUfLJK6B6373Zx+RlvJmbpANrflvFwHQbn2McnO6Nvzppz5/1Ig==}
 
-  '@fontsource-variable/lora@6.0.1':
-    resolution: {integrity: sha512-1fPtwynkNqGzY6aM5zlGQxA+akDED07+AdyQw49XWrSuk9Zt13AcLop6Y1PovZaygMz8p69xfboiveoglqFsvQ==}
+  '@fontsource/playfair-display@6.0.1':
+    resolution: {integrity: sha512-b9NukeclWtjI3IFRP2PzdzPEcoDRDZ89rGXztc+Pk9CzZ1xiHt0O3rrs2kYUolBdo6Bk5xPMt0inNowTOUeXIQ==}
+
+  '@fontsource/source-serif-4@6.0.1':
+    resolution: {integrity: sha512-X2Q3YQ0fbxdDIpuA3ODNrwwAZDDV/DOiTVuaFzdctrvqOQRPhkPUjeLQclngzjm3geED4viX9YFVOehQpKV8dQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -2500,7 +2506,9 @@ snapshots:
 
   '@fontsource-variable/cabin@6.0.1': {}
 
-  '@fontsource-variable/lora@6.0.1': {}
+  '@fontsource/playfair-display@6.0.1': {}
+
+  '@fontsource/source-serif-4@6.0.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

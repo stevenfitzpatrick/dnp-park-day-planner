@@ -1678,11 +1678,15 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   const menu = page.getByRole("dialog", { name: "Chuck Wagon Café" });
   await expect
     .poll(() =>
-      page.evaluate(
-        () => [...document.fonts].find(({ family }) => family.includes("Lora"))?.status,
+      page.evaluate(() =>
+        ["Playfair Display", "Source Serif 4"].map((name) =>
+          [...document.fonts].some(
+            ({ family, status }) => family.includes(name) && status === "loaded",
+          ),
+        ),
       ),
     )
-    .toBe("loaded");
+    .toEqual([true, true]);
   await expect(menu.getByRole("heading", { name: "Set menus" })).toBeVisible();
   await expectNoAccessibilityProblems(page);
   expect(await menu.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
