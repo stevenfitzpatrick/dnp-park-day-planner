@@ -1125,8 +1125,12 @@ test("the park tickets stay in reach down the ride list, and a new park starts a
   const heading = page.getByRole("heading", { name: "Queue times" });
   await expect(ticket).toBeVisible();
   await expect(page.getByRole("heading", { name: "About this list" })).toBeVisible();
+  const pageLength = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const lengthAtTop = await pageLength();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(heading).not.toBeInViewport();
+  await expect(ticket.getByText("Adventure", { exact: true })).toBeVisible();
+  expect(await pageLength()).toBe(lengthAtTop);
   await ticket.tap();
   await expect(ticket).toHaveAttribute("aria-pressed", "true");
   const gapBetween = async () => {

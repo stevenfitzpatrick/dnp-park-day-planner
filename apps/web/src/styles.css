@@ -999,7 +999,7 @@
       position: sticky;
       top: var(--pinned-header);
       z-index: 5;
-      background: linear-gradient(var(--color-paper) var(--solid-to, 82%), transparent);
+      background: var(--pinned-paper, linear-gradient(var(--color-paper) 82%, transparent));
     }
     & :is(a, button) {
       scroll-margin-block: -14rem;

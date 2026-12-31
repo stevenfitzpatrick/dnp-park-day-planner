@@ -150,7 +150,7 @@ export function RidesScreen() {
           {queues.status !== "unknown" && (
             <div
               ref={publishBarHeight}
-              className="pinned-bar phone:-mt-2 phone:mb-2 [--solid-to:calc(100%-8px)]"
+              className="pinned-bar phone:-mt-2 phone:mb-2 slim-when-pinned"
             >
               <TicketChoice
                 label="Park"
