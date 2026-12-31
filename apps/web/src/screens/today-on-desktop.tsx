@@ -61,7 +61,7 @@ function SideMenu({ parts }: { parts: Part[] }) {
                   event.preventDefault();
                   jumpToSection(part);
                 }}
-                className="flex min-h-[56px] min-w-0 items-center gap-3 rounded-[18px] px-4 py-2 text-accent hover:bg-paper aria-[current=location]:bg-accent aria-[current=location]:bg-linear-to-r aria-[current=location]:from-accent aria-[current=location]:to-accent-end aria-[current=location]:text-on-accent"
+                className="flex min-h-[56px] min-w-0 items-center gap-3 rounded-[18px] px-4 py-2 text-accent hover:bg-paper aria-[current=location]:bg-accent aria-[current=location]:bg-linear-to-r aria-[current=location]:from-accent aria-[current=location]:to-accent-end aria-[current=location]:text-on-accent aria-[current=location]:ring-on-fill"
               >
                 <Icon aria-hidden="true" size={22} className="shrink-0" />
                 <span className="min-w-0">

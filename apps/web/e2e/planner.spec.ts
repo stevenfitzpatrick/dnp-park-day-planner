@@ -746,6 +746,24 @@ test("nothing pale can show behind the edges of the header", async ({ page }) =>
   expect(behindPage).toBe(header);
 });
 
+for (const path of ["/app", "/today", "/rides", "/trip", "/playground"])
+  test(`${path} draws every focus outline inside its control`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.keyboard.press("Tab");
+    const spilling = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("a[href], button:not([role=switch])")]
+        .filter((control) => {
+          control.focus({ preventScroll: true });
+          const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(control);
+          const reach = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+          return document.activeElement === control && (outlineStyle === "none" || reach > 0);
+        })
+        .map((control) => control.ariaLabel ?? control.textContent),
+    );
+    expect(spilling).toEqual([]);
+  });
+
 test("focusing a header control leaves the page where it was", async ({ page }) => {
   await page.goto("/app");
   await page.evaluate(() => window.scrollTo(0, 300));
@@ -844,7 +862,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     );
     const link = card("Show times").getByRole("link", { name: /official site$/ });
     await expect(link).toBeVisible();
-    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    const tapHeight = await link.evaluate((element) => {
+      element.scrollIntoView({ block: "center" });
+      const { left, width, top, height } = element.getBoundingClientRect();
+      const middle = top + height / 2;
+      const opensLink = (y: number) =>
+        element.contains(document.elementFromPoint(left + width / 2, y));
+      return Array.from({ length: 80 }, (_, i) => middle - 40 + i).filter(opensLink).length;
+    });
+    expect(tapHeight).toBeGreaterThanOrEqual(44);
     await expectNoAccessibilityProblems(page);
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);

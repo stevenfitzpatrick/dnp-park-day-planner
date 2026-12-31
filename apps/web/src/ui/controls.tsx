@@ -103,7 +103,7 @@ export function Notices() {
 
 const buttonStyles = {
   primary:
-    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent hover:to-accent",
+    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent ring-on-fill hover:to-accent",
   secondary: "border border-field bg-surface text-ink hover:bg-paper",
   onNight: "border border-white/70 text-white hover:bg-white/15 focus-visible:outline-sun",
   quiet: "text-accent underline underline-offset-4 hover:decoration-2",
@@ -282,7 +282,7 @@ export function FoldingList({
       {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader>
-            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left -outline-offset-3">
+            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left">
               {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
@@ -295,8 +295,8 @@ export function FoldingList({
               />
             </AccordionTrigger>
           </AccordionHeader>
-          <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
-            <div className="pb-3">{content}</div>
+          <AccordionPanel className="-mx-2 h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+            <div className="px-2 pt-0.5 pb-3">{content}</div>
           </AccordionPanel>
         </AccordionItem>
       ))}
@@ -326,7 +326,7 @@ export function SwitchField({
       <Switch
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
-        className="star-switch relative h-[36px] w-[68px] shrink-0 rounded-full after:absolute after:-inset-[5px]"
+        className="star-switch relative h-[36px] w-[68px] shrink-0 rounded-full outline-offset-2 after:absolute after:-inset-[5px]"
       >
         <span aria-hidden="true" className="trails" />
         <SwitchThumb className="thumb">
@@ -360,7 +360,7 @@ export const FilterPanel = ({ children }: { children: ReactNode }) => (
 export const fieldLabel = "flex-1 basis-20 font-medium";
 
 const toggleClass =
-  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
+  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent data-pressed:ring-on-fill forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
 
 export function ToggleChoice<T extends string>({
   label,
@@ -428,7 +428,7 @@ export function TicketChoice<T extends string>({
         <Toggle
           key={id}
           value={id}
-          className="ticket flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
+          className="ticket data-pressed:ring-on-fill flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
         >
           <ToggleIcon className="shrink-0">
             <Icon className="size-[16px] desk:size-[22px]" />
@@ -595,7 +595,7 @@ export function PagedPanelLink({
     <Dialog>
       <DialogTrigger
         aria-label={spokenLabel}
-        className="-my-2.5 min-h-[44px] pr-3 text-left font-semibold text-accent text-sm underline underline-offset-4 hover:decoration-2"
+        className="text-link text-left font-semibold text-sm hover:decoration-2"
       >
         {label}
       </DialogTrigger>
