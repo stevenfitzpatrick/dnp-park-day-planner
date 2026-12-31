@@ -29,7 +29,7 @@ export function PartLink({
         event.preventDefault();
         jumpToSection(part);
       }}
-      className={`flex items-center text-accent aria-[current=location]:bg-accent aria-[current=location]:bg-linear-to-r aria-[current=location]:from-accent aria-[current=location]:to-accent-end aria-[current=location]:text-on-accent forced-colors:aria-[current=location]:underline ${className}`}
+      className={`flex items-center text-accent aria-[current=location]:bg-accent aria-[current=location]:bg-linear-to-r aria-[current=location]:from-accent aria-[current=location]:to-accent-end aria-[current=location]:text-on-accent aria-[current=location]:ring-on-fill forced-colors:aria-[current=location]:underline ${className}`}
     >
       {children}
     </a>

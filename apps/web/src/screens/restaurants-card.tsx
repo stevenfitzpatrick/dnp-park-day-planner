@@ -159,7 +159,7 @@ function VillageRestaurants({ types }: { types: TypeOnDay[] }) {
         We have no opening hours for Disney Village.{" "}
         <a
           href="https://www.disneylandparis.com/en-usd/destinations/disney-village"
-          className="-my-3 inline-block min-h-[44px] py-3 text-accent underline underline-offset-4"
+          className="text-link -my-0.5"
         >
           See the official page
         </a>
@@ -350,11 +350,7 @@ function RestaurantRow({
   return (
     <li>
       {menu ? (
-        <OpenMenu
-          place={place}
-          menu={menu}
-          className={`${rowClass} rounded-xl -outline-offset-3 hover:bg-paper`}
-        >
+        <OpenMenu place={place} menu={menu} className={`${rowClass} rounded-xl hover:bg-paper`}>
           {row}
         </OpenMenu>
       ) : (

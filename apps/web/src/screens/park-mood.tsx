@@ -99,7 +99,7 @@ export function QueueTimesLink() {
     <Link
       viewTransition
       to="/rides"
-      className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
+      className="-mx-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-accent underline underline-offset-4"
     >
       See live queue times
     </Link>
