@@ -45,6 +45,7 @@ export const referenceConditions: Record<string, Condition> = {
 export const referenceSnapshot: Snapshot = {
   now: at("11:15"),
   currentAreaId: "fantasyland",
+  lastAreaId: null,
   parks: [
     {
       id: "disneyland-park",
@@ -85,6 +86,9 @@ export const referenceSnapshot: Snapshot = {
       arrivalBufferMinutes: 10,
     },
   ],
+  performances: [],
+  restaurants: [],
+  ateAt: [],
   completedCommitmentIds: [],
   completedActivityIds: [],
   skippedActivityIds: [],

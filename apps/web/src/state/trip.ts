@@ -130,7 +130,7 @@ export function newBookingDay({ day, plan: { dates } }: Trip): string {
 export const daysStillAhead = ({ stage, plan: { dates } }: Trip, today: string): string[] =>
   stage === "own" && dates && dates.first > today ? listDays(dates.first, dates.last) : [];
 
-function parkIdsOn(plan: Plan, day: string): string[] {
+export function parkIdsOn(plan: Plan, day: string): string[] {
   const chosen = plan.stay.ticket === "one-park" ? plan.parkByDay[day] : undefined;
   return chosen ? [chosen] : sampleSnapshot.ticketedParkIds;
 }
@@ -145,7 +145,7 @@ const parksOn = (day: string): Snapshot["parks"] =>
     earlyAccessFrom: park.earlyAccessFrom && sameTimeOn(day, park.earlyAccessFrom),
   }));
 
-/** The only place a trip becomes planner input. Without a trip, see `ride-idea.ts`. */
+/** The only place a trip becomes planner input. For live data, see `whats-next.ts`. */
 export function toSnapshot(trip: Trip): Snapshot {
   const subjects = (type: ActivityEvent["type"]) =>
     trip.events.filter((e) => e.type === type).map((e) => e.subjectId);

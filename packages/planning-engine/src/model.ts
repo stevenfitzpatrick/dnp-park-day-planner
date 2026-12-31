@@ -92,10 +92,41 @@ export const weatherSchema = z.discriminatedUnion("status", [
 ]);
 export type Weather = z.infer<typeof weatherSchema>;
 
+/** A show, parade or fireworks that anyone in the park can watch. */
+export const performanceSchema = z.object({
+  id,
+  name: z.string(),
+  kind: z.enum(["show", "parade", "fireworks"]),
+  /** null = not known. */
+  parkId: id.nullable(),
+  startsAt: instant,
+  isLastToday: z.boolean(),
+});
+export type Performance = z.infer<typeof performanceSchema>;
+
+/** Somewhere to eat that is open now. Nobody publishes how busy restaurants are. */
+export const restaurantSchema = z.object({
+  id,
+  name: z.string(),
+  parkId: id,
+  /** null = not known. */
+  areaId: id.nullable(),
+  service: z.enum(["counter", "buffet", "table"]),
+  closesAt: instant,
+  /** The cheapest meal for one adult, in euros. null = not known. */
+  adultPriceFrom: z.number().positive().nullable(),
+});
+export type Restaurant = z.infer<typeof restaurantSchema>;
+
+export const mealSchema = z.enum(["lunch", "dinner"]);
+export type Meal = z.infer<typeof mealSchema>;
+
 export const snapshotSchema = z.object({
   now: instant,
   /** null = not told, such as someone browsing from home. No walk or finish time is promised. */
   currentAreaId: id.nullable(),
+  /** Where they last did something. Only a hint for what is nearby, never a walking time. */
+  lastAreaId: id.nullable(),
   parks: z.array(parkSchema),
   /** Parks the party can enter today. */
   ticketedParkIds: z.array(id),
@@ -107,8 +138,13 @@ export const snapshotSchema = z.object({
   travel: z.array(travelLegSchema),
   party: z.array(partyMemberSchema),
   commitments: z.array(commitmentSchema),
+  performances: z.array(performanceSchema),
+  restaurants: z.array(restaurantSchema),
+  /** When they ate without a booking today. */
+  ateAt: z.array(instant),
   completedCommitmentIds: z.array(id),
   completedActivityIds: z.array(id),
+  /** Rides, performances and meals they asked to pass over. */
   skippedActivityIds: z.array(id),
   weather: weatherSchema,
 });

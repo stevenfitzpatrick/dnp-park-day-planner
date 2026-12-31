@@ -1,7 +1,22 @@
 import { defaultConfig, type PlannerConfig, RULE_VERSION } from "./config.ts";
-import { childrenWithoutHeight, type Evaluation, evaluateActivity } from "./evaluate.ts";
-import type { Commitment, PartyMember, Preferences, Snapshot } from "./model.ts";
-import { addMinutes, type Instant, minutesBetween } from "./time.ts";
+import {
+  childrenWithoutHeight,
+  type Evaluation,
+  evaluateActivity,
+  type Issue,
+} from "./evaluate.ts";
+import type {
+  Activity,
+  Commitment,
+  Meal,
+  PartyMember,
+  Performance,
+  Preferences,
+  Restaurant,
+  Snapshot,
+} from "./model.ts";
+import { bestMeal, bestPerformance } from "./suggestions.ts";
+import { addMinutes, type Instant, minutesBetween, toMs } from "./time.ts";
 import { placeOfArea, walkMinutes } from "./travel.ts";
 
 /** Going straight to the next booking from here. */
@@ -18,6 +33,10 @@ export type DirectRoute = {
 
 export type Decision =
   | { kind: "activity"; ranked: [Evaluation, ...Evaluation[]] }
+  | { kind: "performance"; performance: Performance; startsInMinutes: number }
+  | { kind: "meal"; meal: Meal; restaurant: Restaurant }
+  /** Null when no next opening is published, or no ride suits everyone. */
+  | { kind: "parks-closed"; opensAt: Instant | null; firstRide: Activity | null }
   | { kind: "head-to-booking"; route: DirectRoute }
   | { kind: "need-height"; members: PartyMember[]; options: Evaluation[] }
   | { kind: "waits-unknown"; options: Evaluation[] }
@@ -42,13 +61,15 @@ export type RecommendOptions = {
   config?: PlannerConfig;
   /** The family asked to rest rather than ride. */
   wantsBreak?: boolean;
+  /** What they are reading now. It stays unless it stops being possible or something is due. */
+  showingId?: string | null;
 };
 
 /** The one decision-maker. Pure: same input, same answer. No clock, network or storage. */
 export function recommend(
   snapshot: Snapshot,
   preferences: Preferences,
-  { config = defaultConfig, wantsBreak = false }: RecommendOptions = {},
+  { config = defaultConfig, wantsBreak = false, showingId = null }: RecommendOptions = {},
 ): Recommendation {
   const commitment = findNextCommitment(snapshot, config);
   const nextBooking = commitment && directRoute(snapshot, commitment);
@@ -58,7 +79,10 @@ export function recommend(
   return {
     ruleVersion: RULE_VERSION,
     evaluatedAt: snapshot.now,
-    decision: decide(snapshot, config, evaluations, nextBooking, wantsBreak),
+    decision:
+      snapshot.currentAreaId === null
+        ? decideAnywhere(snapshot, config, evaluations, nextBooking, showingId)
+        : decide(snapshot, config, evaluations, nextBooking, wantsBreak),
     nextBooking,
     evaluations,
     freshness: freshness(snapshot, config),
@@ -81,17 +105,8 @@ function decide(
     const [best, ...rest] = evaluations.filter((e) => e.feasible).sort(compareEvaluations);
     if (best) return { kind: "activity", ranked: [best, ...rest] };
 
-    const blockedOnlyBy = (code: string) =>
-      evaluations.filter((e) => e.issues.every((issue) => issue.code === code));
-    const needHeight = blockedOnlyBy("height-unknown");
-    if (needHeight.length > 0)
-      return {
-        kind: "need-height",
-        members: childrenWithoutHeight(snapshot.party),
-        options: needHeight,
-      };
-    const needWait = blockedOnlyBy("wait-unknown");
-    if (needWait.length > 0) return { kind: "waits-unknown", options: needWait.sort(byWalk) };
+    const missing = missingFact(snapshot, evaluations);
+    if (missing) return missing;
   }
 
   const headWithin = wantsBreak ? 0 : config.headToCommitmentWithinMinutes;
@@ -101,14 +116,117 @@ function decide(
   return { kind: "take-a-break", until: addMinutes(snapshot.now, breakMinutes) };
 }
 
+const blockedOnlyBy = (evaluations: Evaluation[], ...codes: Issue["code"][]) =>
+  evaluations.filter((e) => e.issues.every(({ code }) => codes.includes(code)));
+
+function missingFact(snapshot: Snapshot, evaluations: Evaluation[]): Decision | null {
+  const needHeight = blockedOnlyBy(evaluations, "height-unknown");
+  if (needHeight.length > 0)
+    return {
+      kind: "need-height",
+      members: childrenWithoutHeight(snapshot.party),
+      options: needHeight,
+    };
+  const needWait = blockedOnlyBy(evaluations, "status-unknown", "wait-unknown");
+  const usual = (e: Evaluation) => e.activity.usualWaitMinutes ?? Number.MAX_SAFE_INTEGER;
+  return needWait.length > 0
+    ? { kind: "waits-unknown", options: needWait.sort((a, b) => byWalk(a, b, usual(a) - usual(b))) }
+    : null;
+}
+
+/** Without a location there are no walking times, so this compares everything on offer instead. */
+function decideAnywhere(
+  snapshot: Snapshot,
+  config: PlannerConfig,
+  evaluations: Evaluation[],
+  nextBooking: DirectRoute | null,
+  showingId: string | null,
+): Decision {
+  const closed = parksClosed(snapshot, config, evaluations);
+  if (closed) return closed;
+
+  const commitment = nextBooking?.commitment ?? null;
+  const freeMinutes = commitment
+    ? minutesBetween(snapshot.now, commitment.startsAt) -
+      commitment.arrivalBufferMinutes -
+      config.allowance.walkMinutes
+    : Number.POSITIVE_INFINITY;
+  if (nextBooking && freeMinutes <= 0) return { kind: "head-to-booking", route: nextBooking };
+
+  const isShowing = (e: Evaluation) => e.activity.id === showingId;
+  const [ride, ...otherRides] = evaluations
+    .filter((e) => e.feasible)
+    .sort((a, b) => Number(isShowing(b)) - Number(isShowing(a)) || compareEvaluations(a, b));
+  const performance = bestPerformance(snapshot, config, commitment, showingId);
+  const meal = bestMeal(snapshot, config, commitment);
+
+  const due = [performance?.isDue ? performance : null, meal]
+    .flatMap((option) => option ?? [])
+    .sort((a, b) => b.score - a.score)[0];
+  if (due) return due.decision;
+  if (
+    performance &&
+    (!ride || beats(performance, { score: ride.score, isShowing: isShowing(ride) }))
+  )
+    return performance.decision;
+  if (ride) return { kind: "activity", ranked: [ride, ...otherRides] };
+
+  const [shortest, ...longer] = blockedOnlyBy(evaluations, "queue-over-limit").sort(
+    (a, b) => (a.waitMinutes ?? 0) - (b.waitMinutes ?? 0) || compareEvaluations(a, b),
+  );
+  if (shortest) return { kind: "activity", ranked: [shortest, ...longer] };
+  const missing = missingFact(snapshot, evaluations);
+  if (missing) return missing;
+  if (nextBooking && freeMinutes <= config.headToCommitmentWithinMinutes)
+    return { kind: "head-to-booking", route: nextBooking };
+  return {
+    kind: "take-a-break",
+    until: addMinutes(snapshot.now, Math.min(config.breakMinutes, freeMinutes)),
+  };
+}
+
+type Standing = { score: number; isShowing: boolean };
+const beats = (a: Standing, b: Standing) =>
+  a.isShowing === b.isShowing ? a.score > b.score : a.isShowing;
+
+function parksClosed(
+  snapshot: Snapshot,
+  { weights }: PlannerConfig,
+  evaluations: Evaluation[],
+): Decision | null {
+  const now = toMs(snapshot.now);
+  const ours = snapshot.parks.filter(({ id }) => snapshot.ticketedParkIds.includes(id));
+  const mayBeOpen = ours.some(
+    ({ hours }) => !hours || (toMs(hours.opensAt) <= now && now < toMs(hours.closesAt)),
+  );
+  if (ours.length === 0 || mayBeOpen) return null;
+  const openings = ours
+    .flatMap(({ id, hours }) =>
+      hours && toMs(hours.opensAt) > now ? [{ id, opensAt: hours.opensAt }] : [],
+    )
+    .sort((a, b) => toMs(a.opensAt) - toMs(b.opensAt));
+  const opensAt = openings[0]?.opensAt ?? null;
+  const parkOf = new Map(snapshot.areas.map(({ id, parkId }) => [id, parkId]));
+  const isFirst = ({ activity }: Evaluation) =>
+    openings.some((park) => park.id === parkOf.get(activity.areaId) && park.opensAt === opensAt);
+  const [first] = blockedOnlyBy(evaluations, "status-unknown", "wait-unknown")
+    .filter(isFirst)
+    .map((e) => ({
+      ...e,
+      score: e.score + (e.activity.usualWaitMinutes ?? 0) * weights.usualWaitMinute,
+    }))
+    .sort(compareEvaluations);
+  return { kind: "parks-closed", opensAt, firstRide: first?.activity ?? null };
+}
+
 /** Score, then the shorter walk, then ID so ties never flicker. */
 export function compareEvaluations(a: Evaluation, b: Evaluation): number {
   return b.score - a.score || byWalk(a, b);
 }
 
-function byWalk(a: Evaluation, b: Evaluation): number {
+function byWalk(a: Evaluation, b: Evaluation, otherwise = 0): number {
   const walk = (e: Evaluation) => e.walkMinutes ?? Number.MAX_SAFE_INTEGER;
-  return walk(a) - walk(b) || (a.activity.id < b.activity.id ? -1 : 1);
+  return walk(a) - walk(b) || otherwise || (a.activity.id < b.activity.id ? -1 : 1);
 }
 
 function findNextCommitment(snapshot: Snapshot, config: PlannerConfig): Commitment | null {

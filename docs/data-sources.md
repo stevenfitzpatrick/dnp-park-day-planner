@@ -88,16 +88,22 @@ standby queues in the shared live feed.
 - Each park shows at most five, today's first and then the rides with the longest usual queues, and says
   how many more there are.
 
-## A next ride without a trip
+## What's next
 
-With no trip saved, the Now screen still suggests a ride, from the same live queues, park hours and
-usual waits as above. [Decision 6](decisions/0006-suggesting-without-a-trip.md) explains the ranking.
+The Now screen always suggests one thing, with or without a trip, from the same live queues, park hours,
+show times, restaurant hours and weather as the other screens.
+[Decision 8](decisions/0008-always-one-suggestion.md) explains how it chooses.
 
 - Only rides with a usual wait are candidates, so the railway, riverboat, street vehicles and Mickey's
   PhilharMagic are never suggested.
-- Only parks open now by their published hours count. With no hours or no live queues we suggest nothing.
-- It knows nothing about the visitor, so it shows the height limit instead of checking it, and does
-  not allow for walking or rain.
+- Only parks open now by their published hours count. While they are closed it names a first ride for the
+  next opening, leaving out refurbishments and rides shut for more than seven days.
+- With park hours but no live queues, it names a ride that is usually quick and says to check the sign.
+  With neither, it says there is no suggestion.
+- The current weather says whether it is wet now, not when it will stop. We assume rain lasts an hour.
+- Nobody publishes how busy restaurants are, so we never say. The price is the cheapest adult meal in
+  the menu we typed in.
+- We have no real walking times, so none are shown.
 
 ## Weather for each trip day
 
