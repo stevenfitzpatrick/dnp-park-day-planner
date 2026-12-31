@@ -15,7 +15,7 @@ import { firstFont } from "./ui/first-font.ts";
 import { letTapsThroughTransitions } from "./ui/tap-through.ts";
 import "./styles.css";
 
-const LOAD_OTHER_SCREENS_AFTER = 1_500;
+const whenIdle = window.requestIdleCallback ?? setTimeout;
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root");
@@ -40,6 +40,6 @@ createRoot(root).render(
     <RouterProvider router={router} />
   </StrictMode>,
 );
-setTimeout(() => void everyScreenReady(), LOAD_OTHER_SCREENS_AFTER);
+whenIdle(() => void everyScreenReady());
 countVisits(import.meta.env.VERCEL_ENV);
 if (import.meta.env.PROD) void saveAppOnDevice();

@@ -1,7 +1,10 @@
 import { type ComponentType, lazy, Suspense, useState } from "react";
+import { useLocation, useOutletContext } from "react-router";
 import { Button } from "../ui/controls.tsx";
+import { focusPageHeading } from "../ui/focus.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
+import type { ShellContext } from "./welcome.tsx";
 
 function DidNotLoad() {
   return (
@@ -21,7 +24,8 @@ function DidNotLoad() {
 
 type LaterScreen<Props extends object> = {
   name: string;
-  current: () => ComponentType<Props>;
+  loaded: () => ComponentType<Props> | undefined;
+  Loading: ComponentType<Props>;
   isReady: () => Promise<boolean>;
 };
 
@@ -40,7 +44,8 @@ export function later<Props extends object>(
   }));
   return {
     name,
-    current: () => loaded ?? Loading,
+    loaded: () => loaded,
+    Loading,
     isReady: () =>
       loadScreen().then(
         () => true,
@@ -57,10 +62,16 @@ export function Later<Props extends object>({ screen, given }: LaterProps<Props>
 }
 
 function LoadedOrLoading<Props extends object>({ screen, given }: LaterProps<Props>) {
-  const [Screen] = useState(screen.current);
+  const [{ Screen, isLate }] = useState(() => {
+    const loaded = screen.loaded();
+    return { Screen: loaded ?? screen.Loading, isLate: !loaded };
+  });
+  const { isPageLoad } = useOutletContext<ShellContext>();
+  const { hash } = useLocation();
   return (
     <Suspense>
       <Screen {...given} />
+      {isLate && !isPageLoad && !hash && <span hidden ref={focusPageHeading} />}
     </Suspense>
   );
 }

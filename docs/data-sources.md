@@ -152,7 +152,8 @@ The card groups restaurants by land, for the day shown. Checked against the feed
 
 - Today's hours come from `operatingHours` in the live feed the app already loads, plus one request for
   the list of restaurants. On the evening of 30 December 2026 the feed held the same hours as each
-  restaurant's own schedule, for all 30 that had any that day.
+  restaurant's own schedule, for all 30 that had any that day. The next day's hours were there two
+  minutes after midnight in Paris.
 - If the feed has no restaurant hours for today, we read each restaurant's own schedule instead, one
   request each (51), every hour. A later day on the Trip screen always needs that. Hours are never
   copied into this repository: they change around holidays, and the feed's terms forbid a lasting copy.
