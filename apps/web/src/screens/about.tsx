@@ -2,7 +2,7 @@ import { USUAL_QUEUES_YEAR } from "../data/usual-queues.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
 
-const textLink = "text-accent underline underline-offset-4";
+const textLink = "rounded-sm text-accent underline underline-offset-4 outline-offset-0";
 
 export function AboutScreen() {
   return (

@@ -103,7 +103,7 @@ export function Notices() {
 
 const buttonStyles = {
   primary:
-    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent hover:to-accent",
+    "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent ring-on-fill hover:to-accent",
   secondary: "border border-field bg-surface text-ink hover:bg-paper",
   onNight: "border border-white/70 text-white hover:bg-white/15 focus-visible:outline-sun",
   quiet: "text-accent underline underline-offset-4 hover:decoration-2",
@@ -282,7 +282,7 @@ export function FoldingList({
       {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader>
-            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left -outline-offset-3">
+            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left">
               {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
@@ -295,8 +295,8 @@ export function FoldingList({
               />
             </AccordionTrigger>
           </AccordionHeader>
-          <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
-            <div className="pb-3">{content}</div>
+          <AccordionPanel className="-mx-2 h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+            <div className="px-2 pt-0.5 pb-3">{content}</div>
           </AccordionPanel>
         </AccordionItem>
       ))}
@@ -326,7 +326,7 @@ export function SwitchField({
       <Switch
         checked={checked}
         onCheckedChange={(next) => onChange(next)}
-        className="star-switch relative h-[36px] w-[68px] shrink-0 rounded-full after:absolute after:-inset-[5px]"
+        className="star-switch relative h-[36px] w-[68px] shrink-0 rounded-full outline-offset-2 after:absolute after:-inset-[5px]"
       >
         <span aria-hidden="true" className="trails" />
         <SwitchThumb className="thumb">
@@ -360,7 +360,7 @@ export const FilterPanel = ({ children }: { children: ReactNode }) => (
 export const fieldLabel = "flex-1 basis-20 font-medium";
 
 const toggleClass =
-  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
+  "min-h-11 rounded-full border border-field bg-surface px-4 text-sm data-pressed:border-accent data-pressed:bg-accent data-pressed:text-on-accent data-pressed:ring-on-fill forced-colors:data-pressed:bg-[Highlight] forced-colors:data-pressed:text-[HighlightText]";
 
 export function ToggleChoice<T extends string>({
   label,
@@ -428,7 +428,7 @@ export function TicketChoice<T extends string>({
         <Toggle
           key={id}
           value={id}
-          className="ticket flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
+          className="ticket data-pressed:ring-on-fill flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight desk:gap-3 desk:px-4 desk:text-base"
         >
           <ToggleIcon className="shrink-0">
             <Icon className="size-[16px] desk:size-[22px]" />
@@ -530,7 +530,7 @@ export function GuideDialog({
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 overflow-y-auto rounded-3xl border border-line bg-surface p-[24px] text-ink outline-none"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-scroller rounded-3xl border border-line bg-surface p-[24px] text-ink outline-none"
       >
         <DialogTitle className="font-bold text-title text-xl">{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -595,18 +595,18 @@ export function PagedPanelLink({
     <Dialog>
       <DialogTrigger
         aria-label={spokenLabel}
-        className="-my-2.5 min-h-[44px] pr-3 text-left font-semibold text-accent text-sm underline underline-offset-4 hover:decoration-2"
+        className="text-link text-left font-semibold text-sm hover:decoration-2"
       >
         {label}
       </DialogTrigger>
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className={`fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] overflow-y-auto rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
+        className={`fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
       >
         <Tabs defaultValue={first.id}>
-          <div className="tall:sticky top-0 z-10 border-line border-b bg-surface px-[20px] pt-[16px] desk:px-[28px]">
-            <div className="flex items-start gap-3 pb-3">
+          <div className="tall:sticky top-0 z-10 bg-surface pt-[16px] pr-[calc(20px-var(--scrollbar-space))] pl-[20px] desk:pr-[calc(28px-var(--scrollbar-space))] desk:pl-[28px]">
+            <div className={`flex items-start gap-3 pb-3 ${hasTabs ? "" : "border-line border-b"}`}>
               {picture}
               <div className="min-w-0 flex-1">
                 <DialogTitle className="text-balance font-bold text-2xl text-title leading-tight">
@@ -616,19 +616,19 @@ export function PagedPanelLink({
               </div>
               <DialogClose
                 aria-label="Close"
-                className="-mt-1.5 -mr-2.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+                className="-mt-1.5 -mr-1.5 desk:-mr-2.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
               >
                 <X aria-hidden="true" size={22} />
               </DialogClose>
             </div>
             {hasTabs && (
-              <TabsList aria-label={title} className="flex flex-wrap">
+              <TabsList aria-label={title} className="flex flex-wrap border-line border-b">
                 {pages.map(({ id, name, icon: Icon }) => (
                   <TabsTab
                     key={id}
                     value={id}
                     onClick={backToTop}
-                    className="-mb-px flex min-h-[48px] flex-1 items-center justify-center gap-1.5 border-transparent border-b-3 px-1.5 text-muted hover:text-ink data-selected:border-accent data-selected:font-semibold data-selected:text-accent"
+                    className="relative -mb-px flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-muted -outline-offset-7 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] hover:text-ink data-selected:after:bg-accent data-selected:font-semibold data-selected:text-accent"
                   >
                     <TabsTabIcon className="shrink-0">
                       <Icon aria-hidden="true" size={18} />
@@ -639,7 +639,7 @@ export function PagedPanelLink({
               </TabsList>
             )}
           </div>
-          <div className="px-[20px] pt-6 pb-[20px] desk:px-[28px]">
+          <div className="pt-6 pr-[calc(20px-var(--scrollbar-space))] pb-[20px] pl-[20px] desk:pr-[calc(28px-var(--scrollbar-space))] desk:pl-[28px]">
             {hasTabs
               ? pages.map(({ id, content }) => (
                   <TabsPanel key={id} value={id}>
@@ -661,7 +661,7 @@ function PanelContent({ title, children }: { title: string; children: ReactNode 
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] overflow-y-auto border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] rounded-scroller border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
       >
         <div className="mb-2 flex items-start justify-between gap-3">
           <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
@@ -846,7 +846,7 @@ export function SelectField<T extends string>({
           align={labelAbove ? "start" : "end"}
           sideOffset={8}
           collisionPadding={12}
-          className={`${popupBox} max-h-[min(26rem,var(--available-height))] min-w-(--anchor-width) max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain p-[8px] data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:max-w-none`}
+          className={`${popupBox} max-h-[min(26rem,var(--available-height))] min-w-(--anchor-width) max-w-[calc(100vw-24px)] rounded-scroller overscroll-contain p-[8px] data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:max-w-none`}
         >
           {groups.map((group) =>
             group.name ? (

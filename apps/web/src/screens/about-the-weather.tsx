@@ -1,7 +1,8 @@
 import { Info } from "lucide-react";
 import { DetailsPopover } from "../ui/controls.tsx";
 
-const sourceLink = "inline-flex min-h-[44px] items-center text-accent underline underline-offset-4";
+const sourceLink =
+  "-mx-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-accent underline underline-offset-4";
 
 export function AboutTheWeather() {
   return (
