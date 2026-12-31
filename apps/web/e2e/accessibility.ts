@@ -5,13 +5,9 @@ export const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 export const transitionsToFinish = (page: Page) =>
-  expect
-    .poll(() =>
-      page.evaluate(
-        () => document.getAnimations().filter((motion) => motion instanceof CSSTransition).length,
-      ),
-    )
-    .toBe(0);
+  page.waitForFunction(
+    () => !document.getAnimations().some((motion) => motion instanceof CSSTransition),
+  );
 
 const expectNoViolations = async (page: Page, onlyRule?: string) => {
   await transitionsToFinish(page);

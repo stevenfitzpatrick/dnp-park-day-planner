@@ -3,7 +3,7 @@ import { expectAccessible } from "./accessibility.ts";
 import { invitePerson } from "./accounts.ts";
 import { signIn } from "./trips.ts";
 
-test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const showRides = async (page: Page, whenReady: () => Promise<void> = async () => {}) => {
   await page.context().route("https://api.themeparks.wiki/v1/entity/*/live", async (route) => {

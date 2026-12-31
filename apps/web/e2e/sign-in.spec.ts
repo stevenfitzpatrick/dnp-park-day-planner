@@ -4,7 +4,10 @@ import { invitePerson, openSignIn, signInAs } from "./accounts.ts";
 
 test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
 
-test.beforeEach(({ page }) => openSignIn(page));
+test.beforeEach(async ({ page }) => {
+  await openSignIn(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+});
 
 test("an invited person signs in, stays signed in and signs out", async ({ page, context }) => {
   await expect(page.getByRole("button", { name: /Your account/ })).toHaveCount(0);

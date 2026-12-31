@@ -22,7 +22,6 @@ export async function openSignIn(page: Page, people = [OWNER, STRANGER]) {
     });
   });
   await page.goto("/sign-in");
-  await page.evaluate(() => navigator.serviceWorker.ready);
 }
 
 export async function signInAs(page: Page, email: string) {

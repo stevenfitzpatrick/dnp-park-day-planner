@@ -553,7 +553,7 @@ test("each trip day gets its weather without moving the page", async ({ page }) 
 });
 
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/trip");
   await page.getByRole("button", { name: "Edit hotel" }).click();
   const hotel = page.getByRole("combobox", { name: "Hotel" });
@@ -864,6 +864,7 @@ test.describe("first visit", () => {
       expect(await overflow(page)).toBe(0);
       await largeText.evaluate((style) => style.parentNode?.removeChild(style));
     };
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await addTrip(page);
     await button(page, "Next").click();
     await expect(page.getByText("Choose the days you arrive and leave.")).toBeVisible();
@@ -1298,9 +1299,9 @@ test.describe("light and dark", () => {
   test("quick repeat presses settle on the last choice", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await page.goto("/app");
-    await to(page, "dark").click();
-    await to(page, "light").click();
-    await to(page, "dark").click();
+    await to(page, "dark").press("Enter");
+    await to(page, "light").press("Enter");
+    await to(page, "dark").press("Enter");
     await expect(page.locator(".turn")).toHaveCount(0);
     await expect(to(page, "light")).toBeVisible();
     expect(await background(page)).toBe(night);
