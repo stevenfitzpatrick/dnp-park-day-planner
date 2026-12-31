@@ -60,6 +60,8 @@ Redeploy, then open `/sign-in` on the live address.
 Neon, so nothing done locally can reach real trips. Sign-in needs its own Google client and a `.env`
 file.
 
+To try the app signed in without any of this, become a [test visitor](test-visitors.md).
+
 1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), open the project the
    live app uses and create a second **Web application** client, named "Local". Leave JavaScript
    origins empty and add this one redirect address:

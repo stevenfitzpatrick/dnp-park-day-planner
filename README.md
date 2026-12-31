@@ -69,5 +69,6 @@ you already have a Chromium, set `PLAYWRIGHT_CHROMIUM_PATH` to it instead.
 - `packages/planning-engine`: the decision-maker. No screens, network or storage.
 - [Product brief](docs/product-brief.md), [roadmap](docs/roadmap.md),
   [decisions](docs/decisions), [data sources](docs/data-sources.md),
+  [test visitors](docs/test-visitors.md),
   [brand and credits](docs/brand-and-credits.md), [security](docs/security.md)
 - [AGENTS.md](AGENTS.md): conventions for coding agents and people.

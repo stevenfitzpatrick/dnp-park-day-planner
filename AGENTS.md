@@ -24,6 +24,11 @@ notice, that a unit or component test can't catch.
 - `expectAccessible` checks light and dark together. Never repeat a test for each mode or width.
 - Extend a test that already opens the screen before adding another.
 
+## Who we build for
+
+`docs/test-visitors.md` describes the visitors to check a change against. Run `pnpm dev` and open
+`/test-visitors` to become one with a click, without Google keys. Update it when what is saved changes.
+
 ## Rules that matter
 
 1. **This repository is public.** Never commit secrets, real bookings, trip dates, hotels, names,

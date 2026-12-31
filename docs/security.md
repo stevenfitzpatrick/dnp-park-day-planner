@@ -75,6 +75,8 @@ matters too.
   live ones exist only in the host's settings, for production only. A local copy has its own Google
   client and secret in `.env`, and a database folder instead of a connection to Neon. The server
   refuses to start in a preview, even if a setting is shared with it by mistake.
+- [Test visitors](test-visitors.md) sign in without Google. Only `local.ts`, which `pnpm dev` runs, serves
+  that route. Never import it from `index.ts`, `app.ts` or `live.ts`.
 - Changes are accepted only from the app's own address. Never trust `*.vercel.app`: anyone can host
   there.
 - Deleting an account removes the person, their trips, favourites and days, their place on shared trips and
