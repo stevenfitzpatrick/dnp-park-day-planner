@@ -76,6 +76,6 @@ export function jumpToSection(id: string) {
   jump = { id, top, arrived: isAt(top) };
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
-  section.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  section.querySelector<HTMLElement>("h2, h3[tabindex], button")?.focus({ preventScroll: true });
   tellAll();
 }

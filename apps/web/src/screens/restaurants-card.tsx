@@ -38,12 +38,24 @@ import { RestaurantBadge } from "../ui/restaurant-art.tsx";
 import { useDay } from "./day-cards.tsx";
 import { SeeMenu } from "./restaurant-menu.tsx";
 
-export function Restaurants({ day: picked }: { day?: string }) {
+export type OpenLands = { open: string[]; onChange: (open: string[]) => void };
+export const HOTELS = "hotels";
+export const landAnchor = (name: string) => `land-${name.replaceAll(/[^A-Za-z]+/g, "-")}`;
+
+export function Restaurants({
+  day: picked,
+  folded = false,
+  openLands,
+}: {
+  day?: string;
+  folded?: boolean;
+  openLands?: OpenLands;
+}) {
   const { day, label } = useDay(picked);
   return (
     <Section title="Restaurants" icon={Utensils} action={label}>
-      <OpeningHours day={day} />
-      <InTheHotels />
+      <OpeningHours day={day} folded={folded} openLands={openLands} />
+      {folded ? <FoldedHotels /> : <InTheHotels />}
     </Section>
   );
 }
@@ -69,12 +81,22 @@ export function useRestaurantsOn(day: string) {
   return { hours, lands };
 }
 
-function OpeningHours({ day }: { day: string }) {
+function OpeningHours({
+  day,
+  folded,
+  openLands,
+}: {
+  day: string;
+  folded: boolean;
+  openLands: OpenLands | undefined;
+}) {
   const { today } = useDay();
   const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
     return (
-      <p className="min-h-[81.5625rem] desk:min-h-[77.1875rem] text-muted">
+      <p
+        className={`${folded ? "min-h-[36rem]" : "min-h-[81.5625rem] desk:min-h-[77.1875rem]"} text-muted`}
+      >
         Checking opening hours
       </p>
     );
@@ -92,9 +114,11 @@ function OpeningHours({ day }: { day: string }) {
       )}
       <FoldingList
         label="Restaurants by land"
-        startOpen={lands !== null}
+        startOpen={lands !== null && !folded}
+        controlled={openLands}
         sections={[...(lands ?? []), villageOnDay(day)].map((land) => ({
           id: land.name,
+          anchor: landAnchor(land.name),
           title: land.name,
           summary: <Totals land={land} />,
           content: land.hasHours ? (
@@ -127,10 +151,42 @@ const hotelSections = hotelsByType.map(({ hotel, count, types }) => ({
   content: <RestaurantsByType types={types} listNames />,
 }));
 
+function FoldedHotels() {
+  return (
+    <div className="border-line border-t">
+      <FoldingList
+        label="Hotels"
+        startOpen={false}
+        sections={[
+          {
+            id: HOTELS,
+            title: "In the Disney hotels",
+            summary: <span className="text-muted text-sm">{hotelSections.length} hotels</span>,
+            content: (
+              <>
+                <p className="pb-2 text-muted text-sm">
+                  We have no live hours for these. Many of the menus say when meals are served.
+                </p>
+                <FoldingList
+                  label="Restaurants by hotel"
+                  startOpen={false}
+                  sections={hotelSections}
+                />
+              </>
+            ),
+          },
+        ]}
+      />
+    </div>
+  );
+}
+
 function InTheHotels() {
   return (
-    <div className="mt-4 border-line border-t pt-4">
-      <h3 className="font-bold text-title text-xl">In the Disney hotels</h3>
+    <div id={HOTELS} className="mt-4 scroll-mt-[125px] border-line border-t pt-4">
+      <h3 tabIndex={-1} className="font-bold text-title text-xl">
+        In the Disney hotels
+      </h3>
       <p className="pt-1 pb-2 text-muted text-sm">
         We have no live hours for these. Many of the menus say when meals are served.
       </p>
