@@ -12,10 +12,10 @@ import {
   toMs,
 } from "@planner/planning-engine";
 import { sampleSnapshot } from "@planner/planning-engine/fixtures";
-import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
+import { rideFacts, rideNames, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { feedIdByRide, parkByFeedId } from "../data/ride-feed.ts";
 import { ridePlaces } from "../data/ride-places.ts";
-import { usualQueues } from "../data/usual-queues.ts";
+import { usualQueueMinutes } from "../data/usual-queues.ts";
 import { isLongClosed } from "./closures.ts";
 import type { ParkHours } from "./park-hours.ts";
 import type { Performance } from "./performances.ts";
@@ -114,26 +114,27 @@ function parksToday(hours: ParkHours, trip: Trip | null, now: Instant) {
 }
 
 function toActivity(id: string, parkId: string): Activity[] {
-  const usual = usualQueues.get(id);
-  if (!usual) return [];
+  const name = rideNames.get(id);
+  const usualWaitMinutes = usualQueueMinutes.get(id);
+  if (!name || usualWaitMinutes === undefined) return [];
   const { minHeightCm, kind } = rideFacts.get(id) ?? UNCHECKED_RIDE;
   const { areaId, exposure } = ridePlaces.get(id) ?? { areaId: parkId, exposure: "unknown" };
   return [
     {
       id,
-      name: usual.name,
+      name,
       areaId,
       durationMinutes: null,
       exposure,
       intensity: kind === "thrill" ? "thrill" : "gentle",
       minHeightCm,
-      usualWaitMinutes: usual.minutes,
+      usualWaitMinutes,
     },
   ];
 }
 
 const parkOfArea = new Map(areas.map(({ id, parkId }) => [id, parkId]));
-const usualRides = [...usualQueues.keys()].flatMap((id) => {
+const usualRides = [...usualQueueMinutes.keys()].flatMap((id) => {
   const parkId = parkOfArea.get(ridePlaces.get(id)?.areaId ?? "");
   return parkId ? toActivity(id, parkId) : [];
 });

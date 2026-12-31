@@ -2,7 +2,7 @@ import { parisTimeToInstant } from "@planner/planning-engine";
 import { describe, expect, it } from "vitest";
 import { rideNames } from "../data/ride-facts.ts";
 import { ridePlaces } from "../data/ride-places.ts";
-import { usualQueues } from "../data/usual-queues.ts";
+import { usualQueueMinutes } from "../data/usual-queues.ts";
 import type { ParkHours } from "./park-hours.ts";
 import type { Performance } from "./performances.ts";
 import type { Queue, QueuesNow } from "./queues.ts";
@@ -92,7 +92,7 @@ const ask = (change: Partial<WhatsNextInput> = {}) =>
 const headline = (change?: Partial<WhatsNextInput>) => ask(change)?.headline;
 
 it("knows where every ride it can suggest is", () => {
-  const missing = [...usualQueues.keys()].filter((id) => !ridePlaces.has(id));
+  const missing = [...usualQueueMinutes.keys()].filter((id) => !ridePlaces.has(id));
   expect(missing.map((id) => rideNames.get(id) ?? id)).toEqual([]);
 });
 

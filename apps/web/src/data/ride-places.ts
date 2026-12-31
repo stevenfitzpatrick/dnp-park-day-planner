@@ -5,13 +5,13 @@ type RidePlace = { areaId: string; exposure: Activity["exposure"] };
 
 const placesByArea: Record<string, Partial<Record<RideName, Activity["exposure"]>>> = {
   fantasyland: {
-    "Blanche-Neige et les Sept Nains": "indoor",
-    "Casey Jr.": "outdoor",
+    "Snow White and the Seven Dwarfs": "indoor",
+    "Casey Jr. Circus Train": "outdoor",
     "Dumbo the Flying Elephant": "outdoor",
-    "it's a small world": "indoor",
-    "Le Carrousel de Lancelot": "outdoor",
-    "Le Pays des Contes de Fées": "outdoor",
-    "Les Voyages de Pinocchio": "indoor",
+    "It's a Small World": "indoor",
+    "Lancelot's Carousel": "outdoor",
+    "Storybook Land Canal Boats": "outdoor",
+    "Pinocchio's Daring Journey": "indoor",
     "Mad Hatter's Tea Cups": "outdoor",
     "Peter Pan's Flight": "indoor",
   },
@@ -37,19 +37,19 @@ const placesByArea: Record<string, Partial<Record<RideName, Activity["exposure"]
     "Spider-Man W.E.B. Adventure": "indoor",
   },
   "worlds-of-pixar": {
-    "Cars Quatre Roues Rallye": "outdoor",
-    "Cars ROAD TRIP": "outdoor",
+    "Cars Race Rally": "outdoor",
+    "Cars Road Trip": "outdoor",
     "Crush's Coaster": "unknown",
-    Ratatouille: "indoor",
+    "Ratatouille: The Adventure": "indoor",
     "RC Racer": "outdoor",
     "Slinky Dog Zigzag Spin": "outdoor",
     "Toy Soldiers Parachute Drop": "outdoor",
   },
   "world-premiere": {
-    "Les Tapis Volants": "outdoor",
+    "Flying Carpets Over Agrabah": "outdoor",
     "The Twilight Zone Tower of Terror": "indoor",
   },
-  "adventure-way": { "Raiponce Tangled Spin": "outdoor" },
+  "adventure-way": { "Tangled Spin": "outdoor" },
   "world-of-frozen": { "Frozen Ever After": "indoor" },
 };
 

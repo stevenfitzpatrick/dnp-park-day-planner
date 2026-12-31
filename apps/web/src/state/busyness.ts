@@ -1,5 +1,5 @@
 import { rideFacts } from "../data/ride-facts.ts";
-import { usualQueues } from "../data/usual-queues.ts";
+import { usualQueueMinutes } from "../data/usual-queues.ts";
 import type { Queue, QueuesNow } from "./queues.ts";
 
 export const busyLevels = ["quiet", "usual", "busy", "very-busy"] as const;
@@ -19,15 +19,14 @@ function levelOf(percentOfUsual: number): BusyLevel {
 }
 
 export const isBigRide = (id: string) =>
-  rideFacts.get(id)?.kind === "thrill" ||
-  (usualQueues.get(id)?.minutes ?? 0) >= BIG_RIDE_USUAL_QUEUE;
+  rideFacts.get(id)?.kind === "thrill" || (usualQueueMinutes.get(id) ?? 0) >= BIG_RIDE_USUAL_QUEUE;
 
 const ridesIn = (rides: Queue[], parkId: string) => rides.filter((ride) => ride.parkId === parkId);
 
 const comparable = (rides: Queue[]) =>
-  rides.flatMap(({ id, waitMinutes }) => {
-    const usual = usualQueues.get(id);
-    return usual && waitMinutes !== null ? [{ id, waitMinutes, usual }] : [];
+  rides.flatMap(({ id, name, waitMinutes }) => {
+    const usual = usualQueueMinutes.get(id);
+    return usual && waitMinutes !== null ? [{ id, name, waitMinutes, usual }] : [];
   });
 
 export function parkBusyness(queues: QueuesNow, parkId: string): Busyness {
@@ -40,7 +39,7 @@ export function parkBusyness(queues: QueuesNow, parkId: string): Busyness {
   const compared = comparable(rides);
   if (compared.length < FEWEST_QUEUES_TO_JUDGE) return { status: "too-few-queues" };
   const now = compared.reduce((total, { waitMinutes }) => total + waitMinutes, 0);
-  const usual = compared.reduce((total, ride) => total + ride.usual.minutes, 0);
+  const usual = compared.reduce((total, ride) => total + ride.usual, 0);
   const percentOfUsual = Math.round((now / usual) * 20) * 5;
   return { status: "known", level: levelOf(percentOfUsual), percentOfUsual };
 }
@@ -49,8 +48,8 @@ export function shortestBigRide(queues: QueuesNow, parkId: string): BigRide | nu
   if (queues.status !== "known") return null;
   const [shortest] = comparable(ridesIn(queues.rides, parkId))
     .filter(({ id }) => isBigRide(id))
-    .toSorted((a, b) => a.waitMinutes - b.waitMinutes || b.usual.minutes - a.usual.minutes);
+    .toSorted((a, b) => a.waitMinutes - b.waitMinutes || b.usual - a.usual);
   return shortest
-    ? { id: shortest.id, name: shortest.usual.name, waitMinutes: shortest.waitMinutes }
+    ? { id: shortest.id, name: shortest.name, waitMinutes: shortest.waitMinutes }
     : null;
 }
