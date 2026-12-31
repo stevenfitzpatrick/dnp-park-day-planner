@@ -661,18 +661,26 @@ export function PagedPanelLink({
               </DialogClose>
             </div>
             {hasTabs && (
-              <TabsList aria-label={title} className="flex flex-wrap border-line border-b">
+              <TabsList
+                aria-label={title}
+                className="@container flex flex-wrap border-line border-b"
+              >
                 {pages.map(({ id, name, icon: Icon }) => (
                   <TabsTab
                     key={id}
                     value={id}
                     onClick={backToTop}
-                    className="relative -mb-px flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-muted -outline-offset-7 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] hover:text-ink data-selected:after:bg-accent data-selected:font-semibold data-selected:text-accent"
+                    className="relative -mb-px flex min-h-[48px] flex-auto @min-[17.5rem]:flex-row flex-col items-center justify-center @min-[17.5rem]:gap-1.5 gap-0.5 whitespace-nowrap rounded-lg px-1.5 @max-[17.5rem]:py-1.5 text-muted -outline-offset-7 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] hover:text-ink data-selected:after:bg-accent data-selected:font-semibold data-selected:text-accent"
                   >
                     <TabsTabIcon className="shrink-0">
                       <Icon aria-hidden="true" size={18} />
                     </TabsTabIcon>
-                    {name}
+                    <span
+                      data-label={name}
+                      className="before:invisible before:block before:h-0 before:overflow-hidden before:font-semibold before:content-[attr(data-label)]"
+                    >
+                      {name}
+                    </span>
                   </TabsTab>
                 ))}
               </TabsList>

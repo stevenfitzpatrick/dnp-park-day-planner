@@ -1436,7 +1436,17 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   expect(await sideways()).toBe(0);
   await menu.evaluate((box) => box.scrollTo(0, box.scrollHeight));
   await expect(menu).toHaveCSS("scrollbar-gutter", "stable");
-  await menu.getByRole("tab", { name: "Children" }).click();
+  const children = menu.getByRole("tab", { name: "Children" });
+  expect(
+    await children.evaluate((tab) => {
+      const text = document.createRange();
+      text.selectNodeContents(tab.lastChild ?? tab);
+      return text.getClientRects().length;
+    }),
+  ).toBe(1);
+  const widthBefore = (await children.boundingBox())?.width;
+  await children.click();
+  expect((await children.boundingBox())?.width).toBe(widthBefore);
   await expect(menu.getByRole("tabpanel", { name: "Children" })).toBeVisible();
   await expect(menu.getByText("Adult buffet")).toBeHidden();
   expect(await menu.evaluate((box) => box.scrollTop)).toBe(0);
