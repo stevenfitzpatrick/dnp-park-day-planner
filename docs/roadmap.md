@@ -27,6 +27,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] Link from each show and parade to its official page
 - [x] Weather for each day of the trip, with the usual weather where no forecast reaches
 - [x] A next ride for anyone without a trip on the Now screen, from live queues and real park hours
+- [x] "Your day" on Now, Today and Trip: rides, shows and food added with one tap, beside bookings
+      ([decision 8](decisions/0008-a-day-timeline.md))
 - [ ] Live waits, hours and clock in the planner's suggestions for a trip; cached weather
 - [x] "Add a trip" questions and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
