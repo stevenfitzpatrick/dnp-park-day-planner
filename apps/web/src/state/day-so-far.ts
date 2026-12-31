@@ -1,4 +1,4 @@
-import type { Commitment, Instant } from "@planner/planning-engine";
+import { type Commitment, type Instant, mealSchema } from "@planner/planning-engine";
 import { ridePlaces } from "../data/ride-places.ts";
 import { dayPlan, SHOW_MINUTES } from "./day-plan.ts";
 import { type DayEntry, doneRideIds } from "./my-day.ts";
@@ -40,6 +40,10 @@ export function daySoFar(
   const lastRide = done.findLast(({ entry, at }) => entry?.kind === "ride" && at !== null);
   return {
     doneRideIds: doneRideIds(entries, day),
+    plannedIds: ahead.flatMap(({ kind, at, entry }) => {
+      if (kind === "ride") return entry?.placeId ? [entry.placeId] : [];
+      return kind === "meal" && at === null ? mealSchema.options : [];
+    }),
     ateAt: done.flatMap(({ kind, at }) => (kind === "meal" && at ? [at] : [])),
     plans: ahead.flatMap(({ entry, booking }) => (entry ? toCommitment(entry) : [booking])),
     lastRideId: lastRide?.entry?.placeId ?? null,

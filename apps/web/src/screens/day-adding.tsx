@@ -53,6 +53,17 @@ function planForLater(entry: DayEntry) {
   notify("success", entry.name, "Planned for later today");
 }
 
+export function markDone(entry: DayEntry) {
+  const now = currentMinute();
+  const at = entry.at !== null && toMs(entry.at) <= now ? entry.at : new Date(now).toISOString();
+  myDay.save({ ...entry, status: "done", at });
+  notifyWithUndo({
+    title: entry.name,
+    description: `Done at ${formatParisTime(at)}`,
+    onUndo: () => myDay.save(entry),
+  });
+}
+
 export function removeFromDay(entry: DayEntry) {
   myDay.remove(entry.id);
   notifyWithUndo({
@@ -170,7 +181,7 @@ export function AddSuggested({ thing, when, onAdded, children }: Asked & { child
   );
 }
 
-type Asked = { thing: Addable; when: When; onAdded: () => void };
+export type Asked = { thing: Addable; when: When; onAdded: () => void };
 
 export const BeforeAdding = ({ question, ...asked }: Asked & { question: Question }) =>
   question === "which-day" ? <DayChoice {...asked} /> : <TripOffer {...asked} />;

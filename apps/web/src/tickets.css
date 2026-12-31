@@ -81,3 +81,51 @@
     }
   }
 }
+
+@utility short-name {
+  display: none;
+}
+
+/* The padding below the row grows by what the tickets lose, so the list under them stays put. */
+@utility slim-when-pinned {
+  @variant phone {
+    @variant tall {
+      @supports (container-type: scroll-state) {
+        --pinned-paper: none;
+        container-type: scroll-state;
+        pointer-events: none;
+
+        & button {
+          pointer-events: auto;
+        }
+        & > div {
+          position: relative;
+        }
+
+        @container scroll-state(stuck: top) {
+          & > div::before {
+            position: absolute;
+            z-index: -1;
+            inset: -8px -16px 10px;
+            border-bottom: 1px solid var(--color-line);
+            background: var(--color-paper);
+            content: "";
+          }
+          & .ticket-group {
+            padding-bottom: 16px;
+          }
+          & .ticket {
+            min-height: 44px;
+            padding-block: 4px;
+          }
+          & .full-name {
+            display: none;
+          }
+          & .short-name {
+            display: inline;
+          }
+        }
+      }
+    }
+  }
+}

@@ -50,7 +50,7 @@ export function NowScreen() {
     if (focusRequest > 0) headingRef.current?.focus();
   }, [focusRequest]);
   const focusAnswer = () => setFocusRequest((n) => n + 1);
-  const showSomethingElse = () => {
+  const skip = () => {
     if (next) passedOver.replace(next.passOverNext, Date.parse(now));
     focusAnswer();
   };
@@ -106,11 +106,7 @@ export function NowScreen() {
                     Checking the queues, shows and restaurants.
                   </p>
                 ) : next ? (
-                  <Suggestion
-                    next={next}
-                    onSomethingElse={showSomethingElse}
-                    onAdded={focusAnswer}
-                  />
+                  <Suggestion next={next} onSkip={skip} onAdded={focusAnswer} />
                 ) : (
                   <p>
                     We can’t reach the live park times right now, so there is no suggestion. It will

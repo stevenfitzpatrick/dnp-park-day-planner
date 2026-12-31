@@ -28,11 +28,13 @@ it("tells the planner what is done, eaten and still to come", () => {
     entry("yesterday", { day: "2030-01-04" }),
     entry("snack", { kind: "meal", at: at("12:30") }),
     entry("parade", { kind: "show", status: "planned", at: at("17:00") }),
+    entry("chosen", { status: "planned", at: null }),
     entry("some time", { kind: "meal", status: "planned", at: null }),
   ];
   const day = daySoFar(entries, [dinner], DAY, at("15:00"));
   expect(day).toMatchObject({
     doneRideIds: ["late", "early", "untimed"],
+    plannedIds: ["chosen", "lunch", "dinner"],
     ateAt: [at("12:30")],
     plans: [{ title: "parade", areaId: "unknown" }, { id: "dinner" }],
     lastRideId: "late",

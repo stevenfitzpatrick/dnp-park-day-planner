@@ -27,6 +27,8 @@ import type { Sky, Weather } from "./weather.ts";
 /** What has been done today and what is coming up, with or without a trip. */
 export type DaySoFar = {
   doneRideIds: string[];
+  /** Rides and meals already chosen for today, so they are not suggested again. */
+  plannedIds: string[];
   ateAt: Instant[];
   plans: Commitment[];
   lastRideId: string | null;
@@ -53,7 +55,7 @@ export type WhatsNext = {
   result: Recommendation;
   headline: string;
   body: string;
-  /** What "Something else" passes over. Null when there is nothing to swap. */
+  /** What "Skip" passes over. Null when there is nothing to swap. */
   id: string | null;
   /** What to pass over to see something else, starting again once everything has been seen. */
   passOverNext: string[];
@@ -193,8 +195,8 @@ const performancesToday = (all: Performance[], now: Instant): Snapshot["performa
 
 type Repeats = "no-repeats" | "repeats";
 
-const hiddenRides = ({ doneRideIds }: DaySoFar, repeats: Repeats) =>
-  repeats === "repeats" ? [] : doneRideIds;
+const hiddenIds = ({ doneRideIds, plannedIds }: DaySoFar, repeats: Repeats) =>
+  repeats === "repeats" ? plannedIds : [...plannedIds, ...doneRideIds];
 
 function toSnapshot(input: WhatsNextInput, repeats: Repeats): Snapshot {
   const { now, hours, queues, performances, weather, trip, day, passedOver } = input;
@@ -221,7 +223,7 @@ function toSnapshot(input: WhatsNextInput, repeats: Repeats): Snapshot {
     ateAt: day.ateAt,
     completedCommitmentIds: passedOver,
     completedActivityIds: day.doneRideIds,
-    skippedActivityIds: isOpen ? [...passedOver, ...hiddenRides(day, repeats)] : [],
+    skippedActivityIds: isOpen ? [...passedOver, ...hiddenIds(day, repeats)] : [],
     weather:
       weather.status === "known"
         ? {
@@ -287,7 +289,7 @@ function answer(input: WhatsNextInput, repeats: Repeats = "no-repeats"): WhatsNe
   const { showingId, passedOver, day } = input;
   const snapshot = toSnapshot(input, repeats);
   const isShowing =
-    showingId !== null && ![...passedOver, ...hiddenRides(day, repeats)].includes(showingId);
+    showingId !== null && ![...passedOver, ...hiddenIds(day, repeats)].includes(showingId);
   const result = recommend(snapshot, preferencesOf(input), {
     showingId: isShowing ? showingId : null,
   });
