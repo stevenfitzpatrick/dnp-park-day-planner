@@ -1,11 +1,12 @@
 import { formatParisTime } from "@planner/planning-engine";
-import { ChevronRight, Plus, Route } from "lucide-react";
+import { Check, ChevronRight, Plus, Route } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { useToday } from "../state/clock.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button } from "../ui/controls.tsx";
 import { Section } from "../ui/layout.tsx";
+import { markDone } from "./day-adding.tsx";
 import { ComingUpItems, DoneItems, ItemDetail, ItemPicture, useDayPlan } from "./day-items.tsx";
 import { QuickAdd } from "./quick-add.tsx";
 
@@ -36,7 +37,9 @@ export function YourDayInShort() {
   const { done, ahead } = useDayPlan(today);
   const isTripDay = useIsTripDay(today);
   if (!isTripDay && done.length + ahead.length === 0) return null;
-  const [next] = ahead;
+  const chosen = ahead.findLast(({ at }) => at === null);
+  const timed = ahead.find(({ at }) => at !== null);
+  const upNext = [chosen, timed].flatMap((item) => item ?? []);
   return (
     <Section
       title="Your day"
@@ -52,21 +55,33 @@ export function YourDayInShort() {
       }
     >
       <div className="grid items-center gap-x-12 gap-y-3 desk:grid-cols-2">
-        {next ? (
-          <div className="flex items-center gap-4 py-1">
-            <ItemPicture item={next} size={40} />
-            <div className="min-w-0 flex-1">
-              <p className="wrap-anywhere font-semibold text-lg leading-snug first-letter:uppercase">
-                {next.name}
-              </p>
-              <ItemDetail item={next} />
-            </div>
-            {next.at && (
-              <time dateTime={next.at} className="font-bold text-2xl tabular-nums">
-                {formatParisTime(next.at)}
-              </time>
-            )}
-          </div>
+        {upNext.length > 0 ? (
+          <ul className="space-y-2">
+            {upNext.map((item) => (
+              <li key={item.id} className="flex items-center gap-4 py-1">
+                <ItemPicture item={item} size={40} />
+                <div className="min-w-0 flex-1">
+                  <p className="wrap-anywhere font-semibold text-lg leading-snug first-letter:uppercase">
+                    {item.name}
+                  </p>
+                  <ItemDetail item={item} />
+                </div>
+                {item.at && (
+                  <time dateTime={item.at} className="font-bold text-2xl tabular-nums">
+                    {formatParisTime(item.at)}
+                  </time>
+                )}
+                {item.at === null && item.entry && (
+                  <Button onClick={() => markDone(item.entry)}>
+                    <Check aria-hidden="true" size={20} />
+                    <span>
+                      Done <span className="sr-only">{item.name}</span>
+                    </span>
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
         ) : (
           <p className="py-1 text-muted">
             {done.length > 0

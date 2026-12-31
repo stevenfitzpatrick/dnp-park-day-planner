@@ -1,11 +1,10 @@
-import { formatParisTime, parisTimeToInstantOrNull, toMs } from "@planner/planning-engine";
+import { formatParisTime, parisTimeToInstantOrNull } from "@planner/planning-engine";
 import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { currentMinute } from "../state/clock.ts";
 import { type DayEntry, myDay } from "../state/my-day.ts";
 import { Button } from "../ui/controls.tsx";
 import { TimeField } from "../ui/date-and-number-fields.tsx";
-import { removeFromDay } from "./day-adding.tsx";
+import { markDone, removeFromDay } from "./day-adding.tsx";
 
 export function EntryEditor({ entry, onDone }: { entry: DayEntry; onDone: () => void }) {
   const savedTime = entry.at ? formatParisTime(entry.at) : "";
@@ -20,9 +19,9 @@ export function EntryEditor({ entry, onDone }: { entry: DayEntry; onDone: () => 
     if (time && !at) setError("The clocks change then. Pick another time.");
     else finish({ at });
   };
-  const markDone = () => {
-    const isPast = entry.at !== null && toMs(entry.at) <= currentMinute();
-    finish({ status: "done", at: isPast ? entry.at : new Date(currentMinute()).toISOString() });
+  const finishIt = () => {
+    onDone();
+    markDone(entry);
   };
   return (
     <div className="space-y-3">
@@ -37,7 +36,7 @@ export function EntryEditor({ entry, onDone }: { entry: DayEntry; onDone: () => 
       />
       <div className="flex flex-wrap gap-2">
         {entry.status === "planned" && (
-          <Button variant={time === savedTime ? "primary" : "secondary"} onClick={markDone}>
+          <Button variant={time === savedTime ? "primary" : "secondary"} onClick={finishIt}>
             <Check aria-hidden="true" size={20} /> Done it
           </Button>
         )}

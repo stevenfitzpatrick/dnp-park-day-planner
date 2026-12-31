@@ -15,14 +15,14 @@ The order is:
 5. If every queue is over the family's limit, the shortest, saying so.
 
 **It holds still.** What someone is reading stays until it closes, stops fitting, or something from steps
-2 or 3 is due. "Something else" passes it over for an hour, then starts again when nothing is left.
+2 or 3 is due. "Skip" passes it over for an hour, then starts again when nothing is left.
 
 **No invented walks.** We have no real walking times. The planner keeps 15 minutes for each walk, 10 for a
 ride, 30 for a show and 40 for a meal, only to stay clear of the next booking. It never shows them. The last
 ride done hints at which rides are near.
 
-**Why.** Someone standing in a park needs one clear answer at any time of day. It is advice, so nothing has
-to be accepted.
+**Why.** Someone standing in a park needs one clear answer at any time of day. "Let's go" adds
+it to their day as coming up, and they tick it off once it is done. Ignoring it is fine too.
 
 **To review with the owner.** Every number above, and the weights in `config.ts`, are first guesses.
 
