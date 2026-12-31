@@ -408,6 +408,53 @@ describe("what's next in the live parks", () => {
     expect(next(booked("15:25"))).toMatch("Head to lunch: It starts at 15:25.");
   });
 
+  it("stays with a chosen ride, even one that stops, until a booking is due", () => {
+    const chosen = { chosenId: "small-world" };
+    expect(next(live(), chosen)).toBe(
+      "Head to It's a Small World: The queue is usually about 20 minutes.",
+    );
+    const dueParade = live({ performances: [performance("parade", "15:10")] });
+    expect(recommend(dueParade, anyone, chosen).stage).toBe("next-stop");
+    const stopped = live({
+      conditions: { ...reference.conditions, "small-world": { status: "down", waitMinutes: null } },
+    });
+    expect(next(stopped, chosen)).toMatch("It isn't running right now");
+    const unseen = live({ waitsObservedAt: null });
+    expect(next(unseen, chosen)).toMatch("We can't see its queue right now");
+    const booked = (time: string) => live({ commitments: [{ ...lunch, startsAt: at(time) }] });
+    expect(next(booked("16:30"), chosen)).toMatch("You're free until lunch at 16:30.");
+    expect(next(booked("15:25"), chosen)).toMatch("Head to lunch");
+  });
+
+  it("stays with a chosen restaurant or show", () => {
+    const restaurants = [restaurant("Example Diner")];
+    const eatAt = (time: string) =>
+      next(live({ now: at(time), restaurants }), { chosenId: "Example Diner" });
+    expect(eatAt("12:30")).toMatch("Lunch at Example Diner");
+    expect(eatAt("16:00")).toMatch("Eat at Example Diner");
+    const show = { ...lunch, id: "show", kind: "show" as const, title: "Example Show" };
+    const early = live({ commitments: [{ ...show, startsAt: at("16:30") }] });
+    expect(recommend(early, anyone).stage).toBe("suggestion");
+    expect(next(early, { chosenId: "show" })).toMatch("Head to Example Show");
+  });
+
+  it("says to enjoy what has started, until it is over or something else is due", () => {
+    const table = { ...lunch, startsAt: at("14:40"), durationMinutes: 60 };
+    expect(next(live({ commitments: [table] }))).toBe(
+      "Enjoy lunch: Your table was booked for 14:40.",
+    );
+    const { decision, stage } = recommend(live({ commitments: [table] }), anyone);
+    expect(stage).toBe("under-way");
+    expect(decision).toMatchObject({ startedMinutesAgo: 20 });
+    const stageAt = (now: string, change: Partial<Snapshot> = {}) =>
+      recommend(live({ now: at(now), commitments: [table], ...change }), anyone).stage;
+    expect(stageAt("14:40")).toBe("under-way");
+    expect(stageAt("15:40")).toBe("suggestion");
+    expect(stageAt("15:00", { completedCommitmentIds: [table.id] })).toBe("suggestion");
+    const parade = { ...lunch, id: "parade", title: "the parade", startsAt: at("15:20") };
+    expect(next(live({ commitments: [table, parade] }))).toMatch("Head to the parade");
+  });
+
   it("does not outlast the park just because a booking comes later", () => {
     const [park] = reference.parks;
     if (!park?.hours) throw new Error("fixture has no hours");

@@ -84,7 +84,7 @@ const ask = (change: Partial<WhatsNextInput> = {}) =>
     adultPriceOf: () => null,
     trip: null,
     favouriteIds: [],
-    day: { doneRideIds: [], plannedIds: [], ateAt: [], plans: [], lastRideId: null },
+    day: { doneRideIds: [], plannedIds: [], ateAt: [], plans: [], lastRideId: null, chosen: null },
     passedOver: [],
     showingId: null,
     ...change,
@@ -99,7 +99,7 @@ it("knows where every ride it can suggest is", () => {
 describe("what's next from the live feeds", () => {
   it("moves on from a ride once it is done, and repeats one only when nothing else is left", () => {
     const done = (...doneRideIds: string[]) => ({
-      day: { doneRideIds, plannedIds: [], ateAt: [], plans: [], lastRideId: null },
+      day: { doneRideIds, plannedIds: [], ateAt: [], plans: [], lastRideId: null, chosen: null },
       showingId: PETER_PAN,
       queues: known(ride(PETER_PAN, 5), ride(BIG_THUNDER, 60)),
     });
@@ -150,6 +150,7 @@ describe("what's next from the live feeds", () => {
       ateAt: [],
       plans: [],
       lastRideId: PETER_PAN,
+      chosen: null,
     };
     expect(headline({ queues, trip: small, day })).toBe("Try Dumbo the Flying Elephant");
   });
@@ -161,10 +162,33 @@ describe("what's next from the live feeds", () => {
       ateAt: [],
       plans: [],
       lastRideId: null,
+      chosen: null,
     };
     const queues = known(ride(PETER_PAN, 5), ride(BIG_THUNDER, 20));
     expect(pressing(4, { day, queues }).join()).not.toMatch("Peter Pan");
     expect(headline({ day, queues, showingId: PETER_PAN })).toMatch("Big Thunder");
+  });
+
+  it("stays on what they said yes to, whatever else comes up, until they want other ideas", () => {
+    const chosen = { entryId: "entry", id: PETER_PAN };
+    const day = {
+      doneRideIds: [],
+      plannedIds: [PETER_PAN],
+      ateAt: [],
+      plans: [],
+      lastRideId: null,
+      chosen,
+    };
+    const performances = [parade("15:10")];
+    const next = ask({ day, performances });
+    expect(next).toMatchObject({
+      headline: "Head to Peter Pan's Flight",
+      dayItemId: "entry",
+      result: { stage: "next-stop" },
+    });
+    const passedOver = next?.passOverNext ?? [];
+    const others = ask({ day: { ...day, chosen: null }, performances, passedOver });
+    expect(others).toMatchObject({ headline: "See Example Parade", dayItemId: null });
   });
 
   it("keeps a done ride out of the round, and out of what was passed over", () => {
@@ -174,6 +198,7 @@ describe("what's next from the live feeds", () => {
       ateAt: [],
       plans: [],
       lastRideId: PETER_PAN,
+      chosen: null,
     };
     const queues = known(ride(PETER_PAN, 5), ride(BIG_THUNDER, 20), ride(DUMBO, 20));
     const seen = pressing(6, { day, queues });
@@ -224,7 +249,14 @@ describe("what's next from the live feeds", () => {
     const [booking] = sampleTrip.plan.bookings;
     if (!booking) throw new Error("fixture has no booking");
     const plans = [{ ...booking, title: "lunch", startsAt: at("15:10") }];
-    const day = { doneRideIds: [], plannedIds: [], ateAt: [], plans, lastRideId: null };
+    const day = {
+      doneRideIds: [],
+      plannedIds: [],
+      ateAt: [],
+      plans,
+      lastRideId: null,
+      chosen: null,
+    };
     expect(pressing(4, { day })).toEqual([
       "Head to lunch",
       "Try Peter Pan's Flight",

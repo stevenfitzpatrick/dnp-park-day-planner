@@ -32,13 +32,14 @@ function useIsTripDay(day: string) {
   return !plan.dates || (day >= plan.dates.first && day <= plan.dates.last);
 }
 
-export function YourDayInShort() {
+export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }) {
   const today = useToday();
   const { done, ahead } = useDayPlan(today);
   const isTripDay = useIsTripDay(today);
   if (!isTripDay && done.length + ahead.length === 0) return null;
-  const chosen = ahead.findLast(({ at }) => at === null);
-  const timed = ahead.find(({ at }) => at !== null);
+  const others = ahead.filter(({ id }) => id !== shownAboveId);
+  const chosen = others.findLast(({ at }) => at === null);
+  const timed = others.find(({ at }) => at !== null);
   const upNext = [chosen, timed].flatMap((item) => item ?? []);
   return (
     <Section
@@ -84,7 +85,7 @@ export function YourDayInShort() {
           </ul>
         ) : (
           <p className="py-1 text-muted">
-            {done.length > 0
+            {done.length + ahead.length > 0
               ? "Nothing else planned today."
               : "Nothing planned today. Tap + when you've done something."}
           </p>

@@ -2,6 +2,7 @@ import { type Commitment, type Instant, mealSchema } from "@planner/planning-eng
 import { ridePlaces } from "../data/ride-places.ts";
 import { dayPlan, SHOW_MINUTES } from "./day-plan.ts";
 import { type DayEntry, doneRideIds } from "./my-day.ts";
+import type { NextStop } from "./next-stop.ts";
 import type { Booking } from "./trip.ts";
 import type { DaySoFar } from "./whats-next.ts";
 
@@ -35,8 +36,10 @@ export function daySoFar(
   bookings: Booking[],
   day: string,
   now: Instant,
+  { entryId, finishedBookingIds }: Pick<NextStop, "entryId" | "finishedBookingIds">,
 ): DaySoFar {
-  const { done, ahead } = dayPlan(entries, bookings, [], day, now);
+  const { done, ahead } = dayPlan(entries, bookings, finishedBookingIds, day, now);
+  const chosen = ahead.find(({ entry }) => entry?.id === entryId)?.entry;
   const lastRide = done.findLast(({ entry, at }) => entry?.kind === "ride" && at !== null);
   return {
     doneRideIds: doneRideIds(entries, day),
@@ -47,5 +50,8 @@ export function daySoFar(
     ateAt: done.flatMap(({ kind, at }) => (kind === "meal" && at ? [at] : [])),
     plans: ahead.flatMap(({ entry, booking }) => (entry ? toCommitment(entry) : [booking])),
     lastRideId: lastRide?.entry?.placeId ?? null,
+    chosen: chosen
+      ? { entryId: chosen.id, id: chosen.at === null ? chosen.placeId : chosen.id }
+      : null,
   };
 }

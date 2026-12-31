@@ -233,7 +233,7 @@ export function WholeRowButton({
     <SdkButton
       aria-label={label}
       onClick={onPress}
-      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border border-field pr-3 pl-2 font-semibold text-accent text-sm after:absolute after:inset-0 hover:bg-paper"
+      className="grid size-[44px] shrink-0 place-items-center rounded-full text-accent after:absolute after:inset-0 hover:bg-paper"
     >
       {children}
     </SdkButton>

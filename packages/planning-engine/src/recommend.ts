@@ -15,7 +15,7 @@ import type {
   Restaurant,
   Snapshot,
 } from "./model.ts";
-import { bestMeal, bestPerformance } from "./suggestions.ts";
+import { bestMeal, bestPerformance, mealAround } from "./suggestions.ts";
 import { addMinutes, type Instant, minutesBetween, toMs } from "./time.ts";
 import { placeOfArea, walkMinutes } from "./travel.ts";
 
@@ -34,18 +34,24 @@ export type DirectRoute = {
 export type Decision =
   | { kind: "activity"; ranked: [Evaluation, ...Evaluation[]] }
   | { kind: "performance"; performance: Performance; startsInMinutes: number }
-  | { kind: "meal"; meal: Meal; restaurant: Restaurant }
+  /** The meal is null when they chose to eat outside the usual times. */
+  | { kind: "meal"; meal: Meal | null; restaurant: Restaurant }
   /** Null when no next opening is published, or no ride suits everyone. */
   | { kind: "parks-closed"; opensAt: Instant | null; firstRide: Activity | null }
   | { kind: "head-to-booking"; route: DirectRoute }
+  | { kind: "under-way"; commitment: Commitment; startedMinutesAgo: number }
   | { kind: "need-height"; members: PartyMember[]; options: Evaluation[] }
   | { kind: "waits-unknown"; options: Evaluation[] }
   | { kind: "take-a-break"; until: Instant };
+
+/** An idea of ours, something already in their day, or something they are in the middle of. */
+export type Stage = "suggestion" | "next-stop" | "under-way";
 
 export type Recommendation = {
   ruleVersion: string;
   evaluatedAt: Instant;
   decision: Decision;
+  stage: Stage;
   /** Always present when there is a booking, whatever the decision. */
   nextBooking: DirectRoute | null;
   /** Every activity, with every reason it was accepted or ruled out. */
@@ -63,30 +69,54 @@ export type RecommendOptions = {
   wantsBreak?: boolean;
   /** What they are reading now. It stays unless it stops being possible or something is due. */
   showingId?: string | null;
+  /** The ride, restaurant or commitment they said yes to. It stays until something is due. */
+  chosenId?: string | null;
 };
 
 /** The one decision-maker. Pure: same input, same answer. No clock, network or storage. */
 export function recommend(
   snapshot: Snapshot,
   preferences: Preferences,
-  { config = defaultConfig, wantsBreak = false, showingId = null }: RecommendOptions = {},
+  {
+    config = defaultConfig,
+    wantsBreak = false,
+    showingId = null,
+    chosenId = null,
+  }: RecommendOptions = {},
 ): Recommendation {
   const commitment = findNextCommitment(snapshot, config);
   const nextBooking = commitment && directRoute(snapshot, commitment);
   const evaluations = snapshot.activities.map((activity) =>
     evaluateActivity(snapshot, preferences, config, activity, commitment),
   );
+  const decision =
+    snapshot.currentAreaId === null
+      ? decideAnywhere(snapshot, config, evaluations, nextBooking, showingId, chosenId)
+      : decide(snapshot, config, evaluations, nextBooking, wantsBreak);
   return {
     ruleVersion: RULE_VERSION,
     evaluatedAt: snapshot.now,
-    decision:
-      snapshot.currentAreaId === null
-        ? decideAnywhere(snapshot, config, evaluations, nextBooking, showingId)
-        : decide(snapshot, config, evaluations, nextBooking, wantsBreak),
+    decision,
+    stage: stageOf(decision, chosenId),
     nextBooking,
     evaluations,
     freshness: freshness(snapshot, config),
   };
+}
+
+function stageOf(decision: Decision, chosenId: string | null): Stage {
+  switch (decision.kind) {
+    case "under-way":
+      return "under-way";
+    case "head-to-booking":
+      return "next-stop";
+    case "activity":
+      return decision.ranked[0].activity.id === chosenId ? "next-stop" : "suggestion";
+    case "meal":
+      return decision.restaurant.id === chosenId ? "next-stop" : "suggestion";
+    default:
+      return "suggestion";
+  }
 }
 
 function decide(
@@ -141,6 +171,7 @@ function decideAnywhere(
   evaluations: Evaluation[],
   nextBooking: DirectRoute | null,
   showingId: string | null,
+  chosenId: string | null,
 ): Decision {
   const closed = parksClosed(snapshot, config, evaluations);
   if (closed) return closed;
@@ -152,6 +183,9 @@ function decideAnywhere(
       config.allowance.walkMinutes
     : Number.POSITIVE_INFINITY;
   if (nextBooking && freeMinutes <= 0) return { kind: "head-to-booking", route: nextBooking };
+  const committed =
+    findUnderWay(snapshot) ?? findChosen(snapshot, config, evaluations, chosenId ?? "");
+  if (committed) return committed;
 
   const isShowing = (e: Evaluation) => e.activity.id === showingId;
   const [ride, ...otherRides] = evaluations
@@ -183,6 +217,38 @@ function decideAnywhere(
     kind: "take-a-break",
     until: addMinutes(snapshot.now, Math.min(config.breakMinutes, freeMinutes)),
   };
+}
+
+function findUnderWay(snapshot: Snapshot): Decision | null {
+  const started = snapshot.commitments
+    .filter(({ id }) => !snapshot.completedCommitmentIds.includes(id))
+    .map((commitment) => ({
+      commitment,
+      startedMinutesAgo: minutesBetween(commitment.startsAt, snapshot.now),
+    }))
+    .filter(
+      ({ commitment, startedMinutesAgo }) =>
+        startedMinutesAgo >= 0 && startedMinutesAgo < commitment.durationMinutes,
+    )
+    .sort((a, b) => a.startedMinutesAgo - b.startedMinutesAgo)[0];
+  return started ? { kind: "under-way", ...started } : null;
+}
+
+/** A chosen ride stays even when it stops running, so they are told rather than moved along. */
+function findChosen(
+  snapshot: Snapshot,
+  config: PlannerConfig,
+  evaluations: Evaluation[],
+  chosenId: string,
+): Decision | null {
+  const ride = evaluations.find(({ activity }) => activity.id === chosenId);
+  if (ride) return { kind: "activity", ranked: [ride] };
+  const restaurant = snapshot.restaurants.find(({ id }) => id === chosenId);
+  if (restaurant) return { kind: "meal", meal: mealAround(snapshot, config), restaurant };
+  const commitment = snapshot.commitments.find(
+    ({ id, startsAt }) => id === chosenId && minutesBetween(snapshot.now, startsAt) > 0,
+  );
+  return commitment ? { kind: "head-to-booking", route: directRoute(snapshot, commitment) } : null;
 }
 
 type Standing = { score: number; isShowing: boolean };
@@ -230,13 +296,14 @@ function byWalk(a: Evaluation, b: Evaluation, otherwise = 0): number {
 }
 
 function findNextCommitment(snapshot: Snapshot, config: PlannerConfig): Commitment | null {
+  const hasNoLocation = snapshot.currentAreaId === null;
+  const isAhead = ({ startsAt }: Commitment) => {
+    const startsInMinutes = minutesBetween(snapshot.now, startsAt);
+    return hasNoLocation ? startsInMinutes > 0 : startsInMinutes >= -config.lateGraceMinutes;
+  };
   return (
     snapshot.commitments
-      .filter(
-        (c) =>
-          !snapshot.completedCommitmentIds.includes(c.id) &&
-          minutesBetween(snapshot.now, c.startsAt) >= -config.lateGraceMinutes,
-      )
+      .filter((c) => !snapshot.completedCommitmentIds.includes(c.id) && isAhead(c))
       .sort((a, b) => minutesBetween(b.startsAt, a.startsAt))[0] ?? null
   );
 }

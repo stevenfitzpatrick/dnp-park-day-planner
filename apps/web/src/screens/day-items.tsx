@@ -20,6 +20,7 @@ import { useCurrentTime } from "../state/clock.ts";
 import { type DayItem, type DayPlan, dayPlan } from "../state/day-plan.ts";
 import { howSoon } from "../state/day-times.ts";
 import { type DayEntry, useMyDay } from "../state/my-day.ts";
+import { useNextStop } from "../state/next-stop.ts";
 import { nextBookingToday } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { DoneFold, Panel, RowButton } from "../ui/controls.tsx";
@@ -44,9 +45,11 @@ export function useDayPlan(day: string): DayPlan & { isToday: boolean } {
   const { trip, snapshot } = useTrip();
   const { entries } = useMyDay();
   const now = useCurrentTime();
+  const { finishedBookingIds } = useNextStop(day);
   const bookings = trip.stage === "own" ? trip.plan.bookings : [];
+  const attended = [...snapshot.completedCommitmentIds, ...finishedBookingIds];
   return {
-    ...dayPlan(entries, bookings, snapshot.completedCommitmentIds, day, now),
+    ...dayPlan(entries, bookings, attended, day, now),
     isToday: day === parisDate(now),
   };
 }

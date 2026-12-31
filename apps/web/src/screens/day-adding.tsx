@@ -13,9 +13,10 @@ import {
   useMyDay,
   type When,
 } from "../state/my-day.ts";
+import { nextStop } from "../state/next-stop.ts";
 import type { RestaurantState } from "../state/restaurants.ts";
 import { rememberAskedToStartTrip, wasAskedToStartTrip } from "../state/storage.ts";
-import { daysStillAhead } from "../state/trip.ts";
+import { type Booking, daysStillAhead } from "../state/trip.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
 import { isBlank, libraryIn, openSaved } from "../state/trip-store.ts";
 import { AddToggle, Button, notify, notifyWithUndo, Panel } from "../ui/controls.tsx";
@@ -30,13 +31,17 @@ export function describeAdded({ day, at, status }: DayEntry, now: string): strin
 export function addToDay(
   thing: Addable,
   when: When,
-  { offersLater = false }: { offersLater?: boolean } = {},
+  {
+    offersLater = false,
+    isNextStop = false,
+  }: { offersLater?: boolean; isNextStop?: boolean | undefined } = {},
 ) {
   const now = new Date(currentMinute()).toISOString();
   const { items } = myDay.current();
   const plan = when === "now" ? untimedPlan(items, thing, parisDate(now)) : undefined;
   const entry: DayEntry = plan ? { ...plan, at: now, status: "done" } : newEntry(thing, when, now);
   myDay.save(entry);
+  if (isNextStop && entry.day === parisDate(now)) nextStop.choose(entry.id, entry.day);
   notifyWithUndo({
     title: entry.name,
     description: describeAdded(entry, now),
@@ -61,6 +66,15 @@ export function markDone(entry: DayEntry) {
     title: entry.name,
     description: `Done at ${formatParisTime(at)}`,
     onUndo: () => myDay.save(entry),
+  });
+}
+
+export function finishBooking({ id, title }: Booking) {
+  nextStop.finishBooking(id, parisDate(new Date(currentMinute()).toISOString()));
+  notifyWithUndo({
+    title,
+    description: "Done",
+    onUndo: () => nextStop.resumeBooking(id),
   });
 }
 
@@ -159,7 +173,7 @@ export function AddSuggested({ thing, when, onAdded, children }: Asked & { child
       setAsking(true);
       return;
     }
-    addToDay(thing, when);
+    addToDay(thing, when, { isNextStop: true });
     onAdded();
   };
   return (
@@ -175,13 +189,19 @@ export function AddSuggested({ thing, when, onAdded, children }: Asked & { child
           isAsking={isAsking}
           setAsking={setAsking}
           onAdded={onAdded}
+          isNextStop
         />
       )}
     </>
   );
 }
 
-export type Asked = { thing: Addable; when: When; onAdded: () => void };
+export type Asked = {
+  thing: Addable;
+  when: When;
+  onAdded: () => void;
+  isNextStop?: boolean | undefined;
+};
 
 export const BeforeAdding = ({ question, ...asked }: Asked & { question: Question }) =>
   question === "which-day" ? <DayChoice {...asked} /> : <TripOffer {...asked} />;
@@ -201,13 +221,13 @@ function useStartTripForToday(): (() => void) | null {
   };
 }
 
-function DayChoice({ thing, when, onAdded }: Asked) {
+function DayChoice({ thing, when, onAdded, isNextStop }: Asked) {
   const { trip } = useTrip();
   const tripDays = daysStillAhead(trip, useToday());
   const startTrip = useStartTripForToday();
   const add = (chosen: When) => () => {
     onAdded();
-    addToDay(thing, chosen);
+    addToDay(thing, chosen, { isNextStop });
   };
   return (
     <div className="space-y-3">
@@ -241,13 +261,13 @@ function DayChoice({ thing, when, onAdded }: Asked) {
   );
 }
 
-function TripOffer({ thing, when, onAdded }: Asked) {
+function TripOffer({ thing, when, onAdded, isNextStop }: Asked) {
   const { account } = useRememberedAccount();
   const startTrip = useStartTripForToday();
   const add = () => {
     rememberAskedToStartTrip();
     onAdded();
-    addToDay(thing, when, { offersLater: true });
+    addToDay(thing, when, { offersLater: true, isNextStop });
   };
   return (
     <div className="space-y-3">

@@ -7,6 +7,7 @@ import blueBurst from "../assets/scene/firework-blue.svg";
 import goldBurst from "../assets/scene/firework-gold.svg";
 import pinkBurst from "../assets/scene/firework-pink.svg";
 import type { ClosedMood } from "../state/park-hours.ts";
+import { useSeason } from "../state/season.ts";
 import { resortWeather, type Weather } from "../state/weather.ts";
 import { Landmark } from "./landmark.tsx";
 import { WeatherBehind, WeatherInFront } from "./scene-weather.tsx";
@@ -194,6 +195,7 @@ function restWhenOffScreen(scene: HTMLElement | null) {
 
 export function Scene({ home, mood, weather }: SceneProps & { weather?: Weather }) {
   const visitors = home && mood !== "sleeping";
+  const season = useSeason();
   const known = weather?.status === "known" ? weather : null;
   return (
     <div
@@ -224,6 +226,7 @@ export function Scene({ home, mood, weather }: SceneProps & { weather?: Weather 
       {home && <Landmark visitors={visitors} />}
       <div className="castle-frame scene-castle">
         <CastleAtNight />
+        {season && <span className="castle-decorations" data-season={season.theme} />}
         {mood === "sleeping" && <Snores />}
       </div>
       {visitors && (

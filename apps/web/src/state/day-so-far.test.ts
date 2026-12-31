@@ -17,6 +17,8 @@ const entry = (id: string, change: Partial<DayEntry>): DayEntry => ({
   ...change,
 });
 
+const nothing = { entryId: null, finishedBookingIds: [] };
+
 it("tells the planner what is done, eaten and still to come", () => {
   const [lunch] = sampleTrip.plan.bookings;
   if (!lunch) throw new Error("No booking");
@@ -31,7 +33,7 @@ it("tells the planner what is done, eaten and still to come", () => {
     entry("chosen", { status: "planned", at: null }),
     entry("some time", { kind: "meal", status: "planned", at: null }),
   ];
-  const day = daySoFar(entries, [dinner], DAY, at("15:00"));
+  const day = daySoFar(entries, [dinner], DAY, at("15:00"), nothing);
   expect(day).toMatchObject({
     doneRideIds: ["late", "early", "untimed"],
     plannedIds: ["chosen", "lunch", "dinner"],
@@ -40,4 +42,25 @@ it("tells the planner what is done, eaten and still to come", () => {
     lastRideId: "late",
   });
   expect(day.plans).toHaveLength(2);
+});
+
+it("passes on what was chosen until it is done, and drops a booking ticked off early", () => {
+  const entries = [
+    entry("ride", { status: "planned", at: null, placeId: "big-ride" }),
+    entry("show", { kind: "show", status: "planned", at: at("17:00") }),
+    entry("done", {}),
+  ];
+  const chosen = (entryId: string) =>
+    daySoFar(entries, [], DAY, at("15:00"), { ...nothing, entryId }).chosen;
+  expect(chosen("ride")).toEqual({ entryId: "ride", id: "big-ride" });
+  expect(chosen("show")).toEqual({ entryId: "show", id: "show" });
+  expect(chosen("done")).toBeNull();
+  expect(chosen("removed")).toBeNull();
+
+  const [booking] = sampleTrip.plan.bookings;
+  if (!booking) throw new Error("No booking");
+  const lunch = { ...booking, startsAt: at("14:45") };
+  const finished = { ...nothing, finishedBookingIds: [lunch.id] };
+  expect(daySoFar([], [lunch], DAY, at("15:00"), nothing).plans).toEqual([lunch]);
+  expect(daySoFar([], [lunch], DAY, at("15:00"), finished).plans).toEqual([]);
 });

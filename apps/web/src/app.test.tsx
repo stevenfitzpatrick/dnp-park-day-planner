@@ -671,6 +671,21 @@ describe("A saved trip", () => {
     expect(main.getByRole("button", { name: "Edit tickets and extras" })).toHaveFocus();
   });
 
+  it.each([
+    ["before the trip", "2030-03-07T12:00:00Z", ["Sat 9 March", "Sun 10 March", "Mon 11 March"]],
+    ["just after midnight in Paris", "2030-03-09T23:30:00Z", ["Sun 10 March", "Mon 11 March"]],
+    ["after the trip", "2030-03-12T12:00:00Z", []],
+  ])("offers to add only to today and later days: %s", (_, now, days) => {
+    vi.useFakeTimers({ now: Date.parse(now), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const dates = { first: "2030-03-09", last: "2030-03-11" };
+    saveTrip({ ...ownTrip, plan: { ...ownTrip.plan, dates } });
+    open("/trip");
+    expect(screen.getByRole("heading", { name: "Sat 9 March" })).toBeVisible();
+    const adds = screen.queryAllByRole("button", { name: /^Add to \w{3} \d/ });
+    expect(adds.map((button) => button.ariaLabel)).toEqual(days.map((day) => `Add to ${day}`));
+  });
+
   it("keeps the dates open while they make no sense", async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 2, 1, 12), toFake: ["Date"] });
     saveTrip(ownTrip);

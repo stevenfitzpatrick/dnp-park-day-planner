@@ -1,8 +1,10 @@
+import type { Stage } from "@planner/planning-engine";
 import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useClosures } from "../state/closures.ts";
 import { useLiveQueues } from "../state/live-queues.ts";
 import { UNKNOWN } from "../state/live-store.ts";
+import { nextStop } from "../state/next-stop.ts";
 import { openingDay } from "../state/opening-weather.ts";
 import { passedOver } from "../state/passed-over.ts";
 import { useTrip } from "../state/trip-context.tsx";
@@ -21,6 +23,12 @@ import { YourDayInShort } from "./your-day.tsx";
 
 const answerCard =
   "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] border border-transparent bg-surface p-card shadow-scene desk:gap-x-12 desk:lg:grid-cols-[1fr_25rem]";
+
+const stageLabels: Record<Stage, string> = {
+  suggestion: "What next?",
+  "next-stop": "Your next stop",
+  "under-way": "Happening now",
+};
 
 const CLOSING_SOON = "closing-soon";
 
@@ -52,6 +60,7 @@ export function NowScreen() {
   const focusAnswer = () => setFocusRequest((n) => n + 1);
   const skip = () => {
     if (next) passedOver.replace(next.passOverNext, Date.parse(now));
+    if (next?.dayItemId) nextStop.letGo(next.dayItemId);
     focusAnswer();
   };
 
@@ -64,7 +73,8 @@ export function NowScreen() {
           <Countdown />
           <h1 tabIndex={-1} className="flex items-center gap-2 font-semibold text-lg desk:text-xl">
             {MoodIcon && <MoodIcon aria-hidden="true" size={22} className="shrink-0" />}
-            {words?.label ?? "What next?"}
+            {words?.label ??
+              stageLabels[isFinding ? "suggestion" : (next?.result.stage ?? "suggestion")]}
           </h1>
           <h2
             id="answer"
@@ -106,7 +116,7 @@ export function NowScreen() {
                     Checking the queues, shows and restaurants.
                   </p>
                 ) : next ? (
-                  <Suggestion next={next} onSkip={skip} onAdded={focusAnswer} />
+                  <Suggestion next={next} onSkip={skip} onMoved={focusAnswer} />
                 ) : (
                   <p>
                     We can’t reach the live park times right now, so there is no suggestion. It will
@@ -117,7 +127,7 @@ export function NowScreen() {
             )}
           </section>
 
-          <YourDayInShort />
+          <YourDayInShort shownAboveId={asleep || isFinding ? null : (next?.dayItemId ?? null)} />
           {!asleep && <ParkVibes queues={queues} closures={closures.byPark} now={now} />}
           <div className={closuresSettled ? "" : "settling [--settle-after:4s]"}>
             <Stack>
