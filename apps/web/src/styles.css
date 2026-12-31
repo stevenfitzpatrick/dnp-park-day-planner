@@ -429,7 +429,7 @@
 }
 
 @utility settling {
-  animation: settle 200ms 1.2s backwards;
+  animation: settle 200ms var(--settle-after, 1.2s) backwards;
 }
 
 @keyframes settle {

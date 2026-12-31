@@ -74,6 +74,20 @@ standby queues in the shared live feed.
   Mickey's PhilharMagic is left out because it had no 2026 average.
 - A "big ride" is one we class as a thrill ride, or one whose usual queue is 40 minutes or more.
 
+## Which closed rides Park vibes shows
+
+- The feed's `DOWN` means a ride has stopped for now. It always shows.
+- A `CLOSED` ride seems to keep the `lastUpdated` of the moment it closed. On 31 December 2026 Crush's
+  Coaster still said 6 September. So up to seven days counts as a surprise and always shows, and longer
+  counts as long-term. Seven days is our judgement.
+- A long-term closure or refurbishment only shows for a big ride, by the rule above. The owner asked for
+  this on 31 December 2026: small rides and railway stations that are shut for months are not news.
+- For a recent closure we ask the feed for the ride's own hours. One that has finished for the day, or
+  has not started yet, is left out. While we are still asking, it is left out too. If the hours can't be
+  read, it shows, because the ride is closed either way.
+- Each park shows at most five, today's first and then the rides with the longest usual queues, and says
+  how many more there are.
+
 ## A next ride without a trip
 
 With no trip saved, the Now screen still suggests a ride, from the same live queues, park hours and

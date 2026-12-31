@@ -72,6 +72,17 @@ export function parisTimeToInstant(date: string, time: string): Instant {
   return instant;
 }
 
+const monthFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: PARK_TIME_ZONE,
+  month: "long",
+  year: "numeric",
+});
+
+/** "June 2026" in Paris. */
+export function formatParisMonth(instant: Instant): string {
+  return monthFormat.format(toMs(instant));
+}
+
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export function daysBetween(from: string, to: string): number {

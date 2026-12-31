@@ -1,5 +1,5 @@
-import { ArrowRight, ChartNoAxesColumnIncreasing, Hourglass } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { formatParisMonth, type Instant, parisDate } from "@planner/planning-engine";
+import { ArrowRight, Hourglass, Sparkles } from "lucide-react";
 import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { parkByFeedId } from "../data/ride-feed.ts";
 import {
@@ -10,11 +10,10 @@ import {
   parkBusyness,
   shortestBigRide,
 } from "../state/busyness.ts";
-import { useCurrentTime } from "../state/clock.ts";
-import { queuesNow } from "../state/queues.ts";
-import { resortLive } from "../state/resort-live.ts";
+import type { Closure, ClosureReason, ParkClosures } from "../state/closures.ts";
+import type { QueuesNow } from "../state/queues.ts";
 import { ButtonLink } from "../ui/controls.tsx";
-import { Section } from "../ui/layout.tsx";
+import { Badge, Section } from "../ui/layout.tsx";
 import { describeHeight } from "./ride-details.tsx";
 
 const levelWords: Record<BusyLevel, string> = {
@@ -34,11 +33,17 @@ const otherWords: Record<
   "rides-closed": { headline: "Rides closed", detail: "No rides are open right now" },
 };
 
-export function ParkBusyness() {
-  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
-  const queues = queuesNow(live, Date.parse(useCurrentTime()));
+export function ParkVibes({
+  queues,
+  closures,
+  now,
+}: {
+  queues: QueuesNow;
+  closures: ParkClosures["byPark"];
+  now: Instant;
+}) {
   return (
-    <Section title="How busy it is now" icon={ChartNoAxesColumnIncreasing}>
+    <Section title="Park vibes" icon={Sparkles}>
       <div className="divide-y divide-line desk:grid desk:grid-cols-2 desk:gap-x-12 desk:divide-y-0">
         {[...parkByFeedId.values()].map((park) => (
           <Park
@@ -46,6 +51,8 @@ export function ParkBusyness() {
             name={park.name}
             busyness={parkBusyness(queues, park.id)}
             bigRide={shortestBigRide(queues, park.id)}
+            closures={closures.get(park.id) ?? []}
+            now={now}
           />
         ))}
       </div>
@@ -63,10 +70,14 @@ function Park({
   name,
   busyness,
   bigRide,
+  closures,
+  now,
 }: {
   name: string;
   busyness: Busyness;
   bigRide: BigRide | null;
+  closures: Closure[];
+  now: Instant;
 }) {
   const { headline, detail } =
     busyness.status === "known"
@@ -96,8 +107,61 @@ function Park({
           <p>{busyness.status === "checking" ? "Checking" : "None reported"}</p>
         )}
       </div>
+      <div className="mt-2 desk:mt-3">
+        <h4 className="text-muted text-sm">Closed right now</h4>
+        {busyness.status in noClosureList ? (
+          <p className={closureRow}>{noClosureList[busyness.status]}</p>
+        ) : (
+          <Closures closures={closures} now={now} />
+        )}
+      </div>
     </div>
   );
+}
+
+const closureRow = "flex min-h-8 items-center justify-between gap-3 py-0.5";
+const MOST_CLOSURES = 5;
+
+const noClosureList: Partial<Record<Busyness["status"], string>> = {
+  checking: "Checking",
+  unknown: "Unknown",
+  "rides-closed": "All rides",
+};
+
+function Closures({ closures, now }: { closures: Closure[]; now: Instant }) {
+  const more = closures.length - MOST_CLOSURES;
+  if (closures.length === 0) return <p className={closureRow}>No surprises</p>;
+  return (
+    <>
+      <ul>
+        {closures.slice(0, MOST_CLOSURES).map(({ id, name, reason }) => (
+          <li key={id} className={closureRow}>
+            <span className="min-w-0 font-semibold">{name}</span>
+            <span className="shrink-0">
+              <Badge tone={reason.kind === "stopped" ? "warn" : "neutral"}>
+                {describeReason(reason, now)}
+              </Badge>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {more > 0 && <p className="text-muted text-sm">And {more} more on the Rides screen</p>}
+    </>
+  );
+}
+
+const reasonWords: Record<Exclude<ClosureReason["kind"], "long-term">, string> = {
+  stopped: "Stopped for now",
+  refurbishment: "Being refurbished",
+  "closed-today": "Closed today",
+  "not-opened-today": "Not opened today",
+};
+
+function describeReason(reason: ClosureReason, now: Instant) {
+  if (reason.kind !== "long-term") return reasonWords[reason.kind];
+  const month = formatParisMonth(reason.since);
+  const thisYear = parisDate(now).slice(0, 4);
+  return `Since ${month.replace(` ${thisYear}`, "")}`;
 }
 
 function compareToUsual(percentOfUsual: number) {

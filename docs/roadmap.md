@@ -15,7 +15,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] Sign-in switched on in the live app ([accounts and keys](sign-in-setup.md))
 - [x] Next real parade and show in the header
 - [x] Live queue times and ride closures on the Rides screen
-- [x] How busy each park is, and its shortest big-ride queue, on the Now screen
+- [x] Park vibes on the Now screen: how busy each park is, its shortest big-ride queue and its closed
+      rides
 - [x] Sleeping, opening soon and closing soon displays on the Now screen, from real park hours
 - [x] Extra Magic Time display on the Now screen, with the rides open early and their queues
 - [x] Premier Access, height limit, type and closing time for each ride on the Rides screen

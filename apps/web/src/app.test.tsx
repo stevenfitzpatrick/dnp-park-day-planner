@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { App, everyScreenReady } from "./app.tsx";
 import { forgetAccount } from "./state/account.ts";
 import { favourites } from "./state/favourites.ts";
@@ -778,12 +778,12 @@ describe("Adding a trip", () => {
   });
 });
 
-describe("How busy it is now", () => {
+describe("Park vibes", () => {
   const PARK = "dae968d5-630d-4719-8b06-3d107e944401";
-  const busyCard = async () => {
-    const heading = await screen.findByRole("heading", { name: "How busy it is now" });
+  const vibesCard = async () => {
+    const heading = await screen.findByRole("heading", { name: "Park vibes" });
     const card = heading.closest("section");
-    if (!card) throw new Error("The busyness card is missing");
+    if (!card) throw new Error("The Park vibes card is missing");
     return within(card);
   };
   const ride = (id: string, waitTime: number, status = "OPERATING", parkId = PARK) => ({
@@ -806,7 +806,7 @@ describe("How busy it is now", () => {
     ];
     vi.stubGlobal("fetch", async () => Response.json({ liveData }));
     open("/app");
-    const card = await busyCard();
+    const card = await vibesCard();
     expect(await card.findByText("Very busy")).toBeVisible();
     expect(card.getByText("Queues are 100% longer than usual")).toBeVisible();
     expect(card.getByText("Indiana Jones and the Temple of Peril")).toBeVisible();
@@ -818,10 +818,74 @@ describe("How busy it is now", () => {
     ]);
   });
 
+  it("lists surprise closures and big lasting ones, but not a ride finished for the day", async () => {
+    vi.useFakeTimers({ now: Date.parse("2030-01-15T12:00:00+01:00"), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const ago = (days: number) => new Date(Date.now() - days * 24 * 60 * 60_000).toISOString();
+    const closed = (id: string, name: string, days: number, status = "CLOSED") => ({
+      ...ride(id, 0, status),
+      name,
+      lastUpdated: ago(days),
+    });
+    const FINISHED = "finished-ride";
+    const liveData = [
+      ride("852d957c-382e-4afb-bb74-70c9a79055df", 40),
+      closed("7c5b2c2d-1082-4e5c-b155-dc492db16e6e", "Peter Pan's Flight", 0, "DOWN"),
+      closed("5d0ce227-7ad0-4402-a95b-6cf56f25a8ec", "Indiana Jones", 60),
+      closed("small-lasting", "Small Station", 60),
+      closed("small-surprise", "Small Surprise", 1),
+      closed(FINISHED, "Finished Ride", 0),
+    ];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.includes("/schedule")) return Response.json({ liveData });
+      const finished = { type: "OPERATING", openingTime: ago(0.002), closingTime: ago(0.001) };
+      return Response.json({ schedule: url.includes(FINISHED) ? [finished] : [] });
+    });
+    open("/app");
+    const card = await vibesCard();
+    await card.findByText("Small Surprise");
+    expect(card.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Peter Pan's FlightStopped for now",
+      "Small SurpriseNot opened today",
+      "Indiana Jones and the Temple of PerilSince November 2029",
+    ]);
+  });
+
+  it("holds back what is below a trip's suggestion until closures are known, and only once", async () => {
+    vi.useFakeTimers({ now: Date.parse("2030-01-15T12:00:00+01:00"), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const { promise: hoursMayAnswer, resolve: answerHours } = Promise.withResolvers<void>();
+    const recentlyClosed = (id: string) => ({
+      ...ride(id, 0, "CLOSED"),
+      lastUpdated: "2030-01-15T10:30:00Z",
+    });
+    const liveData = [
+      ride("852d957c-382e-4afb-bb74-70c9a79055df", 40),
+      recentlyClosed("first-closed"),
+    ];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("-closed/schedule")) await hoursMayAnswer;
+      return Response.json(url.includes("/schedule") ? { schedule: [] } : { liveData });
+    });
+    open("/app");
+    const card = await vibesCard();
+    const below = await screen.findByRole("heading", { name: "The rest of your day" });
+    await card.findByText("Big Thunder Mountain");
+    expect(below.closest(".settling")).not.toBeNull();
+    answerHours();
+    await card.findByText("first-closed");
+    expect(below.closest(".settling")).toBeNull();
+    liveData.push(recentlyClosed("second-closed"));
+    vi.setSystemTime(Date.parse("2030-01-15T12:10:00+01:00"));
+    await act(() => resortLive.refreshNow());
+    await card.findByText("second-closed");
+    expect(below.closest(".settling")).toBeNull();
+  });
+
   it("says unknown, not quiet, when the feed cannot be reached", async () => {
     open("/app");
-    const card = await busyCard();
-    expect(await card.findAllByText("Unknown")).toHaveLength(2);
+    const card = await vibesCard();
+    expect(await card.findAllByText("Unknown")).toHaveLength(4);
     expect(card.queryByText("Quiet")).toBeNull();
   });
 });

@@ -17,6 +17,7 @@ const ride = (id: string, changes: Partial<Queue> = {}): Queue => ({
   waitMinutes: 10,
   premierAccess: null,
   singleRider: null,
+  statusSince: null,
   ...changes,
 });
 const passing = (...chosen: RideFilterId[]) =>

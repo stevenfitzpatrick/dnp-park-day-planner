@@ -14,6 +14,7 @@ export type Queue = {
   waitMinutes: number | null;
   premierAccess: PremierAccessSale | null;
   singleRider: { waitMinutes: number | null } | null;
+  statusSince: number | null;
 };
 export type QueueReport = { rides: Queue[]; lastChangeAt: number | null };
 type Ride = { id: string; name: string; parkId: string | null };
@@ -71,7 +72,7 @@ export function readQueues(liveData: unknown[]): QueueReport {
     lastChangeAt: changes.length > 0 ? Math.max(...changes) : null,
     rides: attractions
       .filter(({ id }) => !notRideIds.has(id))
-      .map(({ id, name, parkId, status, queue }) => {
+      .map(({ id, name, parkId, status, queue, lastUpdated }) => {
         const known = statuses.get(status ?? "") ?? "unknown";
         return {
           id,
@@ -83,6 +84,7 @@ export function readQueues(liveData: unknown[]): QueueReport {
           singleRider: queue?.SINGLE_RIDER
             ? { waitMinutes: known === "open" ? (queue.SINGLE_RIDER.waitTime ?? null) : null }
             : null,
+          statusSince: lastUpdated ? Date.parse(lastUpdated) : null,
         };
       }),
   };
@@ -172,6 +174,7 @@ export function arrangeRides({
             waitMinutes: null,
             premierAccess: null,
             singleRider: null,
+            statusSince: null,
           },
         ];
   });
