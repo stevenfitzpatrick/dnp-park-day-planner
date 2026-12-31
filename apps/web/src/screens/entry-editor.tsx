@@ -26,6 +26,7 @@ export function EntryEditor({ entry, onDone }: { entry: DayEntry; onDone: () => 
   return (
     <div className="space-y-3">
       <TimeField
+        optional
         label="Time"
         value={time}
         error={error}

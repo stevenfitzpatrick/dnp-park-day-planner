@@ -158,9 +158,13 @@ const choose = async (page: Page, field: string, option: string) => {
   await page.getByRole("combobox", { name: field }).click();
   await page.getByRole("option", { name: option }).click();
 };
-const typeTime = async (page: Page, field: string, time: string) => {
-  await page.getByRole("group", { name: field }).getByRole("spinbutton").first().click();
-  await page.keyboard.type(time);
+const pickTime = async (page: Page, field: string, time: string) => {
+  const [hour = "", minutes = ""] = time.split(":");
+  const box = page.getByRole("group", { name: field });
+  await box.getByRole("combobox", { name: "Hour" }).click();
+  await page.getByRole("option", { name: hour, exact: true }).click();
+  await box.getByRole("combobox", { name: "Minutes" }).click();
+  await page.getByRole("option", { name: minutes, exact: true }).click();
 };
 
 test("the ride list sorts itself when new waits arrive", async ({ page }) => {
@@ -232,7 +236,7 @@ test("things join the day from any tab, and can be changed or undone", async ({ 
   await expect(day.getByText("Example Musical: a Long Adventure")).toBeVisible();
   await day.getByRole("button", { name: /^12:00 ?Ride 2/ }).click();
   const change = page.getByRole("dialog", { name: "Ride 2" });
-  await typeTime(page, "Time", "11:20");
+  await pickTime(page, "Time", "11:20");
   await expectAccessible(page);
   await change.getByRole("button", { name: "Save time" }).click();
   await page.reload();
@@ -651,7 +655,7 @@ test("tapping a date on the trip adds a booking to that day", async ({ page }) =
   await expect(popUp.getByRole("heading", { name: "Add a table booking" })).toBeFocused();
   await expectNoAccessibilityProblems(page);
   await choose(page, "Restaurant", "Bistrot Chez Rémy");
-  await typeTime(page, "Starts at", "1830");
+  await pickTime(page, "Starts at", "18:30");
   await popUp.getByRole("button", { name: "Save booking" }).click();
   await expect(popUp).toBeHidden();
   await expect(day.getByText("Bistrot Chez Rémy")).toHaveCount(1);
@@ -1000,7 +1004,7 @@ test.describe("first visit", () => {
     await check();
     await page.getByLabel("Name").fill("Example Bistro");
     await choose(page, "Where", "Fantasyland");
-    await typeTime(page, "Starts at", "12:30");
+    await pickTime(page, "Starts at", "12:30");
     await button(page, "Save booking").click();
     await button(page, "See my plan").click();
     await page.getByRole("link", { name: "Now", exact: true }).click();

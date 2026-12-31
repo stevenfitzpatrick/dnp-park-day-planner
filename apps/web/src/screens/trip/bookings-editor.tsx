@@ -243,7 +243,7 @@ const listedPlaces = ({ areas, parks }: Snapshot, places: Place[]) =>
   [...parks, { id: "resort", name: "Outside the parks" }].flatMap((park) =>
     places
       .filter((place) => areas.find((area) => area.id === place.areaId)?.parkId === park.id)
-      .map(({ id, name }) => ({ id, name, group: park.name })),
+      .map(({ id, name, group = park.name }) => ({ id, name, group })),
   );
 
 type BookingErrors = { [field in "choice" | "title" | "time" | "areaId"]?: string | undefined };
