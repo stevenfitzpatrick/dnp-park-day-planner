@@ -1,6 +1,6 @@
 import { formatDay, formatParisTime, minutesBetween, parisDate } from "@planner/planning-engine";
 import { Clock, Flag, Utensils } from "lucide-react";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { parkByFeedId } from "../data/ride-feed.ts";
 import { useCurrentTime } from "../state/clock.ts";
@@ -19,7 +19,6 @@ import { resortLive } from "../state/resort-live.ts";
 import { showSchedules } from "../state/show-schedules.ts";
 import { type Booking, bookingsOn } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { Button } from "../ui/controls.tsx";
 import { FireworkIcon } from "../ui/firework-icon.ts";
 import { formatDuration } from "../ui/format.ts";
 import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
@@ -155,23 +154,11 @@ function BookingTime({ booking, now }: { booking: Booking; now: string }) {
   }
 }
 
-export function ShowTimes({
-  day: picked,
-  wide = false,
-  first,
-}: {
-  day?: string;
-  wide?: boolean;
-  first?: number | undefined;
-}) {
+export function ShowTimes({ day: picked, wide = false }: { day?: string; wide?: boolean }) {
   const { now, today, day, label } = useDay(picked);
   return (
     <Section title="Show times" icon={Flag} action={label}>
-      {day === today ? (
-        <TodaysShows wide={wide} first={first} />
-      ) : (
-        <FutureShows day={day} now={now} />
-      )}
+      {day === today ? <TodaysShows wide={wide} /> : <FutureShows day={day} now={now} />}
     </Section>
   );
 }
@@ -185,17 +172,10 @@ export function useTodaysShows() {
   return { status: live.status, performances, day: today, now };
 }
 
-function TodaysShows({ wide = false, first }: { wide?: boolean; first?: number | undefined }) {
+function TodaysShows({ wide = false }: { wide?: boolean }) {
   const { status, ...shows } = useTodaysShows();
   if (status === "checking") return <CheckingShows wide={wide} />;
-  return (
-    <ShowList
-      {...shows}
-      wide={wide}
-      first={first}
-      none="Today's show times are not available right now."
-    />
-  );
+  return <ShowList {...shows} wide={wide} none="Today's show times are not available right now." />;
 }
 
 function FutureShows({ day, now }: DayProps) {
@@ -233,15 +213,12 @@ function ShowList({
   none,
   note,
   wide = false,
-  first,
 }: DayProps & {
   performances: Performance[];
   none: string;
   note?: string;
   wide?: boolean;
-  first?: number | undefined;
 }) {
-  const [showsAll, setShowsAll] = useState(false);
   const { upcoming, finished } = showsOnDay(performances, day, now);
   if (upcoming.length === 0 && finished === 0) return <p className="text-muted">{none}</p>;
   const half = Math.ceil(upcoming.length / 2);
@@ -261,16 +238,9 @@ function ShowList({
           </div>
         </div>
       ) : (
-        <SplitList>{upcoming.slice(0, showsAll ? undefined : first).map(row)}</SplitList>
+        <SplitList>{upcoming.map(row)}</SplitList>
       )}
-      {first !== undefined && upcoming.length > first && (
-        <div className="grid border-line border-t pt-3">
-          <Button onClick={() => setShowsAll(!showsAll)}>
-            {showsAll ? `Show the next ${first} only` : `See all ${upcoming.length} shows`}
-          </Button>
-        </div>
-      )}
-      {finished > 0 && (showsAll || first === undefined) && (
+      {finished > 0 && (
         <p className="border-line border-t pt-2.5 text-muted text-sm">
           {finished} finished earlier today.
         </p>

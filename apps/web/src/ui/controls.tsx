@@ -65,7 +65,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { type FocusEvent, Fragment, type ReactNode, useRef, useState } from "react";
+import { type FocusEvent, Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import { focusOnMount } from "./focus.ts";
 
@@ -264,15 +264,12 @@ export function DetailsPopover({
 export function FoldingList({
   label,
   startOpen,
-  controlled,
   sections,
 }: {
   label: string;
   startOpen: boolean;
-  controlled?: { open: string[]; onChange: (open: string[]) => void } | undefined;
   sections: {
     id: string;
-    anchor?: string;
     title: string;
     icon?: ReactNode;
     summary: ReactNode;
@@ -281,23 +278,9 @@ export function FoldingList({
 }) {
   const [first] = sections;
   return (
-    <Accordion
-      multiple
-      aria-label={label}
-      {...(controlled
-        ? {
-            value: controlled.open,
-            onValueChange: (open: readonly string[]) => controlled.onChange([...open]),
-          }
-        : { defaultValue: startOpen && first ? [first.id] : [] })}
-    >
-      {sections.map(({ id, anchor, title, icon, summary, content }) => (
-        <AccordionItem
-          key={id}
-          {...(anchor && { id: anchor })}
-          value={id}
-          className="scroll-mt-[125px] border-line border-t first:border-t-0"
-        >
+    <Accordion multiple aria-label={label} defaultValue={startOpen && first ? [first.id] : []}>
+      {sections.map(({ id, title, icon, summary, content }) => (
+        <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader>
             <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left -outline-offset-3">
               {icon}
@@ -886,100 +869,5 @@ export function SelectField<T extends string>({
         </SelectContent>
       </Select>
     </LabelledField>
-  );
-}
-
-export function ViewTabs<T extends string>({
-  label,
-  views,
-  value,
-  onChange,
-}: {
-  label: string;
-  views: { id: T; tab: ReactNode; content: ReactNode }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <Tabs
-      value={value}
-      onValueChange={(next) => {
-        const view = views.find(({ id }) => id === next);
-        if (view) onChange(view.id);
-      }}
-      className="space-y-4"
-    >
-      <div className="jump-bar">
-        <TabsList aria-label={label} className="jump-switch">
-          {views.map(({ id, tab }) => (
-            <TabsTab key={id} value={id} className="jump-choice">
-              {tab}
-            </TabsTab>
-          ))}
-        </TabsList>
-      </div>
-      {views.map(({ id, content }) => (
-        <TabsPanel key={id} value={id}>
-          {content}
-        </TabsPanel>
-      ))}
-    </Tabs>
-  );
-}
-
-export function JumpSheet({
-  title,
-  trigger,
-  groups,
-  onJump,
-}: {
-  title: string;
-  trigger: ReactNode;
-  groups: { id: string; large: boolean; places: { id: string; content: ReactNode }[] }[];
-  onJump: (id: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const chosen = useRef<string | null>(null);
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => setOpen(next)}
-      onOpenChangeComplete={(isOpen) => {
-        if (isOpen || !chosen.current) return;
-        onJump(chosen.current);
-        chosen.current = null;
-      }}
-    >
-      <DialogTrigger className="jump-button">{trigger}</DialogTrigger>
-      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
-      <DialogContent initialFocus="content" className="jump-sheet">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <DialogTitle className="font-bold text-title text-xl">{title}</DialogTitle>
-          <DialogClose
-            aria-label="Close"
-            className="-mr-2 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
-          >
-            <X aria-hidden="true" size={22} />
-          </DialogClose>
-        </div>
-        <div className="space-y-2">
-          {groups.map((group) => (
-            <div key={group.id} className={group.large ? "grid gap-2" : "grid grid-cols-2 gap-2"}>
-              {group.places.map(({ id, content }) => (
-                <DialogClose
-                  key={id}
-                  onClick={() => {
-                    chosen.current = id;
-                  }}
-                  className={`flex items-center gap-3 rounded-2xl border border-line px-4 py-2 text-left font-bold leading-snug hover:bg-paper ${group.large ? "min-h-[58px] bg-paper text-accent text-lg" : "min-h-[54px]"}`}
-                >
-                  {content}
-                </DialogClose>
-              ))}
-            </div>
-          ))}
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
