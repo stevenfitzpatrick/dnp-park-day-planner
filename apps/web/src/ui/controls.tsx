@@ -253,7 +253,7 @@ export function DetailsPopover({
         align={align}
         sideOffset={8}
         collisionPadding={12}
-        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-[16px] text-ink shadow-scene outline-none transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
+        className="z-50 w-[min(24rem,calc(100vw-24px))] rounded-3xl border border-line bg-surface p-card text-ink shadow-scene outline-none transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
       >
         <PopoverTitle className="mb-3 font-bold text-title">{title}</PopoverTitle>
         {children}
@@ -286,7 +286,7 @@ export function FoldingList({
       {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader render={<Heading />}>
-            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left">
+            <AccordionTrigger className="group flex card-row min-h-[44px] items-center justify-between gap-4 rounded-xl py-2.5 text-left">
               {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
@@ -322,7 +322,7 @@ export function FoldingParts({
       {parts.map(({ id, title, count, preview, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader>
-            <AccordionTrigger className="group flex min-h-[56px] w-full items-center gap-3 rounded-xl px-1 py-2 text-left">
+            <AccordionTrigger className="group flex card-row min-h-[56px] items-center gap-4 rounded-xl py-2 text-left">
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="font-bold text-accent text-lg">{title}</span>{" "}
@@ -537,7 +537,7 @@ export function ConfirmButton({
         {label}
       </AlertDialogTrigger>
       <AlertDialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
-      <AlertDialogContent className="fixed inset-0 m-auto h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-[24px] text-ink">
+      <AlertDialogContent className="fixed inset-0 m-auto h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-card text-ink">
         <AlertDialogTitle className="font-bold text-title text-xl">{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
         <div className="flex flex-wrap justify-end gap-2 pt-2">
@@ -574,7 +574,7 @@ export function GuideDialog({
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-scroller rounded-3xl border border-line bg-surface p-[24px] text-ink outline-none"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-scroller rounded-3xl border border-line bg-surface p-card text-ink outline-none"
       >
         <DialogTitle className="font-bold text-title text-xl">{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -644,7 +644,7 @@ export function PagedPanelLink({
         className={`fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
       >
         <Tabs defaultValue={first.id}>
-          <div className="tall:sticky top-0 z-10 bg-surface pt-[16px] pr-[calc(20px-var(--scrollbar-space))] pl-[20px] desk:pr-[calc(28px-var(--scrollbar-space))] desk:pl-[28px]">
+          <div className="tall:sticky top-0 z-10 bg-surface pt-[16px] pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pl-card">
             <div className={`flex items-start gap-3 pb-3 ${hasTabs ? "" : "border-line border-b"}`}>
               {picture}
               <div className="min-w-0 flex-1">
@@ -678,7 +678,7 @@ export function PagedPanelLink({
               </TabsList>
             )}
           </div>
-          <div className="pt-6 pr-[calc(20px-var(--scrollbar-space))] pb-[20px] pl-[20px] desk:pr-[calc(28px-var(--scrollbar-space))] desk:pl-[28px]">
+          <div className="pt-6 pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pb-[20px] pl-card">
             {hasTabs
               ? pages.map(({ id, content }) => (
                   <TabsPanel key={id} value={id}>
@@ -700,7 +700,7 @@ function PanelContent({ title, children }: { title: string; children: ReactNode 
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] rounded-scroller border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] rounded-scroller border border-line bg-surface p-card text-ink outline-none rounded-3xl"
       >
         <div className="mb-2 flex items-start justify-between gap-3">
           <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>

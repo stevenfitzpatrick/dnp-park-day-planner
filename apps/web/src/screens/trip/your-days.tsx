@@ -18,7 +18,7 @@ const kindIcons: Record<Booking["kind"], LucideIcon> = {
 
 export function YourDays() {
   return (
-    <section className="min-w-0 rounded-3xl border border-line bg-surface p-[16px] desk:p-[24px]">
+    <section className="min-w-0 rounded-3xl border border-line bg-surface p-card">
       <EditablePart
         part="bookings"
         name="Bookings"
@@ -58,7 +58,7 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
   const bookings = bookingsOn(trip, day);
   const [, number] = formatDay(day).split(" ");
   return (
-    <li className="relative flex gap-3 pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
+    <li className="relative flex gap-4 pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
       <span
         aria-hidden="true"
         className="relative grid size-[44px] shrink-0 place-items-center rounded-full bg-accent font-bold text-lg text-on-accent"
@@ -94,7 +94,7 @@ function BookingRow({ booking }: { booking: Booking }) {
   const area = areas.find(({ id }) => id === booking.areaId)?.name;
   const people = booking.partySize === null ? null : `for ${booking.partySize}`;
   return (
-    <li className="flex items-center gap-3 border-line border-t py-2.5 first:border-t-0">
+    <li className="flex items-center gap-4 border-line border-t py-2.5 first:border-t-0">
       <span className="grid size-[40px] shrink-0 place-items-center rounded-full bg-paper text-accent">
         <Icon aria-hidden="true" size={20} />
       </span>

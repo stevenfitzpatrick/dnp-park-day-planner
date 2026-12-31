@@ -12,8 +12,8 @@ export function OpeningWeather({ day, now }: { day: string; now: Instant }) {
   if (!weather) return null;
   const { headline, tip } = openingWeatherWords(weather, now);
   return (
-    <div className="min-h-[10.5rem] rounded-2xl bg-paper p-3">
-      <div className="flex items-center gap-3">
+    <div className="min-h-[10.5rem] rounded-2xl bg-paper p-4">
+      <div className="flex items-center gap-4">
         <span className="grid size-[44px] shrink-0 place-items-center rounded-full bg-night text-white">
           {weather.kind === "forecast" ? (
             <WeatherIcon sky={weather.sky} isDay />

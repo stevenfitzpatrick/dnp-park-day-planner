@@ -1015,6 +1015,7 @@ test.describe("first visit", () => {
       page,
     }) => {
       const check = async () => {
+        await page.evaluate(() => scrollTo(0, 0));
         await expectNoAccessibilityProblems(page);
         expect(await overflow(page)).toBe(0);
         const largeText = await page.addStyleTag({ content: "html { font-size: 200% }" });

@@ -36,8 +36,8 @@ export function TripWeather({ dates }: { dates: TripDates }) {
 
 function DayRow({ weather }: { weather: TripDayWeather }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 border-line border-t py-2.5 first:border-t-0 desk:flex-col desk:justify-start desk:gap-2 desk:rounded-2xl desk:border-t-0 desk:bg-paper desk:p-4 desk:text-center">
-      <div className="flex items-center gap-3 desk:flex-col desk:gap-2">
+    <li className="flex flex-wrap items-center justify-between gap-x-2 border-line border-t py-2.5 first:border-t-0 desk:flex-col desk:justify-start desk:gap-2 desk:rounded-2xl desk:border-t-0 desk:bg-paper desk:p-4 desk:text-center">
+      <div className="flex items-center gap-3 min-[24rem]:gap-4 desk:flex-col desk:gap-2">
         <span className="grid size-[44px] shrink-0 place-items-center rounded-full bg-night text-white desk:order-1">
           {weather.kind === "forecast" ? (
             <WeatherIcon sky={weather.sky} isDay />

@@ -6,8 +6,7 @@
     "badge price chevron" auto
     / 52px minmax(0, 1fr) 18px;
   align-items: center;
-  column-gap: 0.75rem;
-  width: 100%;
+  column-gap: 1rem;
   text-align: left;
 
   & > .badge {

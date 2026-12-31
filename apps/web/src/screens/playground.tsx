@@ -37,7 +37,7 @@ export function PlaygroundScreen() {
         <section
           aria-label="Current answer"
           aria-live="polite"
-          className="rounded-3xl border border-field bg-night p-4 text-white desk:p-[24px]"
+          className="rounded-3xl border border-field bg-night p-card text-white"
         >
           <p className="font-bold text-lg">{answer.headline}</p>
           <p className="mt-1">{answer.body}</p>
