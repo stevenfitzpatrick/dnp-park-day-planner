@@ -25,9 +25,9 @@ export function AboutScreen() {
           <Section title="Before you rely on it">
             <div className="space-y-3">
               <p>
-                Once you add a trip, the planner's suggestions use queues, park hours, show times
-                and walking times that are made up for now, not live. Without a trip, the ride it
-                suggests is picked from the live queues.
+                What next? picks from the live queues, park hours, show times, restaurant hours and
+                weather. It has no walking times, and it can't see how busy restaurants are. Prices
+                come from menus we looked up by hand, so they may have changed.
               </p>
               <p>
                 Your trip details stay in this browser, unless you sign in and save a trip to your
@@ -60,8 +60,7 @@ export function AboutScreen() {
                 published times, and can still change. The queue times on the Rides screen are live
                 too, with each ride's planned closing time, and so are the park hours, show times
                 and countdowns on the Now and Today screens. The Today screen also has each
-                restaurant's planned opening hours, with live refurbishments and closures. None of
-                this changes the suggestions for your trip yet.
+                restaurant's planned opening hours, with live refurbishments and closures.
               </p>
               <p>
                 How busy each park is on the Now screen is our own estimate, not a visitor count. We

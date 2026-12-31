@@ -2,7 +2,7 @@ import { User } from "lucide-react";
 import { type Queue, waitLength } from "../state/queues.ts";
 import { Badge } from "../ui/layout.tsx";
 
-const waitColours = {
+export const waitColours = {
   short: "bg-good-soft text-good",
   medium: "bg-warn-soft text-warn",
   long: "bg-bad-soft text-bad",

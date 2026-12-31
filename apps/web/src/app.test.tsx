@@ -188,10 +188,10 @@ describe("Next parade and show", () => {
 });
 
 describe("Now", () => {
-  it("makes a suggestion for your trip and says its data is made up", async () => {
+  it("admits when it has nothing to go on, rather than making something up", async () => {
     open("/app");
-    await answer("Try Dumbo");
-    expect(screen.getByText(/still uses made-up queues/)).toBeVisible();
+    await answer("What’s on in the parks");
+    expect(screen.getByText(/so there is no suggestion/)).toBeVisible();
     expect(screen.getByText(/Not affiliated with Disney/)).toBeVisible();
   });
 
@@ -199,20 +199,6 @@ describe("Now", () => {
     open("/app");
     await answer("The rest of your day");
     for (const name of ["Your bookings", "Park times", "Show times"]) await answer(name);
-  });
-
-  it("cycles alternatives and moves focus to the new answer", async () => {
-    const user = open("/app");
-    await user.click(screen.getByRole("button", { name: "Show another" }));
-    expect(await answer("Try It's a Small World")).toHaveFocus();
-  });
-
-  it("supports a break and coming back", async () => {
-    const user = open("/app");
-    await user.click(screen.getByRole("button", { name: "Take a break" }));
-    await answer("Take a break");
-    await user.click(screen.getByRole("button", { name: "Back to ideas" }));
-    await answer("Try Dumbo");
   });
 });
 
@@ -430,12 +416,10 @@ describe("Playground", () => {
     ]);
   });
 
-  it("changes the shared answer when a ride closes", async () => {
+  it("changes its answer when a ride closes", async () => {
     const user = open("/playground");
     await choose(user, "It's a Small World status", "Closed");
     expect(within(screen.getByLabelText("Current answer")).getByText("Try Dumbo")).toBeVisible();
-    await user.click(screen.getByRole("link", { name: "Now" }));
-    await answer("Try Dumbo");
   });
 
   it("does not promise times when the wait feed fails", async () => {

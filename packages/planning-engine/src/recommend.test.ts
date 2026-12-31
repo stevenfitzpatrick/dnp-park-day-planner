@@ -11,7 +11,10 @@ import {
   type Commitment,
   type Condition,
   explain,
+  type Performance,
   type Recommendation,
+  type RecommendOptions,
+  type Restaurant,
   recommend,
   type Snapshot,
   snapshotSchema,
@@ -307,24 +310,20 @@ describe("with no location, like someone browsing from home", () => {
     const result = recommend(snapshot, patient);
     expect(ranked(result)).toEqual(["dumbo", "small-world", "peter-pan"]);
     expect(timing(result, "dumbo")).toBeNull();
-    expect(explain(result, snapshot).body).toBe(
-      "The posted wait is 10 minutes. Next best is It's a Small World, at 10 minutes.",
-    );
+    expect(explain(result, snapshot).body).toBe("The queue is short.");
   });
 
   it("finds a popular ride worth a longer wait", () => {
     const snapshot = browsing({ "peter-pan": 90, "small-world": 11 });
     const result = recommend(snapshot, patient);
     expect(ranked(result)).toEqual(["peter-pan", "small-world", "dumbo"]);
-    expect(explain(result, snapshot).body).toMatch(
-      "The posted wait is 40 minutes, compared with about 90 minutes usually.",
-    );
+    expect(explain(result, snapshot).body).toBe("The queue is usually about 90 minutes.");
   });
 
   it("says when the wait is old", () => {
     const snapshot = browsing({}, { waitsObservedAt: at("11:05") });
     expect(explain(recommend(snapshot, patient), snapshot).body).toMatch(
-      "The wait was 10 minutes when last seen, 10 minutes ago.",
+      "The queue was last checked 10 minutes ago.",
     );
   });
 
@@ -341,5 +340,183 @@ describe("with no location, like someone browsing from home", () => {
   it("needs the walk and the ride's length once a location is given", () => {
     const result = recommend(browsing({}, { currentAreaId: "fantasyland" }), patient);
     expect(issues(result, "dumbo")).toEqual(["route-unknown", "duration-unknown"]);
+  });
+});
+
+describe("what's next in the live parks", () => {
+  const anyone = { ...preferences, maxWaitMinutes: 60, tired: false };
+  const live = (change: Partial<Snapshot> = {}): Snapshot => ({
+    ...reference,
+    now: at("15:00"),
+    currentAreaId: null,
+    travel: [],
+    party: [],
+    commitments: [],
+    waitsObservedAt: at("15:00"),
+    weather: { status: "known", rain: null, observedAt: at("15:00") },
+    activities: reference.activities.map((activity) => ({
+      ...activity,
+      durationMinutes: null,
+      usualWaitMinutes: 20,
+    })),
+    ...change,
+  });
+  const rain: Snapshot["weather"] = {
+    status: "known",
+    rain: { from: at("15:00"), until: at("16:00") },
+    observedAt: at("15:00"),
+  };
+  const [lunch] = reference.commitments;
+  if (!lunch) throw new Error("fixture has no lunch");
+  const performance = (
+    kind: Performance["kind"],
+    time: string,
+    change: Partial<Performance> = {},
+  ): Performance => ({
+    id: `${kind} ${time}`,
+    name: `The ${kind}`,
+    kind,
+    parkId: "disneyland-park",
+    startsAt: at(time),
+    isLastToday: false,
+    ...change,
+  });
+  const restaurant = (id: string, change: Partial<Restaurant> = {}): Restaurant => ({
+    id,
+    name: id,
+    parkId: "disneyland-park",
+    areaId: "main-street",
+    service: "counter",
+    closesAt: at("21:00"),
+    adultPriceFrom: 15,
+    ...change,
+  });
+  const next = (snapshot: Snapshot, options?: RecommendOptions) => {
+    const { headline, body } = explain(recommend(snapshot, anyone, options), snapshot);
+    return `${headline}: ${body}`;
+  };
+
+  it("prefers indoors in the rain, and says so", () => {
+    expect(next(live())).toBe("Try Dumbo: The queue is usually about 20 minutes.");
+    expect(next(live({ weather: rain }))).toMatch("Try It's a Small World: It's indoors, and");
+  });
+
+  it("fills the gap before a booking, then sends them there", () => {
+    const booked = (time: string) => live({ commitments: [{ ...lunch, startsAt: at(time) }] });
+    expect(next(booked("16:30"))).toMatch("You're free until lunch at 16:30, and");
+    expect(recommend(booked("15:50"), anyone).decision.kind).toBe("head-to-booking");
+    expect(next(booked("15:25"))).toMatch("Head to lunch: It starts at 15:25.");
+  });
+
+  it("does not outlast the park just because a booking comes later", () => {
+    const [park] = reference.parks;
+    if (!park?.hours) throw new Error("fixture has no hours");
+    const parks = [{ ...park, hours: { ...park.hours, closesAt: at("15:20") } }];
+    const { evaluations } = recommend(
+      live({ parks, commitments: [{ ...lunch, startsAt: at("19:00") }] }),
+      anyone,
+    );
+    const peterPan = evaluations.find(({ activity }) => activity.id === "peter-pan");
+    expect(peterPan?.issues.map(({ code }) => code)).toEqual(["outside-park-hours"]);
+  });
+
+  it("puts a parade or fireworks before a ride, but only just before they start", () => {
+    const parade = performance("parade", "15:25");
+    expect(next(live({ performances: [parade] }))).toBe(
+      "See The parade: It starts at 15:25. Go early for a good view.",
+    );
+    expect(next(live({ performances: [performance("parade", "15:40")] }))).toMatch("Try");
+    expect(next(live({ performances: [performance("parade", "15:04")] }))).toMatch("Try");
+    expect(next(live({ performances: [parade], skippedActivityIds: [parade.id] }))).toMatch("Try");
+    expect(next(live({ performances: [parade, performance("fireworks", "15:50")] }))).toMatch(
+      "Find a spot for The fireworks",
+    );
+    expect(
+      next(live({ performances: [parade], commitments: [{ ...lunch, startsAt: at("16:00") }] })),
+    ).not.toMatch("parade");
+  });
+
+  it("offers a show when it is the last one, or when the queues are long", () => {
+    const show = performance("show", "15:20");
+    const busy = Object.fromEntries(
+      reference.activities.map(({ id }) => [id, { status: "open" as const, waitMinutes: 55 }]),
+    );
+    expect(next(live({ performances: [show] }))).toMatch("Try");
+    expect(next(live({ performances: [show], conditions: busy }))).toMatch("See The show");
+    expect(next(live({ performances: [{ ...show, isLastToday: true }] }))).toBe(
+      "See The show: It starts at 15:20, the last time today.",
+    );
+  });
+
+  it("keeps what they are reading until something is due or it closes", () => {
+    const showingId = "small-world";
+    const show = performance("show", "15:20", { isLastToday: true });
+    expect(next(live(), { showingId })).toMatch("Try It's a Small World");
+    expect(next(live({ performances: [show] }), { showingId })).toMatch("Try It's a Small World");
+    expect(next(live({ performances: [performance("parade", "15:20")] }), { showingId })).toMatch(
+      "See The parade",
+    );
+    const closed = {
+      ...reference.conditions,
+      [showingId]: { status: "closed" as const, waitMinutes: null },
+    };
+    expect(next(live({ conditions: closed }), { showingId })).toMatch("Try Dumbo");
+  });
+
+  it("suggests somewhere to eat at mealtimes, near where they last were", () => {
+    const hungry = (time: string, change: Partial<Snapshot> = {}) =>
+      live({
+        now: at(time),
+        waitsObservedAt: at(time),
+        restaurants: [
+          restaurant("Table", { service: "table", adultPriceFrom: 5 }),
+          restaurant("Far", { adultPriceFrom: 10 }),
+          restaurant("Near", { areaId: "fantasyland" }),
+          restaurant("Shutting", { closesAt: at("12:30"), adultPriceFrom: 1 }),
+        ],
+        ...change,
+      });
+    expect(next(hungry("12:00"))).toMatch("Lunch at Far: Quick service, so no booking needed.");
+    expect(next(hungry("12:00", { lastAreaId: "fantasyland" }))).toMatch("Lunch at Near");
+    expect(next(hungry("19:00"))).toMatch("Dinner at Far");
+    expect(next(hungry("15:00"))).toMatch("Try");
+    expect(next(hungry("12:00", { ateAt: [at("11:30")] }))).toMatch("Try");
+    expect(next(hungry("12:00", { skippedActivityIds: ["lunch"] }))).toMatch("Try");
+    expect(next(hungry("12:00", { commitments: [{ ...lunch, startsAt: at("14:30") }] }))).toMatch(
+      "Try",
+    );
+  });
+
+  it("offers the shortest queue when every queue is over the limit", () => {
+    const { decision } = recommend(live(), { ...anyone, maxWaitMinutes: 5 });
+    expect(decision).toMatchObject({ kind: "activity", ranked: [{ waitMinutes: 10 }, {}, {}] });
+  });
+
+  it("still names a ride when the live queues are out of reach", () => {
+    const snapshot = live({ waitsObservedAt: null, conditions: {} });
+    expect(next(snapshot)).toMatch("Try Dumbo: We can't see the live queues right now");
+  });
+
+  it("says what to do first when the parks open again, and nothing it doesn't know", () => {
+    const [park] = reference.parks;
+    if (!park?.hours) throw new Error("fixture has no hours");
+    const closed = (hours: typeof park.hours | null) =>
+      live({
+        now: at("23:00"),
+        conditions: {},
+        waitsObservedAt: null,
+        parks: [{ ...park, hours }],
+        activities: reference.activities.map((activity) => ({
+          ...activity,
+          durationMinutes: null,
+          usualWaitMinutes: activity.id === "peter-pan" ? 55 : 20,
+        })),
+      });
+    const tomorrow = { opensAt: "2026-06-11T07:30:00.000Z", closesAt: "2026-06-11T20:00:00.000Z" };
+    expect(next(closed(tomorrow))).toBe(
+      "Start with Peter Pan's Flight: Its queue is usually about 55 minutes, so go first thing tomorrow.",
+    );
+    expect(next(closed(park.hours))).toMatch("The parks are closed");
+    expect(recommend(closed(null), anyone).decision.kind).not.toBe("parks-closed");
   });
 });
