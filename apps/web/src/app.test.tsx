@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -849,6 +849,37 @@ describe("Park vibes", () => {
       "Small SurpriseNot opened today",
       "Indiana Jones and the Temple of PerilSince November 2029",
     ]);
+  });
+
+  it("holds back what is below a trip's suggestion until closures are known, and only once", async () => {
+    vi.useFakeTimers({ now: Date.parse("2030-01-15T12:00:00+01:00"), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const { promise: hoursMayAnswer, resolve: answerHours } = Promise.withResolvers<void>();
+    const recentlyClosed = (id: string) => ({
+      ...ride(id, 0, "CLOSED"),
+      lastUpdated: "2030-01-15T10:30:00Z",
+    });
+    const liveData = [
+      ride("852d957c-382e-4afb-bb74-70c9a79055df", 40),
+      recentlyClosed("first-closed"),
+    ];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("-closed/schedule")) await hoursMayAnswer;
+      return Response.json(url.includes("/schedule") ? { schedule: [] } : { liveData });
+    });
+    open("/app");
+    const card = await vibesCard();
+    const below = await screen.findByRole("heading", { name: "The rest of your day" });
+    await card.findByText("Big Thunder Mountain");
+    expect(below.closest(".settling")).not.toBeNull();
+    answerHours();
+    await card.findByText("first-closed");
+    expect(below.closest(".settling")).toBeNull();
+    liveData.push(recentlyClosed("second-closed"));
+    vi.setSystemTime(Date.parse("2030-01-15T12:10:00+01:00"));
+    await act(() => resortLive.refreshNow());
+    await card.findByText("second-closed");
+    expect(below.closest(".settling")).toBeNull();
   });
 
   it("says unknown, not quiet, when the feed cannot be reached", async () => {

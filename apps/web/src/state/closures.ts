@@ -1,7 +1,8 @@
 import { type Instant, parisDate, toMs } from "@planner/planning-engine";
 import { useCallback, useSyncExternalStore } from "react";
+import { parkByFeedId } from "../data/ride-feed.ts";
 import { usualQueues } from "../data/usual-queues.ts";
-import { isBigRide } from "./busyness.ts";
+import { isBigRide, parkBusyness } from "./busyness.ts";
 import type { Queue, QueuesNow } from "./queues.ts";
 import { type RideHours, rideHours } from "./ride-hours.ts";
 
@@ -58,9 +59,18 @@ export function isOutsidePlannedHours(hours: RideHours, now: Instant): boolean {
 
 const SEPARATOR = " ";
 
-export function useUnplannedClosures(closures: Closure[], now: Instant): Closure[] {
-  const idsToCheck = closures
-    .filter(({ reason }) => mayBePlanned(reason))
+export type ParkClosures = { byPark: ReadonlyMap<string, Closure[]>; isChecking: boolean };
+
+export function useClosures(queues: QueuesNow, now: Instant): ParkClosures {
+  const found = [...parkByFeedId.values()].map(({ id }) => ({
+    parkId: id,
+    closures:
+      parkBusyness(queues, id).status === "rides-closed"
+        ? []
+        : closuresWorthKnowing(queues, id, now),
+  }));
+  const idsToCheck = found
+    .flatMap(({ closures }) => closures.filter(({ reason }) => mayBePlanned(reason)))
     .map(({ id }) => id)
     .join(SEPARATOR);
   const subscribe = useCallback(
@@ -75,11 +85,24 @@ export function useUnplannedClosures(closures: Closure[], now: Instant): Closure
     },
     [idsToCheck],
   );
-  const planned = useSyncExternalStore(subscribe, () =>
+  const idsWithHours = (accepts: (hours: RideHours) => boolean) =>
     idsToCheck
       .split(SEPARATOR)
-      .filter((id) => id && isOutsidePlannedHours(rideHours(id).current(), now))
-      .join(SEPARATOR),
+      .filter((id) => id && accepts(rideHours(id).current()))
+      .join(SEPARATOR);
+  const planned = useSyncExternalStore(subscribe, () =>
+    idsWithHours((hours) => isOutsidePlannedHours(hours, now)),
   ).split(SEPARATOR);
-  return closures.filter(({ id }) => !planned.includes(id));
+  const beingChecked = useSyncExternalStore(subscribe, () =>
+    idsWithHours(({ status }) => status === "checking"),
+  );
+  return {
+    byPark: new Map(
+      found.map(({ parkId, closures }) => [
+        parkId,
+        closures.filter(({ id }) => !planned.includes(id)),
+      ]),
+    ),
+    isChecking: queues.status === "checking" || beingChecked !== "",
+  };
 }

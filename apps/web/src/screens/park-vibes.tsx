@@ -1,6 +1,5 @@
 import { formatParisMonth, type Instant, parisDate } from "@planner/planning-engine";
 import { ArrowRight, Hourglass, Sparkles } from "lucide-react";
-import { useSyncExternalStore } from "react";
 import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { parkByFeedId } from "../data/ride-feed.ts";
 import {
@@ -11,15 +10,8 @@ import {
   parkBusyness,
   shortestBigRide,
 } from "../state/busyness.ts";
-import { useCurrentTime } from "../state/clock.ts";
-import {
-  type Closure,
-  type ClosureReason,
-  closuresWorthKnowing,
-  useUnplannedClosures,
-} from "../state/closures.ts";
-import { queuesNow } from "../state/queues.ts";
-import { resortLive } from "../state/resort-live.ts";
+import type { Closure, ClosureReason, ParkClosures } from "../state/closures.ts";
+import type { QueuesNow } from "../state/queues.ts";
 import { ButtonLink } from "../ui/controls.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 import { describeHeight } from "./ride-details.tsx";
@@ -41,10 +33,15 @@ const otherWords: Record<
   "rides-closed": { headline: "Rides closed", detail: "No rides are open right now" },
 };
 
-export function ParkVibes() {
-  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
-  const now = useCurrentTime();
-  const queues = queuesNow(live, Date.parse(now));
+export function ParkVibes({
+  queues,
+  closures,
+  now,
+}: {
+  queues: QueuesNow;
+  closures: ParkClosures["byPark"];
+  now: Instant;
+}) {
   return (
     <Section title="Park vibes" icon={Sparkles}>
       <div className="divide-y divide-line desk:grid desk:grid-cols-2 desk:gap-x-12 desk:divide-y-0">
@@ -54,7 +51,7 @@ export function ParkVibes() {
             name={park.name}
             busyness={parkBusyness(queues, park.id)}
             bigRide={shortestBigRide(queues, park.id)}
-            closures={closuresWorthKnowing(queues, park.id, now)}
+            closures={closures.get(park.id) ?? []}
             now={now}
           />
         ))}
@@ -132,13 +129,12 @@ const noClosureList: Partial<Record<Busyness["status"], string>> = {
 };
 
 function Closures({ closures, now }: { closures: Closure[]; now: Instant }) {
-  const unplanned = useUnplannedClosures(closures, now);
-  const more = unplanned.length - MOST_CLOSURES;
-  if (unplanned.length === 0) return <p className={closureRow}>No surprises</p>;
+  const more = closures.length - MOST_CLOSURES;
+  if (closures.length === 0) return <p className={closureRow}>No surprises</p>;
   return (
     <>
       <ul>
-        {unplanned.slice(0, MOST_CLOSURES).map(({ id, name, reason }) => (
+        {closures.slice(0, MOST_CLOSURES).map(({ id, name, reason }) => (
           <li key={id} className={closureRow}>
             <span className="min-w-0 font-semibold">{name}</span>
             <span className="shrink-0">
