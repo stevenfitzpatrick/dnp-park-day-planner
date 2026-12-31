@@ -1355,7 +1355,7 @@
   display: none;
   position: absolute;
   bottom: calc(var(--base) - var(--unit) * 6);
-  left: 43%;
+  left: 42%;
   width: calc(var(--unit) * 190);
   height: calc(var(--unit) * 100);
 
@@ -1954,12 +1954,13 @@
 }
 
 @utility pirates {
-  --unit: calc(var(--landmark) / 340);
-  --landmark-shift: 22px;
+  --unit: calc(var(--landmark) * 1.25 / 340);
+  --landmark-shift: 14px;
   bottom: calc(var(--base) - var(--unit) * 4);
   width: calc(var(--unit) * 480);
 
   @variant desk {
+    --unit: calc(var(--landmark) / 340);
     --landmark-shift: 80px;
   }
 }
