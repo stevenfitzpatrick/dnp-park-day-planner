@@ -778,7 +778,7 @@ test("changing page fades to the top and leaves the header where it was", {
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect.poll(async () => (await places(page)).slice(1, -1)).toEqual(headerParts);
   await page.goBack();
-  await expect(page.getByRole("heading", { level: 1, name: "What next?" })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1, name: "Your next stop" })).toBeAttached();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
 });
 
