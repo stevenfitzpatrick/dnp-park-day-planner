@@ -959,6 +959,31 @@
   }
 }
 
+/* Pinned only where the header is, right below the part of it that stays. */
+@utility jump-bar {
+  --pinned-header: calc(var(--header-height, 161px) - 44px);
+  margin-inline: -16px;
+  padding: 8px 16px;
+
+  @variant tall {
+    position: sticky;
+    top: var(--pinned-header);
+    z-index: 5;
+    background: linear-gradient(var(--color-paper) 82%, transparent);
+  }
+  & a {
+    scroll-margin-block: -14rem;
+  }
+}
+
+@utility below-jump-bar {
+  scroll-margin-top: 16px;
+
+  @variant tall {
+    scroll-margin-top: calc(var(--header-height, 161px) - 40px + var(--jump-bar-height, 74px));
+  }
+}
+
 @utility notices {
   position: fixed;
   right: 16px;
@@ -1718,10 +1743,15 @@
       scroll-padding-top: 9rem;
       scroll-padding-bottom: 1rem;
     }
+    @variant tall {
+      &:has(.jump-bar) {
+        scroll-padding-top: calc(var(--header-height, 161px) + var(--jump-bar-height, 74px));
+      }
+    }
   }
   /* The header is already in view, so focusing its controls must not scroll the page. */
   header :is(a, button) {
-    scroll-margin-block: -11rem;
+    scroll-margin-block: -14rem;
   }
   body {
     font-size-adjust: from-font;
