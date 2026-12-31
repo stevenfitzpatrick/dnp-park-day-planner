@@ -622,6 +622,38 @@ test("each trip day gets its park hours, then its shows and restaurants, without
   expect(await overflow(page)).toBe(0);
 });
 
+test("tapping a date on the trip adds a booking to that day", async ({ page }) => {
+  await page.addInitScript(
+    (trip) => localStorage.setItem("park-day-planner:trip", trip),
+    JSON.stringify({
+      ...sampleTrip,
+      stage: "own",
+      day: "2030-01-06",
+      plan: {
+        ...sampleTrip.plan,
+        dates: { first: "2030-01-06", last: "2030-01-07" },
+        bookings: [],
+      },
+    }),
+  );
+  await page.goto("/trip");
+  const day = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { level: 3, name: "Mon 7 January" }),
+  });
+  await day.click({ position: { x: 20, y: 20 } });
+  const popUp = page.getByRole("dialog", { name: "Add to Mon 7 January" });
+  await popUp.getByRole("button", { name: "Table" }).click();
+  await expect(popUp.getByRole("heading", { name: "Add a table booking" })).toBeFocused();
+  await expectNoAccessibilityProblems(page);
+  await choose(page, "Restaurant", "Bistrot Chez Rémy");
+  await typeTime(page, "Starts at", "1830");
+  await popUp.getByRole("button", { name: "Save booking" }).click();
+  await expect(popUp).toBeHidden();
+  await expect(day.getByText("Bistrot Chez Rémy")).toHaveCount(1);
+  await expect(day.getByText("18:30")).toBeVisible();
+  await expect(day.getByRole("button", { name: "Add to Mon 7 January" })).toBeFocused();
+});
+
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/trip");
