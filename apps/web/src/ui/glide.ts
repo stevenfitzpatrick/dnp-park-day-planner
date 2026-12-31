@@ -18,7 +18,7 @@ const isNearScreen = (y: number) => y > -window.innerHeight / 2 && y < window.in
  * Rearranges the page, then slides everything marked `data-glide` from its old place to its new one.
  * The browser would otherwise scroll to keep its own anchor still, part-way through the slide.
  */
-export function glide(rearrange: () => void, { lead, delay }: { lead: string; delay: number }) {
+export function glide(rearrange: () => void, { leads, delay }: { leads: string[]; delay: number }) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     rearrange();
     return;
@@ -38,7 +38,7 @@ export function glide(rearrange: () => void, { lead, delay }: { lead: string; de
     if (!from || !to || (!isNearScreen(from.y) && !isNearScreen(to.y))) continue;
     const [x, y] = [from.x - to.x, from.y - to.y];
     if (x === 0 && y === 0) continue;
-    const isLead = id === lead;
+    const isLead = id !== undefined && leads.includes(id);
     element.animate(
       [
         { transform: `translate(${x}px, ${y}px)` },

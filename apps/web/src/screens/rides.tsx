@@ -74,6 +74,18 @@ const focusStar = (id: string) =>
     .querySelector<HTMLElement>(`[data-glide="${CSS.escape(id)}"] [aria-pressed]`)
     ?.focus({ preventScroll: true });
 
+const focusedRide = () =>
+  document.activeElement?.closest<HTMLElement>("[data-glide]")?.dataset.glide;
+
+function slideOpenedRides(rideIds: string[], sort: () => void) {
+  const focused = focusedRide();
+  const rearrange = () => {
+    flushSync(sort);
+    if (focused && focusedRide() !== focused) focusStar(focused);
+  };
+  glide(rearrange, { leads: rideIds, delay: 0 });
+}
+
 export function RidesScreen() {
   const { snapshot } = useTrip();
   const { rideIds: favouriteIds } = useFavourites();
@@ -86,7 +98,7 @@ export function RidesScreen() {
     setView(next);
     saveRidesView(next);
   };
-  const [sortedBy, sortBy] = useSteadyReading(live);
+  const [sortedBy, sortBy] = useSteadyReading(live, slideOpenedRides);
   const [justStarred, setJustStarred] = useState<string | null>(null);
   const starring: Starring = {
     justStarred,
@@ -99,7 +111,7 @@ export function RidesScreen() {
         });
         focusStar(id);
       };
-      glide(rearrange, { lead: id, delay: isFavourite ? STAR_LANDS_AFTER : 0 });
+      glide(rearrange, { leads: [id], delay: isFavourite ? STAR_LANDS_AFTER : 0 });
     },
   };
   const arrange = (reading: Queue[]) =>

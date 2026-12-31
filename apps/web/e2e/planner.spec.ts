@@ -195,6 +195,44 @@ test("the ride list holds its order until it is refreshed", async ({ page }) => 
   expect(await top()).toBe(before);
 });
 
+test("a ride that opens slides into its place in the ride list", async ({ page }) => {
+  let rides = [
+    { status: "OPERATING", waitTime: 45 },
+    { status: "OPERATING", waitTime: 50 },
+    { status: "CLOSED", waitTime: 0 },
+  ];
+  await page.route("https://api.themeparks.wiki/v1/entity/*/live", (route) =>
+    route.fulfill({
+      json: {
+        liveData: rides.map(({ status, waitTime }, i) => ({
+          entityType: "ATTRACTION",
+          id: `ride-${i}`,
+          name: `Ride ${i}`,
+          parkId: PARK_IDS.disneyland,
+          status,
+          queue: { STANDBY: { waitTime } },
+          lastUpdated: new Date(MIDDAY).toISOString(),
+        })),
+      },
+    }),
+  );
+  await page.clock.install({ time: MIDDAY });
+  await page.goto("/rides");
+  const names = page.getByRole("main").getByText(/^Ride \d$/);
+  await expect(names).toHaveText(["Ride 0", "Ride 1", "Ride 2"]);
+  const star = page.getByRole("listitem").filter({ hasText: "Ride 1" }).getByRole("button");
+  await star.focus();
+  rides = [
+    { status: "OPERATING", waitTime: 60 },
+    { status: "OPERATING", waitTime: 50 },
+    { status: "OPERATING", waitTime: 5 },
+  ];
+  await page.clock.fastForward("05:10");
+  await expect(names).toHaveText(["Ride 2", "Ride 1", "Ride 0"]);
+  await expect(page.getByText("Open rides, shortest queue first.")).toBeVisible();
+  await expect(star).toBeFocused();
+});
+
 test("the castle picture rests while it is scrolled away", async ({ page }) => {
   await page.goto("/rides");
   const running = () =>

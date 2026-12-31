@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { notRideIds } from "../data/ride-feed.ts";
-import { arrangeRides, keepOrder, queuesNow, waitLength } from "./queues.ts";
+import { arrangeRides, keepOrder, newlyOpenRides, queuesNow, waitLength } from "./queues.ts";
 import { parseResort } from "./resort-live.ts";
 
 const NOW = Date.UTC(2030, 0, 5, 12);
@@ -217,6 +217,38 @@ describe("arranging the rides", () => {
     });
     expect(ids(open)).toEqual(["here"]);
     expect(unknown.map(({ name }) => name)).toEqual(["Crush's Coaster"]);
+  });
+});
+
+describe("newlyOpenRides", () => {
+  const reading = (...rides: object[]) => {
+    const queues = read(...rides);
+    return queues.status === "known" ? queues.rides : [];
+  };
+  const before = reading(
+    ride({ id: "steady" }),
+    ride({ id: "shut", status: "CLOSED" }),
+    ride({ id: "broken", status: "DOWN" }),
+    ride({ id: "no-wait-yet", queue: null }),
+  );
+
+  it("finds rides that opened, reopened or got their first wait", () => {
+    const after = reading(
+      ride({ id: "steady", queue: { STANDBY: { waitTime: 60 } } }),
+      ride({ id: "shut" }),
+      ride({ id: "broken" }),
+      ride({ id: "no-wait-yet" }),
+    );
+    expect(newlyOpenRides(before, after)).toEqual(["shut", "broken", "no-wait-yet"]);
+  });
+
+  it("finds none when waits change or rides close", () => {
+    const after = reading(
+      ride({ id: "steady", queue: { STANDBY: { waitTime: 60 } } }),
+      ride({ id: "shut", status: "CLOSED" }),
+      ride({ id: "no-wait-yet", queue: null }),
+    );
+    expect(newlyOpenRides(before, after)).toEqual([]);
   });
 });
 
