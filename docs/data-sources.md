@@ -24,7 +24,12 @@ page is showing and the parks are open. Checked against the feed on 29 December 
 
 - We show the ordinary (standby) wait, and the single rider wait where a ride has that queue. An empty
   single rider wait on an open ride shows as unknown. The paid return time is Premier Access, and we
-  show only whether that is on sale, not the price or the time slot.
+  show its price and the next slot while the ride is open.
+- `FINISHED` does not mean finished for the day. On 30 December 2026 Frozen Ever After sold out and
+  came back 27 times between 09:00 and 22:00. So we say "none on sale now". The next slot can also be
+  hours away or jump about, because it is whatever is left.
+- Premier Access prices were the same all day, every day, from 26 to 30 December 2026. We still read them
+  from the feed, because they may change with the season.
 - Closing times need one request per ride, so each is fetched only as its row comes near the screen,
   then every 30 minutes. The whole list is on the page, so fetching them all at once would be wasteful. The feed allows 300 requests a minute from one address.
 - The refresh icon asks again at once, unless the last answer is under a minute old. The
@@ -263,6 +268,19 @@ We typed it by hand on 29 December 2026, and it is not a complete list. Shows ch
 - Extra Magic Time by hotel: [Disney Holidays FAQ](https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/partner-hotels-and-selected-hotels/)
 - **Not checked against a source:** Agrabah Café as bookable, the area for The Lion King, and the
   viewing area for Disney Tales of Magic
+
+## Wait history, looked at but not used
+
+ThemeParks.wiki also has past waits. Checked on 31 December 2026.
+
+- It goes back 7 days without a key and 30 with a free one, at 60 or 600 requests an hour. One request
+  covers a whole park, for a day of changes or for several days of summaries.
+- It can't replace the whole-year averages in `usual-queues.ts`. The week of 25 to 30 December ran about
+  11% above them in the middle case, so a week's history would call a crowded week normal. It also had
+  no waits for Crush's Coaster, closed since September.
+- It could show how a ride's queue changes through the day. A key would have to stay on our server.
+- Show lengths are in both the live feed and each show's schedule. On that day 11 of 20 shows had one.
+  The other 9 gave the same start and end time, which means unknown, not zero.
 
 ## Traps
 

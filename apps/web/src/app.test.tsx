@@ -1076,8 +1076,24 @@ describe("Rides", () => {
   it("shows a ride's Premier Access, height limit, type and closing time", async () => {
     const mountain = {
       ...ride("Big Thunder Mountain", 75, "OPERATING", undefined, BIG_THUNDER),
-      queue: { STANDBY: { waitTime: 75 }, PAID_RETURN_TIME: { state: "FINISHED" } },
+      queue: {
+        STANDBY: { waitTime: 75 },
+        PAID_RETURN_TIME: { state: "FINISHED", price: { amount: 1800, currency: "EUR" } },
+      },
     };
+    const peterPan = {
+      ...ride("Peter Pan's Flight", 40),
+      queue: {
+        STANDBY: { waitTime: 40 },
+        PAID_RETURN_TIME: {
+          state: "AVAILABLE",
+          price: { amount: 1900, currency: "EUR" },
+          returnStart: "2030-07-05T18:20:00Z",
+          returnEnd: "2030-07-05T19:20:00Z",
+        },
+      },
+    };
+    const brokenDown = { ...peterPan, id: "broken down", name: "Broken Ride", status: "DOWN" };
     const schedule = [
       {
         type: "OPERATING",
@@ -1087,13 +1103,17 @@ describe("Rides", () => {
     ];
     vi.stubGlobal("fetch", async (url: string) =>
       Response.json(
-        url.endsWith(`${BIG_THUNDER}/schedule`) ? { schedule } : { liveData: [mountain] },
+        url.endsWith(`${BIG_THUNDER}/schedule`)
+          ? { schedule }
+          : { liveData: [mountain, peterPan, brokenDown] },
       ),
     );
     open("/rides");
     const card = await queueCard();
     expect(await card.findByText(/^Open until \d\d:\d\d$/)).toBeVisible();
-    expect(card.getByText("Premier Access finished today")).toBeVisible();
+    expect(card.getByText("Premier Access €18, none on sale now")).toBeVisible();
+    expect(card.getByText("Premier Access €19, 20:20–21:20")).toBeVisible();
+    expect(screen.getByText("Premier Access €19")).toBeVisible();
     expect(card.getByText("102 cm or taller")).toBeVisible();
     expect(card.getByText("Thrill ride")).toBeVisible();
   });

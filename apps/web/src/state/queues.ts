@@ -1,18 +1,22 @@
-import type { Condition } from "@planner/planning-engine";
+import type { Condition, Instant } from "@planner/planning-engine";
 import { z } from "zod";
 import { rideNames } from "../data/ride-facts.ts";
 import { feedIdByRide, notRideIds, parkByFeedId } from "../data/ride-feed.ts";
 import type { ResortLive } from "./resort-live.ts";
 
 export type QueueStatus = Condition["status"] | "refurbishment";
-export type PremierAccessSale = "available" | "full" | "finished";
+export type PremierAccess = {
+  sale: "available" | "full" | "finished";
+  priceEuros: number | null;
+  nextSlot: { startsAt: Instant; endsAt: Instant } | null;
+};
 export type Queue = {
   id: string;
   name: string;
   parkId: string | null;
   status: QueueStatus;
   waitMinutes: number | null;
-  premierAccess: PremierAccessSale | null;
+  premierAccess: PremierAccess | null;
   singleRider: { waitMinutes: number | null } | null;
   statusSince: number | null;
 };
@@ -30,13 +34,26 @@ const statuses = new Map<string, QueueStatus>([
   ["REFURBISHMENT", "refurbishment"],
 ]);
 
-const premierAccessSales = new Map<string, PremierAccessSale>([
+const premierAccessSales = new Map<string, PremierAccess["sale"]>([
   ["AVAILABLE", "available"],
   ["TEMP_FULL", "full"],
   ["FINISHED", "finished"],
 ]);
 
 const waitSchema = z.object({ waitTime: z.number().int().nonnegative().nullish().catch(null) });
+
+const instant = z.iso
+  .datetime({ offset: true })
+  .transform((value): Instant => new Date(value).toISOString());
+const premierAccessSchema = z.object({
+  state: z.string(),
+  price: z
+    .object({ amount: z.number().positive(), currency: z.literal("EUR") })
+    .nullish()
+    .catch(null),
+  returnStart: instant.nullish().catch(null),
+  returnEnd: instant.nullish().catch(null),
+});
 
 const attractionSchema = z.object({
   entityType: z.literal("ATTRACTION"),
@@ -48,12 +65,25 @@ const attractionSchema = z.object({
     .object({
       STANDBY: z.object({ waitTime: z.number().int().nonnegative() }).nullish().catch(null),
       SINGLE_RIDER: waitSchema.nullish().catch(null),
-      PAID_RETURN_TIME: z.object({ state: z.string() }).nullish().catch(null),
+      PAID_RETURN_TIME: premierAccessSchema.nullish().catch(null),
     })
     .nullish()
     .catch(null),
   lastUpdated: z.iso.datetime({ offset: true }).nullish().catch(null),
 });
+
+function readPremierAccess(
+  feed: z.infer<typeof premierAccessSchema> | null | undefined,
+): PremierAccess | null {
+  const sale = premierAccessSales.get(feed?.state ?? "");
+  if (!feed || !sale) return null;
+  const { price, returnStart: startsAt, returnEnd: endsAt } = feed;
+  return {
+    sale,
+    priceEuros: price ? price.amount / 100 : null,
+    nextSlot: sale === "available" && startsAt && endsAt ? { startsAt, endsAt } : null,
+  };
+}
 
 export const rideName = (id: string, feedName: string) =>
   rideNames.get(id) ??
@@ -81,7 +111,7 @@ export function readQueues(liveData: unknown[]): QueueReport {
           parkId: parkByFeedId.get(parkId ?? "")?.id ?? null,
           status: known,
           waitMinutes: known === "open" ? (queue?.STANDBY?.waitTime ?? null) : null,
-          premierAccess: premierAccessSales.get(queue?.PAID_RETURN_TIME?.state ?? "") ?? null,
+          premierAccess: readPremierAccess(queue?.PAID_RETURN_TIME),
           singleRider: queue?.SINGLE_RIDER
             ? { waitMinutes: known === "open" ? (queue.SINGLE_RIDER.waitTime ?? null) : null }
             : null,
