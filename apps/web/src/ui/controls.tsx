@@ -106,7 +106,7 @@ const buttonStyles = {
     "border border-transparent bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent hover:to-accent",
   secondary: "border border-field bg-surface text-ink hover:bg-paper",
   onNight: "border border-white/70 text-white hover:bg-white/15 focus-visible:outline-sun",
-  quiet: "text-accent underline underline-offset-4 hover:decoration-2",
+  quiet: "text-accent underline decoration-current/50 underline-offset-4 hover:decoration-current",
 };
 
 const buttonClass = (variant: keyof typeof buttonStyles) =>
