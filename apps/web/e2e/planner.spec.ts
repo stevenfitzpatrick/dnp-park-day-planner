@@ -197,7 +197,13 @@ test("the ride list sorts itself when new waits arrive", async ({ page }) => {
   ];
   await page.clock.fastForward("05:10");
   await expect(names).toHaveText(["Ride 2", "Ride 1", "Ride 0"]);
-  await expect(page.getByText("Open rides, shortest queue first.")).toBeVisible();
+  rides = [
+    { status: "OPERATING", waitTime: 60 },
+    { status: "OPERATING", waitTime: 10 },
+    { status: "OPERATING", waitTime: 30 },
+  ];
+  await page.clock.fastForward("05:10");
+  await expect(names).toHaveText(["Ride 1", "Ride 2", "Ride 0"]);
   await expect(star).toBeFocused();
 });
 
