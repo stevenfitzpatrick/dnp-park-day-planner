@@ -1093,8 +1093,8 @@ describe("Today", () => {
     await user.click(card.getByRole("button", { name: "See menu for Example Café" }));
     const menu = within(await screen.findByRole("dialog", { hidden: true }));
     expect(
-      menu.getByText("Plant-based burger (vegan)", { selector: "li *" }).closest("li"),
-    ).toHaveTextContent("€12");
+      menu.getByText("Plant-based burger", { selector: "li *" }).closest("li"),
+    ).toHaveTextContent("Plant-based burger vegan €12");
     expect(menu.getByText("Rough cost for your group").closest("section")).toHaveTextContent(
       "About €40.50 to €45.502 adults €30 to €351 child €10.50",
     );
@@ -1102,7 +1102,25 @@ describe("Today", () => {
       "target",
       "_blank",
     );
+    expect(menu.queryByText("Small chicken burger")).not.toBeInTheDocument();
+    await user.click(menu.getByRole("tab", { name: "Children", hidden: true }));
+    expect(menu.getByRole("tabpanel", { name: "Children", hidden: true })).toHaveTextContent(
+      "Small chicken burger",
+    );
+    expect(menu.queryByText("Plant-based burger")).not.toBeInTheDocument();
+    await user.click(menu.getByRole("tab", { name: "Drinks", hidden: true }));
+    expect(menu.getByRole("heading", { name: "Drinks", hidden: true })).toBeInTheDocument();
     vi.useRealTimers();
+  });
+
+  it("keeps a menu with nothing for children on one page", async () => {
+    const user = open("/today");
+    const card = await restaurantsCard();
+    await user.click(card.getByRole("button", { name: /Newport Bay/ }));
+    await user.click(card.getByRole("button", { name: "See menu for Captain's Quarters" }));
+    const menu = within(await screen.findByRole("dialog", { hidden: true }));
+    expect(menu.queryByRole("tab", { hidden: true })).not.toBeInTheDocument();
+    expect(menu.getByText("Drinks")).toBeInTheDocument();
   });
 });
 

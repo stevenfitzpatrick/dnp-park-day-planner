@@ -1,36 +1,111 @@
-import { Baby, type LucideIcon, ScrollText, User, Users } from "lucide-react";
+import { Baby, GlassWater, Leaf, ScrollText, Users, Utensils } from "lucide-react";
 import type { ReactNode } from "react";
 import { MENUS_CHECKED_ON, menuFor } from "../data/menus/index.ts";
 import type { Dish, Menu, SetMenu } from "../data/menus/menu.ts";
 import { formatPrice, mealCost } from "../state/meal-cost.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { PanelLink } from "../ui/controls.tsx";
+import { PagedPanelLink } from "../ui/controls.tsx";
+import { MenuCrest } from "../ui/restaurant-art.tsx";
 
 export function SeeMenu({ id, name }: { id: string; name: string }) {
   const menu = menuFor(id, name);
   if (!menu) return null;
   return (
-    <PanelLink
+    <PagedPanelLink
       title={name}
+      intro={menu.food}
+      picture={<MenuCrest place={{ id, name }} />}
       label="See menu"
       spokenLabel={`See menu for ${name}`}
+      pages={pagesOf(menu)}
       className="restaurant-menu"
     >
-      <div className="space-y-6 text-[1.0625rem]">
-        <p className="text-muted">{menu.food}</p>
-        {menu.cost && <GroupCost cost={menu.cost} />}
-        <SetMenus menu={menu} />
-        <ALaCarte menu={menu} />
-        <Source menu={menu} />
-      </div>
-    </PanelLink>
+      <Source menu={menu} />
+    </PagedPanelLink>
   );
 }
 
+function pagesOf(menu: Menu) {
+  const cost = menu.cost && <GroupCost cost={menu.cost} />;
+  const tripHint = menu.cost && <TripHint />;
+  const food = [
+    { title: "Food", dishes: menu.mains },
+    { title: "Sides", dishes: menu.sides },
+    { title: "Desserts and sweet things", dishes: menu.desserts },
+  ];
+  const drinks = { title: "Drinks", dishes: menu.drinks };
+  if (menu.childSets.length + menu.childDishes.length === 0)
+    return [
+      {
+        id: "menu",
+        name: "Menu",
+        icon: Utensils,
+        content: (
+          <Page>
+            {cost}
+            <SetMenus sets={menu.adultSets} />
+            <ALaCarte groups={[...food, drinks]} />
+            {tripHint}
+          </Page>
+        ),
+      },
+    ];
+  return [
+    {
+      id: "adults",
+      name: "Adults",
+      icon: Utensils,
+      content: (
+        <Page>
+          {cost}
+          <SetMenus sets={menu.adultSets} />
+          <ALaCarte groups={food} />
+          {tripHint}
+        </Page>
+      ),
+    },
+    {
+      id: "children",
+      name: "Children",
+      icon: Baby,
+      content: (
+        <Page>
+          <SetMenus sets={menu.childSets} />
+          {menu.childDishes.length > 0 && (
+            <Part title="À la carte">
+              <DishList dishes={menu.childDishes} />
+            </Part>
+          )}
+        </Page>
+      ),
+    },
+    ...(menu.drinks.length > 0
+      ? [
+          {
+            id: "drinks",
+            name: "Drinks",
+            icon: GlassWater,
+            content: (
+              <Page>
+                <Part title="Drinks">
+                  <DishList dishes={menu.drinks} />
+                </Part>
+              </Page>
+            ),
+          },
+        ]
+      : []),
+  ];
+}
+
+const Page = ({ children }: { children: ReactNode }) => (
+  <div className="space-y-8 pb-8">{children}</div>
+);
+
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4">
-      <h3 className="flex items-center gap-3 font-bold text-title text-xl before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+    <section className="space-y-5">
+      <h3 className="flex items-center gap-4 font-bold text-2xl text-title before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
         {title}
       </h3>
       {children}
@@ -38,79 +113,49 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function SetMenus({ menu: { adultSets, childSets } }: { menu: Menu }) {
-  if (adultSets.length + childSets.length === 0) return null;
+function SetMenus({ sets }: { sets: SetMenu[] }) {
+  if (sets.length === 0) return null;
   return (
-    <Part title="Set menus">
-      <SetMenuGroup title="For adults" icon={User} sets={adultSets} />
-      <SetMenuGroup title="For children" icon={Baby} sets={childSets} />
+    <Part title={sets.length === 1 ? "Set menu" : "Set menus"}>
+      {sets.map((set) => (
+        <SetMenuCard key={set.name} set={set} />
+      ))}
     </Part>
   );
 }
 
-function SetMenuGroup({
-  title,
-  icon: Icon,
-  sets,
-}: {
-  title: string;
-  icon: LucideIcon;
-  sets: SetMenu[];
-}) {
-  if (sets.length === 0) return null;
+function SetMenuCard({ set }: { set: SetMenu }) {
   return (
-    <div>
-      <h4 className="flex items-center justify-center gap-2 pb-3 font-bold text-accent text-lg">
-        <Icon aria-hidden="true" size={18} className="shrink-0" />
-        {title}
-      </h4>
-      <div className="space-y-6 divide-y divide-line">
-        {sets.map((set) => (
-          <SetMenuDetails key={set.name} set={set} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SetMenuDetails({ set }: { set: SetMenu }) {
-  return (
-    <div className="pb-6 text-center last:pb-0">
-      <h5 className="text-balance font-semibold">{set.name}</h5>
-      <p className="font-semibold text-accent">{formatPrice(set.price)}</p>
+    <article className="set-menu-card">
+      <h4 className="text-balance font-bold text-xl leading-snug">{set.name}</h4>
+      <p className="pt-0.5 font-semibold text-accent text-xl">{formatPrice(set.price)}</p>
       {set.note && <p className="text-balance text-muted text-sm">{set.note}</p>}
       {set.courses.length > 0 && (
-        <dl className="space-y-5 pt-4">
+        <dl className="space-y-6 pt-5">
           {set.courses.map(({ title, dishes }) => (
             <div key={title}>
-              <dt className="pb-2 font-bold text-accent text-xl">{title}</dt>
+              <dt className="course-title justify-center pb-2">{title}</dt>
               {dishes.map((dish) => (
                 <dd key={dish} className="dish">
-                  {dish}
+                  <DishName name={dish} />
                 </dd>
               ))}
             </div>
           ))}
         </dl>
       )}
-    </div>
+    </article>
   );
 }
 
-function ALaCarte({ menu }: { menu: Menu }) {
-  const groups = [
-    { title: menu.childDishes.length > 0 ? "For adults" : "Food", dishes: menu.mains },
-    { title: "For children", dishes: menu.childDishes },
-    { title: "Sides", dishes: menu.sides },
-    { title: "Desserts and sweet things", dishes: menu.desserts },
-    { title: "Drinks", dishes: menu.drinks },
-  ].filter(({ dishes }) => dishes.length > 0);
-  if (groups.length === 0) return null;
+function ALaCarte({ groups }: { groups: { title: string; dishes: Dish[] }[] }) {
+  const filled = groups.filter(({ dishes }) => dishes.length > 0);
+  if (filled.length === 0) return null;
   return (
     <Part title="À la carte">
-      {groups.map(({ title, dishes }) => (
+      {filled.map(({ title, dishes }) => (
         <div key={title}>
-          <h4 className="pb-1 text-center font-bold text-accent text-xl">{title}</h4>
+          <h4 className="course-title pb-1">{title}</h4>
           <DishList dishes={dishes} />
         </div>
       ))}
@@ -122,8 +167,10 @@ function DishList({ dishes }: { dishes: Dish[] }) {
   return (
     <ul className="divide-y divide-line">
       {dishes.map(({ name, price }) => (
-        <li key={name} className="flex items-baseline justify-between gap-4 py-3">
-          <span className="min-w-0 text-pretty">{name}</span>{" "}
+        <li key={name} className="flex items-baseline justify-between gap-4 py-2.5">
+          <span className="min-w-0 text-pretty">
+            <DishName name={name} />
+          </span>{" "}
           <span className="max-w-1/2 shrink-0 text-right font-semibold text-accent">
             {price ? (
               formatPrice(price)
@@ -134,6 +181,20 @@ function DishList({ dishes }: { dishes: Dish[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function DishName({ name }: { name: string }) {
+  const [, dish, diet] = /^(.+) \((vegan|vegetarian)\)$/.exec(name) ?? [];
+  if (!dish || !diet) return name;
+  return (
+    <>
+      {dish}{" "}
+      <span className="whitespace-nowrap text-good text-sm">
+        <Leaf aria-hidden="true" size={13} className="mr-0.5 inline align-[-0.1em]" />
+        {diet}
+      </span>
+    </>
   );
 }
 
@@ -148,7 +209,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 
 function Source({ menu: { note, menuDate, officialMenu } }: { menu: Menu }) {
   return (
-    <div className="border-line border-t pt-3 text-muted text-sm">
+    <div className="border-line border-t pt-4 text-muted text-sm">
       <p>
         From the newest official menu we found, from {menuDate}, in our own words. Checked{" "}
         {MENUS_CHECKED_ON}. {note} Dishes and prices change.
@@ -170,14 +231,19 @@ function Source({ menu: { note, menuDate, officialMenu } }: { menu: Menu }) {
 const countOf = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
+function TripHint() {
+  const { trip } = useTrip();
+  if (trip.stage === "own") return null;
+  return (
+    <p className="rounded-2xl border border-line bg-paper px-3.5 py-3 text-muted text-sm">
+      Add your trip to see roughly what a meal here would cost your group.
+    </p>
+  );
+}
+
 function GroupCost({ cost }: { cost: NonNullable<Menu["cost"]> }) {
   const { trip } = useTrip();
-  if (trip.stage !== "own")
-    return (
-      <p className="rounded-2xl border border-line bg-paper px-3.5 py-3 text-muted text-sm">
-        Add your trip to see roughly what a meal here would cost your group.
-      </p>
-    );
+  if (trip.stage !== "own") return null;
   const { adults, children, underThrees, unknownAges, total } = mealCost(cost, trip.plan.party);
   return (
     <section className="rounded-2xl border border-line bg-paper px-3.5 py-3">
