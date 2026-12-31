@@ -1766,3 +1766,56 @@ test.describe("Today on a wide screen", () => {
     }
   });
 });
+
+test.describe("Today on a phone", () => {
+  test.skip(({ isMobile }) => !isMobile, "Desktops have a side menu");
+
+  for (const viewport of [
+    { width: 412, height: 820 },
+    { width: 320, height: 568 },
+  ])
+    test(`the jump bar reaches each list and stays in view at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/today");
+      const bar = page.getByRole("navigation", { name: "On this page" });
+      const links = bar.getByRole("link");
+      const topOf = async (target: ReturnType<Page["locator"]>) =>
+        (await target.boundingBox())?.y ?? Number.NaN;
+      await expect(links).toHaveText([/Shows/, /Restaurants/]);
+      expect(await topOf(links.first())).toBe(await topOf(links.last()));
+      for (const [link, title] of [
+        ["Restaurants", "Restaurants"],
+        ["Shows", "Show times"],
+      ] as const) {
+        await bar.getByRole("link", { name: link }).tap();
+        const heading = page.getByRole("heading", { name: title });
+        await expect(heading).toBeFocused();
+        await expect(bar.locator('[aria-current="location"]')).toContainText(link);
+        await expect
+          .poll(async () => {
+            const box = await bar.boundingBox();
+            return box ? (await topOf(heading)) - box.y - box.height : Number.NaN;
+          })
+          .toBeGreaterThanOrEqual(0);
+        await expect(heading).toBeInViewport({ ratio: 1 });
+      }
+    });
+
+  test("the jump bar sits right below a header that has grown", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.goto("/today");
+    await page.addStyleTag({ content: "html { font-size: 140% }" });
+    const bar = page.getByRole("navigation", { name: "On this page" });
+    await bar.getByRole("link", { name: "Restaurants" }).tap();
+    await expect(page.getByRole("heading", { name: "Restaurants" })).toBeInViewport({ ratio: 1 });
+    const edges = () =>
+      page.evaluate(() => {
+        const header = document.querySelector("header")?.getBoundingClientRect().bottom;
+        const nav = document.querySelector("nav.jump-bar")?.getBoundingClientRect().top;
+        return Math.abs((header ?? 0) - (nav ?? 1000));
+      });
+    await expect.poll(edges).toBeLessThan(2);
+  });
+});
