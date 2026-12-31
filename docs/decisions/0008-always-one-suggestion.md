@@ -16,7 +16,7 @@ The order is:
 5. If every queue is over the family's limit, the shortest, saying so.
 
 **It holds still.** What someone is reading stays until it closes, stops fitting, or something from steps
-2 or 3 is due. "Skip" passes it over for an hour, then starts again when nothing is left.
+2 or 3 is due. "Other ideas" passes it over for an hour, then starts again when nothing is left.
 
 **A yes holds too.** After "Let's go" the card says "Your next stop", with an "In your day" tag, until
 "Done" or "Other ideas". A chosen ride that stops running stays and says so. Once a plan or booking

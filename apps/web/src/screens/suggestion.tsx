@@ -4,7 +4,7 @@ import {
   minutesBetween,
   parisDate,
 } from "@planner/planning-engine";
-import { CalendarCheck, Check, MapPin, Play, RefreshCw, Ruler, SkipForward } from "lucide-react";
+import { CalendarCheck, Check, MapPin, Play, RefreshCw, Ruler } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { rideFacts } from "../data/ride-facts.ts";
@@ -51,12 +51,7 @@ export function Suggestion({
         {dayItemId && decision.kind !== "head-to-booking" && (
           <DoneButton itemId={dayItemId} onDone={onMoved} />
         )}
-        {id && stage === "suggestion" && (
-          <Button onClick={onSkip}>
-            <SkipForward aria-hidden="true" size={20} className="shrink-0" /> Skip
-          </Button>
-        )}
-        {stage === "next-stop" && (
+        {((id && stage === "suggestion") || stage === "next-stop") && (
           <Button onClick={onSkip}>
             <RefreshCw aria-hidden="true" size={20} className="shrink-0" /> Other ideas
           </Button>

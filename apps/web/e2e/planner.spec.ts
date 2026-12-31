@@ -947,7 +947,7 @@ test.describe("first visit", () => {
     await expect(page.getByText("No queue", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/made-up|practice/i)).toHaveCount(0);
     await expectNoAccessibilityProblems(page);
-    await button(page, "Skip").click();
+    await button(page, "Other ideas").click();
     await expect(answer(page, "Try Autopia")).toBeFocused();
     await button(page, "Let's go").click();
     await button(page, "No thanks").click();
