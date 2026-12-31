@@ -644,7 +644,7 @@ export function PagedPanelLink({
         className={`fixed inset-0 m-auto dialog-motion max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
       >
         <Tabs defaultValue={first.id}>
-          <div className="tall:sticky top-0 z-10 bg-surface pt-[16px] pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pl-card">
+          <div className="tall:sticky top-0 z-10 bg-(image:--panel-top) bg-surface pt-[16px] pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pl-card">
             <div className={`flex items-start gap-3 pb-3 ${hasTabs ? "" : "border-line border-b"}`}>
               {picture}
               <div className="min-w-0 flex-1">
