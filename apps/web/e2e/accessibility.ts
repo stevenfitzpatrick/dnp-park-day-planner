@@ -6,7 +6,13 @@ export const overflow = (page: Page) =>
 
 export const transitionsToFinish = (page: Page) =>
   page.waitForFunction(
-    () => !document.getAnimations().some((motion) => motion instanceof CSSTransition),
+    () =>
+      !document.getAnimations().some((motion) => {
+        if (motion instanceof CSSTransition) return true;
+        const target = motion.effect instanceof KeyframeEffect ? motion.effect.target : null;
+        const isMoving = motion.playState === "running" && motion.timeline === document.timeline;
+        return isMoving && target?.getAttribute("role") === "dialog";
+      }),
   );
 
 const expectNoViolations = async (page: Page, onlyRule?: string) => {

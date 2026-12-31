@@ -49,7 +49,7 @@ test("a shared trip is accepted, changed by its guest, then taken back", async (
   await shareButton(page).click();
   await panel.getByRole("button", { name: /^Remove/ }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(panel.getByText(/can't see this trip any more/)).toBeVisible();
+  await expect(panel.getByText(/can't see this trip any more/)).toBeFocused();
   await other.reload();
   await expect(other.getByRole("heading", { name: "No trip yet" })).toBeVisible();
 });

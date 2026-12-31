@@ -458,9 +458,9 @@ describe("Your day", () => {
   it("takes something typed in, and undoes a removal", async () => {
     const user = open("/today");
     await user.click((await card()).getByRole("button", { name: "Add something" }));
-    const search = await screen.findByRole("searchbox", { hidden: true });
+    const search = await screen.findByRole("combobox", { hidden: true });
     await user.type(search, "Hot chocolate");
-    await user.click(screen.getByRole("button", { name: /^Add “Hot chocolate”/, hidden: true }));
+    await user.keyboard("{Enter}");
     expect(await screen.findByText("Added to your day at 16:00")).toBeVisible();
     await user.click((await card()).getByRole("button", { name: /^16:00Hot chocolate/ }));
     await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));

@@ -138,13 +138,17 @@ function OwnerSharing({
     tell(`${email} is added. Now send them the link, because the app doesn't email them.`);
   };
   const remove = async (person: TripPerson) => {
-    if (!(await removePerson(tripId, person.id))) return tell(refusals.unreachable);
+    if (!(await removePerson(tripId, person.id))) {
+      if (!person.joined) tell(refusals.unreachable);
+      return false;
+    }
     onPeople({ ...people, people: people.people.filter(({ id }) => id !== person.id) });
     tell(
       person.joined
         ? `${person.name ?? person.email} can't see this trip any more.`
         : `The invite for ${person.email} is cancelled.`,
     );
+    return true;
   };
   const link = `${window.location.origin}/sign-in`;
   const pass = async () => {
@@ -231,7 +235,7 @@ const inviteStatus = ({ inviteEnded, inviteEndsAt }: TripPerson) => {
     : "Hasn't joined yet";
 };
 
-function OwnersRow({ person, onRemove }: { person: TripPerson; onRemove: () => void }) {
+function OwnersRow({ person, onRemove }: { person: TripPerson; onRemove: () => Promise<boolean> }) {
   const { email, name, joined } = person;
   if (!joined)
     return (
@@ -269,6 +273,8 @@ function OwnersRow({ person, onRemove }: { person: TripPerson; onRemove: () => v
           title={`Remove ${name ?? email}?`}
           description="They lose this trip on all their devices. Changes they made to it stay."
           confirmLabel="Remove"
+          workingLabel="Removing…"
+          problem={refusals.unreachable}
           onConfirm={onRemove}
         />
       }
@@ -287,11 +293,11 @@ function GuestSharing({
 }) {
   const { store } = useTrips();
   const { account } = useRememberedAccount();
-  const [failed, setFailed] = useState(false);
   const leave = async () => {
-    if (!(await store.leave(tripId))) return setFailed(true);
+    if (!(await store.leave(tripId))) return false;
     onLeave();
     notify("success", "You've left the trip", "It's gone from your devices.");
+    return true;
   };
   return (
     <div className="space-y-4">
@@ -311,13 +317,10 @@ function GuestSharing({
         title="Leave this trip?"
         description="It goes from all your devices. The trip itself stays as it is, and you'd need a new invite to come back."
         confirmLabel="Leave"
+        workingLabel="Leaving…"
+        problem={refusals.unreachable}
         onConfirm={leave}
       />
-      {failed && (
-        <p role="alert" className="font-semibold text-bad">
-          {refusals.unreachable}
-        </p>
-      )}
     </div>
   );
 }
