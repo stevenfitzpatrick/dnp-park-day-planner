@@ -8,6 +8,19 @@ Read `docs/product-brief.md` for what we are building and `docs/roadmap.md` for 
 - In Claude Code cloud sessions Chromium is preinstalled:
   `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm test:e2e --trace off`.
 
+## Browser tests
+
+They are the slowest check, so each one must earn its place: it should fail for a bug a visitor would
+notice, that a unit or component test can't catch.
+
+- Test rules, wording and lists in Vitest. Use a browser for layout, focus, scrolling, saving, going
+  offline and signing in.
+- Don't test that a style has the value the stylesheet gives it, or how the scenery is drawn.
+- Tests run at phone size only. Add `{ tag: "@both-sizes" }` when a desktop could break differently,
+  or `{ tag: "@desktop-only" }` for something phones don't have.
+- `expectAccessible` checks light and dark together. Never repeat a test for each mode or width.
+- Extend a test that already opens the screen before adding another.
+
 ## Rules that matter
 
 1. **This repository is public.** Never commit secrets, real bookings, trip dates, hotels, names,
