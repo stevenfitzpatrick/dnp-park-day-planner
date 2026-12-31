@@ -7,6 +7,8 @@ import { Section } from "../ui/layout.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
 import { tripName } from "./trips.tsx";
 
+const cannotSend = "We couldn't send your answer. Check your signal and try again.";
+
 export function Invitations() {
   const { state } = useTrips();
   return state.invitations.map((invitation) => (
@@ -19,21 +21,21 @@ function InvitationCard({ invitation: { id, from, dates } }: { invitation: Invit
   const navigate = useNavigate();
   const [, setBookingDraft] = useBookingDraft();
   const [isBusy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const answer = async (send: (id: string) => Promise<"done" | "ended" | "unreachable">) => {
-    if (isBusy) return false;
-    setBusy(true);
-    setProblem(null);
+  const [failed, setFailed] = useState(false);
+  const answer = async (send: typeof store.accept) => {
     const result = await send(id);
-    setBusy(false);
     if (result === "ended")
       notify("error", "This invite has ended", `Ask ${from} to add you again.`);
-    if (result === "unreachable")
-      setProblem("We couldn't send your answer. Check your signal and try again.");
-    return result === "done";
+    return result;
   };
   const accept = async () => {
-    if (!(await answer(store.accept))) return;
+    if (isBusy) return;
+    setBusy(true);
+    setFailed(false);
+    const result = await answer(store.accept);
+    setBusy(false);
+    setFailed(result === "unreachable");
+    if (result !== "done") return;
     setBookingDraft(null);
     navigate("/trip", { viewTransition: true });
     notify("success", "You're on the trip", `Shared by ${from}`);
@@ -58,12 +60,14 @@ function InvitationCard({ invitation: { id, from, dates } }: { invitation: Invit
             title="Turn down this trip?"
             description={`If you change your mind, ${from} will need to add you again.`}
             confirmLabel="Turn it down"
-            onConfirm={() => void answer(store.turnDown)}
+            workingLabel="Sending…"
+            problem={cannotSend}
+            onConfirm={async () => (await answer(store.turnDown)) !== "unreachable"}
           />
         </div>
-        {problem && (
+        {failed && (
           <p role="alert" className="font-semibold text-bad">
-            {problem}
+            {cannotSend}
           </p>
         )}
       </div>
