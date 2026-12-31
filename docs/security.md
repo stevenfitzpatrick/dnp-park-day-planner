@@ -27,6 +27,8 @@ matters too.
 - For an urgent security fix under three days old, add that exact version to
   `minimumReleaseAgeExclude`, and remove it once the release is three days old.
 - Tools installed outside the lockfile, such as `@playwright/cli`, are pinned where we document them.
+- `overrides` holds a safe version of a package that another package still asks for in an unsafe one.
+  Remove an override once the package above it asks for a safe version itself.
 
 ## In the browser
 
