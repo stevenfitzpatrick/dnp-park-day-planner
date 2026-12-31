@@ -73,9 +73,7 @@ test("a trip for today starts beside a later one, and the day follows the accoun
   await page.getByRole("button", { name: "Add something" }).click();
   await page.getByRole("searchbox").fill("Picnic");
   await page.getByRole("button", { name: /^Add “Picnic”/ }).click();
-  await reachesAccount(page, () =>
-    page.getByRole("button", { name: "Start a trip for today" }).click(),
-  );
+  await reachesAccount(page, () => page.getByRole("button", { name: "Start trip" }).click());
   await page.getByRole("link", { name: "Trip", exact: true }).click();
   await expect(page.getByRole("button", { name: "Open 1 to 3 February" })).toBeVisible();
   await expect(page.getByText("1 done so far")).toBeVisible();

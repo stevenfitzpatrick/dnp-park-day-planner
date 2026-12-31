@@ -430,7 +430,7 @@ describe("Your day", () => {
     localStorage.clear();
     const user = await openVillage();
     await user.click(await screen.findByRole("button", annette));
-    await press(user, "Start today's trip");
+    await press(user, "Start trip");
     expect((await card()).getByText("1 done so far")).toBeVisible();
     expect(loadTrip()).toMatchObject({
       stage: "own",
@@ -442,7 +442,7 @@ describe("Your day", () => {
     localStorage.clear();
     const user = await openVillage();
     await user.click(await screen.findByRole("button", annette));
-    await press(user, "Just add Annette's Diner");
+    await press(user, "No thanks");
     await user.click(await screen.findByRole("button", { name: "Add Casa Giulia to your day" }));
     expect((await card()).getByText("2 done so far")).toBeVisible();
     expect(loadTrip().stage).toBe("setup");
