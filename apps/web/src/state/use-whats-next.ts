@@ -8,18 +8,19 @@ import { useMyDay } from "./my-day.ts";
 import { useNextStop } from "./next-stop.ts";
 import { parkHours } from "./park-hours.ts";
 import { usePassedOver } from "./passed-over.ts";
+import type { Performance } from "./performances.ts";
 import { useRestaurantHours } from "./restaurants-on.ts";
 import { useTrip } from "./trip-context.tsx";
 import { resortWeather } from "./weather.ts";
 import { type DaySoFar, type WhatsNext, whatsNext } from "./whats-next.ts";
 
-function useDaySoFar(now: Instant): DaySoFar {
+function useDaySoFar(now: Instant, performances: Performance[]): DaySoFar {
   const { trip } = useTrip();
   const { entries } = useMyDay();
   const today = parisDate(now);
   const nextStop = useNextStop(today);
   const bookings = trip.stage === "own" ? trip.plan.bookings : [];
-  return daySoFar(entries, bookings, today, now, nextStop);
+  return daySoFar(entries, bookings, today, now, nextStop, performances);
 }
 
 export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking: boolean } {
@@ -32,7 +33,8 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
   const restaurants = useRestaurantHours(today, today, now);
   const { menus, isLoading } = useMenus();
   const passedOver = usePassedOver(Date.parse(now));
-  const day = useDaySoFar(now);
+  const performances = live.status === "known" ? (live.performances ?? []) : [];
+  const day = useDaySoFar(now, performances);
   const [showingId, setShowingId] = useState<string | null>(null);
 
   const isChecking =
@@ -44,7 +46,7 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
         now,
         hours,
         queues,
-        performances: live.status === "known" ? (live.performances ?? []) : [],
+        performances,
         weather,
         lands: restaurants.lands ?? [],
         adultPriceOf: menus?.adultPriceOf ?? (() => null),

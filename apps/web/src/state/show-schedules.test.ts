@@ -45,6 +45,7 @@ describe("show times for later days", () => {
           name: "Example parade",
           park: "Disneyland Park",
           startsAt: "2030-01-09T16:30:00.000Z",
+          durationMinutes: 20,
         },
       ],
       missingNames: ["Example broken"],

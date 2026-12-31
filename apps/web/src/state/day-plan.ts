@@ -1,9 +1,17 @@
 import { addMinutes, type Instant, parisDate, toMs } from "@planner/planning-engine";
 import { bookingProgress } from "./day-times.ts";
 import type { DayEntry } from "./my-day.ts";
+import type { Performance } from "./performances.ts";
 import type { Booking } from "./trip.ts";
 
-export const SHOW_MINUTES = 30;
+const ASSUMED_MINUTES = 30;
+
+export function plannedMinutes({ kind, placeId }: DayEntry, performances: Performance[]): number {
+  const known = performances.find(
+    ({ code, durationMinutes }) => code === placeId && durationMinutes !== null,
+  );
+  return (kind === "show" ? known?.durationMinutes : null) ?? ASSUMED_MINUTES;
+}
 
 export type DayItem = {
   id: string;
@@ -24,8 +32,8 @@ const kindOfBooking: Record<Booking["kind"], DayEntry["kind"]> = {
   "premier-access": "ride",
 };
 
-const isOver = (startsAt: Instant, now: Instant) =>
-  toMs(now) >= toMs(addMinutes(startsAt, SHOW_MINUTES));
+const isOver = (startsAt: Instant, minutes: number, now: Instant) =>
+  toMs(now) >= toMs(addMinutes(startsAt, minutes));
 
 const byTime = (a: DayItem, b: DayItem) =>
   (a.at === null ? Number.POSITIVE_INFINITY : toMs(a.at)) -
@@ -41,13 +49,16 @@ export function dayPlan(
   attendedBookingIds: string[],
   day: string,
   now: Instant,
+  performances: Performance[],
 ): DayPlan {
   const items: DayItem[] = [
     ...entries
       .filter((entry) => entry.day === day)
       .map((entry): DayItem => {
         const { id, name, at, kind, status } = entry;
-        const isDone = status === "done" || (at !== null && isOver(at, now));
+        const isDone =
+          status === "done" ||
+          (at !== null && isOver(at, plannedMinutes(entry, performances), now));
         return { id, name, at, kind, entry, state: isDone ? "done" : "planned" };
       }),
     ...bookings

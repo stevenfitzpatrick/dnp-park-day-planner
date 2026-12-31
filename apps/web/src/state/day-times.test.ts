@@ -21,6 +21,7 @@ const performance = (name: string, startsAt: string) => ({
   name,
   park: "Disneyland Park",
   startsAt,
+  durationMinutes: null,
 });
 const [booking] = sampleTrip.plan.bookings;
 if (!booking) throw new Error("The sample trip needs a booking");

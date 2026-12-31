@@ -17,6 +17,14 @@ const entry = (id: string, change: Partial<DayEntry>): DayEntry => ({
   ...change,
 });
 
+const parade = {
+  code: "parade",
+  kind: "parade" as const,
+  name: "Parade",
+  park: null,
+  startsAt: at("17:00"),
+  durationMinutes: 20,
+};
 const nothing = { entryId: null, finishedBookingIds: [] };
 
 it("tells the planner what is done, eaten and still to come", () => {
@@ -33,12 +41,12 @@ it("tells the planner what is done, eaten and still to come", () => {
     entry("chosen", { status: "planned", at: null }),
     entry("some time", { kind: "meal", status: "planned", at: null }),
   ];
-  const day = daySoFar(entries, [dinner], DAY, at("15:00"), nothing);
+  const day = daySoFar(entries, [dinner], DAY, at("15:00"), nothing, [parade]);
   expect(day).toMatchObject({
     doneRideIds: ["late", "early", "untimed"],
     plannedIds: ["chosen", "lunch", "dinner"],
     ateAt: [at("12:30")],
-    plans: [{ title: "parade", areaId: "unknown" }, { id: "dinner" }],
+    plans: [{ title: "parade", areaId: "unknown", durationMinutes: 20 }, { id: "dinner" }],
     lastRideId: "late",
   });
   expect(day.plans).toHaveLength(2);
@@ -51,7 +59,7 @@ it("passes on what was chosen until it is done, and drops a booking ticked off e
     entry("done", {}),
   ];
   const chosen = (entryId: string) =>
-    daySoFar(entries, [], DAY, at("15:00"), { ...nothing, entryId }).chosen;
+    daySoFar(entries, [], DAY, at("15:00"), { ...nothing, entryId }, []).chosen;
   expect(chosen("ride")).toEqual({ entryId: "ride", id: "big-ride" });
   expect(chosen("show")).toEqual({ entryId: "show", id: "show" });
   expect(chosen("done")).toBeNull();
@@ -61,6 +69,6 @@ it("passes on what was chosen until it is done, and drops a booking ticked off e
   if (!booking) throw new Error("No booking");
   const lunch = { ...booking, startsAt: at("14:45") };
   const finished = { ...nothing, finishedBookingIds: [lunch.id] };
-  expect(daySoFar([], [lunch], DAY, at("15:00"), nothing).plans).toEqual([lunch]);
-  expect(daySoFar([], [lunch], DAY, at("15:00"), finished).plans).toEqual([]);
+  expect(daySoFar([], [lunch], DAY, at("15:00"), nothing, [parade]).plans).toEqual([lunch]);
+  expect(daySoFar([], [lunch], DAY, at("15:00"), finished, []).plans).toEqual([]);
 });

@@ -11,6 +11,7 @@ export type Performance = {
   name: string;
   park: string | null;
   startsAt: Instant;
+  durationMinutes: number | null;
 };
 export type NextPerformance =
   | { status: "checking" | "unknown" | "none-left" }
@@ -25,13 +26,17 @@ const FIREWORKS_NAME = /firework/i;
 const PARADE_NAME = /parade|cavalcade/i;
 export const MEET_OR_VIEWING_AREA_CODE = /^P\d(M|RV)/;
 
+const instant = z.iso
+  .datetime({ offset: true })
+  .transform((value): Instant => new Date(value).toISOString());
+
 const showSchema = z.object({
   name: z.string().min(1),
   parkId: z.string().nullish(),
   externalId: z.string(),
   status: z.string(),
   showtimes: z
-    .array(z.object({ startTime: z.iso.datetime({ offset: true }).nullable() }))
+    .array(z.object({ startTime: instant.nullable(), endTime: instant.nullish().catch(null) }))
     .nullish(),
 });
 
@@ -40,22 +45,31 @@ function kindOf(code: string, name: string): PerformanceKind {
   return PARADE_NAME.test(name) ? "parade" : "show";
 }
 
+/** The feed repeats the start time when it doesn't know the end. */
+function lengthOf(startsAt: Instant, endsAt: Instant | null | undefined): number | null {
+  const minutes = endsAt ? minutesBetween(startsAt, endsAt) : 0;
+  return minutes > 0 ? minutes : null;
+}
+
 export const performanceOf = ({
   code,
   name,
   parkId,
   startsAt,
+  endsAt,
 }: {
   code: string;
   name: string;
   parkId: string | null | undefined;
   startsAt: Instant;
+  endsAt: Instant | null | undefined;
 }): Performance => ({
   code,
   kind: kindOf(code, name),
   name,
   park: parkByFeedId.get(parkId ?? "")?.name ?? null,
   startsAt,
+  durationMinutes: lengthOf(startsAt, endsAt),
 });
 
 export function readPerformances(liveData: { entityType: string }[]): Performance[] | null {
@@ -67,10 +81,10 @@ export function readPerformances(liveData: { entityType: string }[]): Performanc
     .filter((show) => show.status === "OPERATING")
     .filter((show) => !MEET_OR_VIEWING_AREA_CODE.test(show.externalId))
     .flatMap(({ externalId: code, name, parkId, showtimes }) =>
-      (showtimes ?? []).flatMap(({ startTime }): Performance[] =>
+      (showtimes ?? []).flatMap(({ startTime, endTime }): Performance[] =>
         startTime === null
           ? []
-          : [performanceOf({ code, name, parkId, startsAt: new Date(startTime).toISOString() })],
+          : [performanceOf({ code, name, parkId, startsAt: startTime, endsAt: endTime })],
       ),
     )
     .sort((a, b) => toMs(a.startsAt) - toMs(b.startsAt));

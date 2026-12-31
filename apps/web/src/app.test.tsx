@@ -275,7 +275,10 @@ describe("The rest of the day", () => {
       externalId,
       parkId,
       status: "OPERATING",
-      showtimes: times.map((time) => ({ startTime: `2030-07-05T${time}:00+02:00` })),
+      showtimes: times.map((time) => ({
+        startTime: `2030-07-05T${time}:00+02:00`,
+        endTime: `2030-07-05T${time.replace(":05", ":30")}:00+02:00`,
+      })),
     });
     stubFeeds({
       "/live": {
@@ -296,7 +299,10 @@ describe("The rest of the day", () => {
     const shows = card("Show times");
     const soon = await within(shows).findByRole("button", { name: /^Starting within the hour/ });
     expect(soon).toHaveAccessibleName(/2 shows/);
-    expect(shows).toHaveTextContent("16:05in 5 minExample Avenue ShowAdventure World");
+    expect(shows).toHaveTextContent(
+      "16:05in 5 minExample Avenue ShowAdventure World · lasts 25 min",
+    );
+    expect(shows.textContent?.match(/lasts/g)).toHaveLength(1);
     expect(shows).toHaveTextContent("Last one today");
     expect(within(shows).getByRole("button", { name: /^This evening/ })).toHaveAttribute(
       "aria-expanded",

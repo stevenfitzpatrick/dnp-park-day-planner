@@ -175,6 +175,17 @@ shows and restaurants once they are published. Checked against the feed on 29 an
   is named.
 - If one show's schedule fails, we name it instead of leaving it out silently.
 
+## How long shows last
+
+Checked on 31 December 2026. The live feed and each show's schedule both give an end time.
+
+- 11 of 20 shows had a real one. The other 9 repeated the start time, which we read as unknown, not zero.
+- The Lion King's was 30 minutes for all 28 shows ahead, and the Christmas parade's 20 for all 14. So we
+  look a length up by show, not by performance.
+- Show times gives the length when it is known. "Your day" and "What's next" use it to tell when a
+  planned show is over, and assume 30 minutes when it isn't known.
+- It is the feed's planned length, not one we have timed.
+
 ## Restaurants on the Today screen
 
 The card groups restaurants by land, for the day shown. Checked against the feed on 30 December 2026.
@@ -279,8 +290,6 @@ ThemeParks.wiki also has past waits. Checked on 31 December 2026.
   11% above them in the middle case, so a week's history would call a crowded week normal. It also had
   no waits for Crush's Coaster, closed since September.
 - It could show how a ride's queue changes through the day. A key would have to stay on our server.
-- Show lengths are in both the live feed and each show's schedule. On that day 11 of 20 shows had one.
-  The other 9 gave the same start and end time, which means unknown, not zero.
 
 ## Traps
 

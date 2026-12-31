@@ -67,6 +67,7 @@ const parade = (time: string): Performance => ({
   name: "Example Parade presented by Example",
   park: "Disneyland Park",
   startsAt: at(time),
+  durationMinutes: 20,
 });
 const quiet = known(ride(PETER_PAN, 20), ride(DUMBO, 20), ride(TEA_CUPS, 5));
 const trip: Trip = {
