@@ -18,7 +18,15 @@ import { TripPreferences } from "./trip/trip-preferences.tsx";
 import { TripSummary } from "./trip/trip-summary.tsx";
 import { TripWeather } from "./trip/trip-weather.tsx";
 import { YourDays } from "./trip/your-days.tsx";
-import { AddTrip, Clashes, LostTrip, SaveOffer, TripList, useSaveNotice } from "./trips.tsx";
+import {
+  AddTrip,
+  Clashes,
+  LostTrip,
+  OtherTrips,
+  SaveOffer,
+  TripList,
+  useSaveNotice,
+} from "./trips.tsx";
 
 export function TripScreen() {
   const { trip } = useTrip();
@@ -138,6 +146,7 @@ function TripEditor() {
         </Stack>
       </div>
       {dates && <TripWeather dates={dates} />}
+      <OtherTrips />
       {open?.role !== "editor" && (
         <div className="-ml-3">
           <ConfirmButton

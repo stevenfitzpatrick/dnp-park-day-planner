@@ -29,6 +29,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+} from "@ui-sdk/react/drawer";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
@@ -50,6 +57,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from "@ui-sdk/react/t
 import {
   createToaster,
   Toast,
+  ToastAction,
   ToastClose,
   ToastDescription,
   ToastRegion,
@@ -61,6 +69,8 @@ import {
   ChevronDown,
   CircleAlert,
   type LucideIcon,
+  Plus,
+  Search,
   SlidersHorizontal,
   Star,
   X,
@@ -75,11 +85,33 @@ export const notify = (type: "success" | "error", title: string, description: st
   toaster[type](title, { description });
 };
 
+export const notifyWithUndo = ({
+  title,
+  description,
+  onUndo,
+  instead,
+}: {
+  title: string;
+  description: string;
+  onUndo: () => void;
+  instead?: { label: string; onPress: () => void };
+}) => {
+  toaster.success(title, {
+    id: "undo",
+    description,
+    action: { label: "Undo", onAction: () => onUndo() },
+    ...(instead && { cancel: { label: instead.label, onCancel: () => instead.onPress() } }),
+  });
+};
+
+const noticeButton =
+  "min-h-[44px] shrink-0 whitespace-nowrap rounded-full border border-field px-4 font-semibold text-accent hover:bg-paper";
+
 export function Notices() {
   return (
     <ToastRegion toaster={toaster} className="notices">
-      {({ type }) => (
-        <Toast className="notice flex items-center gap-3 rounded-3xl border border-line bg-surface py-2 pr-2 pl-4 text-ink shadow-lg">
+      {({ type, action, cancel }) => (
+        <Toast className="notice flex flex-wrap items-center gap-x-3 rounded-3xl border border-line bg-surface py-2 pr-2 pl-4 text-ink shadow-lg">
           {type === "success" ? (
             <Check aria-hidden="true" size={22} className="shrink-0 text-accent" />
           ) : (
@@ -89,6 +121,21 @@ export function Notices() {
             <ToastTitle className="font-semibold" />
             <ToastDescription className="text-muted text-sm" />
           </div>
+          {action && (
+            <div
+              className={cancel ? "order-last flex basis-full gap-2 pt-1 pr-2 pb-2" : "contents"}
+            >
+              {cancel && (
+                <ToastClose
+                  {...(cancel.onCancel && { action: cancel.onCancel })}
+                  className={`${noticeButton} flex-1`}
+                >
+                  {cancel.label}
+                </ToastClose>
+              )}
+              <ToastAction className={`${noticeButton} ${cancel ? "flex-1" : ""}`} />
+            </div>
+          )}
           <ToastClose
             aria-label="Close"
             className="grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
@@ -186,7 +233,7 @@ export function WholeRowButton({
     <SdkButton
       aria-label={label}
       onClick={onPress}
-      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border border-field pr-3 pl-2 font-semibold text-accent text-sm after:absolute after:inset-0 hover:bg-paper"
+      className="grid size-[44px] shrink-0 place-items-center rounded-full text-accent after:absolute after:inset-0 hover:bg-paper"
     >
       {children}
     </SdkButton>
@@ -239,6 +286,93 @@ export function FavouriteToggle({
         ))}
       </svg>
     </Toggle>
+  );
+}
+
+export function AddToggle({
+  name,
+  pressed,
+  onPress,
+}: {
+  name: string;
+  pressed: boolean;
+  /** False when the press only opened a question. */
+  onPress: () => boolean;
+}) {
+  return (
+    <Toggle
+      aria-label={`Add ${name} to your day`}
+      pressed={pressed}
+      onPressedChange={(_, details) => {
+        if (!onPress()) details.cancel();
+      }}
+      className="group grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+    >
+      <ToggleIcon className="grid size-[32px] place-items-center rounded-full border-2 border-current group-data-pressed:border-good group-data-pressed:bg-good group-data-pressed:text-surface">
+        <Plus size={20} strokeWidth={2.4} className="group-data-pressed:hidden" />
+        <Check size={20} strokeWidth={3} className="hidden group-data-pressed:block" />
+      </ToggleIcon>
+    </Toggle>
+  );
+}
+
+export function TabBarAdd({ onPress }: { onPress: () => void }) {
+  return (
+    <SdkButton
+      aria-label="Add to your day"
+      onClick={onPress}
+      className="grid size-[50px] place-items-center rounded-full bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent ring-on-fill"
+    >
+      <Plus aria-hidden="true" size={26} strokeWidth={2.4} />
+    </SdkButton>
+  );
+}
+
+export function RowButton({
+  onPress,
+  className = "",
+  children,
+}: {
+  onPress: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <SdkButton
+      onClick={onPress}
+      className={`card-row min-h-[44px] whitespace-normal rounded-xl text-left hover:bg-paper ${className}`}
+    >
+      {children}
+    </SdkButton>
+  );
+}
+
+export function DoneFold({
+  startOpen,
+  pictures,
+  title,
+  children,
+}: {
+  startOpen: boolean;
+  pictures: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Collapsible defaultOpen={startOpen}>
+      <CollapsibleTrigger className="group flex min-h-[44px] w-full items-center gap-3 rounded-2xl bg-good-soft px-4 py-1.5 text-left font-semibold text-good">
+        {pictures}
+        <span className="min-w-0 flex-1">{title}</span>
+        <ChevronDown
+          aria-hidden="true"
+          size={20}
+          className="shrink-0 motion-safe:transition-transform group-data-open:rotate-180"
+        />
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="-mx-2 h-(--collapsible-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+        <div className="px-2 pt-1">{children}</div>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }
 
@@ -634,6 +768,74 @@ export function Panel({
   );
 }
 
+type SheetProps = {
+  title: string;
+  intro: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+};
+
+const sheetHeading = (title: ReactNode, intro: string, close: ReactNode) => (
+  <div className="flex items-start gap-3 px-card pb-3">
+    <div className="min-w-0 flex-1">
+      {title}
+      <p className="text-muted">{intro}</p>
+    </div>
+    {close}
+  </div>
+);
+const sheetTitleClass = "font-bold text-title text-xl leading-tight";
+const sheetCloseClass =
+  "-mt-1.5 -mr-1.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper";
+const sheetClose = <X aria-hidden="true" size={22} />;
+
+export function BottomSheet({ title, intro, open, onOpenChange, children }: SheetProps) {
+  return (
+    <Drawer open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <DrawerBackdrop className="bg-black/60" />
+      <DrawerContent
+        initialFocus="content"
+        className="flex h-[min(42rem,88dvh)] w-full flex-col rounded-t-[28px] bg-surface text-ink outline-none after:absolute after:inset-x-0 after:top-full after:h-[50dvh] after:bg-surface"
+      >
+        <span
+          aria-hidden="true"
+          className="mx-auto mt-2 mb-3 h-[4px] w-[36px] shrink-0 rounded-full bg-line"
+        />
+        {sheetHeading(
+          <DrawerTitle className={sheetTitleClass}>{title}</DrawerTitle>,
+          intro,
+          <DrawerClose aria-label="Close" className={sheetCloseClass}>
+            {sheetClose}
+          </DrawerClose>,
+        )}
+        {children}
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+export function TallDialog({ title, intro, open, onOpenChange, children }: SheetProps) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
+      <DialogContent
+        initialFocus="content"
+        className="fixed inset-0 m-auto dialog-motion flex h-[min(42rem,calc(100dvh-32px))] w-[min(32rem,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl border border-line bg-surface pt-5 text-ink outline-none"
+      >
+        {sheetHeading(
+          <DialogTitle className={sheetTitleClass}>{title}</DialogTitle>,
+          intro,
+          <DialogClose aria-label="Close" className={sheetCloseClass}>
+            {sheetClose}
+          </DialogClose>,
+        )}
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 type PanelPage = { id: string; name: string; icon: LucideIcon; content: ReactNode };
 
 const backToTop = ({ currentTarget }: { currentTarget: Element }) => {
@@ -827,6 +1029,37 @@ export function TextField({ label, value, error, onChange }: InputProps) {
         className={`${inputBox} w-56 px-3`}
       />
     </LabelledField>
+  );
+}
+
+export function SearchField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field className="relative">
+      <FieldLabel className="sr-only">{label}</FieldLabel>
+      <Search
+        aria-hidden="true"
+        size={20}
+        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-accent"
+      />
+      <Input
+        type="search"
+        enterKeyHint="search"
+        placeholder={label}
+        value={value}
+        maxLength={60}
+        autoComplete="off"
+        onValueChange={(next) => onChange(next)}
+        className="min-h-12 w-full rounded-full border border-field bg-surface pr-3 pl-11 placeholder:text-muted placeholder:opacity-100"
+      />
+    </Field>
   );
 }
 

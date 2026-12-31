@@ -5,6 +5,7 @@ import { resortForecast } from "../state/daily-forecast.ts";
 import { forgetMonthsOfParkHours } from "../state/day-times.ts";
 import { earlyRideHours } from "../state/early-ride-hours.ts";
 import { favourites } from "../state/favourites.ts";
+import { myDay } from "../state/my-day.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { restaurantHours, restaurantList } from "../state/restaurants.ts";
@@ -75,5 +76,6 @@ afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   favourites.forget();
+  myDay.forget();
   delete document.documentElement.dataset.theme;
 });

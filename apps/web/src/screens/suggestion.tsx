@@ -1,5 +1,5 @@
-import { formatParisTime, minutesBetween } from "@planner/planning-engine";
-import { MapPin, RefreshCw, Ruler } from "lucide-react";
+import { formatParisTime, minutesBetween, parisDate } from "@planner/planning-engine";
+import { Check, MapPin, Ruler, SkipForward } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { rideFacts } from "../data/ride-facts.ts";
@@ -10,16 +10,20 @@ import { useMenus } from "../state/menus.ts";
 import { waitLength } from "../state/queues.ts";
 import { areaName, type WhatsNext } from "../state/whats-next.ts";
 import { Button } from "../ui/controls.tsx";
+import { AddSuggested, type Asked } from "./day-adding.tsx";
 import { waitColours } from "./wait.tsx";
 
 export function Suggestion({
   next: { result, body, id },
-  onSomethingElse,
+  onSkip,
+  onAdded,
 }: {
   next: WhatsNext;
-  onSomethingElse: () => void;
+  onSkip: () => void;
+  onAdded: () => void;
 }) {
   const { decision } = result;
+  const plan = planFor(result);
   return (
     <>
       <div className="flex min-h-[5.5rem] min-w-0 items-start gap-4 desk:min-h-[4rem] desk:items-center">
@@ -29,10 +33,15 @@ export function Suggestion({
         </div>
         <Figure result={result} />
       </div>
-      <div className="flex flex-wrap content-center items-center gap-2 empty:hidden *:flex-1">
+      <div className="flex flex-wrap content-center items-center gap-2 empty:hidden *:flex-auto">
+        {plan && (
+          <AddSuggested {...plan} onAdded={onAdded}>
+            <Check aria-hidden="true" size={20} className="shrink-0" /> Let's go
+          </AddSuggested>
+        )}
         {id && (
-          <Button onClick={onSomethingElse}>
-            <RefreshCw aria-hidden="true" size={20} className="shrink-0" /> Something else
+          <Button onClick={onSkip}>
+            <SkipForward aria-hidden="true" size={20} className="shrink-0" /> Skip
           </Button>
         )}
         {decision.kind === "need-height" && (
@@ -64,6 +73,29 @@ export function FirstRide({ next }: { next: WhatsNext | null }) {
 }
 
 type Decision = WhatsNext["result"]["decision"];
+
+function planFor({
+  decision,
+  evaluatedAt,
+}: WhatsNext["result"]): Pick<Asked, "thing" | "when"> | null {
+  const when = { someTimeOn: parisDate(evaluatedAt) };
+  switch (decision.kind) {
+    case "activity": {
+      const { id, name } = decision.ranked[0].activity;
+      return { thing: { kind: "ride", placeId: id, name }, when };
+    }
+    case "meal": {
+      const { id, name } = decision.restaurant;
+      return { thing: { kind: "meal", placeId: id, name }, when };
+    }
+    case "performance": {
+      const { id, name, startsAt } = decision.performance;
+      return { thing: { kind: "show", placeId: id.split(" ")[0] ?? id, name }, when: { startsAt } };
+    }
+    default:
+      return null;
+  }
+}
 
 function Whereabouts({ decision }: { decision: Decision }) {
   switch (decision.kind) {

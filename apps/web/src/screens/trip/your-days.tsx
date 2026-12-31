@@ -1,9 +1,12 @@
 import { formatDay, formatParisTime, listDays, parisDate } from "@planner/planning-engine";
 import { Drama, type LucideIcon, Sparkles, Ticket, Users, UtensilsCrossed } from "lucide-react";
+import { useToday } from "../../state/clock.ts";
+import type { DayItem } from "../../state/day-plan.ts";
 import type { Booking } from "../../state/trip.ts";
-import { bookingPartySize, bookingsOn } from "../../state/trip.ts";
+import { bookingPartySize } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Badge } from "../../ui/layout.tsx";
+import { DoneItems, ItemPicture, ItemRow, useDayPlan } from "../day-items.tsx";
 import { AddToDay } from "./add-to-day.tsx";
 import { BookingsEditor } from "./bookings-editor.tsx";
 import { DayParkHours, DayShowsAndRestaurants } from "./day-outlook.tsx";
@@ -59,7 +62,8 @@ function DayList() {
 function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
   const { trip } = useTrip();
   const { dates, arrivesAt, leavesAt } = trip.plan;
-  const bookings = bookingsOn(trip, day);
+  const { done, ahead, isToday } = useDayPlan(day);
+  const today = useToday();
   const [, number] = formatDay(day).split(" ");
   return (
     <li className="relative pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
@@ -73,8 +77,8 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
         <div className="min-w-0 flex-1 pt-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold">{formatDay(day)}</h3>
-            {isInTrip && (
-              <div className="-my-[6px] flex">
+            {isInTrip && day >= today && (
+              <div className="-my-[10px] -mr-2 flex">
                 <AddToDay day={day} />
               </div>
             )}
@@ -90,14 +94,21 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
           {day === dates?.last && leavesAt && (
             <p className="text-muted text-sm">Leave about {formatParisTime(leavesAt)}</p>
           )}
-          {bookings.length === 0 && <p className="text-muted text-sm">Nothing booked</p>}
+          {done.length + ahead.length === 0 && <p className="text-muted text-sm">Nothing booked</p>}
         </div>
       </div>
       <div className="pl-[60px]">
-        {bookings.length > 0 && (
+        {done.length > 0 && (
+          <div className="pt-2 pb-1">
+            <DoneItems items={done} isToday={isToday} startOpen={isToday} />
+          </div>
+        )}
+        {ahead.length > 0 && (
           <ul>
-            {bookings.map((booking) => (
-              <BookingRow key={booking.id} booking={booking} />
+            {ahead.map((item) => (
+              <li key={item.id} className="border-line border-t first:border-t-0">
+                {item.booking ? <BookingRow booking={item.booking} /> : <PlannedRow item={item} />}
+              </li>
             ))}
           </ul>
         )}
@@ -114,7 +125,7 @@ function BookingRow({ booking }: { booking: Booking }) {
   const partySize = bookingPartySize(trip.plan, booking);
   const people = partySize === null ? null : `for ${partySize}`;
   return (
-    <li className="flex items-center gap-4 border-line border-t py-2.5 first:border-t-0">
+    <div className="flex items-center gap-4 py-2.5">
       <span className="grid size-[40px] shrink-0 place-items-center rounded-full bg-paper text-accent">
         <Icon aria-hidden="true" size={20} />
       </span>
@@ -125,6 +136,19 @@ function BookingRow({ booking }: { booking: Booking }) {
         </div>
         <strong className="tabular-nums">{formatParisTime(booking.startsAt)}</strong>
       </div>
-    </li>
+    </div>
+  );
+}
+
+function PlannedRow({ item }: { item: DayItem }) {
+  return (
+    <ItemRow item={item} className="flex items-center gap-4 py-2.5">
+      <ItemPicture item={item} size={40} />
+      <span className="min-w-0 flex-1">
+        <span className="wrap-anywhere block font-semibold">{item.name}</span>{" "}
+        <span className="block text-muted text-sm">Planned</span>
+      </span>
+      {item.at && <strong className="tabular-nums">{formatParisTime(item.at)}</strong>}
+    </ItemRow>
   );
 }

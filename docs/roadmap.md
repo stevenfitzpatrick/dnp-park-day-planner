@@ -28,6 +28,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] Weather for each day of the trip, with the usual weather where no forecast reaches
 - [x] "What's next" on the Now screen, with or without a trip: a ride, show, parade, fireworks, meal or
       tomorrow's first ride, from the live feeds
+- [x] "Your day" on Now, Today and Trip: rides, shows and food added with one tap, beside bookings
+      ([decision 9](decisions/0009-a-day-timeline.md))
 - [x] "Add a trip" questions and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
 - [x] A picture and small badge for each Disney hotel, in the hotel list and on the Trip screen

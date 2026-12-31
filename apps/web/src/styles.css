@@ -154,6 +154,13 @@
       flex: 1;
       min-width: max-content;
     }
+    & li.add {
+      display: grid;
+      flex: none;
+      min-width: auto;
+      place-items: center;
+      padding-inline: 4px;
+    }
     & a {
       outline-offset: -3px;
     }
@@ -161,7 +168,7 @@
       background: --alpha(var(--color-accent) / 12%);
     }
     &[data-shrunk="true"]:has([aria-current="page"]):not(:has(:focus-visible)) {
-      width: calc(2.5rem + 26px);
+      width: calc(2.5rem + 84px);
 
       & ul {
         flex-wrap: nowrap;
@@ -170,7 +177,7 @@
       & li {
         transition-property: flex-grow, opacity;
       }
-      & li:not(:has([aria-current="page"])) {
+      & li:not(:has([aria-current="page"]), .add) {
         flex-grow: 0.0001;
         min-width: 0;
         overflow: clip;

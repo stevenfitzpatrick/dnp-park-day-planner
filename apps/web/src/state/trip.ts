@@ -5,6 +5,7 @@ import {
   conditionSchema,
   formatParisTime,
   type Instant,
+  listDays,
   minutesBetween,
   parisDate,
   parisTimeToInstant,
@@ -124,6 +125,10 @@ export function newBookingDay({ day, plan: { dates } }: Trip): string {
   if (!dates) return day;
   return day >= dates.first && day <= dates.last ? day : dates.first;
 }
+
+/** The days of a trip that hasn't started. Anything picked before then is most likely for one of them. */
+export const daysStillAhead = ({ stage, plan: { dates } }: Trip, today: string): string[] =>
+  stage === "own" && dates && dates.first > today ? listDays(dates.first, dates.last) : [];
 
 export function parkIdsOn(plan: Plan, day: string): string[] {
   const chosen = plan.stay.ticket === "one-park" ? plan.parkByDay[day] : undefined;

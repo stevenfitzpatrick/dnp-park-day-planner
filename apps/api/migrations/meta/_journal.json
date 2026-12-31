@@ -15,6 +15,13 @@
       "when": 1798659979146,
       "tag": "0001_favourite_rides",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798728649213,
+      "tag": "0002_day_entries",
+      "breakpoints": true
     }
   ]
 }
