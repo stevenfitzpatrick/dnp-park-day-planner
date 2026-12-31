@@ -26,13 +26,21 @@ promoted widely. Draw them ourselves, from looking at the building. Never trace 
 image generator, and leave out characters, logos, signs and lettering, such as the Mickey clock on
 the Disneyland Hotel. Use them only to show which hotel we mean, never as the app's icon or in its
 promotion. This does not extend to the castle or to anything inside the parks, apart from the
-restaurants below.
+restaurants and the home page scenes below.
 
 **Drawings of the restaurants.** The owner decided on 30 December 2026 that the restaurants in the
 parks, Disney Village and the hotels should have small round badges drawn from their real buildings, beside their
 names. The same limits apply: drawn by us from looking at the building, never traced or generated,
 with no characters, logos, signs or lettering, including those of outside brands such as McDonald's
 and Starbucks. Revisit this with the hotels before the site is promoted widely.
+
+**Home page scenes.** The owner decided on 31 December 2026 that the home page picture should show one of
+three scenes beside our invented castle: the red rock mine train mountain, the snowy mountain with its ice
+palace and harbour town, and a black-sailed pirate ship. They follow the shape and colours of the real
+places, about halfway between those and an invention, so this carries more risk than the rest of our
+artwork. The same limits apply: drawn by us, never traced or generated, with no film characters, logos,
+signs or lettering. The pirates are children we made up. Never use the scenes as the app's icon or in its
+promotion, and revisit them with the hotels before the site is promoted widely.
 
 **Menus.** The owner decided on 30 December 2026 to show what each restaurant serves and costs. Type
 in the dish and the price only, naming the dish in our own plain words. Never copy the menu's

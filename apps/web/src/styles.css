@@ -1351,12 +1351,12 @@
   display: none;
   position: absolute;
   bottom: calc(var(--base) - var(--unit) * 6);
-  left: 14%;
+  left: 43%;
   width: calc(var(--unit) * 190);
   height: calc(var(--unit) * 100);
 
   @variant desk {
-    left: max(24px, calc(50% - 30rem));
+    left: max(24px, calc(50% - 36rem + var(--landmark) * 2.2));
   }
   @variant stars-moving {
     display: block;
@@ -1724,6 +1724,352 @@
   100% {
     opacity: 0;
     transform: translate(-260%, 90%) rotate(90deg) scale(0.7);
+  }
+}
+
+@utility landmark {
+  --unit: calc(var(--landmark) / 305);
+  position: absolute;
+  bottom: calc(var(--base) - var(--unit) * 40);
+  left: calc(max(16px, 50% - 36rem) + var(--landmark-shift, 0px));
+  height: calc(var(--unit) * 345);
+}
+
+@utility landmark-part {
+  position: absolute;
+  top: calc(var(--unit) * var(--y));
+  left: calc(var(--unit) * var(--x));
+  width: calc(var(--unit) * var(--width));
+  height: calc(var(--unit) * var(--height));
+  background: var(--picture) center / 100% 100% no-repeat;
+}
+
+@utility thunder {
+  --landmark-shift: -14px;
+  width: calc(var(--unit) * 640);
+  background: url("./assets/scene/thunder.svg") center / 100% 100% no-repeat;
+}
+
+@utility mine-track {
+  position: absolute;
+  top: calc(var(--unit) * 105);
+  left: calc(var(--unit) * 134);
+  width: calc(var(--unit) * 360);
+  height: calc(var(--unit) * 150);
+  overflow: clip;
+}
+
+@utility mine-car {
+  position: absolute;
+  top: calc(var(--unit) * -34);
+  left: calc(var(--unit) * -19);
+  width: calc(var(--unit) * 38);
+  height: calc(var(--unit) * 38);
+  background: var(--picture) center / 100% 100% no-repeat;
+  transform-origin: 50% 90%;
+
+  @variant stars-moving {
+    animation: mine-ride 14s var(--delay) linear infinite backwards;
+  }
+}
+
+@utility mine-smoke {
+  position: absolute;
+  top: -12%;
+  left: 60%;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff6ea;
+  opacity: 0;
+
+  @variant stars-moving {
+    animation: mine-smoke 1.5s var(--delay) ease-out infinite;
+  }
+}
+
+@keyframes mine-ride {
+  0% {
+    transform: translate(calc(var(--unit) * -34), calc(var(--unit) * 116)) rotate(-21.7deg);
+  }
+  3.75% {
+    transform: translate(calc(var(--unit) * 3), calc(var(--unit) * 101)) rotate(-22deg);
+  }
+  7.5% {
+    transform: translate(calc(var(--unit) * 39), calc(var(--unit) * 88)) rotate(-16.6deg);
+  }
+  11.25% {
+    transform: translate(calc(var(--unit) * 76), calc(var(--unit) * 80)) rotate(-6.6deg);
+  }
+  15% {
+    transform: translate(calc(var(--unit) * 113), calc(var(--unit) * 80)) rotate(4.8deg);
+  }
+  18.75% {
+    transform: translate(calc(var(--unit) * 149), calc(var(--unit) * 86)) rotate(13.4deg);
+  }
+  22.5% {
+    transform: translate(calc(var(--unit) * 186), calc(var(--unit) * 96)) rotate(16.7deg);
+  }
+  26.25% {
+    transform: translate(calc(var(--unit) * 223), calc(var(--unit) * 107)) rotate(14.2deg);
+  }
+  30% {
+    transform: translate(calc(var(--unit) * 259), calc(var(--unit) * 114)) rotate(6.8deg);
+  }
+  33.75% {
+    transform: translate(calc(var(--unit) * 296), calc(var(--unit) * 115)) rotate(-2.7deg);
+  }
+  37.5% {
+    transform: translate(calc(var(--unit) * 333), calc(var(--unit) * 110)) rotate(-10.5deg);
+  }
+  41.25% {
+    transform: translate(calc(var(--unit) * 369), calc(var(--unit) * 102)) rotate(-13.7deg);
+  }
+  45%,
+  100% {
+    transform: translate(calc(var(--unit) * 406), calc(var(--unit) * 94)) rotate(-11.1deg);
+  }
+}
+
+@keyframes mine-smoke {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-190%, -130%) scale(1.5);
+  }
+}
+
+@utility ice-mountain {
+  width: calc(var(--unit) * 580);
+}
+
+@utility northern-lights {
+  opacity: 0.25;
+
+  @variant night {
+    opacity: 0.9;
+  }
+  @variant stars-moving {
+    animation: northern-lights 11s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes northern-lights {
+  from {
+    transform: translateX(-4%) scaleY(0.88);
+  }
+  to {
+    transform: translateX(5%) scaleY(1.1) skewX(-7deg);
+  }
+}
+
+@utility palace-glow {
+  position: absolute;
+  top: calc(var(--unit) * -22);
+  left: calc(var(--unit) * 191);
+  width: calc(var(--unit) * 170);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(190 240 255 / 0.75), transparent);
+  opacity: 0.6;
+
+  @variant stars-moving {
+    animation: palace-glow 3.5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes palace-glow {
+  from {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@utility landmark-sparkle {
+  position: absolute;
+  top: calc(var(--unit) * var(--y));
+  left: calc(var(--unit) * var(--x));
+  width: max(5px, var(--unit) * var(--size));
+  aspect-ratio: 1;
+  background: url("./assets/scene/sparkle.svg") center / contain no-repeat;
+
+  @variant stars-moving {
+    animation: landmark-sparkle 3.2s var(--delay) ease-in-out infinite;
+  }
+}
+
+@keyframes landmark-sparkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+  }
+}
+
+@utility mountain-snow {
+  position: absolute;
+  top: calc(var(--unit) * 20);
+  left: calc(var(--unit) * var(--x));
+  width: max(2px, round(var(--unit) * 6, 1px));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 0;
+
+  @variant stars-moving {
+    animation: mountain-snow 6s var(--delay) linear infinite;
+  }
+}
+
+@keyframes mountain-snow {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  15%,
+  75% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate(calc(var(--unit) * 16), calc(var(--unit) * 115));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--unit) * -6), calc(var(--unit) * 230));
+  }
+}
+
+@utility pirates {
+  --unit: calc(var(--landmark) / 340);
+  --landmark-shift: 22px;
+  bottom: calc(var(--base) - var(--unit) * 4);
+  width: calc(var(--unit) * 480);
+
+  @variant desk {
+    --landmark-shift: 80px;
+  }
+}
+
+@utility ship-sway {
+  position: absolute;
+  inset: 0;
+  transform-origin: 45% 90%;
+
+  @variant stars-moving {
+    animation: ship-sway 5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ship-sway {
+  from {
+    transform: translateY(1.5%) rotate(-2.2deg);
+  }
+  to {
+    transform: translateY(-1.5%) rotate(2.2deg);
+  }
+}
+
+@utility pirate-flag {
+  transform-origin: left center;
+
+  @variant stars-moving {
+    animation: pirate-flag 900ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pirate-flag {
+  from {
+    transform: skewY(-7deg) scaleX(1);
+  }
+  to {
+    transform: skewY(8deg) scaleX(0.88);
+  }
+}
+
+@utility pirate-hop {
+  transform-origin: center bottom;
+
+  @variant stars-moving {
+    animation: pirate-hop 2.4s var(--delay) ease-in-out infinite;
+  }
+}
+
+@keyframes pirate-hop {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  12%,
+  37% {
+    transform: translateY(-9%) rotate(-5deg);
+  }
+  25% {
+    transform: rotate(4deg);
+  }
+}
+
+@utility pirate-arm {
+  transform-origin: 18% 86%;
+
+  @variant stars-moving {
+    animation: pirate-arm 600ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pirate-arm {
+  from {
+    rotate: -38deg;
+  }
+  to {
+    rotate: 22deg;
+  }
+}
+
+@utility ship-lantern {
+  position: absolute;
+  top: calc(var(--unit) * 80);
+  left: calc(var(--unit) * -10);
+  width: calc(var(--unit) * 84);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(255 225 154 / 0.85), transparent);
+
+  @variant stars-moving {
+    animation: ship-lantern 1.7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ship-lantern {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@utility ship-clouds {
+  @variant stars-moving {
+    animation: ship-clouds 7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ship-clouds {
+  from {
+    transform: translateX(3%);
+  }
+  to {
+    transform: translateX(-4%);
   }
 }
 
