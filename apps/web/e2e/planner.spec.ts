@@ -1734,6 +1734,7 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   const sideways = () => menu.evaluate((box) => box.scrollWidth - box.clientWidth);
   expect(await sideways()).toBe(0);
   await menu.evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await expect(menu).toHaveCSS("scrollbar-gutter", "stable");
   await menu.getByRole("tab", { name: "Children" }).click();
   await expect(menu.getByRole("tabpanel", { name: "Children" })).toBeVisible();
   await expect(menu.getByText("Adult buffet")).toBeHidden();

@@ -38,6 +38,9 @@
   font-weight: 400;
   font-size-adjust: 0.475;
   overflow-wrap: anywhere;
+  scrollbar-color: var(--color-accent) transparent;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
 
   & :is(h2, h3, h4:not(.course-title)) {
     font-family: var(--font-menu-title);
