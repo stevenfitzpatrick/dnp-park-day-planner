@@ -932,6 +932,10 @@
   }
 }
 
+@utility scrollbar-gutter-stable {
+  scrollbar-gutter: stable;
+}
+
 @utility ring-on-fill {
   --press-color: currentcolor;
 

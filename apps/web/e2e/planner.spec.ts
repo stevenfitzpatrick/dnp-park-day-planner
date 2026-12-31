@@ -552,6 +552,76 @@ test("each trip day gets its weather without moving the page", async ({ page }) 
   expect(await overflow(page)).toBe(0);
 });
 
+test("each trip day gets its park hours, then its shows and restaurants, without moving the page", async ({
+  page,
+}) => {
+  const { promise: mayAnswer, resolve: answerFeeds } = Promise.withResolvers<void>();
+  await page.addInitScript(
+    (trip) => localStorage.setItem("park-day-planner:trip", trip),
+    JSON.stringify({
+      ...sampleTrip,
+      stage: "own",
+      day: "2030-01-06",
+      plan: {
+        ...sampleTrip.plan,
+        dates: { first: "2030-01-06", last: "2030-01-07" },
+        bookings: [],
+      },
+    }),
+  );
+  const answerWith = (path: string, json: unknown) =>
+    page.route(`https://api.themeparks.wiki/**${path}`, async (route) => {
+      await mayAnswer;
+      await route.fulfill({ headers: { "access-control-allow-origin": "*" }, json });
+    });
+  const onBothDays = (type: string) =>
+    ["06", "07"].map((date) => ({
+      type,
+      description: "Performance Time",
+      openingTime: `2030-01-${date}T12:00:00+01:00`,
+      closingTime: `2030-01-${date}T21:00:00+01:00`,
+    }));
+  const parentId = PARK_IDS.disneyland;
+  await answerWith("/children", {
+    children: [
+      { id: "a-show", name: "Example Show", entityType: "SHOW", externalId: "P1GS01", parentId },
+      { id: "a-restaurant", name: "Example Grill", entityType: "RESTAURANT", parentId },
+    ],
+  });
+  await answerWith("/a-show/schedule", { schedule: onBothDays("INFO") });
+  await answerWith("/a-restaurant/schedule", { schedule: onBothDays("OPERATING") });
+  await answerWith(`/${RESORT_ID}/schedule`, {
+    parks: Object.values(PARK_IDS).map((id) => ({
+      id,
+      schedule: [...onBothDays("OPERATING"), ...onBothDays("EXTRA_HOURS")],
+    })),
+  });
+  await page.goto("/trip");
+  const days = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Your days" }) });
+  await expect(days.getByText("Checking park hours")).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  const height = async () => (await days.boundingBox())?.height;
+  const before = await height();
+  answerFeeds();
+  await expect(days.getByText("Parks open 12:00 to 21:00")).toHaveCount(2);
+  await expect(days.getByRole("button", { name: "1 show on Sun 6 January" })).toBeVisible();
+  const restaurants = days.getByRole("button", { name: "1 restaurant on Mon 7 January" });
+  await expect(restaurants).toBeVisible();
+  expect(await height()).toBe(before);
+
+  await restaurants.click();
+  const popUp = page.getByRole("dialog", { name: "Restaurants" });
+  await expect(popUp.getByText("Example Grill")).toBeVisible();
+  await expectNoAccessibilityProblems(page);
+  await page.keyboard.press("Escape");
+  await expect(popUp).toBeHidden();
+  await expect(restaurants).toBeFocused();
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  expect(await overflow(page)).toBe(0);
+});
+
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/trip");

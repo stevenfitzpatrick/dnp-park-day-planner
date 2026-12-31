@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useSectionInView } from "../state/section-in-view.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Stack } from "../ui/layout.tsx";
-import { Bookings, EarlyAccess, ParkHoursOnDay, parks } from "./day-cards.tsx";
+import { Bookings, EarlyAccess, ParkHoursToday, parks } from "./day-cards.tsx";
 import { Restaurants } from "./restaurants-card.tsx";
 import { ShowTimes } from "./show-times.tsx";
 import { type Part, PartLink, partLooks } from "./today-parts.tsx";
@@ -87,7 +87,7 @@ function ParkTimesStrip() {
               <EarlyAccess parkId={id} />
             </div>
             <div className="min-h-11 @min-[24rem]:text-right">
-              <ParkHoursOnDay parkId={id} />
+              <ParkHoursToday parkId={id} />
             </div>
           </div>
         ))}

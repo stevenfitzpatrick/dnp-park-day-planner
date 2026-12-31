@@ -18,6 +18,7 @@ import {
 import { Fragment, useSyncExternalStore } from "react";
 import { menuFor } from "../data/menus/index.ts";
 import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
+import { askNothing } from "../state/live-store.ts";
 import { shortPrice } from "../state/meal-cost.ts";
 import { resortLive } from "../state/resort-live.ts";
 import {
@@ -25,6 +26,7 @@ import {
   hoursFromLiveFeed,
   type LandOnDay,
   liveFeedHasHoursFor,
+  type RestaurantOnDay,
   type RestaurantState,
   restaurantHours,
   restaurantList,
@@ -40,16 +42,14 @@ import { RestaurantBadge } from "../ui/restaurant-art.tsx";
 import { useDay } from "./day-cards.tsx";
 import { OpenMenu } from "./restaurant-menu.tsx";
 
-export function Restaurants({ day: picked }: { day?: string }) {
-  const { day, label } = useDay(picked);
+export function Restaurants() {
+  const { today, label } = useDay();
   return (
     <Section title="Restaurants" icon={Utensils} action={label}>
-      <OpeningHours day={day} />
+      <RestaurantsOn day={today} />
     </Section>
   );
 }
-
-const askNothing = () => () => {};
 
 export function useRestaurantsOn(day: string) {
   const { now, today } = useDay();
@@ -70,7 +70,7 @@ export function useRestaurantsOn(day: string) {
   return { hours, lands };
 }
 
-function OpeningHours({ day }: { day: string }) {
+export function RestaurantsOn({ day }: { day: string }) {
   const { today } = useDay();
   const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
@@ -123,6 +123,12 @@ function OpeningHours({ day }: { day: string }) {
     </div>
   );
 }
+
+const isDueToOpen = ({ state }: RestaurantOnDay) => "opensAt" in state || state.kind === "open";
+
+export const countWithHours = (lands: LandOnDay[]) =>
+  lands.flatMap(({ types }) => types.flatMap(({ restaurants }) => restaurants)).filter(isDueToOpen)
+    .length;
 
 const hotelPlaces = hotelsByType.reduce((total, { count }) => total + count, 0);
 const hotelSections = hotelsByType.map(({ hotel, count, types }) => ({

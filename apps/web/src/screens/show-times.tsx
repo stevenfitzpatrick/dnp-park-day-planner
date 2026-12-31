@@ -11,7 +11,9 @@ import {
   partsOfDay,
   showsOnDay,
 } from "../state/day-times.ts";
+import { askNothing } from "../state/live-store.ts";
 import type { Performance, PerformanceKind } from "../state/performances.ts";
+import { resortLive } from "../state/resort-live.ts";
 import { showSchedules } from "../state/show-schedules.ts";
 import { FoldingParts, TicketChoice } from "../ui/controls.tsx";
 import { formatDuration } from "../ui/format.ts";
@@ -22,13 +24,34 @@ import { parks, useDay, useTodaysShows } from "./day-cards.tsx";
 const BOTH_PARKS = "both";
 const HURRY_MINUTES = 10;
 
-export function ShowTimes({ day: picked, wide = false }: { day?: string; wide?: boolean }) {
-  const { now, today, day, label } = useDay(picked);
+export function ShowTimes({ wide = false }: { wide?: boolean }) {
+  const { label } = useDay();
   return (
     <Section title="Show times" icon={Flag} action={label}>
-      {day === today ? <TodaysShows wide={wide} /> : <FutureShows day={day} now={now} />}
+      <TodaysShows wide={wide} />
     </Section>
   );
+}
+
+export function ShowTimesOn({ day }: { day: string }) {
+  const { now, today } = useDay();
+  return day === today ? <TodaysShows wide={false} /> : <FutureShows day={day} now={now} />;
+}
+
+export function useShowsOn(day: string) {
+  const { now, today } = useDay();
+  const isToday = day === today;
+  const live = useSyncExternalStore(
+    isToday ? resortLive.subscribe : askNothing,
+    resortLive.current,
+  );
+  const schedules = useSyncExternalStore(
+    isToday ? askNothing : showSchedules.subscribe,
+    showSchedules.current,
+  );
+  const feed = isToday ? live : schedules;
+  const performances = feed.status === "known" ? (feed.performances ?? []) : [];
+  return { status: feed.status, upcoming: showsOnDay(performances, day, now).upcoming };
 }
 
 function TodaysShows({ wide }: { wide: boolean }) {

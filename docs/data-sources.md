@@ -149,8 +149,8 @@ The header reads the same live feed as the queue times, fetched once for both. C
 ## Park times and show times for a day
 
 The cards on Now and Today use the real clock and always show today in Paris, whatever the dates of
-the trip. The Trip screen has the same cards for a chosen day of the trip. Checked against the feed on
-29 December 2026.
+the trip. On the Trip screen, "Your days" gives each day's park hours, with buttons that open that day's
+shows and restaurants once they are published. Checked against the feed on 29 and 31 December 2026.
 
 - `/schedule` covers 31 days. `/schedule/2027/02` covers a month, and hours ran to 26 February. March
   was empty, so we say "Not published yet".
@@ -158,6 +158,10 @@ the trip. The Trip screen has the same cards for a chosen day of the trip. Check
   per show (24 to 26), kept for up to 12 hours and asked for only when a later day is on screen.
 - Shows were listed up to 30 days ahead, but some stopped sooner. An empty day means not published
   yet, never "no shows".
+- Shows and restaurants both list exactly today and the 30 days after it. For a later trip day we ask for
+  neither, which saves about 77 requests, and show no buttons.
+- Both parks had the same hours on every day listed, so one line covers both. If they differ, each park
+  is named.
 - If one show's schedule fails, we name it instead of leaving it out silently.
 
 ## Restaurants on the Today screen

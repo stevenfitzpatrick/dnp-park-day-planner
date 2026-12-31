@@ -39,6 +39,26 @@ export function hoursOn({ days, earlyEntry }: ParkSchedule, day: string) {
   return hours ? { ...hours, earlyEntryFrom: earlyEntry.find(onDay)?.opensAt ?? null } : null;
 }
 
+type DayHours = ReturnType<typeof hoursOn>;
+
+export function hoursByPark(
+  schedules: ParkSchedule[],
+  day: string,
+  onlyParkId?: string,
+): { name: string | null; hours: DayHours }[] {
+  const groups = schedules
+    .filter(({ park }) => onlyParkId === undefined || park.id === onlyParkId)
+    .map((schedule) => ({ name: schedule.park.name, hours: hoursOn(schedule, day) }));
+  const [first, ...others] = groups;
+  const isSame = (hours: DayHours) =>
+    hours?.opensAt === first?.hours?.opensAt &&
+    hours?.closesAt === first?.hours?.closesAt &&
+    hours?.earlyEntryFrom === first?.hours?.earlyEntryFrom;
+  return first && others.length > 0 && others.every(({ hours }) => isSame(hours))
+    ? [{ name: null, hours: first.hours }]
+    : groups;
+}
+
 export function howSoon(instant: Instant, now: Instant): string {
   const days = daysBetween(parisDate(now), parisDate(instant));
   if (days <= 0) return `in ${formatDuration(minutesBetween(now, instant))}`;
