@@ -257,12 +257,57 @@ describe("The rest of the day", () => {
     expect(await within(card("Park times")).findByText("09:30 to 22:00")).toBeVisible();
     expect(card("Park times")).toHaveTextContent("Closes in 6 h");
     expect(card("Park times")).toHaveTextContent("Disney Adventure WorldHours unknown");
-    expect(card("Show times")).toHaveTextContent("17:30in 1 h 30 minThen 18:30");
+    expect(card("Show times")).toHaveTextContent("Later today 1 show");
+    expect(card("Show times")).toHaveTextContent("Disneyland · Frontierland Theater");
+    expect(card("Show times")).toHaveTextContent("Also at 18:30");
     expect(card("Show times")).toHaveTextContent("1 finished earlier today.");
     expect(
       within(card("Show times")).getByRole("link", { name: /Example Lion Show.*official site/ }),
     ).toHaveAttribute("href", expect.stringMatching(/^https:\/\/www\.disneylandparis\.com\//));
     expect(card("Your bookings")).toHaveTextContent("Nothing booked for today.");
+    vi.useRealTimers();
+  });
+
+  it("filters the show times by park", async () => {
+    atFourInTheAfternoon();
+    const show = (name: string, externalId: string, parkId: string, ...times: string[]) => ({
+      entityType: "SHOW",
+      name,
+      externalId,
+      parkId,
+      status: "OPERATING",
+      showtimes: times.map((time) => ({ startTime: `2030-07-05T${time}:00+02:00` })),
+    });
+    stubFeeds({
+      "/live": {
+        liveData: [
+          show("Example Lion Show", "P1GS34", DISNEYLAND, "12:00", "16:20"),
+          show(
+            "Example Avenue Show",
+            "P2GS00",
+            "ca888437-ebb4-4d50-aed2-d227f7096968",
+            "16:05",
+            "19:00",
+          ),
+          show("Example Night Lights", "P1GS99", DISNEYLAND, "22:00"),
+        ],
+      },
+    });
+    const user = open("/today");
+    const shows = card("Show times");
+    const soon = await within(shows).findByRole("button", { name: /^Starting within the hour/ });
+    expect(soon).toHaveAccessibleName(/2 shows/);
+    expect(shows).toHaveTextContent("16:05in 5 minExample Avenue ShowAdventure World");
+    expect(shows).toHaveTextContent("Last one today");
+    expect(within(shows).getByRole("button", { name: /^This evening/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await user.click(within(shows).getByRole("button", { name: "Disneyland" }));
+    expect(shows).not.toHaveTextContent("Example Avenue Show");
+    expect(shows).toHaveTextContent("22:00Example Night Lights");
+    expect(shows).toHaveTextContent("Fireworks");
+    expect(shows).toHaveTextContent("Only once today");
     vi.useRealTimers();
   });
 

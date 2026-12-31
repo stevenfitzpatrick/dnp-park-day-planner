@@ -388,6 +388,24 @@ Checked 29 December 2026. Official: [reserved viewing area][off-viewing]. Report
 **For the app:** store the arrival time separately from the start time. The planner should aim for the
 arrival time.
 
+### Where each show plays and what it is
+
+Checked 31 December 2026. Reported by [Sortir à Paris][sap-shows] and its
+[Christmas][sap-christmas], [Rise of Doom][sap-doom] and [Doctor Strange][sap-strange] articles,
+[Julie Ears][je-all-shows], [Pixie Dust DLP][pd-festive] (the once-a-day Christmas shows),
+[Disney Tourist Blog][dtb-christmas] and [BonjourMouse][bm-shows]. Official:
+[the princess cavalcade][dpb-cavalcade].
+
+- The feed gives a show's park but not its theatre or land, and gives no description. Both are typed in.
+- The princess cavalcade starts by the future Lion King land, goes to the Regal View Restaurant and
+  comes back. We call that Adventure Way, which is our own shorthand.
+- Reports disagree on which studio Stitch Live! uses, so we name only World Premiere Plaza.
+- Several shows are seasonal: the Christmas ones end around 6 January 2027, Rise of Doom on 28 February
+  2027, and The Lion King pauses from 6 January to 12 February 2027.
+
+**For the app:** the list is in `apps/web/src/data/show-facts.ts`, matched by the feed's `externalId`.
+Descriptions are one short line in our own words. A show we have not typed names only its park.
+
 [at-2027]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/disneylandr-paris-introduces-new-meal-plans-2027
 [at-hotels]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/five-reasons-stay-disneyland-paris-hotel-now-sale
 [at-tickets]: https://www.attractiontickets.com/us/latest-news/paris/disneylandr-paris-tickets/which-disneylandr-paris-ticket-should-you-choose
@@ -411,6 +429,15 @@ arrival time.
 [dfb-plaza]: https://www.disneyfoodblog.com/2026/04/14/a-popular-disney-restaurant-is-getting-a-major-refurbishment-and-will-be-closed-until-2027/
 [dining-emt]: https://www.disneydining.com/disney-extra-magic-time-cut-cj1/
 [sap-premier]: https://www.sortiraparis.com/en/what-to-visit-in-paris/walks/articles/351578-disney-premier-access-at-disneyland-paris-prices-and-how-the-skip-the-line-passes-work
+[bm-shows]: https://bonjourmouse.com/shows
+[dpb-cavalcade]: https://disneyparksblog.com/dlp/disney-princess-cavalcade-at-disneyland-paris/
+[dtb-christmas]: https://www.disneytouristblog.com/disneyland-paris-christmas/
+[je-all-shows]: https://julieears.com/en/shows/
+[pd-festive]: https://pixiedustdlp.com/2026/11/10/festive-surprise-shows-dlp/
+[sap-christmas]: https://www.sortiraparis.com/en/news/christmas-and-holidays/articles/44467-christmas-2026-at-disneyland-paris-dates-and-program-of-disney-s-enchanted-christmas-with-world-of-frozen
+[sap-doom]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/359860-disneyland-paris-doctor-doom-takes-control-of-marvel-avengers-campus-this-winter
+[sap-shows]: https://www.sortiraparis.com/en/what-to-see-in-paris/shows/guides/352302-disneyland-paris-which-show-to-see-during-your-visit-the-practical-guide
+[sap-strange]: https://www.sortiraparis.com/en/what-to-see-in-paris/shows/articles/320061-doctor-strange-mystic-mysteries-the-disneyland-paris-show-at-avengers-campus
 [je-shows]: https://julieears.com/en/guides/disneyland-paris-guaranteed-access-shows/
 [off-plans-old]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/meal-plans-and-breakfast-arrivals-up-to-31st-march-2027/
 [off-plans-new]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/meal-plans-arrivals-from-1st-april-2027/
