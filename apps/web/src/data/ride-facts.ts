@@ -123,8 +123,6 @@ const factsByName = {
 
 export const rideFacts: ReadonlyMap<string, RideFacts> = new Map(Object.values(factsByName));
 
-export type RideName = keyof typeof factsByName;
-
 export const rideNames: ReadonlyMap<string, string> = new Map(
   Object.entries(factsByName).map(([name, [id]]) => [id, name]),
 );

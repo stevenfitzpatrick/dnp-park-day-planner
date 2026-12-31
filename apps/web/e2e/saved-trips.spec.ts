@@ -63,6 +63,28 @@ test("a second trip can be added and opened, and signing out clears them", async
   await expect(page.getByRole("heading", { name: "No trip yet" })).toBeVisible();
 });
 
+test("a trip for today starts beside a later one, and the day follows the account", async ({
+  browser,
+  page,
+}) => {
+  const email = await invitePerson(await (await browser.newContext()).newPage());
+  await saveFirstTrip(page, email);
+  await page.goto("/today");
+  await page.getByRole("button", { name: "Add something" }).click();
+  await page.getByRole("searchbox").fill("Picnic");
+  await page.getByRole("button", { name: /^Add “Picnic”/ }).click();
+  await reachesAccount(page, () =>
+    page.getByRole("button", { name: "Start a trip for today" }).click(),
+  );
+  await page.getByRole("link", { name: "Trip", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Open 1 to 3 February" })).toBeVisible();
+  await expect(page.getByText("1 done so far")).toBeVisible();
+
+  const other = await newDevice(browser, email);
+  await other.goto("/today");
+  await expect(other.getByText("Picnic")).toBeVisible();
+});
+
 test("a deleted trip goes from every device", async ({ browser, page }) => {
   const email = await invitePerson(await (await browser.newContext()).newPage());
   await saveFirstTrip(page, email);

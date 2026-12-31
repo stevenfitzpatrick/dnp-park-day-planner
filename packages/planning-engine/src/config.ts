@@ -1,5 +1,5 @@
 /** Bump when a rule changes, so a stored recommendation can be traced to the rules behind it. */
-export const RULE_VERSION = "2026-12-31.1";
+export const RULE_VERSION = "2026-12-30.2";
 
 /**
  * The planner's opinions. Scores are in "minute equivalents": a favourite worth 30 is
@@ -21,10 +21,6 @@ export const defaultConfig = {
     rainExposure: -25,
     /** Already done today. */
     repeat: -40,
-    /** In the land they were last in. */
-    sameArea: 8,
-    /** In the other park from the one they were last in. */
-    otherPark: -20,
   },
   /** Outdoor activities finishing this close to forecast rain count as exposed: forecasts drift. */
   rainMarginMinutes: 15,
@@ -35,22 +31,5 @@ export const defaultConfig = {
   /** A booking stays "next" this long after its start, so running late does not hide it. */
   lateGraceMinutes: 15,
   breakMinutes: 15,
-  /** Used only to keep clear of a booking when the real figures are unknown. Never shown. */
-  allowance: { walkMinutes: 15, rideMinutes: 10, performanceMinutes: 30, mealMinutes: 40 },
-  /** How long before it starts each kind can be suggested, and what it is worth against a ride. */
-  performances: {
-    show: { fromMinutes: 30, untilMinutes: 10, score: -10 },
-    parade: { fromMinutes: 30, untilMinutes: 5, score: 40 },
-    fireworks: { fromMinutes: 60, untilMinutes: 5, score: 50 },
-  },
-  lastShowOfTheDay: 20,
-  /** Paris times when a meal can be suggested. */
-  meals: {
-    lunch: { from: "11:45", until: "14:00" },
-    dinner: { from: "18:00", until: "20:30" },
-  },
-  mealScore: 30,
-  /** A meal eaten or booked this close to the usual times counts as that meal. */
-  mealMarginMinutes: 60,
 };
 export type PlannerConfig = typeof defaultConfig;

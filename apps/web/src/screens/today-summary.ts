@@ -1,5 +1,4 @@
 import { showsOnDay } from "../state/day-times.ts";
-import { bookingsOn } from "../state/trip.ts";
 import { useDay, useTodaysShows } from "./day-cards.tsx";
 import { useRestaurantsOn } from "./restaurants-card.tsx";
 
@@ -7,7 +6,6 @@ export function useTodaySummary() {
   return {
     shows: useShowSummary(),
     restaurants: useRestaurantSummary(),
-    bookings: useBookingSummary(),
   };
 }
 
@@ -28,9 +26,4 @@ function useRestaurantSummary() {
     .flatMap(({ types }) => types.flatMap(({ restaurants }) => restaurants))
     .filter(({ state }) => state.kind === "open").length;
   return `${open || "None"} open now`;
-}
-
-function useBookingSummary() {
-  const { trip, today } = useDay();
-  return `${bookingsOn(trip, today).length || "None"} today`;
 }

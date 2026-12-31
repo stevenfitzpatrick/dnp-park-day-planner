@@ -1,23 +1,24 @@
 import { useSectionInView } from "../state/section-in-view.ts";
-import { useTrip } from "../state/trip-context.tsx";
 import { Stack } from "../ui/layout.tsx";
 import { publishHeight } from "../ui/publish-height.ts";
-import { Bookings, ParkTimes } from "./day-cards.tsx";
+import { ParkTimes } from "./day-cards.tsx";
 import { Restaurants } from "./restaurants-card.tsx";
 import { ShowTimes } from "./show-times.tsx";
 import { type Part, PartLink, partLooks } from "./today-parts.tsx";
 import { useTodaySummary } from "./today-summary.ts";
+import { YourDay } from "./your-day.tsx";
 
 const parts: Part[] = ["shows", "restaurants"];
 const publishBarHeight = publishHeight("--jump-bar-height");
 
 export function TodayOnPhone() {
-  const { trip } = useTrip();
   return (
     <Stack>
       <JumpBar />
+      <div id="your-day" className="below-jump-bar">
+        <YourDay />
+      </div>
       <ParkTimes />
-      {trip.stage === "own" && <Bookings />}
       <div id="shows" className="below-jump-bar">
         <ShowTimes />
       </div>

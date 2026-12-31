@@ -2,7 +2,16 @@ import { randomUUID } from "node:crypto";
 import { PLAN_VERSION } from "@planner/trip";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { account, favouriteRide, rateLimit, session, trip, tripShare, user } from "./db/schema.ts";
+import {
+  account,
+  dayEntry,
+  favouriteRide,
+  rateLimit,
+  session,
+  trip,
+  tripShare,
+  user,
+} from "./db/schema.ts";
 import { APP_URL, OWNER, plan, startServer } from "./test/server.ts";
 
 const FRIEND = "friend@example.com";
@@ -585,5 +594,61 @@ describe("favourite rides", () => {
     expect(await statusOf(owner("PUT", `/api/favourites/${DUMBO}`))).toBe(409);
     await owner("DELETE", "/api/me");
     expect(await server.db.select().from(favouriteRide)).toEqual([]);
+  });
+});
+
+describe("a person's day", () => {
+  const id = randomUUID();
+  const ride = {
+    day: "2030-01-05",
+    at: "2030-01-05T14:40:00.000Z",
+    kind: "ride",
+    status: "done",
+    placeId: "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9",
+    name: "Dumbo",
+  };
+  const dayOf = async (person: Visitor) =>
+    (await (await person("GET", "/api/day-entries")).json()).entries;
+
+  test("is saved, changed and removed, and nobody else on the trip sees it", async () => {
+    const { owner, guest } = await tripSharedWith(RELATIVE);
+    expect(await statusOf(owner("PUT", `/api/day-entries/${id}`, ride))).toBe(204);
+    expect(await dayOf(owner)).toEqual([{ id, ...ride }]);
+    const untimed = { ...ride, at: null, status: "planned" };
+    expect(await statusOf(owner("PUT", `/api/day-entries/${id}`, untimed))).toBe(204);
+    expect(await dayOf(owner)).toEqual([{ id, ...untimed }]);
+    expect(await statusOf(guest("DELETE", `/api/day-entries/${id}`))).toBe(204);
+    expect(await statusOf(guest("PUT", `/api/day-entries/${id}`, ride))).toBe(204);
+    expect(await dayOf(owner)).toEqual([{ id, ...untimed }]);
+    expect(await dayOf(guest)).toEqual([{ id, ...ride }]);
+    expect(await statusOf(owner("DELETE", `/api/day-entries/${id}`))).toBe(204);
+    expect(await dayOf(owner)).toEqual([]);
+  });
+
+  test("needs someone signed in and a well-formed entry", async () => {
+    expect(await statusOf(server.visitor("GET", "/api/day-entries"))).toBe(401);
+    expect(await statusOf(server.visitor("PUT", `/api/day-entries/${id}`, ride))).toBe(401);
+    const owner = await server.signIn(OWNER);
+    expect(await statusOf(owner("PUT", "/api/day-entries/dumbo", ride))).toBe(404);
+    const wrong = { ...ride, status: "maybe" };
+    expect(await statusOf(owner("PUT", `/api/day-entries/${id}`, wrong))).toBe(400);
+  });
+
+  test("stops at 2,000 entries, still takes changes, and goes when the account does", async () => {
+    const owner = await server.signIn(OWNER);
+    const [person] = await server.db.select().from(user);
+    if (!person) throw new Error("The owner should be saved");
+    const others = Array.from({ length: 1999 }, () => ({ ...ride, id: randomUUID() }));
+    await server.db.insert(dayEntry).values(
+      [{ ...ride, id }, ...others].map((entry) => ({
+        ...entry,
+        at: new Date(entry.at),
+        userId: person.id,
+      })),
+    );
+    expect(await statusOf(owner("PUT", `/api/day-entries/${randomUUID()}`, ride))).toBe(409);
+    expect(await statusOf(owner("PUT", `/api/day-entries/${id}`, ride))).toBe(204);
+    await owner("DELETE", "/api/me");
+    expect(await server.db.select().from(dayEntry)).toEqual([]);
   });
 });

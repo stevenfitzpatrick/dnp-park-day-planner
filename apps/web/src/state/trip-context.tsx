@@ -16,6 +16,7 @@ import {
 } from "react";
 import { useToday } from "./clock.ts";
 import { toPlannerIds, useFavourites } from "./favourites.ts";
+import { doneRideIds, useMyDay } from "./my-day.ts";
 import { onToday, type Trip, type TripAction, toSnapshot } from "./trip.ts";
 import { createTripStore, openTripIn, type TripState, type TripStore } from "./trip-store.ts";
 
@@ -24,7 +25,7 @@ type TripContextValue = {
   snapshot: Snapshot;
   /** The trip's preferences with this person's own favourites. */
   preferences: Preferences;
-  /** The answer for the sample day in the Playground. Now asks `whatsNext` instead. */
+  /** The one shared answer. Now, Today and Playground all read this. */
   recommendation: Recommendation;
   dispatch: Dispatch<TripAction>;
 };
@@ -38,13 +39,17 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(store.subscribe, store.current);
   const open = openTripIn(state);
   const { rideIds } = useFavourites();
+  const { entries } = useMyDay();
   const trip = useMemo(() => onToday(open, today), [open, today]);
   const dispatch = useCallback(
     (action: TripAction) => store.dispatch(action, today),
     [store, today],
   );
   const value = useMemo(() => {
-    const snapshot = toSnapshot(trip);
+    const planned = toSnapshot(trip);
+    const ridden = toPlannerIds(doneRideIds(entries, trip.day));
+    const completedActivityIds = [...new Set([...planned.completedActivityIds, ...ridden])];
+    const snapshot = { ...planned, completedActivityIds };
     const preferences = { ...trip.plan.preferences, favouriteIds: toPlannerIds(rideIds) };
     return {
       trip,
@@ -53,7 +58,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
       recommendation: recommend(snapshot, preferences),
       dispatch,
     };
-  }, [trip, rideIds, dispatch]);
+  }, [trip, rideIds, entries, dispatch]);
   const trips = useMemo(() => ({ state, store }), [state, store]);
   return (
     <TripsContext value={trips}>

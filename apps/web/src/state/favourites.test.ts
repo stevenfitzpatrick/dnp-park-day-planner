@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkAccount, forgetAccount, signOut } from "./account.ts";
-import { favourites, hasUnsentFavourites, toPlannerIds } from "./favourites.ts";
+import { favourites, toPlannerIds } from "./favourites.ts";
 import { TRIP_KEY } from "./storage.ts";
 
 const BIG_THUNDER = "852d957c-382e-4afb-bb74-70c9a79055df";
@@ -36,7 +36,7 @@ const reopen = () => {
   start();
 };
 const settle = () => vi.advanceTimersByTimeAsync(0);
-const rideIds = () => favourites.current().rideIds;
+const rideIds = () => favourites.current().items;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -89,7 +89,7 @@ it("adds this device's favourites to the account on signing in", async () => {
   await settle();
   expect([...server.rideIds]).toEqual([FROZEN, DUMBO]);
   expect(rideIds()).toEqual([FROZEN, DUMBO]);
-  expect(hasUnsentFavourites(favourites.current())).toBe(false);
+  expect(favourites.current().unsent).toEqual({});
 });
 
 it("sends a change made without signal once it is back", async () => {
@@ -106,7 +106,7 @@ it("sends a change made without signal once it is back", async () => {
   server.isOffline = false;
   await vi.advanceTimersByTimeAsync(30_000);
   expect([...server.rideIds]).toEqual([DUMBO]);
-  expect(hasUnsentFavourites(favourites.current())).toBe(false);
+  expect(favourites.current().unsent).toEqual({});
 });
 
 it("takes them off the device on signing out, and never gives them to someone else", async () => {

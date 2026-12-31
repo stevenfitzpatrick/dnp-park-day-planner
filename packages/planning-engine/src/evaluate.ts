@@ -32,7 +32,7 @@ export type Issue =
   | { type: "unknown"; code: UnknownCode; detail: string };
 
 export type ScoreFactor =
-  "favourite" | "disliked" | "wait" | "usual-wait" | "walk" | "rain" | "repeat" | "nearby";
+  "favourite" | "disliked" | "wait" | "usual-wait" | "walk" | "rain" | "repeat";
 
 export type Timing = {
   walkMinutes: number;
@@ -118,31 +118,23 @@ export function evaluateActivity(
     reject("no-ticket", "Not in a park you have tickets for today");
   if (park && !park.hours) unknown("hours-unknown", "Park hours not published");
 
-  const { allowance } = config;
-  const leavesTimeFor = (now: Instant, minutes: number) =>
-    fitsBefore(now, minutes, nextCommitment, config);
-
   let onward: number | null = null;
   if (nextCommitment) {
     onward = walkMinutes(snapshot.travel, activity, {
       id: nextCommitment.placeId,
       areaId: nextCommitment.areaId,
     });
-    if (onward === null && here !== null)
-      unknown("route-unknown", `No walking time on to ${nextCommitment.title}`);
-    if (here === null && !leavesTimeFor(snapshot.now, (wait ?? 0) + allowance.rideMinutes))
-      reject("misses-booking", `Too close to ${nextCommitment.title}`);
+    if (onward === null) unknown("route-unknown", `No walking time on to ${nextCommitment.title}`);
   }
 
   let timing: Timing | null = null;
-  const isOnwardSettled = !nextCommitment || onward !== null || here === null;
-  if ((walk !== null || here === null) && park?.hours && isOnwardSettled) {
+  if ((walk !== null || here === null) && park?.hours && (!nextCommitment || onward !== null)) {
     // With anything unknown this is the best possible case, used only to reject what cannot fit.
     const candidate = calculateTiming(
       snapshot.now,
       { walk: walk ?? 0, wait: wait ?? 0, duration: duration ?? 0, onward: onward ?? 0 },
       park.hours.opensAt,
-      onward === null ? null : nextCommitment,
+      nextCommitment,
     );
     if (toMs(candidate.finishAt) > toMs(park.hours.closesAt))
       reject("outside-park-hours", "Would finish after the park closes");
@@ -246,53 +238,19 @@ function scoreActivity(
     add("wait", (wait + (timing?.gateMinutes ?? 0)) * weights.waitMinute);
     add("usual-wait", (activity.usualWaitMinutes ?? 0) * weights.usualWaitMinute);
   }
-  const outside =
-    timing === null
-      ? { from: snapshot.now, until: addMinutes(snapshot.now, wait ?? 0) }
-      : { from: addMinutes(snapshot.now, timing.walkMinutes), until: timing.finishAt };
-  const isTimed = timing !== null || snapshot.currentAreaId === null;
-  if (
-    isTimed &&
-    activity.exposure === "outdoor" &&
-    rainOverlaps(snapshot, outside, rainMarginMinutes)
-  )
-    add("rain", weights.rainExposure);
-  add("nearby", nearbyPoints(snapshot, weights, activity.areaId));
+  if (timing) {
+    if (activity.exposure === "outdoor" && rainOverlaps(snapshot, timing, rainMarginMinutes))
+      add("rain", weights.rainExposure);
+  }
   return parts;
 }
 
-/** Whether something this long, with a walk each way, still ends before the next booking. */
-export function fitsBefore(
-  now: Instant,
-  minutes: number,
-  commitment: Commitment | null,
-  { allowance }: PlannerConfig,
-): boolean {
-  if (!commitment) return true;
-  const free = minutesBetween(now, commitment.startsAt) - commitment.arrivalBufferMinutes;
-  return minutes + 2 * allowance.walkMinutes <= free;
-}
-
-export function nearbyPoints(
-  { areas, lastAreaId }: Snapshot,
-  weights: PlannerConfig["weights"],
-  areaId: string | null,
-): number {
-  if (lastAreaId === null || areaId === null) return 0;
-  if (areaId === lastAreaId) return weights.sameArea;
-  const parkOf = (id: string) => areas.find((area) => area.id === id)?.parkId;
-  return parkOf(areaId) === parkOf(lastAreaId) ? 0 : weights.otherPark;
-}
-
-function rainOverlaps(
-  snapshot: Snapshot,
-  outside: { from: Instant; until: Instant },
-  marginMinutes: number,
-): boolean {
+function rainOverlaps(snapshot: Snapshot, timing: Timing, marginMinutes: number): boolean {
   if (snapshot.weather.status !== "known" || !snapshot.weather.rain) return false;
   const { from, until } = snapshot.weather.rain;
+  const outsideFrom = addMinutes(snapshot.now, timing.walkMinutes);
   return (
-    toMs(from) <= toMs(addMinutes(outside.until, marginMinutes)) &&
-    toMs(until) >= toMs(outside.from)
+    toMs(from) <= toMs(addMinutes(timing.finishAt, marginMinutes)) &&
+    toMs(until) >= toMs(outsideFrom)
   );
 }

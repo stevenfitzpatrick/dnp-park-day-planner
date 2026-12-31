@@ -25,11 +25,6 @@ function reasonFor({ status, statusSince }: Queue, now: Instant): ClosureReason 
   return { kind: since === parisDate(now) ? "closed-today" : "not-opened-today" };
 }
 
-export const isLongClosed = (ride: Queue, now: Instant): boolean => {
-  const reason = reasonFor(ride, now);
-  return reason !== null && isLasting(reason);
-};
-
 const isLasting = ({ kind }: ClosureReason) => kind === "long-term" || kind === "refurbishment";
 
 const mayBePlanned = ({ kind }: ClosureReason) =>
