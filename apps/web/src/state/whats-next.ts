@@ -32,6 +32,8 @@ export type DaySoFar = {
   ateAt: Instant[];
   plans: Commitment[];
   lastRideId: string | null;
+  /** What they said "Let's go" to, and the ride, restaurant or plan it stands for. */
+  chosen: { entryId: string; id: string | null } | null;
 };
 
 export type WhatsNextInput = {
@@ -57,6 +59,8 @@ export type WhatsNext = {
   body: string;
   /** What "Skip" passes over. Null when there is nothing to swap. */
   id: string | null;
+  /** The entry or booking in Your day that this is about, when it is not just an idea. */
+  dayItemId: string | null;
   /** What to pass over to see something else, starting again once everything has been seen. */
   passOverNext: string[];
 };
@@ -198,6 +202,12 @@ type Repeats = "no-repeats" | "repeats";
 const hiddenIds = ({ doneRideIds, plannedIds }: DaySoFar, repeats: Repeats) =>
   repeats === "repeats" ? plannedIds : [...plannedIds, ...doneRideIds];
 
+function dayItemIdOf({ decision, stage }: Recommendation, { chosen }: DaySoFar): string | null {
+  if (decision.kind === "head-to-booking") return decision.route.commitment.id;
+  if (decision.kind === "under-way") return decision.commitment.id;
+  return stage === "next-stop" ? (chosen?.entryId ?? null) : null;
+}
+
 function toSnapshot(input: WhatsNextInput, repeats: Repeats): Snapshot {
   const { now, hours, queues, performances, weather, trip, day, passedOver } = input;
   const { parks, isOpen } = parksToday(hours, trip, now);
@@ -254,9 +264,11 @@ function idOf({ decision }: Recommendation): string | null {
     case "performance":
       return decision.performance.id;
     case "meal":
-      return decision.meal;
+      return decision.meal ?? decision.restaurant.id;
     case "head-to-booking":
       return decision.route.commitment.id;
+    case "under-way":
+      return decision.commitment.id;
     case "waits-unknown":
       return decision.options[0]?.activity.id ?? null;
     default:
@@ -273,6 +285,7 @@ function standingOf({ decision }: Recommendation): Standing {
       return decision.ranked[0].feasible ? 2 : 1;
     case "performance":
     case "meal":
+    case "under-way":
     case "parks-closed":
       return 2;
     case "head-to-booking":
@@ -292,12 +305,14 @@ function answer(input: WhatsNextInput, repeats: Repeats = "no-repeats"): WhatsNe
     showingId !== null && ![...passedOver, ...hiddenIds(day, repeats)].includes(showingId);
   const result = recommend(snapshot, preferencesOf(input), {
     showingId: isShowing ? showingId : null,
+    chosenId: day.chosen?.id ?? null,
   });
   const id = idOf(result);
   return {
     result,
     ...explain(result, snapshot),
     id,
+    dayItemId: dayItemIdOf(result, day),
     passOverNext: id ? [...passedOver.filter((other) => other !== id), id] : passedOver,
   };
 }

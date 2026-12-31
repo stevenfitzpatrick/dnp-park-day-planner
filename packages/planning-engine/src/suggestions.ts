@@ -73,6 +73,16 @@ const mealTimes = ({ now }: Snapshot, config: PlannerConfig, meal: Meal) => {
 const isWithin = (at: Instant, from: Instant, until: Instant) =>
   minutesBetween(from, at) >= 0 && minutesBetween(at, until) >= 0;
 
+/** Which meal eating around now counts as, if any. */
+export function mealAround(snapshot: Snapshot, config: PlannerConfig): Meal | null {
+  const margin = config.mealMarginMinutes;
+  const meal = mealSchema.options.find((option) => {
+    const { from, until } = mealTimes(snapshot, config, option);
+    return isWithin(snapshot.now, addMinutes(from, -margin), addMinutes(until, margin));
+  });
+  return meal ?? null;
+}
+
 export function bestMeal(
   snapshot: Snapshot,
   config: PlannerConfig,

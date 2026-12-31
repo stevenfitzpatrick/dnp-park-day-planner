@@ -7,7 +7,8 @@ the parks reopen. The Now screen uses it for everyone, and a trip adds heights, 
 The order is:
 
 1. If the parks are closed, the ride with the longest usual queue at the next opening.
-2. If it is nearly time for the next booking, go there.
+2. If it is nearly time for the next booking, go there. Otherwise stay with a plan or booking that has
+   started, then with whatever they last said "Let's go" to.
 3. Things that won't wait: fireworks from 60 minutes before, a parade from 30, then lunch (11:45 to 14:00) or
    dinner (18:00 to 20:30) unless one is eaten or booked.
 4. The best ride. A show starting within 30 minutes beats it when the queues are long, or when it is the
@@ -16,6 +17,11 @@ The order is:
 
 **It holds still.** What someone is reading stays until it closes, stops fitting, or something from steps
 2 or 3 is due. "Skip" passes it over for an hour, then starts again when nothing is left.
+
+**A yes holds too.** After "Let's go" the card says "Your next stop", with an "In your day" tag, until
+"Done" or "Other ideas". A chosen ride that stops running stays and says so. Once a plan or booking
+starts, the card says "Happening now" until it is over: 30 minutes for a plan, or the booking's own
+length. A ride or meal with no time has no start we could know, so it waits for "Done".
 
 **No invented walks.** We have no real walking times. The planner keeps 15 minutes for each walk, 10 for a
 ride, 30 for a show and 40 for a meal, only to stay clear of the next booking. It never shows them. The last

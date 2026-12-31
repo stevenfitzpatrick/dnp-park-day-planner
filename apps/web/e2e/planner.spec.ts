@@ -951,9 +951,14 @@ test.describe("first visit", () => {
     await expect(answer(page, "Try Autopia")).toBeFocused();
     await button(page, "Let's go").click();
     await button(page, "No thanks").click();
-    await expect(answer(page, "Try Autopia")).toHaveCount(0);
+    await expect(answer(page, "Head to Autopia")).toBeFocused();
+    await expect(step(page, "Your next stop")).toBeVisible();
+    await expect(page.getByText("In your day", { exact: true })).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    await page.reload();
+    await expect(answer(page, "Head to Autopia")).toBeVisible();
+    await button(page, "Done").click();
     await expect(page.getByRole("heading", { level: 2, name: /^Try / })).toBeFocused();
-    await button(page, "Done Autopia").click();
     await expect(page.getByText("1 done so far")).toBeVisible();
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);
