@@ -264,6 +264,23 @@ labels were not readable.
   small drops: Pirates of the Caribbean, Phantom Manor, Frozen Ever After, Ratatouille, Raiponce Tangled
   Spin and Slinky Dog Zigzag Spin.
 
+## Indoor and outdoor rides, and their lands
+
+Checked 31 December 2026. Reported: [DLP Tips on Disneyland Park][dlptips-park] and
+[on Disney Adventure World][dlptips-daw] (both last verified by them on 14 December 2026), and
+[Magic Tips on rainy days][magic-rain].
+
+- **Indoor:** Blanche-Neige, Buzz Lightyear, Flight Force, Frozen Ever After, Hyperspace Mountain, it's a
+  small world, Mickey's PhilharMagic, Peter Pan's Flight, Phantom Manor, Pinocchio, Pirates of the
+  Caribbean, Ratatouille, Spider-Man, Star Tours and Tower of Terror.
+- **Outdoor:** every other ride. Big Thunder Mountain is called mixed, but most of it is in the open. Raiponce
+  Tangled Spin has a roof and open sides.
+- **Sources disagree on Crush's Coaster:** Magic Tips says fully indoors, DLP Tips says mixed. It stays unknown.
+- Les Tapis Volants and Tower of Terror are listed at World Premiere Plaza.
+
+**For the app:** the list is in `apps/web/src/data/ride-places.ts`. It describes the ride, not its queue, so
+never promise that people stay dry.
+
 ## Ride closing times
 
 Checked 29 December 2026 against the ThemeParks.wiki feed.
@@ -406,6 +423,9 @@ Checked 31 December 2026. Reported by [Sortir à Paris][sap-shows] and its
 **For the app:** the list is in `apps/web/src/data/show-facts.ts`, matched by the feed's `externalId`.
 Descriptions are one short line in our own words. A show we have not typed names only its park.
 
+[dlptips-park]: https://dlptips.com/disneyland-park-rides/
+[dlptips-daw]: https://dlptips.com/walt-disney-studios-rides/
+[magic-rain]: https://magic-tips.app/en/guide/disneyland-paris/disneyland-paris-rainy-day-guide
 [at-2027]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/disneylandr-paris-introduces-new-meal-plans-2027
 [at-hotels]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/five-reasons-stay-disneyland-paris-hotel-now-sale
 [at-tickets]: https://www.attractiontickets.com/us/latest-news/paris/disneylandr-paris-tickets/which-disneylandr-paris-ticket-should-you-choose

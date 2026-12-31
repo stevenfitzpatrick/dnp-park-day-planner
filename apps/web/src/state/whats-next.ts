@@ -1,0 +1,272 @@
+import {
+  type Activity,
+  addMinutes,
+  type Commitment,
+  explain,
+  type Instant,
+  type Preferences,
+  parisDate,
+  type Recommendation,
+  recommend,
+  type Snapshot,
+  toMs,
+} from "@planner/planning-engine";
+import { sampleSnapshot } from "@planner/planning-engine/fixtures";
+import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
+import { feedIdByRide, parkByFeedId } from "../data/ride-feed.ts";
+import { ridePlaces } from "../data/ride-places.ts";
+import { usualQueues } from "../data/usual-queues.ts";
+import { isLongClosed } from "./closures.ts";
+import type { ParkHours } from "./park-hours.ts";
+import type { Performance } from "./performances.ts";
+import type { Queue, QueuesNow } from "./queues.ts";
+import type { LandOnDay } from "./restaurants.ts";
+import { parkIdsOn, type Trip } from "./trip.ts";
+import type { Sky, Weather } from "./weather.ts";
+
+/** What has been done today and what is coming up, with or without a trip. */
+export type DaySoFar = {
+  doneRideIds: string[];
+  ateAt: Instant[];
+  plans: Commitment[];
+  lastRideId: string | null;
+};
+
+export type WhatsNextInput = {
+  now: Instant;
+  hours: ParkHours;
+  queues: QueuesNow;
+  performances: Performance[];
+  weather: Weather;
+  lands: LandOnDay[];
+  adultPriceOf: (restaurant: { id: string; name: string }) => number | null;
+  /** Null without a saved trip. */
+  trip: Trip | null;
+  /** The live feed's ride ids. */
+  favouriteIds: string[];
+  day: DaySoFar;
+  passedOver: string[];
+  showingId: string | null;
+};
+
+export type WhatsNext = {
+  result: Recommendation;
+  headline: string;
+  body: string;
+  /** What "Something else" passes over. Null when there is nothing to swap. */
+  id: string | null;
+  /** What to pass over to see something else, starting again once everything has been seen. */
+  passOverNext: string[];
+};
+
+const RAIN_LASTS_AT_LEAST = 60;
+const wetSkies: ReadonlySet<Sky> = new Set([
+  "drizzle",
+  "rain",
+  "icy-rain",
+  "snow",
+  "thunder",
+] satisfies Sky[]);
+
+const anyone: Omit<Preferences, "favouriteIds"> = {
+  dislikedIds: [],
+  excludedIds: [],
+  maxWaitMinutes: 60,
+  tired: false,
+  avoidThrills: false,
+  avoidOutdoors: false,
+};
+
+const toFeedIds = (rideIds: string[]) => rideIds.map((id) => feedIdByRide[id] ?? id);
+const parkIdByName = new Map([...parkByFeedId.values()].map(({ id, name }) => [name, id]));
+const areas: Snapshot["areas"] = [
+  ...sampleSnapshot.areas,
+  ...[...parkByFeedId.values()].map(({ id, name }) => ({ id, name, parkId: id })),
+];
+const areaIdByName = new Map(sampleSnapshot.areas.map(({ id, name }) => [name, id]));
+
+const nameByArea = new Map(areas.map(({ id, name }) => [id, name]));
+export const areaName = (id: string | null) => nameByArea.get(id ?? "") ?? null;
+
+const isRunning = ({ hours }: Snapshot["parks"][number], now: Instant) =>
+  hours !== null && toMs(hours.opensAt) <= toMs(now) && toMs(now) < toMs(hours.closesAt);
+
+/** Each park's current hours, or its next ones while it is closed. */
+function parksAround(hours: ParkHours, now: Instant): Snapshot["parks"] {
+  return [...parkByFeedId.values()].map((park) => {
+    const days =
+      hours.status === "known"
+        ? (hours.parks.find((schedule) => schedule.park.id === park.id)?.days ?? [])
+        : [];
+    const current = days.find(({ closesAt }) => toMs(closesAt) > toMs(now));
+    return { ...park, hours: current ?? null, earlyAccessFrom: null };
+  });
+}
+
+function parksToday(hours: ParkHours, trip: Trip | null, now: Instant) {
+  const parks = parksAround(hours, now);
+  const opensOn = parks.flatMap(({ hours: open }) => (open ? [parisDate(open.opensAt)] : []));
+  const day = opensOn.toSorted()[0] ?? parisDate(now);
+  const allowed = trip ? parkIdsOn(trip.plan, day) : parks.map(({ id }) => id);
+  const ours = parks.filter(({ id }) => allowed.includes(id));
+  const running = ours.filter((park) => isRunning(park, now));
+  return { parks: running.length > 0 ? running : ours, isOpen: running.length > 0 };
+}
+
+function toActivity(id: string, parkId: string): Activity[] {
+  const usual = usualQueues.get(id);
+  if (!usual) return [];
+  const { minHeightCm, kind } = rideFacts.get(id) ?? UNCHECKED_RIDE;
+  const { areaId, exposure } = ridePlaces.get(id) ?? { areaId: parkId, exposure: "unknown" };
+  return [
+    {
+      id,
+      name: usual.name,
+      areaId,
+      durationMinutes: null,
+      exposure,
+      intensity: kind === "thrill" ? "thrill" : "gentle",
+      minHeightCm,
+      usualWaitMinutes: usual.minutes,
+    },
+  ];
+}
+
+const parkOfArea = new Map(areas.map(({ id, parkId }) => [id, parkId]));
+const usualRides = [...usualQueues.keys()].flatMap((id) => {
+  const parkId = parkOfArea.get(ridePlaces.get(id)?.areaId ?? "");
+  return parkId ? toActivity(id, parkId) : [];
+});
+
+function conditionOf(ride: Queue, isOpen: boolean, now: Instant): Snapshot["conditions"][string] {
+  if (isLongClosed(ride, now)) return { status: "closed", waitMinutes: null };
+  if (!isOpen || ride.status === "refurbishment") return { status: "unknown", waitMinutes: null };
+  return { status: ride.status, waitMinutes: ride.waitMinutes };
+}
+
+const services = { quick: "counter", buffet: "buffet", table: "table" } as const;
+
+const openRestaurants = ({
+  lands,
+  adultPriceOf,
+}: Pick<WhatsNextInput, "lands" | "adultPriceOf">): Snapshot["restaurants"] =>
+  lands.flatMap(({ name: land, types }) => {
+    const areaId = areaIdByName.get(land) ?? null;
+    const parkId = parkOfArea.get(areaId ?? "") ?? parkIdByName.get(land);
+    if (!parkId) return [];
+    return types.flatMap(({ type, restaurants }) =>
+      type === "quick" || type === "buffet" || type === "table"
+        ? restaurants.flatMap(({ id, name, state }) =>
+            state.kind === "open"
+              ? [
+                  {
+                    id,
+                    name,
+                    parkId,
+                    areaId,
+                    service: services[type],
+                    closesAt: state.closesAt,
+                    adultPriceFrom: adultPriceOf({ id, name }),
+                  },
+                ]
+              : [],
+          )
+        : [],
+    );
+  });
+
+const performancesToday = (all: Performance[], now: Instant): Snapshot["performances"] => {
+  const today = all.filter(({ startsAt }) => parisDate(startsAt) === parisDate(now));
+  return today.map(({ code, kind, name, park, startsAt }) => ({
+    id: `${code} ${startsAt}`,
+    name: name.replace(/ presented by .*$/, ""),
+    kind,
+    parkId: parkIdByName.get(park ?? "") ?? null,
+    startsAt,
+    isLastToday: !today.some(
+      (other) => other.code === code && toMs(other.startsAt) > toMs(startsAt),
+    ),
+  }));
+};
+
+function toSnapshot(input: WhatsNextInput): Snapshot {
+  const { now, hours, queues, performances, weather, trip, day, passedOver } = input;
+  const { parks, isOpen } = parksToday(hours, trip, now);
+  const rides = queues.status === "known" ? queues.rides : [];
+  const known = rides.flatMap((ride) => (ride.parkId ? toActivity(ride.id, ride.parkId) : []));
+  const measuredAt =
+    queues.status === "known" && isOpen ? Math.min(queues.checkedAt, toMs(now)) : null;
+  return {
+    now,
+    currentAreaId: null,
+    lastAreaId: ridePlaces.get(day.lastRideId ?? "")?.areaId ?? null,
+    parks,
+    ticketedParkIds: parks.map(({ id }) => id),
+    areas,
+    activities: known.length > 0 || !isOpen ? known : usualRides,
+    waitsObservedAt: measuredAt === null ? null : new Date(measuredAt).toISOString(),
+    conditions: Object.fromEntries(rides.map((ride) => [ride.id, conditionOf(ride, isOpen, now)])),
+    travel: [],
+    party: trip?.plan.party ?? [],
+    commitments: day.plans,
+    performances: isOpen ? performancesToday(performances, now) : [],
+    restaurants: openRestaurants(input),
+    ateAt: day.ateAt,
+    completedCommitmentIds: [],
+    completedActivityIds: day.doneRideIds,
+    skippedActivityIds: passedOver,
+    weather:
+      weather.status === "known"
+        ? {
+            status: "known",
+            rain: wetSkies.has(weather.sky)
+              ? { from: now, until: addMinutes(now, RAIN_LASTS_AT_LEAST) }
+              : null,
+            observedAt: new Date(Math.min(weather.measuredAt, toMs(now))).toISOString(),
+          }
+        : { status: "unknown" },
+  };
+}
+
+function preferencesOf({ trip, favouriteIds }: WhatsNextInput): Preferences {
+  const { excludedIds, dislikedIds, ...others } = trip?.plan.preferences ?? anyone;
+  return {
+    ...others,
+    favouriteIds,
+    excludedIds: toFeedIds(excludedIds),
+    dislikedIds: toFeedIds(dislikedIds),
+  };
+}
+
+function idOf({ decision }: Recommendation): string | null {
+  switch (decision.kind) {
+    case "activity":
+      return decision.ranked[0].activity.id;
+    case "performance":
+      return decision.performance.id;
+    case "meal":
+      return decision.meal;
+    case "waits-unknown":
+      return decision.options[0]?.activity.id ?? null;
+    default:
+      return null;
+  }
+}
+
+/** The one place the live feeds become planner input. Null when nothing useful is known. */
+export function whatsNext(input: WhatsNextInput): WhatsNext | null {
+  const snapshot = toSnapshot(input);
+  const { showingId, passedOver } = input;
+  const result = recommend(snapshot, preferencesOf(input), { showingId });
+  const { kind } = result.decision;
+  if (kind === "take-a-break" && passedOver.length > 0)
+    return whatsNext({ ...input, passedOver: [] });
+  if (kind === "take-a-break" && input.hours.status !== "known") return null;
+  const id = idOf(result);
+  return {
+    result,
+    ...explain(result, snapshot),
+    id,
+    passOverNext: id ? [...passedOver, id] : passedOver,
+  };
+}

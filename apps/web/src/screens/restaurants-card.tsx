@@ -15,25 +15,19 @@ import {
   Utensils,
   X,
 } from "lucide-react";
-import { Fragment, useSyncExternalStore } from "react";
+import { Fragment } from "react";
 import { menuFor } from "../data/menus/index.ts";
 import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
-import { askNothing } from "../state/live-store.ts";
 import { shortPrice } from "../state/meal-cost.ts";
-import { resortLive } from "../state/resort-live.ts";
 import {
   hotelsByType,
-  hoursFromLiveFeed,
   type LandOnDay,
-  liveFeedHasHoursFor,
   type RestaurantOnDay,
   type RestaurantState,
-  restaurantHours,
-  restaurantList,
-  restaurantsOnDay,
   type TypeOnDay,
   villageOnDay,
 } from "../state/restaurants.ts";
+import { useRestaurantHours } from "../state/restaurants-on.ts";
 import { BuffetDish } from "../ui/buffet-icon.ts";
 import { FoldingList } from "../ui/controls.tsx";
 import { HotelBadge } from "../ui/hotel-art.tsx";
@@ -53,21 +47,7 @@ export function Restaurants() {
 
 export function useRestaurantsOn(day: string) {
   const { now, today } = useDay();
-  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
-  const isInLiveFeed = day === today && liveFeedHasHoursFor(live, day);
-  const isWaiting = day === today && live.status === "checking";
-  const list = useSyncExternalStore(
-    isInLiveFeed ? restaurantList.subscribe : askNothing,
-    restaurantList.current,
-  );
-  const schedules = useSyncExternalStore(
-    isInLiveFeed || isWaiting ? askNothing : restaurantHours.subscribe,
-    restaurantHours.current,
-  );
-  const hours = isInLiveFeed && live.status === "known" ? hoursFromLiveFeed(list, live) : schedules;
-  const lands =
-    hours.status === "known" ? restaurantsOnDay(hours.restaurants, live, day, now) : null;
-  return { hours, lands };
+  return useRestaurantHours(day, today, now);
 }
 
 export function RestaurantsOn({ day }: { day: string }) {

@@ -30,8 +30,8 @@ export function PlaygroundScreen() {
   return (
     <>
       <PageTitle title="Playground">
-        Change the conditions and see why the answer changes. The Now screen uses the same planner
-        and the same trip.
+        Change the conditions and see why the answer changes. This is a made-up day. The Now screen
+        uses the same planner with the live parks.
       </PageTitle>
       <PageBody>
         <section
