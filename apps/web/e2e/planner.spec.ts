@@ -163,17 +163,21 @@ const typeTime = async (page: Page, field: string, time: string) => {
   await page.keyboard.type(time);
 };
 
-test("the ride list holds its order until it is refreshed", async ({ page }) => {
-  let waits = [10, 20];
+test("the ride list sorts itself when new waits arrive", async ({ page }) => {
+  let rides = [
+    { status: "OPERATING", waitTime: 45 },
+    { status: "OPERATING", waitTime: 50 },
+    { status: "CLOSED", waitTime: 0 },
+  ];
   await page.route("https://api.themeparks.wiki/v1/entity/*/live", (route) =>
     route.fulfill({
       json: {
-        liveData: waits.map((waitTime, i) => ({
+        liveData: rides.map(({ status, waitTime }, i) => ({
           entityType: "ATTRACTION",
           id: `ride-${i}`,
           name: `Ride ${i}`,
-          parkId: "dae968d5-630d-4719-8b06-3d107e944401",
-          status: "OPERATING",
+          parkId: PARK_IDS.disneyland,
+          status,
           queue: { STANDBY: { waitTime } },
           lastUpdated: new Date(MIDDAY).toISOString(),
         })),
@@ -183,16 +187,24 @@ test("the ride list holds its order until it is refreshed", async ({ page }) => 
   await page.clock.install({ time: MIDDAY });
   await page.goto("/rides");
   const names = page.getByRole("main").getByText(/^Ride \d$/);
-  await expect(names).toHaveText(["Ride 0", "Ride 1"]);
-  const top = async () => (await names.first().boundingBox())?.y;
-  const before = await top();
-  waits = [40, 20];
+  await expect(names).toHaveText(["Ride 0", "Ride 1", "Ride 2"]);
+  const star = page.getByRole("listitem").filter({ hasText: "Ride 1" }).getByRole("button");
+  await star.focus();
+  rides = [
+    { status: "OPERATING", waitTime: 60 },
+    { status: "OPERATING", waitTime: 50 },
+    { status: "OPERATING", waitTime: 5 },
+  ];
   await page.clock.fastForward("05:10");
-  await expect(page.getByText("40 min")).toBeVisible();
-  await expect(names).toHaveText(["Ride 0", "Ride 1"]);
-  await page.getByRole("button", { name: "Refresh queue times" }).click();
-  await expect(names).toHaveText(["Ride 1", "Ride 0"]);
-  expect(await top()).toBe(before);
+  await expect(names).toHaveText(["Ride 2", "Ride 1", "Ride 0"]);
+  rides = [
+    { status: "OPERATING", waitTime: 60 },
+    { status: "OPERATING", waitTime: 10 },
+    { status: "OPERATING", waitTime: 30 },
+  ];
+  await page.clock.fastForward("05:10");
+  await expect(names).toHaveText(["Ride 1", "Ride 2", "Ride 0"]);
+  await expect(star).toBeFocused();
 });
 
 test("the castle picture rests while it is scrolled away", async ({ page }) => {

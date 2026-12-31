@@ -145,12 +145,6 @@ export const shortestFirst = (a: Waiting, b: Waiting) =>
 const favouritesFirst = (a: ArrangedRide, b: ArrangedRide) =>
   Number(b.isFavourite) - Number(a.isFavourite) || byName(a, b);
 
-export function keepOrder<Ride extends { id: string }>(rides: Ride[], shown: { id: string }[]) {
-  const places = new Map(shown.map(({ id }, place) => [id, place]));
-  const placeOf = ({ id }: Ride) => places.get(id) ?? shown.length;
-  return rides.toSorted((a, b) => placeOf(a) - placeOf(b));
-}
-
 export function arrangeRides({
   queues,
   rides,
