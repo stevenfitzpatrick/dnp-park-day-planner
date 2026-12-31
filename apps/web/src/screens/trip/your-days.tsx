@@ -1,5 +1,6 @@
 import { formatDay, formatParisTime, listDays, parisDate } from "@planner/planning-engine";
 import { Drama, type LucideIcon, Sparkles, Ticket, Users, UtensilsCrossed } from "lucide-react";
+import { useToday } from "../../state/clock.ts";
 import type { DayItem } from "../../state/day-plan.ts";
 import type { Booking } from "../../state/trip.ts";
 import { bookingPartySize } from "../../state/trip.ts";
@@ -62,6 +63,7 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
   const { trip } = useTrip();
   const { dates, arrivesAt, leavesAt } = trip.plan;
   const { done, ahead, isToday } = useDayPlan(day);
+  const today = useToday();
   const [, number] = formatDay(day).split(" ");
   return (
     <li className="relative pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
@@ -75,8 +77,8 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
         <div className="min-w-0 flex-1 pt-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold">{formatDay(day)}</h3>
-            {isInTrip && (
-              <div className="-my-[6px] flex">
+            {isInTrip && day >= today && (
+              <div className="-my-[10px] -mr-2 flex">
                 <AddToDay day={day} />
               </div>
             )}
