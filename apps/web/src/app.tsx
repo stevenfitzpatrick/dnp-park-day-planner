@@ -22,6 +22,13 @@ const welcomeScreen = later(
   async () => (await import("./screens/welcome.tsx")).WelcomeScreen,
 );
 
+const testVisitorsScreen = import.meta.env.DEV
+  ? later(
+      "test-visitors",
+      async () => (await import("./screens/test-visitors.tsx")).TestVisitorsScreen,
+    )
+  : null;
+
 const laterScreens = [
   todayScreen,
   tripScreen,
@@ -29,6 +36,7 @@ const laterScreens = [
   signInScreen,
   aboutScreen,
   playgroundScreen,
+  ...(testVisitorsScreen ? [testVisitorsScreen] : []),
 ];
 
 export const screenReady = async (pathname: string) =>
@@ -47,6 +55,12 @@ export function App() {
             <Route path="/rides" element={<RidesScreen />} />
             <Route path="/trip" element={<Later screen={tripScreen} given={{}} />} />
             <Route path="/playground" element={<Later screen={playgroundScreen} given={{}} />} />
+            {testVisitorsScreen && (
+              <Route
+                path="/test-visitors"
+                element={<Later screen={testVisitorsScreen} given={{}} />}
+              />
+            )}
             <Route
               path="/welcome"
               element={<Later screen={welcomeScreen} given={{ step: "visit" }} />}
