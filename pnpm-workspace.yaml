@@ -10,3 +10,5 @@ permissions:
 minimumReleaseAge: 4320
 minimumReleaseAgeStrict: true
 trustPolicy: no-downgrade
+overrides:
+  "@esbuild-kit/core-utils>esbuild": 0.25.12
