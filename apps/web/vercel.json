@@ -1,6 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm --filter @planner/api build && pnpm build && pnpm --filter @planner/api db:migrate",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "preview/**": true
+    }
+  },
   "regions": ["lhr1"],
   "rewrites": [
     {

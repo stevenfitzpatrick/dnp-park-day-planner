@@ -92,6 +92,19 @@ screen done. A desktop should feel like a website, not a stretched phone: use th
 In Claude Code cloud sessions, set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` and
 `PLAYWRIGHT_MCP_SANDBOX=false` first. Do not turn the sandbox off anywhere else.
 
+## Showing the owner a change
+
+Vercel allows 100 deployments a day, so they are kept for changes going live. `apps/web/vercel.json`
+deploys only `main` and branches named `preview/...`; pushing any other branch deploys nothing.
+
+- **Owner on their Mac, or not sure:** show the branch locally, with `pnpm dev` or the web app alone on
+  another port. Don't make a Vercel preview.
+- **Owner says they are on their phone:** once the change is ready to look at, push it with
+  `git push origin HEAD:refs/heads/preview/<topic>`. Each push uses one deployment, so push again only
+  when there is something new to see. Vercel's status on that commit links to a page with a Visit
+  button. Delete the `preview/` branch when the pull request merges.
+- Open the pull request from the normal working branch, never from `preview/`.
+
 ## Commits
 
 Use [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, for example
