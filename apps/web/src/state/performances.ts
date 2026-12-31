@@ -96,10 +96,14 @@ export function nextPerformance(
     : { status: "none-left" };
 }
 
-export function fireworksLeftToday(live: ResortLive, now: Instant): Performance[] {
+export function performancesLeftToday(
+  live: ResortLive,
+  wanted: PerformanceKind,
+  now: Instant,
+): Performance[] {
   if (live.status !== "known") return [];
   return (live.performances ?? []).filter(
     ({ kind, startsAt }) =>
-      kind === "fireworks" && parisDate(startsAt) === parisDate(now) && toMs(startsAt) > toMs(now),
+      kind === wanted && parisDate(startsAt) === parisDate(now) && toMs(startsAt) > toMs(now),
   );
 }

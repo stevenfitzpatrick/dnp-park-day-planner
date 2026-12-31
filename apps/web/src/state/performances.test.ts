@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fireworksLeftToday, nextPerformance } from "./performances.ts";
+import { nextPerformance, performancesLeftToday } from "./performances.ts";
 import { parseResort } from "./resort-live.ts";
 
 const NOW = "2030-01-05T12:00:00.000Z";
@@ -58,7 +58,8 @@ describe("the next parade and show", () => {
       show("New Year Fireworks", ["23:59"], { externalId: "P1GS00" }),
     ];
     const live = parseResort({ liveData: [...day, ...nights] }, NOW_MS);
-    const names = (now: string) => fireworksLeftToday(live, now).map(({ name }) => name);
+    const names = (now: string) =>
+      performancesLeftToday(live, "fireworks", now).map(({ name }) => name);
     expect(names(NOW)).toEqual(["Lake Spectacular", "Night Spectacular", "New Year Fireworks"]);
     expect(names("2030-01-05T20:50:00.000Z")).toEqual(["Night Spectacular", "New Year Fireworks"]);
     expect(next("show", nights)).toEqual({ status: "none-left" });

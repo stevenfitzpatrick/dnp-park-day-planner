@@ -3,9 +3,10 @@ import { Drama, Flag, type LucideIcon, Utensils } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useCurrentTime } from "../state/clock.ts";
 import {
-  fireworksLeftToday,
   nextPerformance,
+  type Performance,
   type PerformanceKind,
+  performancesLeftToday,
 } from "../state/performances.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { nextBookingToday } from "../state/trip.ts";
@@ -17,7 +18,6 @@ import { ShowName } from "../ui/show-name.tsx";
 
 type Row = {
   id: string;
-  kind: PerformanceKind | "booking";
   name: ReactNode;
   startsAt: Instant;
   detail: string;
@@ -30,6 +30,17 @@ const kinds: Kind[] = [
   { kind: "show", label: "Show", icon: Drama },
   { kind: "parade", label: "Parade", icon: Flag },
 ];
+
+const LISTED_IN_POP_UP = 3;
+
+const rowOf = ({ kind, code, name, park, startsAt }: Performance, label: string, now: Instant) => ({
+  id: `${kind} ${code} ${startsAt}`,
+  name: <ShowName code={code} name={name} />,
+  startsAt,
+  detail: [label, `in ${formatDuration(minutesBetween(now, startsAt))}`, park]
+    .filter(Boolean)
+    .join(", "),
+});
 
 const tagShape = (busy: boolean) =>
   `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full ${busy ? "px-[8px]" : "px-[11px]"}`;
@@ -54,7 +65,10 @@ export function ComingUp() {
   const upcoming =
     daytime.length > 0
       ? daytime
-      : fireworksLeftToday(live, now).map((performance) => ({ ...fireworks, ...performance }));
+      : performancesLeftToday(live, "fireworks", now).map((performance) => ({
+          ...fireworks,
+          ...performance,
+        }));
   const tags = daytime.length > 0 ? daytime : upcoming.slice(0, 1);
   const feed = listed.some(({ next }) => next.status === "unknown") ? "unknown" : live.status;
   const missing =
@@ -68,20 +82,11 @@ export function ComingUp() {
             .join(". ");
 
   const rows: Row[] = [
-    ...upcoming.map(({ kind, label, code, name, park, startsAt }) => ({
-      id: `${kind} ${code}`,
-      kind,
-      name: <ShowName code={code} name={name} />,
-      startsAt,
-      detail: [label, `in ${formatDuration(minutesBetween(now, startsAt))}`, park]
-        .filter(Boolean)
-        .join(", "),
-    })),
+    ...upcoming.map((performance) => rowOf(performance, performance.label, now)),
     ...(booking
       ? [
           {
             id: "booking",
-            kind: "booking" as const,
             name: booking.commitment.title,
             startsAt: booking.commitment.startsAt,
             detail: booking.leaveBy
@@ -106,7 +111,9 @@ export function ComingUp() {
       {tags.map(({ kind, label, icon, startsAt }) => (
         <Tag
           key={kind}
-          rows={rows.filter((row) => row.kind === kind)}
+          rows={performancesLeftToday(live, kind, now)
+            .slice(0, LISTED_IN_POP_UP)
+            .map((performance) => rowOf(performance, label, now))}
           missing={kind === "fireworks" ? missing : ""}
           busy={booking !== null}
           icon={icon}
