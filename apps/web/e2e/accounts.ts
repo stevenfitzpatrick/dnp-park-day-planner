@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 const STRANGER = "stranger@example.com";
@@ -23,7 +22,6 @@ export async function openSignIn(page: Page, people = [OWNER, STRANGER]) {
     });
   });
   await page.goto("/sign-in");
-  await page.evaluate(() => navigator.serviceWorker.ready);
 }
 
 export async function signInAs(page: Page, email: string) {
@@ -49,23 +47,4 @@ export async function invitePerson(owner: Page): Promise<string> {
   }, email);
   expect(status).toBe(201);
   return email;
-}
-
-export const transitionsToFinish = (page: Page) =>
-  expect
-    .poll(() =>
-      page.evaluate(
-        () => document.getAnimations().filter((motion) => motion instanceof CSSTransition).length,
-      ),
-    )
-    .toBe(0);
-
-export async function expectAccessible(page: Page) {
-  await transitionsToFinish(page);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map(({ id }) => id)).toEqual([]);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
 }

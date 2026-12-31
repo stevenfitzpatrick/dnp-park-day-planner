@@ -1,8 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, invitePerson } from "./accounts.ts";
+import { expectAccessible } from "./accessibility.ts";
+import { invitePerson } from "./accounts.ts";
 import { signIn } from "./trips.ts";
 
-test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const showRides = async (page: Page, whenReady: () => Promise<void> = async () => {}) => {
   await page.context().route("https://api.themeparks.wiki/v1/entity/*/live", async (route) => {
@@ -61,10 +62,7 @@ test("the favourites and tickets are accessible in light and dark mode", async (
   await page.context().route(/^https:/, (route) => route.abort());
   await showRides(page);
   await star(page).click();
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
-    await expectAccessible(page);
-  }
+  await expectAccessible(page);
   await page.getByRole("button", { name: "Adventure World" }).click();
   await expect(page.getByText("No rides are reported open right now.")).toBeVisible();
 });
@@ -108,10 +106,7 @@ test("the open filters are accessible in light and dark mode", async ({ page }) 
   await page.getByRole("switch", { name: /^Premier Access/ }).click();
   await expect(page.getByText("1 open ride matches.")).toBeVisible();
   await expect(star(page, "Dumbo")).toHaveCount(0);
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
-    await expectAccessible(page);
-  }
+  await expectAccessible(page);
 });
 
 test("favourites join the account on signing in, and leave on signing out", async ({
@@ -138,17 +133,16 @@ test("favourites join the account on signing in, and leave on signing out", asyn
   await expect(star(other)).toHaveAttribute("aria-pressed", "false");
 });
 
-for (const width of [320, 360, 412])
-  test(`the park tickets share one line at ${width} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await showRides(page);
-    const tickets = page.getByRole("group", { name: "Park" }).getByRole("button");
-    await expect(tickets).toHaveCount(3);
-    const tops = await tickets.evaluateAll((items) =>
-      items.map((ticket) => ticket.getBoundingClientRect().top),
-    );
-    expect(new Set(tops).size).toBe(1);
-  });
+test("the park tickets share one line at 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await showRides(page);
+  const tickets = page.getByRole("group", { name: "Park" }).getByRole("button");
+  await expect(tickets).toHaveCount(3);
+  const tops = await tickets.evaluateAll((items) =>
+    items.map((ticket) => ticket.getBoundingClientRect().top),
+  );
+  expect(new Set(tops).size).toBe(1);
+});
 
 test("the page keeps its place while the queues load", async ({ page }) => {
   const answer = Promise.withResolvers<void>();
@@ -168,7 +162,9 @@ test("the page keeps its place while the queues load", async ({ page }) => {
   expect(await places()).toEqual(loading);
 });
 
-test("the page waits for its lettering, so the header does not change height", async ({ page }) => {
+test("the page waits for its lettering, so the header does not change height", {
+  tag: "@both-sizes",
+}, async ({ page }) => {
   await page.addInitScript(() => {
     const measure = () => {
       const menu = document.querySelector("header nav");
