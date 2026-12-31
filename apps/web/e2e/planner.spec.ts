@@ -950,7 +950,7 @@ test.describe("first visit", () => {
     await button(page, "Skip").click();
     await expect(answer(page, "Try Autopia")).toBeFocused();
     await button(page, "Let's go").click();
-    await button(page, "Just add Autopia").click();
+    await button(page, "No thanks").click();
     await expect(answer(page, "Try Autopia")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 2, name: /^Try / })).toBeFocused();
     await button(page, "Done Autopia").click();

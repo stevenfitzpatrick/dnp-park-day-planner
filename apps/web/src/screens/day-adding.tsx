@@ -224,7 +224,7 @@ function DayChoice({ thing, when, onAdded }: Asked) {
       <div className="border-line border-t pt-3">
         <p className="mb-2 font-medium">In the parks now?</p>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={add(when)}>Just add it to today</Button>
+          <Button onClick={add(when)}>Just today</Button>
           {startTrip && (
             <Button
               onClick={() => {
@@ -232,7 +232,7 @@ function DayChoice({ thing, when, onAdded }: Asked) {
                 add(when)();
               }}
             >
-              Start a trip for today
+              Start trip
             </Button>
           )}
         </div>
@@ -252,8 +252,8 @@ function TripOffer({ thing, when, onAdded }: Asked) {
   return (
     <div className="space-y-3">
       <p>
-        You don't have a saved trip yet. Start one and we'll keep today's rides, shows and food
-        together for you.
+        <strong className="font-semibold">{thing.name}</strong> is going into Your day. Want a trip
+        too, so today shows on your Trip page?
       </p>
       <p className="text-muted text-sm">
         {account?.canCreateTrips
@@ -268,9 +268,9 @@ function TripOffer({ thing, when, onAdded }: Asked) {
             add();
           }}
         >
-          Start today's trip
+          Start trip
         </Button>
-        <Button onClick={add}>Just add {thing.name}</Button>
+        <Button onClick={add}>No thanks</Button>
       </div>
     </div>
   );
