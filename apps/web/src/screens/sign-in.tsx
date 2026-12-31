@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import { type AccountState, useAccount } from "../state/account.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
+import { everyTrip } from "../state/trip-store.ts";
 import { focusPageHeading } from "../ui/focus.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
@@ -47,7 +48,7 @@ export function SignInScreen() {
           <Section title={account ? "You're signed in" : "Your Google account"}>
             <Body answer={answer} account={account} />
           </Section>
-          {account && state.local.stage === "own" && (
+          {account && everyTrip(state).some(({ role }) => role === "device") && (
             <Section title="Save your trip?">
               <SaveOffer />
             </Section>

@@ -13,6 +13,7 @@ const entry = (name: string, time: string | null, status: DayEntry["status"]): D
   status,
   placeId: null,
   name,
+  source: "manual",
 });
 const booking = (title: string, time: string): Booking => ({
   id: title,

@@ -3,13 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { App, everyScreenReady } from "./app.tsx";
-import { AddSuggested, addToDay } from "./screens/day-adding.tsx";
+import { AddSuggested } from "./screens/day-adding.tsx";
 import { forgetAccount } from "./state/account.ts";
 import { favourites } from "./state/favourites.ts";
 import { homeScreen } from "./state/home-screen.ts";
+import { type Addable, myDay, newEntry, type When } from "./state/my-day.ts";
 import { PARK_HOURS_URL } from "./state/park-hours.ts";
 import { resortLive } from "./state/resort-live.ts";
-import { loadTrip, rememberAskedToStartTrip, saveTrip } from "./state/storage.ts";
+import { loadTrip, saveTrip } from "./state/storage.ts";
 import { newTrip, sampleTrip } from "./state/trip.ts";
 import { TripProvider } from "./state/trip-context.tsx";
 
@@ -422,8 +423,11 @@ describe("Your day", () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 0), toFake: ["Date"] });
     onTestFinished(() => void vi.useRealTimers());
     saveTrip(newTrip);
-    rememberAskedToStartTrip();
   });
+  const tripOn = (first: string, last = first) =>
+    saveTrip({ ...sampleTrip, plan: { ...sampleTrip.plan, bookings: [], dates: { first, last } } });
+  const save = (thing: Addable, when: When) =>
+    act(() => myDay.save(newEntry(thing, when, new Date().toISOString())));
   const annette = { name: "Add Annette's Diner to your day" };
   const openVillage = async () => {
     const user = open("/today");
@@ -433,26 +437,52 @@ describe("Your day", () => {
   const press = async (user: User, name: string) =>
     user.click(await screen.findByRole("button", { name, hidden: true }));
 
-  it("offers a trip for today on the first tap only, and adds the place either way", async () => {
-    localStorage.clear();
+  it("starts a trip for today with the first thing saved, and takes it back with Undo", async () => {
     const user = await openVillage();
     await user.click(await screen.findByRole("button", annette));
-    await press(user, "Start trip");
+    await press(user, "Add it");
+    expect(
+      await screen.findByText("Added to your day at 16:00. Started a trip for today."),
+    ).toBeVisible();
     expect((await card()).getByText("1 done so far")).toBeVisible();
+    for (const fact of ["Food", "Disney Village", "Added by you"])
+      expect((await card()).getByText(fact)).toBeVisible();
     expect(loadTrip()).toMatchObject({
       stage: "own",
       plan: { dates: { first: "2030-07-05", last: "2030-07-05" } },
     });
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect((await card()).getByText("Nothing here yet")).toBeVisible();
+    expect(loadTrip().stage).toBe("setup");
   });
 
-  it("never asks again after just adding", async () => {
-    localStorage.clear();
+  it("keeps the trip on Undo once something else is in it", async () => {
     const user = await openVillage();
     await user.click(await screen.findByRole("button", annette));
-    await press(user, "No thanks");
-    await user.click(await screen.findByRole("button", { name: "Add Casa Giulia to your day" }));
-    expect((await card()).getByText("2 done so far")).toBeVisible();
-    expect(loadTrip().stage).toBe("setup");
+    await press(user, "Add it");
+    save(DUMBO, "now");
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect((await card()).getByText("1 done so far")).toBeVisible();
+    expect(loadTrip().stage).toBe("own");
+  });
+
+  it("links to the bookings of today's trip, and only when there is one", async () => {
+    const user = open("/today");
+    expect((await card()).queryByRole("link")).toBeNull();
+    cleanup();
+    localStorage.clear();
+    tripOn("2030-07-05");
+    open("/today");
+    const link = (await card()).getByRole("link", { name: "Add or change bookings" });
+    expect(link.getAttribute("href")).toMatch(/^\/trip\?trip=[\da-f-]{36}#bookings$/);
+    await user.click(link);
+    expect(await screen.findByRole("heading", { name: "Trip" })).toBeVisible();
+  });
+
+  it("hides what was saved for a day that has no trip", async () => {
+    save(DUMBO, "now");
+    open("/today");
+    expect((await card()).getByText("Nothing here yet")).toBeVisible();
   });
 
   it("takes something typed in, and undoes a removal", async () => {
@@ -461,7 +491,8 @@ describe("Your day", () => {
     const search = await screen.findByRole("searchbox", { hidden: true });
     await user.type(search, "Hot chocolate");
     await user.click(screen.getByRole("button", { name: /^Add “Hot chocolate”/, hidden: true }));
-    expect(await screen.findByText("Added to your day at 16:00")).toBeVisible();
+    await press(user, "Add it");
+    expect(await screen.findByText(/^Added to your day at 16:00/)).toBeVisible();
     await user.click((await card()).getByRole("button", { name: /^16:00Hot chocolate/ }));
     await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
@@ -469,7 +500,8 @@ describe("Your day", () => {
   });
 
   it("ticks off a plan with no time once it is done", async () => {
-    addToDay({ kind: "meal", placeId: "x", name: "Example Café" }, { someTimeOn: "2030-07-05" });
+    tripOn("2030-07-05");
+    save({ kind: "meal", placeId: "x", name: "Example Café" }, { someTimeOn: "2030-07-05" });
     const user = open("/today");
     expect(await card()).toBeDefined();
     await user.click((await card()).getByRole("button", { name: /Example Café/ }));
@@ -532,24 +564,15 @@ describe("Your day", () => {
     expect((await card()).getByRole("button", { name: /Dumbo/ })).toBeVisible();
   });
 
-  it("offers to plan it instead, for someone who isn't there yet", async () => {
-    const user = open("/today");
-    await user.click(await screen.findByRole("button", { name: /^Disney Village/ }));
-    await user.click(
-      await screen.findByRole("button", { name: "Add Annette's Diner to your day" }),
-    );
-    expect((await card()).getByText("1 done so far")).toBeVisible();
-    await user.click(await screen.findByRole("button", { name: "Plan for later" }));
-    expect((await card()).getByText("Any time", { ignore: ".sr-only" })).toBeVisible();
-    expect(screen.getByRole("button", { ...annette, pressed: true })).toBeVisible();
-  });
-
-  it("shows on Now only once there is something in it", async () => {
+  it("shows on Now only on a day with a trip", async () => {
     open("/app");
     expect(screen.queryByRole("heading", { name: "Your day" })).toBeNull();
-    act(() => addToDay(DUMBO, "now"));
+    cleanup();
+    tripOn("2030-07-05");
+    open("/app");
+    save(DUMBO, "now");
     expect((await card()).getByText("1 done so far")).toBeVisible();
-    act(() => addToDay(DUMBO, { startsAt: "2030-07-05T15:30:00.000Z" }));
+    save(DUMBO, { startsAt: "2030-07-05T15:30:00.000Z" });
     expect((await card()).getByText("in 1 h 30 min")).toBeVisible();
   });
 });
@@ -737,6 +760,9 @@ describe("A saved trip", () => {
   });
 
   it("opens the bookings for editing from the Today screen", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 2, 9, 12), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    saveTrip(ownTrip);
     const user = open("/today");
     await user.click(screen.getByRole("link", { name: "Add or change bookings" }));
     expect(await screen.findByRole("heading", { name: "Bookings" })).toHaveFocus();
