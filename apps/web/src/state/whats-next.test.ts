@@ -137,16 +137,70 @@ describe("what's next from the live feeds", () => {
     expect(headline({ queues, trip: small, day })).toBe("Try Dumbo the Flying Elephant");
   });
 
-  it("moves through everything on offer, then starts again", () => {
-    const seen: (string | undefined)[] = [];
+  const pressing = (times: number, change: Partial<WhatsNextInput> = {}) => {
+    const seen: string[] = [];
     let passedOver: string[] = [];
-    for (let i = 0; i < 4; i++) {
-      const next = ask({ passedOver });
-      seen.push(next?.headline);
+    let showingId: string | null = null;
+    for (let i = 0; i < times; i++) {
+      const next = ask({ ...change, passedOver, showingId });
+      seen.push(next?.headline ?? "nothing");
       passedOver = next?.passOverNext ?? [];
+      showingId = next?.id ?? null;
     }
+    return seen;
+  };
+
+  it("moves through everything on offer, then starts again without repeating the last", () => {
+    const seen = pressing(5);
     expect(new Set(seen.slice(0, 3)).size).toBe(3);
     expect(seen[3]).toBe(seen[0]);
+    expect(seen[4]).toBe(seen[1]);
+  });
+
+  it("starts again rather than offering an endless queue or asking for a height", () => {
+    const queues = known(ride(PETER_PAN, 20), ride(DUMBO, 20), ride(BIG_THUNDER, 90));
+    expect(pressing(4, { queues })).not.toContain("Try Big Thunder Mountain");
+    const child = {
+      id: "c",
+      kind: "child" as const,
+      label: "Child 1",
+      heightCm: null,
+      ageYears: 5,
+    };
+    const unmeasured = { ...trip, plan: { ...trip.plan, party: [child] } };
+    const mixed = known(ride(PETER_PAN, 20), ride(BIG_THUNDER, 20));
+    expect(new Set(pressing(3, { queues: mixed, trip: unmeasured }))).toEqual(
+      new Set(["Try Peter Pan's Flight"]),
+    );
+  });
+
+  it("lets a booking be passed over, and keeps a passed meal away", () => {
+    const [booking] = sampleTrip.plan.bookings;
+    if (!booking) throw new Error("fixture has no booking");
+    const plans = [{ ...booking, title: "lunch", startsAt: at("15:10") }];
+    const day = { doneRideIds: [], ateAt: [], plans, lastRideId: null };
+    expect(pressing(4, { day })).toEqual([
+      "Head to lunch",
+      "Try Peter Pan's Flight",
+      expect.stringMatching("Try"),
+      expect.stringMatching("Try"),
+    ]);
+  });
+
+  it("names a first ride only in the park the ticket covers that day", () => {
+    const onePark: Trip = {
+      ...trip,
+      plan: {
+        ...trip.plan,
+        stay: { ...trip.plan.stay, ticket: "one-park" },
+        parkByDay: { [DAY]: "adventure-world", "2030-01-06": "disneyland-park" },
+      },
+    };
+    const queues = known(
+      ride(CRUSH, null, { parkId: "adventure-world", status: "closed" }),
+      ride(PETER_PAN, 20),
+    );
+    expect(headline({ queues, trip: onePark })).toBe("Start with Peter Pan's Flight");
   });
 
   it("points out a parade that is about to start, without its sponsor", () => {

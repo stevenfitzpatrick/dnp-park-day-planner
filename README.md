@@ -7,8 +7,8 @@ and protects the next booking.
 This is a personal project and an AI engineering learning exercise. It is not affiliated with or
 endorsed by Disney.
 
-**Status:** milestone 1 is live. The planner's suggestions run on made-up conditions. The Paris
-time, weather, next parade and show in the header, and queue times on Rides are live.
+**Status:** the app is live. Suggestions on the Now screen come from live queues, park hours, show times,
+restaurant hours and weather. Walking times are not known yet.
 
 ## Run it
 

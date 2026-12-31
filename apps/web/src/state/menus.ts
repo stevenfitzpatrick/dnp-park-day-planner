@@ -1,14 +1,23 @@
 import { useSyncExternalStore } from "react";
 
+const WAIT_FOR = 3000;
+
 type Menus = typeof import("../screens/meal-menu.tsx");
 
 let menus: Menus | "loading" | "unavailable" | undefined;
 const listeners = new Set<() => void>();
 
+const show = (next: Menus | "unavailable") => {
+  menus = next;
+  for (const listener of listeners) listener();
+};
+
 async function load() {
   menus = "loading";
-  menus = await import("../screens/meal-menu.tsx").catch(() => "unavailable" as const);
-  for (const listener of listeners) listener();
+  const giveUp = setTimeout(() => show("unavailable"), WAIT_FOR);
+  const loaded = await import("../screens/meal-menu.tsx").catch(() => "unavailable" as const);
+  clearTimeout(giveUp);
+  show(loaded);
 }
 
 function subscribe(listener: () => void) {

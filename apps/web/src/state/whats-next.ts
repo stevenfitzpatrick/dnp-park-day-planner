@@ -91,26 +91,27 @@ export const areaName = (id: string | null) => nameByArea.get(id ?? "") ?? null;
 const isRunning = ({ hours }: Snapshot["parks"][number], now: Instant) =>
   hours !== null && toMs(hours.opensAt) <= toMs(now) && toMs(now) < toMs(hours.closesAt);
 
-/** Each park's current hours, or its next ones while it is closed. */
-function parksAround(hours: ParkHours, now: Instant): Snapshot["parks"] {
-  return [...parkByFeedId.values()].map((park) => {
+/** Each park's current hours, or while it is closed its next ones, on days the ticket covers. */
+function parksToday(hours: ParkHours, trip: Trip | null, now: Instant) {
+  const isCovered = (parkId: string, day: string) =>
+    trip === null || parkIdsOn(trip.plan, day).includes(parkId);
+  const parks = [...parkByFeedId.values()].flatMap((park): Snapshot["parks"] => {
     const days =
       hours.status === "known"
         ? (hours.parks.find((schedule) => schedule.park.id === park.id)?.days ?? [])
         : [];
-    const current = days.find(({ closesAt }) => toMs(closesAt) > toMs(now));
-    return { ...park, hours: current ?? null, earlyAccessFrom: null };
+    if (days.length === 0)
+      return isCovered(park.id, parisDate(now))
+        ? [{ ...park, hours: null, earlyAccessFrom: null }]
+        : [];
+    const current = days.find(
+      ({ opensAt, closesAt }) =>
+        toMs(closesAt) > toMs(now) && isCovered(park.id, parisDate(opensAt)),
+    );
+    return current ? [{ ...park, hours: current, earlyAccessFrom: null }] : [];
   });
-}
-
-function parksToday(hours: ParkHours, trip: Trip | null, now: Instant) {
-  const parks = parksAround(hours, now);
-  const opensOn = parks.flatMap(({ hours: open }) => (open ? [parisDate(open.opensAt)] : []));
-  const day = opensOn.toSorted()[0] ?? parisDate(now);
-  const allowed = trip ? parkIdsOn(trip.plan, day) : parks.map(({ id }) => id);
-  const ours = parks.filter(({ id }) => allowed.includes(id));
-  const running = ours.filter((park) => isRunning(park, now));
-  return { parks: running.length > 0 ? running : ours, isOpen: running.length > 0 };
+  const running = parks.filter((park) => isRunning(park, now));
+  return { parks: running.length > 0 ? running : parks, isOpen: running.length > 0 };
 }
 
 function toActivity(id: string, parkId: string): Activity[] {
@@ -209,13 +210,13 @@ function toSnapshot(input: WhatsNextInput): Snapshot {
     conditions: Object.fromEntries(rides.map((ride) => [ride.id, conditionOf(ride, isOpen, now)])),
     travel: [],
     party: trip?.plan.party ?? [],
-    commitments: day.plans,
+    commitments: isOpen ? day.plans : [],
     performances: isOpen ? performancesToday(performances, now) : [],
     restaurants: openRestaurants(input),
     ateAt: day.ateAt,
-    completedCommitmentIds: [],
+    completedCommitmentIds: passedOver,
     completedActivityIds: day.doneRideIds,
-    skippedActivityIds: passedOver,
+    skippedActivityIds: isOpen ? passedOver : [],
     weather:
       weather.status === "known"
         ? {
@@ -247,6 +248,8 @@ function idOf({ decision }: Recommendation): string | null {
       return decision.performance.id;
     case "meal":
       return decision.meal;
+    case "head-to-booking":
+      return decision.route.commitment.id;
     case "waits-unknown":
       return decision.options[0]?.activity.id ?? null;
     default:
@@ -254,20 +257,57 @@ function idOf({ decision }: Recommendation): string | null {
   }
 }
 
-/** The one place the live feeds become planner input. Null when nothing useful is known. */
-export function whatsNext(input: WhatsNextInput): WhatsNext | null {
-  const snapshot = toSnapshot(input);
+type Standing = 0 | 1 | 2;
+
+/** Whether an answer is a real pick (2), a second best (1) or a dead end (0). */
+function standingOf({ decision }: Recommendation): Standing {
+  switch (decision.kind) {
+    case "activity":
+      return decision.ranked[0].feasible ? 2 : 1;
+    case "performance":
+    case "meal":
+    case "parks-closed":
+      return 2;
+    case "head-to-booking":
+    case "waits-unknown":
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+const isRide = (id: string) => rideNames.has(id);
+
+function answer(input: WhatsNextInput): WhatsNext {
   const { showingId, passedOver } = input;
-  const result = recommend(snapshot, preferencesOf(input), { showingId });
-  const { kind } = result.decision;
-  if (kind === "take-a-break" && passedOver.length > 0)
-    return whatsNext({ ...input, passedOver: [] });
-  if (kind === "take-a-break" && input.hours.status !== "known") return null;
+  const snapshot = toSnapshot(input);
+  const isShowing = showingId !== null && !passedOver.includes(showingId);
+  const result = recommend(snapshot, preferencesOf(input), {
+    showingId: isShowing ? showingId : null,
+  });
   const id = idOf(result);
   return {
     result,
     ...explain(result, snapshot),
     id,
-    passOverNext: id ? [...passedOver, id] : passedOver,
+    passOverNext: id ? [...passedOver.filter((other) => other !== id), id] : passedOver,
   };
+}
+
+/** The one place the live feeds become planner input. Null when nothing useful is known. */
+export function whatsNext(input: WhatsNextInput): WhatsNext | null {
+  const { passedOver } = input;
+  const best = (a: WhatsNext, b: WhatsNext) =>
+    standingOf(b.result) > standingOf(a.result) ? b : a;
+  const first = answer(input);
+  if (standingOf(first.result) === 2 || passedOver.length === 0)
+    return standingOf(first.result) === 0 && input.hours.status !== "known" ? null : first;
+
+  // Every good ride has been passed over, so go round again, leaving the last one until later.
+  const others = passedOver.filter((id) => !isRide(id));
+  const last = passedOver.findLast(isRide);
+  const again = [[...others, ...(last ? [last] : [])], others, []]
+    .map((ids) => answer({ ...input, passedOver: ids, showingId: null }))
+    .reduce(best, first);
+  return standingOf(again.result) === 0 && input.hours.status !== "known" ? null : again;
 }
