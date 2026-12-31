@@ -110,6 +110,17 @@ const dayFormat = new Intl.DateTimeFormat("en-GB", {
   month: "long",
 });
 
+const shortDayFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+});
+
+/** "6 Jan" */
+export function formatShortDay(date: string): string {
+  return shortDayFormat.format(Date.parse(date));
+}
+
 export function formatDay(date: string): string {
   return dayFormat.format(Date.parse(date)).replace(",", "");
 }

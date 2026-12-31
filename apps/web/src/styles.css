@@ -281,6 +281,22 @@
   background: url("./assets/scene/castle.svg") center / 100% 100% no-repeat;
 }
 
+@utility castle-decorations {
+  position: absolute;
+  inset: 0;
+  background: var(--decorations) center / 100% 100% no-repeat;
+
+  &[data-season="christmas"] {
+    --decorations: url("./assets/scene/castle-christmas.svg");
+  }
+  &[data-season="halloween"] {
+    --decorations: url("./assets/scene/castle-halloween.svg");
+  }
+  &[data-season="anniversary"] {
+    --decorations: url("./assets/scene/castle-anniversary.svg");
+  }
+}
+
 @utility castle-window {
   --unit: calc(var(--castle) / 594);
   position: absolute;
