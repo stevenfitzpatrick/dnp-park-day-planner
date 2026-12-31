@@ -57,7 +57,7 @@ export type WhatsNext = {
   result: Recommendation;
   headline: string;
   body: string;
-  /** What "Skip" passes over. Null when there is nothing to swap. */
+  /** What "Other ideas" passes over. Null when there is nothing to swap. */
   id: string | null;
   /** The entry or booking in Your day that this is about, when it is not just an idea. */
   dayItemId: string | null;

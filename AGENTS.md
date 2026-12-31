@@ -43,9 +43,9 @@ notice, that a unit or component test can't catch.
   (button, field, picker, dropdown, dialog, popup) from its components. Look through its behaviours and
   utilities (focus, keys, announcements, sheets) before writing your own. Never use a bare `<button>`,
   `<input>`, `<select>` or `<dialog>`. If UI SDK has no part for the job, ask the owner first.
-- Only `controls.tsx` and `date-and-number-fields.tsx` in `apps/web/src/ui` import UI SDK. The second
-  keeps the calendar and number boxes out of the first download, so only screens loaded later may
-  import it.
+- Only `controls.tsx`, `date-and-number-fields.tsx` and `search-list.tsx` in `apps/web/src/ui` import
+  UI SDK. The last two keep the calendar, number boxes and search list out of the first download, so
+  only screens loaded later may import them.
 - This project uses React and UI SDK, which is in beta. Read
   `apps/web/node_modules/@ui-sdk/react/docs/llms.txt` to see what the installed version has, then the
   page for each part you use. For a custom component, read the relevant sections of `core.md` and

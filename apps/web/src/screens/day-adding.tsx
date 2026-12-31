@@ -165,11 +165,12 @@ function AskFirst({
   );
 }
 
+/** "Let's go" is about right now, so it never asks which day. */
 export function AddSuggested({ thing, when, onAdded, children }: Asked & { children: ReactNode }) {
   const [isAsking, setAsking] = useState(false);
-  const question = useQuestion();
+  const offersTrip = useQuestion() === "start-trip";
   const press = () => {
-    if (question) {
+    if (offersTrip) {
       setAsking(true);
       return;
     }
@@ -181,9 +182,9 @@ export function AddSuggested({ thing, when, onAdded, children }: Asked & { child
       <Button variant="primary" onClick={press}>
         {children}
       </Button>
-      {question && (
+      {offersTrip && (
         <AskFirst
-          question={question}
+          question="start-trip"
           thing={thing}
           when={when}
           isAsking={isAsking}
@@ -221,13 +222,13 @@ function useStartTripForToday(): (() => void) | null {
   };
 }
 
-function DayChoice({ thing, when, onAdded, isNextStop }: Asked) {
+function DayChoice({ thing, when, onAdded }: Asked) {
   const { trip } = useTrip();
   const tripDays = daysStillAhead(trip, useToday());
   const startTrip = useStartTripForToday();
   const add = (chosen: When) => () => {
     onAdded();
-    addToDay(thing, chosen, { isNextStop });
+    addToDay(thing, chosen);
   };
   return (
     <div className="space-y-3">

@@ -224,9 +224,9 @@ test("things join the day from any tab, and can be changed or undone", async ({ 
   await page.evaluate(() => window.scrollTo(0, 900));
   await page.getByRole("button", { name: "Add to your day", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "What have you just done?" });
-  await sheet.getByRole("searchbox").fill("musical");
+  await sheet.getByRole("combobox").fill("musical");
   await expectAccessible(page);
-  await sheet.getByRole("button", { name: /^Example Musical/ }).click();
+  await sheet.getByRole("option", { name: /^Example Musical/ }).click();
   await expect(sheet).toHaveCount(0);
   await expect(page.getByText("Added to your day for 12:01", { exact: true })).toBeVisible();
 
@@ -951,7 +951,7 @@ test.describe("first visit", () => {
     await expect(page.getByText("No queue", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/made-up|practice/i)).toHaveCount(0);
     await expectNoAccessibilityProblems(page);
-    await button(page, "Skip").click();
+    await button(page, "Other ideas").click();
     await expect(answer(page, "Try Autopia")).toBeFocused();
     await button(page, "Let's go").click();
     await button(page, "No thanks").click();

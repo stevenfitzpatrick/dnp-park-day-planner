@@ -63,12 +63,11 @@ import {
   CircleAlert,
   type LucideIcon,
   Plus,
-  Search,
   SlidersHorizontal,
   Star,
   X,
 } from "lucide-react";
-import { type FocusEvent, Fragment, type ReactNode } from "react";
+import { type FocusEvent, Fragment, type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { focusOnMount } from "./focus.ts";
 
@@ -675,6 +674,8 @@ export function ConfirmButton({
   title,
   description,
   confirmLabel,
+  workingLabel = confirmLabel,
+  problem,
   onConfirm,
 }: {
   look?: "text" | "icon";
@@ -682,10 +683,27 @@ export function ConfirmButton({
   title: string;
   description: string;
   confirmLabel: string;
-  onConfirm: () => void;
+  workingLabel?: string;
+  problem?: string;
+  /** A promise keeps the question open until it settles. False means it didn't work. */
+  onConfirm: () => undefined | Promise<boolean>;
 }) {
+  const [failed, setFailed] = useState(false);
+  const confirm = () => {
+    setFailed(false);
+    return onConfirm()?.then((worked) => {
+      if (worked) return;
+      setFailed(true);
+      throw new Error(problem);
+    });
+  };
   return (
-    <AlertDialog>
+    <AlertDialog
+      pendingAnnouncement={workingLabel}
+      onOpenChange={(open) => {
+        if (open) setFailed(false);
+      }}
+    >
       <AlertDialogTrigger
         className={look === "icon" ? iconButtonClass("onCard") : buttonClass("quiet")}
       >
@@ -695,16 +713,33 @@ export function ConfirmButton({
       <AlertDialogContent className="fixed inset-0 m-auto dialog-motion h-fit w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-3xl border border-line bg-surface p-card text-ink">
         <AlertDialogTitle className="font-bold text-title text-xl">{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
+        <p role="alert" className="font-semibold text-bad empty:hidden">
+          {failed && problem}
+        </p>
         <div className="flex flex-wrap justify-end gap-2 pt-2">
-          <AlertDialogClose className={buttonClass("secondary")}>Cancel</AlertDialogClose>
-          <AlertDialogClose className={buttonClass("primary")} onClick={onConfirm}>
-            {confirmLabel}
+          <AlertDialogClose className={`${buttonClass("secondary")} data-disabled:opacity-50`}>
+            Cancel
+          </AlertDialogClose>
+          <AlertDialogClose className={buttonClass("primary")} action={confirm}>
+            {({ pending }) => (pending ? workingLabel : confirmLabel)}
           </AlertDialogClose>
         </div>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
+
+const popUpShape =
+  "bg-surface text-left text-ink outline-none data-[presentation=dialog]:fixed data-[presentation=dialog]:inset-0 data-[presentation=dialog]:m-auto data-[presentation=dialog]:rounded-3xl data-[presentation=dialog]:border data-[presentation=dialog]:border-line data-[presentation=dialog]:dialog-motion data-[presentation=sheet]:rounded-t-[28px]";
+
+const smallPopUp = `group/sheet rounded-scroller overscroll-contain p-card ${popUpShape} data-[presentation=dialog]:h-fit data-[presentation=dialog]:max-h-[calc(100dvh-32px)] data-[presentation=sheet]:max-h-[min(88dvh,var(--available-height))] data-[presentation=sheet]:pt-0 data-[presentation=sheet]:pb-[max(24px,env(safe-area-inset-bottom))]`;
+
+const SheetHandle = () => (
+  <span
+    aria-hidden="true"
+    className="mx-auto mt-2 mb-3 block h-[4px] w-[36px] shrink-0 rounded-full bg-line group-data-[presentation=dialog]/sheet:hidden"
+  />
+);
 
 export function GuideDialog({
   title,
@@ -721,6 +756,7 @@ export function GuideDialog({
 }) {
   return (
     <Dialog
+      presentation="auto"
       onOpenChange={(open, details) => {
         if (open && insteadOfOpening()) details.cancel();
       }}
@@ -729,8 +765,9 @@ export function GuideDialog({
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto dialog-motion h-fit max-h-[calc(100dvh-32px)] w-[min(26rem,calc(100vw-32px))] space-y-3 rounded-scroller rounded-3xl border border-line bg-surface p-card text-ink outline-none"
+        className={`${smallPopUp} space-y-3 data-[presentation=dialog]:w-[min(26rem,calc(100vw-32px))]`}
       >
+        <SheetHandle />
         <DialogTitle className="font-bold text-title text-xl">{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
         {children}
@@ -755,8 +792,24 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
-      <PanelContent title={title}>{children}</PanelContent>
+    <Dialog presentation="auto" open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
+      <DialogContent
+        initialFocus="content"
+        className={`${smallPopUp} data-[presentation=dialog]:w-[min(28rem,calc(100vw-32px))]`}
+      >
+        <SheetHandle />
+        <div className="mb-2 flex items-start justify-between gap-3">
+          <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
+          <DialogClose
+            aria-label="Close"
+            className="-mr-2 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+          >
+            <X aria-hidden="true" size={22} />
+          </DialogClose>
+        </div>
+        {children}
+      </DialogContent>
     </Dialog>
   );
 }
@@ -780,12 +833,9 @@ export function SheetOrDialog({
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className="group/sheet flex flex-col bg-surface text-left text-ink outline-none data-[presentation=dialog]:fixed data-[presentation=dialog]:inset-0 data-[presentation=dialog]:m-auto data-[presentation=dialog]:h-[min(42rem,calc(100dvh-32px))] data-[presentation=sheet]:h-[min(42rem,88dvh)] data-[presentation=dialog]:w-[min(32rem,calc(100vw-32px))] data-[presentation=sheet]:max-h-(--available-height) data-[presentation=dialog]:overflow-hidden data-[presentation=dialog]:rounded-3xl data-[presentation=sheet]:rounded-t-[28px] data-[presentation=dialog]:border data-[presentation=dialog]:border-line data-[presentation=dialog]:pt-5 data-[presentation=dialog]:dialog-motion"
+        className={`group/sheet flex flex-col ${popUpShape} data-[presentation=dialog]:h-[min(42rem,calc(100dvh-32px))] data-[presentation=sheet]:h-[min(42rem,88dvh)] data-[presentation=dialog]:w-[min(32rem,calc(100vw-32px))] data-[presentation=sheet]:max-h-(--available-height) data-[presentation=dialog]:overflow-hidden data-[presentation=dialog]:pt-5`}
       >
-        <span
-          aria-hidden="true"
-          className="mx-auto mt-2 mb-3 h-[4px] w-[36px] shrink-0 rounded-full bg-line group-data-[presentation=dialog]/sheet:hidden"
-        />
+        <SheetHandle />
         <div className="flex items-start gap-3 px-card pb-3">
           <div className="min-w-0 flex-1">
             <DialogTitle className="font-bold text-title text-xl leading-tight">
@@ -904,29 +954,6 @@ export function PagedPanelLink({
   );
 }
 
-function PanelContent({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <>
-      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
-      <DialogContent
-        initialFocus="content"
-        className="fixed inset-0 m-auto dialog-motion h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] rounded-scroller border border-line bg-surface p-card text-ink outline-none rounded-3xl"
-      >
-        <div className="mb-2 flex items-start justify-between gap-3">
-          <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
-          <DialogClose
-            aria-label="Close"
-            className="-mr-2 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
-          >
-            <X aria-hidden="true" size={22} />
-          </DialogClose>
-        </div>
-        {children}
-      </DialogContent>
-    </>
-  );
-}
-
 export const inputBox =
   "min-h-[44px] min-w-0 max-w-full rounded-lg border border-field bg-surface group-data-invalid/field:border-2 group-data-invalid/field:border-bad";
 
@@ -999,37 +1026,6 @@ export function TextField({ label, value, error, onChange }: InputProps) {
         className={`${inputBox} w-56 px-3`}
       />
     </LabelledField>
-  );
-}
-
-export function SearchField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Field className="relative">
-      <FieldLabel className="sr-only">{label}</FieldLabel>
-      <Search
-        aria-hidden="true"
-        size={20}
-        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-accent"
-      />
-      <Input
-        type="search"
-        enterKeyHint="search"
-        placeholder={label}
-        value={value}
-        maxLength={60}
-        autoComplete="off"
-        onValueChange={(next) => onChange(next)}
-        className="min-h-12 w-full rounded-full border border-field bg-surface pr-3 pl-11 placeholder:text-muted placeholder:opacity-100"
-      />
-    </Field>
   );
 }
 
