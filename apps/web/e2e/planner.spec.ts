@@ -1663,7 +1663,7 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
-  const seeMenu = page.getByRole("button", { name: "See menu for Example Café" });
+  const seeMenu = page.getByRole("button", { name: /^Example Café/ });
   await seeMenu.click();
   const menu = page.getByRole("dialog", { name: "Example Café" });
   await expect(menu.getByRole("heading", { name: /^Set menus?$/ })).toBeVisible();
@@ -1679,7 +1679,7 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/today");
-  await expect(page.getByRole("heading", { name: "In the Disney hotels" })).toBeVisible();
+  await page.getByRole("button", { name: /^In the Disney hotels/ }).press("Enter");
   await page.getByRole("button", { name: /^Hotel Cheyenne/ }).press("Enter");
   await expect(page.getByText("Chuck Wagon Café")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Hotel Cheyenne/ })).toHaveCSS(
@@ -1689,7 +1689,7 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
-  const seeMenu = page.getByRole("button", { name: "See menu for Chuck Wagon Café" });
+  const seeMenu = page.getByRole("button", { name: /^Chuck Wagon Café/ });
   await seeMenu.click();
   const menu = page.getByRole("dialog", { name: "Chuck Wagon Café" });
   await expect

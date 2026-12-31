@@ -264,10 +264,12 @@ export function DetailsPopover({
 export function FoldingList({
   label,
   startOpen,
+  level = "h3",
   sections,
 }: {
   label: string;
   startOpen: boolean;
+  level?: "h3" | "h4";
   sections: {
     id: string;
     title: string;
@@ -277,16 +279,17 @@ export function FoldingList({
   }[];
 }) {
   const [first] = sections;
+  const Heading = level;
   return (
     <Accordion multiple aria-label={label} defaultValue={startOpen && first ? [first.id] : []}>
       {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
-          <AccordionHeader>
+          <AccordionHeader render={<Heading />}>
             <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left -outline-offset-3">
               {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
-                <span className="mt-1 flex flex-wrap gap-1.5">{summary}</span>
+                <span className="block text-muted text-sm">{summary}</span>
               </span>
               <ChevronDown
                 aria-hidden="true"
@@ -573,8 +576,8 @@ export function PagedPanelLink({
   title,
   intro,
   picture,
-  label,
-  spokenLabel,
+  trigger,
+  triggerClass,
   pages,
   className,
   children,
@@ -582,8 +585,8 @@ export function PagedPanelLink({
   title: string;
   intro: string;
   picture: ReactNode;
-  label: string;
-  spokenLabel: string;
+  trigger: ReactNode;
+  triggerClass: string;
   pages: PanelPage[];
   className: string;
   children: ReactNode;
@@ -593,12 +596,7 @@ export function PagedPanelLink({
   const hasTabs = pages.length > 1;
   return (
     <Dialog>
-      <DialogTrigger
-        aria-label={spokenLabel}
-        className="-my-2.5 min-h-[44px] pr-3 text-left font-semibold text-accent text-sm underline underline-offset-4 hover:decoration-2"
-      >
-        {label}
-      </DialogTrigger>
+      <DialogTrigger className={triggerClass}>{trigger}</DialogTrigger>
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"

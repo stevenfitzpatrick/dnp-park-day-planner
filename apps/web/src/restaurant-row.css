@@ -1,0 +1,47 @@
+@utility restaurant-row {
+  display: grid;
+  grid-template:
+    "badge name chevron" auto
+    "badge status chevron" auto
+    "badge price chevron" auto
+    / 52px minmax(0, 1fr) 18px;
+  align-items: center;
+  column-gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+
+  & > .badge {
+    grid-area: badge;
+  }
+  & > .name {
+    grid-area: name;
+  }
+  & > .status {
+    grid-area: status;
+  }
+  & > .price {
+    grid-area: price;
+  }
+  & > .chevron {
+    grid-area: chevron;
+  }
+
+  @container (min-width: 19rem) {
+    grid-template:
+      "badge name price chevron" auto
+      "badge status price chevron" auto
+      / 52px minmax(0, 1fr) auto 18px;
+
+    & > .price {
+      text-align: right;
+
+      & > * {
+        display: block;
+      }
+    }
+  }
+
+  @container (min-width: 36rem) {
+    grid-template: "badge name status price chevron" auto / 52px minmax(0, 1fr) 12rem 7rem 18px;
+  }
+}

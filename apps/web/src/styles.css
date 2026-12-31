@@ -3,6 +3,7 @@
 @import "@fontsource-variable/cabin";
 @import "./menu.css";
 @import "./restaurant-menu.css";
+@import "./restaurant-row.css";
 @import "./favourites.css";
 @import "./tickets.css";
 @import "./skeleton.css";

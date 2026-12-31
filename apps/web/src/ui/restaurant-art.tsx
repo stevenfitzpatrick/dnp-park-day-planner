@@ -1,5 +1,4 @@
 import { Utensils } from "lucide-react";
-import type { ReactNode } from "react";
 import { restaurantNameFor } from "../data/restaurant-facts.ts";
 import { RoundIcon } from "./hotel-art.tsx";
 
@@ -22,11 +21,9 @@ export const restaurantBadge = (name: string) =>
 
 type NamedPlace = { id: string; name: string };
 
-function SameSize({ children }: { children: ReactNode }) {
-  return <span className="grid size-[36px] shrink-0 place-items-center">{children}</span>;
-}
-
 const badgeOf = ({ id, name }: NamedPlace) => restaurantBadge(restaurantNameFor(id) ?? name);
+
+const badgeSizes = { 36: "size-[36px]", 52: "size-[52px]" };
 
 export function MenuCrest({ place }: { place: NamedPlace }) {
   const badge = badgeOf(place);
@@ -34,22 +31,28 @@ export function MenuCrest({ place }: { place: NamedPlace }) {
   return <img src={badge} alt="" width={52} height={52} className="size-[52px] shrink-0" />;
 }
 
-export function RestaurantBadge({ place }: { place: NamedPlace }) {
+export function RestaurantBadge({
+  place,
+  size = 36,
+}: {
+  place: NamedPlace;
+  size?: keyof typeof badgeSizes;
+}) {
   const badge = badgeOf(place);
   if (!badge)
     return (
-      <SameSize>
+      <span className={`grid shrink-0 place-items-center ${badgeSizes[size]}`}>
         <RoundIcon icon={Utensils} />
-      </SameSize>
+      </span>
     );
   return (
     <img
       src={badge}
       alt=""
-      width={36}
-      height={36}
+      width={size}
+      height={size}
       loading="lazy"
-      className="size-[36px] shrink-0"
+      className={`shrink-0 ${badgeSizes[size]}`}
     />
   );
 }

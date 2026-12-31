@@ -1,22 +1,30 @@
 import { Baby, GlassWater, Leaf, ScrollText, Users, Utensils } from "lucide-react";
 import type { ReactNode } from "react";
-import { MENUS_CHECKED_ON, menuFor } from "../data/menus/index.ts";
+import { MENUS_CHECKED_ON } from "../data/menus/index.ts";
 import type { Dish, Menu, SetMenu } from "../data/menus/menu.ts";
 import { formatPrice, mealCost } from "../state/meal-cost.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { PagedPanelLink } from "../ui/controls.tsx";
 import { MenuCrest } from "../ui/restaurant-art.tsx";
 
-export function SeeMenu({ id, name }: { id: string; name: string }) {
-  const menu = menuFor(id, name);
-  if (!menu) return null;
+export function OpenMenu({
+  place: { id, name },
+  menu,
+  className,
+  children,
+}: {
+  place: { id: string; name: string };
+  menu: Menu;
+  className: string;
+  children: ReactNode;
+}) {
   return (
     <PagedPanelLink
       title={name}
       intro={menu.food}
       picture={<MenuCrest place={{ id, name }} />}
-      label="See menu"
-      spokenLabel={`See menu for ${name}`}
+      trigger={children}
+      triggerClass={className}
       pages={pagesOf(menu)}
       className="restaurant-menu"
     >
