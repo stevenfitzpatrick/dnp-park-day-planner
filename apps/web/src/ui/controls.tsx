@@ -565,11 +565,13 @@ export function PanelLink({
   title,
   label,
   spokenLabel,
+  className,
   children,
 }: {
   title: string;
   label: string;
   spokenLabel: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -580,18 +582,28 @@ export function PanelLink({
       >
         {label}
       </DialogTrigger>
-      <PanelContent title={title}>{children}</PanelContent>
+      <PanelContent title={title} className={className}>
+        {children}
+      </PanelContent>
     </Dialog>
   );
 }
 
-function PanelContent({ title, children }: { title: string; children: ReactNode }) {
+function PanelContent({
+  title,
+  className = "",
+  children,
+}: {
+  title: string;
+  className?: string | undefined;
+  children: ReactNode;
+}) {
   return (
     <>
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
       <DialogContent
         initialFocus="content"
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] overflow-y-auto border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl"
+        className={`fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(28rem,calc(100vw-32px))] overflow-y-auto border border-line bg-surface p-[20px] text-ink outline-none desk:p-[24px] rounded-3xl ${className}`}
       >
         <div className="mb-2 flex items-start justify-between gap-3">
           <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>

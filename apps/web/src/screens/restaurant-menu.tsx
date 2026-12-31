@@ -10,7 +10,12 @@ export function SeeMenu({ id, name }: { id: string; name: string }) {
   const menu = menuFor(id, name);
   if (!menu) return null;
   return (
-    <PanelLink title={name} label="See menu" spokenLabel={`See menu for ${name}`}>
+    <PanelLink
+      title={name}
+      label="See menu"
+      spokenLabel={`See menu for ${name}`}
+      className="restaurant-menu"
+    >
       <div className="space-y-5 text-base">
         <p className="text-muted">{menu.food}</p>
         {menu.cost && <GroupCost cost={menu.cost} />}
@@ -55,7 +60,7 @@ function SetMenuGroup({
   if (sets.length === 0) return null;
   return (
     <div className="space-y-2.5">
-      <h4 className="flex items-center gap-2 font-bold text-accent">
+      <h4 className="flex items-center justify-center gap-2 font-bold text-accent">
         <Icon aria-hidden="true" size={18} className="shrink-0" />
         {title}
       </h4>
@@ -68,19 +73,21 @@ function SetMenuGroup({
 
 function SetMenuCard({ set }: { set: SetMenu }) {
   return (
-    <div className="rounded-2xl border border-line bg-paper px-3.5 py-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <h5 className="min-w-0 font-bold">{set.name}</h5>
-        <span className="shrink-0 font-bold tabular-nums">{formatPrice(set.price)}</span>
-      </div>
-      {set.note && <p className="text-muted text-sm">{set.note}</p>}
+    <div className="rounded-2xl border border-line bg-paper px-3.5 py-4 text-center">
+      <h5 className="text-balance font-bold">{set.name}</h5>
+      <p className="font-bold tabular-nums">{formatPrice(set.price)}</p>
+      {set.note && <p className="text-balance text-muted text-sm">{set.note}</p>}
       {set.courses.length > 0 && (
-        <dl className="space-y-2 pt-2">
+        <dl className="space-y-5 pt-4">
           {set.courses.map(({ title, dishes }) => (
             <div key={title}>
-              <dt className="font-semibold text-sm">{title}</dt>
+              <dt className="flex items-center justify-center gap-2.5 pb-2 font-bold text-accent text-lg">
+                <Star />
+                {title}
+                <Star />
+              </dt>
               {dishes.map((dish) => (
-                <dd key={dish} className="text-muted">
+                <dd key={dish} className="dish">
                   {dish}
                 </dd>
               ))}
@@ -91,6 +98,8 @@ function SetMenuCard({ set }: { set: SetMenu }) {
     </div>
   );
 }
+
+const Star = () => <span aria-hidden="true" className="menu-star" />;
 
 function ALaCarte({ menu }: { menu: Menu }) {
   const groups = [
@@ -105,7 +114,11 @@ function ALaCarte({ menu }: { menu: Menu }) {
     <Part title="À la carte">
       {groups.map(({ title, dishes }) => (
         <div key={title}>
-          <h4 className="font-bold text-accent">{title}</h4>
+          <h4 className="flex items-center justify-center gap-2.5 pb-1 font-bold text-accent text-lg">
+            <Star />
+            {title}
+            <Star />
+          </h4>
           <DishList dishes={dishes} />
         </div>
       ))}
@@ -115,16 +128,18 @@ function ALaCarte({ menu }: { menu: Menu }) {
 
 function DishList({ dishes }: { dishes: Dish[] }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul>
       {dishes.map(({ name, price }) => (
-        <li key={name}>
-          <Line label={name}>
+        <li key={name} className="flex items-baseline gap-2 py-2">
+          <span className="min-w-0 text-pretty">{name}</span>{" "}
+          <span aria-hidden="true" className="dish-dots" />
+          <span className="max-w-1/2 shrink-0 text-right font-semibold tabular-nums">
             {price ? (
               formatPrice(price)
             ) : (
               <span className="font-normal text-muted text-sm">Price unclear</span>
             )}
-          </Line>
+          </span>
         </li>
       ))}
     </ul>

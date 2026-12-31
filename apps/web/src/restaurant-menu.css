@@ -1,0 +1,41 @@
+@font-face {
+  font-family: "Lora Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("@fontsource-variable/lora/files/lora-latin-wght-normal.woff2") format("woff2");
+}
+
+@utility restaurant-menu {
+  font-family: var(--font-menu);
+  font-size-adjust: 0.5;
+  overflow-wrap: anywhere;
+}
+
+@utility menu-star {
+  display: inline-block;
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  background: currentColor;
+  mask: url("./assets/scene/sparkle.svg") center / contain no-repeat;
+}
+
+@utility dish {
+  text-wrap: balance;
+
+  & + &::before {
+    display: block;
+    width: 0.6em;
+    height: 0.6em;
+    margin: 0.55em auto;
+    background: var(--color-title);
+    mask: url("./assets/scene/sparkle.svg") center / contain no-repeat;
+    content: "";
+  }
+}
+
+@utility dish-dots {
+  flex: 1 1 1rem;
+  border-bottom: 2px dotted var(--color-field);
+}

@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/cabin";
 @import "./menu.css";
+@import "./restaurant-menu.css";
 @import "./favourites.css";
 @import "./tickets.css";
 @import "./skeleton.css";
@@ -10,6 +11,7 @@
 /* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
   --font-sans: "Cabin Variable", system-ui, sans-serif;
+  --font-menu: "Lora Variable", Georgia, "Noto Serif", serif;
   --color-night: light-dark(#3a349e, #0a0d2c);
   --color-sun: #ffd36e;
   --color-on-sun: #231b52;

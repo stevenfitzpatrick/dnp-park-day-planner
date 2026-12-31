@@ -1677,6 +1677,13 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   const seeMenu = page.getByRole("button", { name: "See menu for Chuck Wagon Café" });
   await seeMenu.click();
   const menu = page.getByRole("dialog", { name: "Chuck Wagon Café" });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => [...document.fonts].find(({ family }) => family.includes("Lora"))?.status,
+      ),
+    )
+    .toBe("loaded");
   await expect(menu.getByRole("heading", { name: "Set menus" })).toBeVisible();
   await expectNoAccessibilityProblems(page);
   expect(await menu.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
