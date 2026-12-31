@@ -13,7 +13,6 @@ import { Section, Stack } from "../ui/layout.tsx";
 import { Invitations } from "./invitations.tsx";
 import { ShareTrip } from "./share-trip.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
-import { LookAhead } from "./trip/look-ahead.tsx";
 import { tripCheer } from "./trip/trip-cheer.ts";
 import { TripPreferences } from "./trip/trip-preferences.tsx";
 import { TripSummary } from "./trip/trip-summary.tsx";
@@ -139,7 +138,6 @@ function TripEditor() {
         </Stack>
       </div>
       {dates && <TripWeather dates={dates} />}
-      {dates && <LookAhead dates={dates} />}
       {open?.role !== "editor" && (
         <div className="-ml-3">
           <ConfirmButton

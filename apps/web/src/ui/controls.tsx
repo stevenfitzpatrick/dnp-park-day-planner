@@ -620,7 +620,8 @@ export function PagedPanelLink({
   trigger,
   triggerClass,
   pages,
-  className,
+  keepsHeight = false,
+  className = "",
   children,
 }: {
   title: string;
@@ -629,8 +630,9 @@ export function PagedPanelLink({
   trigger: ReactNode;
   triggerClass: string;
   pages: PanelPage[];
-  className: string;
-  children: ReactNode;
+  keepsHeight?: boolean;
+  className?: string;
+  children?: ReactNode;
 }) {
   const [first] = pages;
   if (!first) return null;
@@ -641,7 +643,7 @@ export function PagedPanelLink({
       <DialogBackdrop className="fixed inset-0 m-0 bg-black/60 dim-motion" />
       <DialogContent
         initialFocus="content"
-        className={`fixed inset-0 m-auto dialog-motion max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
+        className={`fixed inset-0 m-auto dialog-motion max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs || keepsHeight ? "scrollbar-gutter-stable h-[52rem]" : "h-fit"} ${className}`}
       >
         <Tabs defaultValue={first.id}>
           <div className="tall:sticky top-0 z-10 bg-(image:--panel-top) bg-surface pt-[16px] pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pl-card">

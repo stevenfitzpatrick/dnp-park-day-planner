@@ -10,6 +10,7 @@ const KEEP_FOR_MINUTES = 60;
 const GIVE_UP_AFTER = 10_000;
 
 export const UNKNOWN: Unknown = { status: "unknown" };
+export const askNothing = () => () => {};
 
 export function withoutOldNews<Known extends Reading>(
   reading: Known,

@@ -5,7 +5,9 @@ import { bookingsOn } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Badge } from "../../ui/layout.tsx";
 import { BookingsEditor } from "./bookings-editor.tsx";
+import { DayParkHours, DayShowsAndRestaurants } from "./day-outlook.tsx";
 import { DoneButton, EditablePart } from "./editable-part.tsx";
+import { ParkForEachDay } from "./park-choice.tsx";
 
 const kindIcons: Record<Booking["kind"], LucideIcon> = {
   meal: UtensilsCrossed,
@@ -26,6 +28,7 @@ export function YourDays() {
         title="Your days"
         form={(done) => (
           <BookingsEditor>
+            <ParkForEachDay />
             <DoneButton onPress={done} />
           </BookingsEditor>
         )}
@@ -67,7 +70,7 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
       </span>
       <div className="min-w-0 flex-1 pt-2">
         <h3 className="font-bold">{formatDay(day)}</h3>
-        {!isInTrip && <Badge tone="warn">Outside your trip dates</Badge>}
+        {isInTrip ? <DayParkHours day={day} /> : <Badge tone="warn">Outside your trip dates</Badge>}
         {day === dates?.first && arrivesAt && (
           <p className="text-muted text-sm">Arrive about {formatParisTime(arrivesAt)}</p>
         )}
@@ -83,6 +86,7 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
             ))}
           </ul>
         )}
+        {isInTrip && <DayShowsAndRestaurants day={day} />}
       </div>
     </li>
   );

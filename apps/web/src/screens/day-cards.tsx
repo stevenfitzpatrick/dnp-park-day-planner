@@ -1,16 +1,11 @@
-import { formatDay, formatParisTime, minutesBetween, parisDate } from "@planner/planning-engine";
+import { formatParisTime, minutesBetween, parisDate } from "@planner/planning-engine";
 import { Clock, Utensils } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { parkByFeedId } from "../data/ride-feed.ts";
 import { useCurrentTime } from "../state/clock.ts";
-import {
-  bookingProgress,
-  describeHours,
-  hoursOn,
-  howSoon,
-  parkHoursFor,
-} from "../state/day-times.ts";
+import { bookingProgress, describeHours, hoursOn, howSoon } from "../state/day-times.ts";
+import { parkHours } from "../state/park-hours.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { type Booking, bookingsOn } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
@@ -19,26 +14,23 @@ import { Badge, Section, SplitList, SplitRow } from "../ui/layout.tsx";
 
 export const parks = [...parkByFeedId.values()];
 
-export function useDay(picked?: string) {
+export function useDay() {
   const { trip } = useTrip();
   const now = useCurrentTime();
   const today = parisDate(now);
-  const day = picked ?? today;
-  const label = (
-    <p className="px-2 py-2 text-muted text-sm">{day === today ? "Today" : formatDay(day)}</p>
-  );
-  return { trip, now, today, day, label };
+  const label = <p className="px-2 py-2 text-muted text-sm">Today</p>;
+  return { trip, now, today, label };
 }
 
-export function ParkTimes({ day: picked }: { day?: string }) {
-  const { label } = useDay(picked);
+export function ParkTimes() {
+  const { label } = useDay();
   return (
     <Section title="Park times" icon={Clock} action={label}>
       <SplitList>
         {parks.map(({ id, name }) => (
-          <SplitRow key={id} aside={<ParkHoursOnDay parkId={id} day={picked} />}>
+          <SplitRow key={id} aside={<ParkHoursToday parkId={id} />}>
             <p className="font-semibold">{name}</p>
-            <EarlyAccess parkId={id} day={picked} />
+            <EarlyAccess parkId={id} />
           </SplitRow>
         ))}
       </SplitList>
@@ -46,25 +38,21 @@ export function ParkTimes({ day: picked }: { day?: string }) {
   );
 }
 
-function useHoursOnDay(parkId: string, picked?: string) {
-  const { trip, now, today, day } = useDay(picked);
-  const store = parkHoursFor(day, today);
-  const feed = useSyncExternalStore(store.subscribe, store.current);
+function useHoursToday(parkId: string) {
+  const { trip, now, today } = useDay();
+  const feed = useSyncExternalStore(parkHours.subscribe, parkHours.current);
   const schedule =
     feed.status === "known" ? feed.parks.find(({ park }) => park.id === parkId) : undefined;
   return {
     trip,
     now,
     status: feed.status,
-    isAhead: day > today,
-    hours: schedule && hoursOn(schedule, day),
+    hours: schedule && hoursOn(schedule, today),
   };
 }
 
-type ParkOnDay = { parkId: string; day?: string | undefined };
-
-export function ParkHoursOnDay({ parkId, day }: ParkOnDay) {
-  const { now, status, isAhead, hours } = useHoursOnDay(parkId, day);
+export function ParkHoursToday({ parkId }: { parkId: string }) {
+  const { now, status, hours } = useHoursToday(parkId);
   if (hours)
     return (
       <TwoLines detail={describeHours(hours, now)}>
@@ -72,13 +60,11 @@ export function ParkHoursOnDay({ parkId, day }: ParkOnDay) {
       </TwoLines>
     );
   if (status === "checking") return <TwoLines detail="One moment">Checking</TwoLines>;
-  if (status === "known" && isAhead)
-    return <TwoLines detail="Look again nearer the day">Not published yet</TwoLines>;
   return <TwoLines detail="Not available right now">Hours unknown</TwoLines>;
 }
 
-export function EarlyAccess({ parkId, day }: ParkOnDay) {
-  const { trip, hours } = useHoursOnDay(parkId, day);
+export function EarlyAccess({ parkId }: { parkId: string }) {
+  const { trip, hours } = useHoursToday(parkId);
   if (!hours?.earlyEntryFrom || trip.plan.stay.extraMagicTime === false) return null;
   return (
     <p className="text-muted text-sm">Early access from {formatParisTime(hours.earlyEntryFrom)}</p>
@@ -95,9 +81,11 @@ function TwoLines({ detail, children }: { detail: string; children: ReactNode })
 }
 
 export function Bookings() {
-  const { trip, now, day, label } = useDay();
+  const { trip, now, today, label } = useDay();
   const { snapshot } = useTrip();
-  const bookings = bookingsOn(trip, day).toSorted((a, b) => minutesBetween(b.startsAt, a.startsAt));
+  const bookings = bookingsOn(trip, today).toSorted((a, b) =>
+    minutesBetween(b.startsAt, a.startsAt),
+  );
   const areaName = (id: string) => snapshot.areas.find((area) => area.id === id)?.name;
   return (
     <Section title="Your bookings" icon={Utensils} action={label}>

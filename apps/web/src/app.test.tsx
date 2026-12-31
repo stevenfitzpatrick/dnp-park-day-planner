@@ -357,13 +357,54 @@ describe("The rest of the day", () => {
     for (const name of ["Park times", "Show times", "Your bookings", "Restaurants"])
       expect(card(name)).not.toHaveTextContent("Mon 8 July");
     await user.click(screen.getByRole("link", { name: "Trip" }));
-    await screen.findByRole("heading", { name: "Look ahead" });
-    expect(card("Restaurants")).toHaveTextContent("Mon 8 July");
-    expect(await within(card("Park times")).findByText("Opens in 3 days")).toBeVisible();
-    expect(card("Park times")).toHaveTextContent("Disney Adventure WorldNot published yet");
-    expect(await within(card("Show times")).findByText("17:30")).toBeVisible();
-    expect(card("Show times")).toHaveTextContent("Mon 8 July");
-    expect(card("Show times")).not.toHaveTextContent("18:30");
+    const days = card("Your days");
+    const showsButton = await within(days).findByRole("button", { name: "1 show on Mon 8 July" });
+    expect(await within(days).findByText("Disneyland Park open 09:30 to 22:00")).toBeVisible();
+    expect(days).toHaveTextContent("Disney Adventure World hours not published yet");
+    expect(within(days).getAllByRole("button", { name: / on .* July$/ })).toEqual([showsButton]);
+    await user.click(showsButton);
+    const popUp = await screen.findByRole("dialog", { hidden: true });
+    expect(popUp).toHaveTextContent("17:30Example Show");
+    expect(popUp).not.toHaveTextContent("18:30");
+    vi.useRealTimers();
+  });
+
+  it("asks only for park hours when the trip is beyond the published times", async () => {
+    atFourInTheAfternoon();
+    const day = "2030-08-05";
+    const { dates: _, ...plan } = sampleTrip.plan;
+    saveTrip({
+      ...sampleTrip,
+      stage: "own",
+      day,
+      plan: {
+        ...plan,
+        dates: { first: day, last: "2030-08-06" },
+        bookings: [],
+        stay: { ...plan.stay, ticket: "one-park" },
+        parkByDay: { [day]: "disneyland-park" },
+      },
+    });
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      if (url.endsWith("/schedule/2030/08")) return Response.json(hours(day));
+      throw new Error("Tests have no network");
+    });
+    const user = open("/trip");
+    const days = card("Your days");
+    expect(await within(days).findByText("Open 09:30 to 22:00")).toBeVisible();
+    expect(days).toHaveTextContent(
+      "Park not decidedPark hours not published yet They'll appear here",
+    );
+    expect(asked.some((url) => url.endsWith("/children"))).toBe(false);
+
+    await edit(user, "bookings");
+    await choose(user, "Tue 6 August", "Disney Adventure World");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(card("Your days")).toHaveTextContent(
+      "Disney Adventure WorldPark hours not published yet",
+    );
     vi.useRealTimers();
   });
 

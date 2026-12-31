@@ -3,6 +3,7 @@ import {
   bookingProgress,
   describeHours,
   evenGap,
+  hoursByPark,
   hoursOn,
   howSoon,
   parkHoursFor,
@@ -28,6 +29,26 @@ describe("bookings on a day", () => {
   it("leaves out bookings for other days", () => {
     expect(bookingsOn(sampleTrip, sampleTrip.day)).toEqual(sampleTrip.plan.bookings);
     expect(bookingsOn(sampleTrip, "2030-01-05")).toEqual([]);
+  });
+});
+
+describe("the parks' hours together", () => {
+  const schedule = (name: string, closes: string) => ({
+    park: { id: name, name },
+    days: [{ opensAt: paris("09:30"), closesAt: paris(closes) }],
+    earlyEntry: [],
+  });
+  const names = (...parks: Parameters<typeof hoursByPark>[0]) =>
+    hoursByPark(parks, "2030-01-05").map(({ name }) => name);
+
+  it("names the parks only when their hours differ", () => {
+    expect(names(schedule("One", "22:00"), schedule("Two", "22:00"))).toEqual([null]);
+    expect(names(schedule("One", "22:00"), schedule("Two", "21:00"))).toEqual(["One", "Two"]);
+  });
+
+  it("keeps to the chosen park", () => {
+    const both = [schedule("One", "22:00"), schedule("Two", "22:00")];
+    expect(hoursByPark(both, "2030-01-05", "Two")).toMatchObject([{ name: "Two" }]);
   });
 });
 
