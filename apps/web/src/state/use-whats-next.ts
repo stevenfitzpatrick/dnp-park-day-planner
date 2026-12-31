@@ -1,0 +1,58 @@
+import { type Instant, parisDate } from "@planner/planning-engine";
+import { useState, useSyncExternalStore } from "react";
+import { useFavourites } from "./favourites.ts";
+import { useLiveQueues } from "./live-queues.ts";
+import { useMenus } from "./menus.ts";
+import { parkHours } from "./park-hours.ts";
+import { usePassedOver } from "./passed-over.ts";
+import { useRestaurantHours } from "./restaurants-on.ts";
+import { bookingsOn } from "./trip.ts";
+import { useTrip } from "./trip-context.tsx";
+import { resortWeather } from "./weather.ts";
+import { type DaySoFar, type WhatsNext, whatsNext } from "./whats-next.ts";
+
+function useDaySoFar(now: Instant): DaySoFar {
+  const { trip } = useTrip();
+  return {
+    doneRideIds: [],
+    ateAt: [],
+    plans: trip.stage === "own" ? bookingsOn(trip, parisDate(now)) : [],
+    lastRideId: null,
+  };
+}
+
+export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking: boolean } {
+  const { trip } = useTrip();
+  const { rideIds: favouriteIds } = useFavourites();
+  const { live, queues } = useLiveQueues();
+  const hours = useSyncExternalStore(parkHours.subscribe, parkHours.current);
+  const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
+  const today = parisDate(now);
+  const restaurants = useRestaurantHours(today, today, now);
+  const { menus, isLoading } = useMenus();
+  const passedOver = usePassedOver(Date.parse(now));
+  const day = useDaySoFar(now);
+  const [showingId, setShowingId] = useState<string | null>(null);
+
+  const isChecking =
+    isLoading ||
+    [hours, queues, weather, restaurants.hours].some(({ status }) => status === "checking");
+  const next = isChecking
+    ? null
+    : whatsNext({
+        now,
+        hours,
+        queues,
+        performances: live.status === "known" ? (live.performances ?? []) : [],
+        weather,
+        lands: restaurants.lands ?? [],
+        adultPriceOf: menus?.adultPriceOf ?? (() => null),
+        trip: trip.stage === "own" ? trip : null,
+        favouriteIds,
+        day,
+        passedOver,
+        showingId,
+      });
+  if (next && next.id !== showingId) setShowingId(next.id);
+  return { next, isChecking };
+}

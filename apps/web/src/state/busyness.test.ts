@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { rideFacts } from "../data/ride-facts.ts";
+import { rideFacts, rideNames } from "../data/ride-facts.ts";
 import { notRideIds, parkByFeedId } from "../data/ride-feed.ts";
-import { usualQueues } from "../data/usual-queues.ts";
+import { usualQueueMinutes } from "../data/usual-queues.ts";
 import { parkBusyness, shortestBigRide } from "./busyness.ts";
 import type { Queue, QueuesNow } from "./queues.ts";
 
@@ -14,10 +14,10 @@ const DUMBO = "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9";
 const TEA_CUPS = "bcc5567f-f00b-4a7d-8ee6-526cc8d3d5de";
 const SIX = [BIG_THUNDER, PETER_PAN, INDIANA_JONES, BUZZ, DUMBO, TEA_CUPS];
 
-const usual = (id: string) => usualQueues.get(id)?.minutes ?? 0;
+const usual = (id: string) => usualQueueMinutes.get(id) ?? 0;
 const open = (id: string, waitMinutes: number | null, parkId = PARK): Queue => ({
   id,
-  name: id,
+  name: rideNames.get(id) ?? id,
   parkId,
   status: "open",
   waitMinutes,
@@ -118,8 +118,8 @@ describe("the shortest big ride", () => {
 });
 
 it("only has usual queues for rides we know", () => {
-  expect([...usualQueues.keys()].filter((id) => !rideFacts.has(id) || notRideIds.has(id))).toEqual(
-    [],
-  );
+  expect(
+    [...usualQueueMinutes.keys()].filter((id) => !rideFacts.has(id) || notRideIds.has(id)),
+  ).toEqual([]);
   expect([...parkByFeedId.values()].map(({ id }) => id)).toContain(PARK);
 });

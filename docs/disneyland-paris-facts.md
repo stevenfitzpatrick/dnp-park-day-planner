@@ -164,6 +164,33 @@ Reported:
 **For the app:** a reminder to book fits at 60 days before arrival. The 12-month window is a bonus for
 some guests and restaurants, never a promise.
 
+## Ride names
+
+Checked 31 December 2026. Reported: [DLP Tips][dlptips-names], [AttractionTickets][at-rides],
+[Mouse Hacking][mh-rides] and [Wikipedia][wiki-park].
+
+The resort signs some rides only in French, and the live feed copies that. We show the English name.
+
+| Name at the resort                                 | Name in the app                 |
+| -------------------------------------------------- | ------------------------------- |
+| Blanche-Neige et les Sept Nains                    | Snow White and the Seven Dwarfs |
+| Cars Quatre Roues Rallye                           | Cars Race Rally                 |
+| Casey Jr. – le Petit Train du Cirque               | Casey Jr. Circus Train          |
+| Le Carrousel de Lancelot                           | Lancelot's Carousel             |
+| Le Pays des Contes de Fées                         | Storybook Land Canal Boats      |
+| Les Tapis Volants – Flying Carpets Over Agrabah    | Flying Carpets Over Agrabah     |
+| Les Voyages de Pinocchio                           | Pinocchio's Daring Journey      |
+| Raiponce Tangled Spin                              | Tangled Spin                    |
+| Ratatouille : L'Aventure Totalement Toquée de Rémy | Ratatouille: The Adventure      |
+
+- English guides often keep the French names, so some rides have more than one English name. DLP Tips
+  says "The Voyages of Pinocchio" and "Storybook Canal Boat Ride".
+- Raiponce is the French name for Rapunzel. We found no guide with an English name for that ride, so
+  leaving the word out is our judgement.
+
+**For the app:** names are in `apps/web/src/data/ride-facts.ts`, matched to the feed by id. A ride that is
+not listed there keeps the feed's name. Signs at the resort may still be in French.
+
 ## Premier Access
 
 Checked 29 December 2026. Official: [Premier Access][off-premier]. Reported:
@@ -188,11 +215,11 @@ Checked 29 December 2026. Reported: [Julie Ears][je-premier] and
 [Dreaming of the Magic][dotm-premier], which agree. The live feed was selling all but Crush's Coaster
 that day, and that ride was closed.
 
-- **Disneyland Park:** Autopia, Big Thunder Mountain, Buzz Lightyear Laser Blast, Indiana Jones, it's a
-  small world, Orbitron (One only), Peter Pan's Flight, Phantom Manor, Pirates of the Caribbean, Star
+- **Disneyland Park:** Autopia, Big Thunder Mountain, Buzz Lightyear Laser Blast, Indiana Jones, It's a
+  Small World, Orbitron (One only), Peter Pan's Flight, Phantom Manor, Pirates of the Caribbean, Star
   Tours, Star Wars Hyperspace Mountain.
-- **Disney Adventure World:** Avengers Assemble: Flight Force, Cars ROAD TRIP, Crush's Coaster, Frozen
-  Ever After, Raiponce Tangled Spin, Ratatouille, Spider-Man W.E.B. Adventure, Tower of Terror.
+- **Disney Adventure World:** Avengers Assemble: Flight Force, Cars Road Trip, Crush's Coaster, Frozen
+  Ever After, Tangled Spin, Ratatouille, Spider-Man W.E.B. Adventure, Tower of Terror.
 
 **For the app:** the list in `apps/web/src/data/ride-facts.ts` says which rides can sell it. The live
 feed adds whether it is on sale, full for now or finished for the day.
@@ -261,15 +288,32 @@ labels were not readable.
 
 - **Thrill:** every ride with a height limit except Autopia, a slow car ride.
 - **Family friendly:** everything else. Sortir à Paris warns that a few of these are dark, spin or have
-  small drops: Pirates of the Caribbean, Phantom Manor, Frozen Ever After, Ratatouille, Raiponce Tangled
-  Spin and Slinky Dog Zigzag Spin.
+  small drops: Pirates of the Caribbean, Phantom Manor, Frozen Ever After, Ratatouille, Tangled Spin
+  and Slinky Dog Zigzag Spin.
+
+## Indoor and outdoor rides, and their lands
+
+Checked 31 December 2026. Reported: [DLP Tips on Disneyland Park][dlptips-park] and
+[on Disney Adventure World][dlptips-daw] (both last verified by them on 14 December 2026), and
+[Magic Tips on rainy days][magic-rain].
+
+- **Indoor:** Buzz Lightyear, Flight Force, Frozen Ever After, Hyperspace Mountain, It's a Small World,
+  Mickey's PhilharMagic, Peter Pan's Flight, Phantom Manor, Pinocchio, Pirates of the Caribbean,
+  Ratatouille, Snow White, Spider-Man, Star Tours and Tower of Terror.
+- **Outdoor:** every other ride. Big Thunder Mountain is called mixed, but most of it is in the open. Tangled
+  Spin has a roof and open sides.
+- **Sources disagree on Crush's Coaster:** Magic Tips says fully indoors, DLP Tips says mixed. It stays unknown.
+- Flying Carpets Over Agrabah and Tower of Terror are listed at World Premiere Plaza.
+
+**For the app:** the list is in `apps/web/src/data/ride-places.ts`. It describes the ride, not its queue, so
+never promise that people stay dry.
 
 ## Ride closing times
 
 Checked 29 December 2026 against the ThemeParks.wiki feed.
 
 - Rides do not all close with the park. With a 22:00 close, most of Fantasyland was listed to 21:00,
-  Cars ROAD TRIP to 20:30, and Casey Jr. and Le Pays des Contes de Fées to 17:00.
+  Cars Road Trip to 20:30, and the Casey Jr. Circus Train and Storybook Land Canal Boats to 17:00.
 - Opening times for some rides include Extra Magic Time, so they are earlier than most guests can ride.
 
 **For the app:** take closing times live, never from this page, and do not show the opening time as if it
@@ -406,6 +450,9 @@ Checked 31 December 2026. Reported by [Sortir à Paris][sap-shows] and its
 **For the app:** the list is in `apps/web/src/data/show-facts.ts`, matched by the feed's `externalId`.
 Descriptions are one short line in our own words. A show we have not typed names only its park.
 
+[dlptips-park]: https://dlptips.com/disneyland-park-rides/
+[dlptips-daw]: https://dlptips.com/walt-disney-studios-rides/
+[magic-rain]: https://magic-tips.app/en/guide/disneyland-paris/disneyland-paris-rainy-day-guide
 [at-2027]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/disneylandr-paris-introduces-new-meal-plans-2027
 [at-hotels]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/five-reasons-stay-disneyland-paris-hotel-now-sale
 [at-tickets]: https://www.attractiontickets.com/us/latest-news/paris/disneylandr-paris-tickets/which-disneylandr-paris-ticket-should-you-choose
@@ -447,6 +494,10 @@ Descriptions are one short line in our own words. A show we have not typed names
 [off-villages]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/les-villages-nature-paris/
 [off-restaurants]: https://www.disneyholidays.co.uk/disneyland-paris/help/frequently-asked-questions/restaurants/
 [off-premier]: https://www.disneyholidays.co.uk/disneyland-paris/planning-holiday/disney-premier-access/
+[dlptips-names]: https://dlptips.com/disneyland-park-rides/
+[at-rides]: https://www.attractiontickets.com/en/latest-news/paris/disneylandr-paris-tickets/guide-best-rides-disneyland-paris
+[mh-rides]: https://www.mousehacking.com/blog/disney-adventure-world-paris-rides-and-attractions
+[wiki-park]: https://en.wikipedia.org/wiki/EuroDisneyLand
 [je-premier]: https://julieears.com/us/guides/disneyland-paris-premier-access/
 [dotm-premier]: https://dreamingofthemagic.com/disneyland-paris-premier-access/
 [sap-single]: https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/guides/352144-disneyland-paris-which-rides-offer-single-rider-lines-to-bypass-the-queue

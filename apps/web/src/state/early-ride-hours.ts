@@ -2,7 +2,7 @@ import { type Instant, parisDate } from "@planner/planning-engine";
 import { z } from "zod";
 import { MAIN_STREET_VEHICLES_ID, notRideIds, parkByFeedId } from "../data/ride-feed.ts";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
-import { tidyName } from "./queues.ts";
+import { rideName } from "./queues.ts";
 import { type OpenPeriod, parseRideHours } from "./ride-hours.ts";
 
 const API = "https://api.themeparks.wiki/v1/entity";
@@ -74,7 +74,7 @@ export async function askForEarlyRideHours(ask: (url: string) => Promise<unknown
   const rides = children.flatMap(({ id, name, entityType, parentId }) => {
     const park = parkByFeedId.get(parentId ?? "");
     return entityType === "ATTRACTION" && park && isEarlyRide(id)
-      ? [{ id, name: tidyName(name), parkId: park.id }]
+      ? [{ id, name: rideName(id, name), parkId: park.id }]
       : [];
   });
   const answers = await Promise.all(
