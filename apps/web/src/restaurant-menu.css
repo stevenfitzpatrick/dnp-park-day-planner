@@ -38,7 +38,7 @@
   font-weight: 400;
   font-size-adjust: 0.475;
   overflow-wrap: anywhere;
-  --scrollbar-thumb: light-dark(#a5875a, #9c7a5a);
+  --scrollbar-thumb: light-dark(#94796d, #b39a8f);
   scrollbar-gutter: stable;
 
   & :is(h2, h3, h4:not(.course-title)) {
