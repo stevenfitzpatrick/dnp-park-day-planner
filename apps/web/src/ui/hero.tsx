@@ -3,7 +3,7 @@ import type { ClosedMood } from "../state/park-hours.ts";
 import { LiveScene, Scene } from "./scene.tsx";
 
 const sizes = {
-  home: "min-h-[350px] phone:has-[[data-season-tag]]:min-h-[386px] pb-[216px] [--landmark:67px] [--castle-x:calc(100%_-_var(--castle-width)_+_64px)] [--castle:190px] [--hills:960px] [--horizon:150px] desk:min-h-[520px] desk:pb-[calc(var(--horizon)*0.54_+_var(--landmark)_+_6px)] desk:[--landmark:186px] desk:[--castle-x:min(50%_-_var(--castle-width)/2_+_18rem,100%_-_var(--castle-width)_+_120px)] desk:[--castle:405px] desk:[--hills:1440px] desk:[--horizon:240px]",
+  home: "min-h-[350px] pb-[216px] [--landmark:67px] [--castle-x:calc(100%_-_var(--castle-width)_+_64px)] [--castle:190px] [--hills:960px] [--horizon:150px] desk:min-h-[520px] desk:pb-[calc(var(--horizon)*0.54_+_var(--landmark)_+_6px)] desk:[--landmark:186px] desk:[--castle-x:min(50%_-_var(--castle-width)/2_+_18rem,100%_-_var(--castle-width)_+_120px)] desk:[--castle:405px] desk:[--hills:1440px] desk:[--horizon:240px]",
   page: "pb-(--horizon) mb-6 desk:mb-10 min-h-[176px] [--castle-x:calc(100%_-_var(--castle-width)_+_44px)] [--castle:128px] [--hills:760px] [--horizon:96px] desk:min-h-[256px] desk:[--castle-x:min(50%_-_var(--castle-width)/2_+_24rem,100%_-_var(--castle-width)_+_60px)] desk:[--castle:225px] desk:[--hills:1080px] desk:[--horizon:130px]",
 };
 

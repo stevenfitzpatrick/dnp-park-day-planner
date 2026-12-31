@@ -436,7 +436,7 @@ The resort runs named seasons with their own shows, food and decorations.
   about 30 days.
 
 **For the app:** the list is typed by hand in `apps/web/src/data/seasons.ts`, in the order the seasons
-start. It names the season on the Now screen and decorates the castle. Add each season when Disney
+start. It names the season in Park vibes and decorates the castle. Add each season when Disney
 announces it, and the anniversary's end date. When two overlap, the one that started last is shown.
 
 ## Shows and fireworks

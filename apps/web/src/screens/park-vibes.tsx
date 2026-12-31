@@ -22,6 +22,7 @@ import type { QueuesNow } from "../state/queues.ts";
 import { ButtonLink } from "../ui/controls.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 import { describeHeight } from "./ride-details.tsx";
+import { SeasonTag } from "./season-tag.tsx";
 
 const levelWords: Record<BusyLevel, string> = {
   quiet: "Quiet",
@@ -51,6 +52,7 @@ export function ParkVibes({
 }) {
   return (
     <Section title="Park vibes" icon={Sparkles}>
+      <SeasonTag />
       <div className="divide-y-2 divide-line desk:grid desk:grid-cols-2 desk:divide-x-2 desk:divide-y-0">
         {[...parkByFeedId.values()].map((park) => (
           <Park
