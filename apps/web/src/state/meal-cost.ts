@@ -40,5 +40,8 @@ const euros = (amount: number) =>
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   }).format(amount);
 
+export const shortPrice = ({ from, to }: Price) =>
+  from === to ? euros(from) : `${euros(from)}–${euros(to).replace("€", "")}`;
+
 export const formatPrice = ({ from, to }: Price) =>
   from === to ? euros(from) : `${euros(from)} to ${euros(to)}`;
