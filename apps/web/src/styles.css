@@ -3,6 +3,7 @@
 @import "@fontsource-variable/cabin";
 @import "./menu.css";
 @import "./restaurant-menu.css";
+@import "./restaurant-row.css";
 @import "./favourites.css";
 @import "./tickets.css";
 @import "./skeleton.css";
@@ -1766,11 +1767,32 @@
   button:not(:disabled) {
     cursor: pointer;
   }
-  :is(button:not(:disabled), [role="option"], [role="gridcell"]) {
+  :is(a, button:not(:disabled), [role="option"], [role="gridcell"]) {
+    --fade: 300ms cubic-bezier(0.2, 0, 0.2, 1);
+
     transition:
       scale 180ms ease-out,
-      opacity 180ms ease-out;
+      opacity 180ms ease-out,
+      color var(--fade),
+      background-color var(--fade),
+      border-color var(--fade),
+      text-decoration-color var(--fade),
+      --tw-gradient-to var(--fade);
 
+    /* Quick to answer the pointer, slower to let go. */
+    &:hover {
+      --fade: 160ms cubic-bezier(0.2, 0, 0.2, 1);
+    }
+    /* Otherwise a closing dialog stays up until the fades inside it finish. */
+    [data-ending-style] & {
+      transition: none;
+    }
+    &[aria-current],
+    [data-turn] & {
+      --fade: 0s;
+    }
+  }
+  :is(button:not(:disabled), [role="option"], [role="gridcell"]) {
     &:active {
       opacity: 0.7;
       transition-duration: 40ms;

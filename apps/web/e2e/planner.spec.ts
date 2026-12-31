@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { formatParisTime, parisTimeToInstant } from "@planner/planning-engine";
 import { test as base, expect, type Page } from "@playwright/test";
 import { sampleTrip, type Trip } from "../src/state/trip.ts";
+import { transitionsToFinish } from "./accounts.ts";
 
 const MIDDAY = Date.parse("2030-01-05T12:00:00+01:00");
 
@@ -945,15 +946,6 @@ test("playground changes reach the Now screen", async ({ page }) => {
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const transitionsToFinish = (page: Page) =>
-  expect
-    .poll(() =>
-      page.evaluate(
-        () => document.getAnimations().filter((motion) => motion instanceof CSSTransition).length,
-      ),
-    )
-    .toBe(0);
-
 const expectNoAccessibilityProblems = async (page: Page) => {
   await expect(page.getByText(/^Checking (weather|show times)$/)).toHaveCount(0);
   await transitionsToFinish(page);
@@ -1689,8 +1681,8 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
-  const seeMenu = page.getByRole("button", { name: "See menu for Example Café" });
-  await seeMenu.click();
+  const seeMenu = page.getByRole("button", { name: /^Example Café/ });
+  await seeMenu.press("Enter");
   const menu = page.getByRole("dialog", { name: "Example Café" });
   await expect(menu.getByRole("heading", { name: /^Set menus?$/ })).toBeVisible();
   await expectNoAccessibilityProblems(page);
@@ -1705,7 +1697,7 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/today");
-  await expect(page.getByRole("heading", { name: "In the Disney hotels" })).toBeVisible();
+  await page.getByRole("button", { name: /^Disney hotels/ }).press("Enter");
   await page.getByRole("button", { name: /^Hotel Cheyenne/ }).press("Enter");
   await expect(page.getByText("Chuck Wagon Café")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Hotel Cheyenne/ })).toHaveCSS(
@@ -1715,8 +1707,8 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
-  const seeMenu = page.getByRole("button", { name: "See menu for Chuck Wagon Café" });
-  await seeMenu.click();
+  const seeMenu = page.getByRole("button", { name: /^Chuck Wagon Café/ });
+  await seeMenu.press("Enter");
   const menu = page.getByRole("dialog", { name: "Chuck Wagon Café" });
   await expect
     .poll(() =>
@@ -1741,6 +1733,35 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   expect(await menu.evaluate((box) => box.scrollTop)).toBe(0);
   await expectNoAccessibilityProblems(page);
   expect(await sideways()).toBe(0);
+});
+
+test("a hover fades in and out, but a theme change is never left behind", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Phones have no pointer to hover with");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/today");
+  const link = page.getByRole("navigation", { name: "On this page" }).getByRole("link").last();
+  const fades = () =>
+    link.evaluate((element) =>
+      element
+        .getAnimations()
+        .flatMap((motion) =>
+          motion instanceof CSSTransition && motion.transitionProperty === "background-color"
+            ? [motion.effect?.getTiming().duration]
+            : [],
+        ),
+    );
+  await link.hover();
+  expect(await fades()).toEqual([160]);
+  await transitionsToFinish(page);
+  await page.mouse.move(0, 0);
+  expect(await fades()).toEqual([300]);
+  await transitionsToFinish(page);
+  await page.getByRole("button", { name: /^Switch to dark/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-turn", "dark");
+  expect(await fades()).toEqual([]);
 });
 
 test.describe("Today on a wide screen", () => {

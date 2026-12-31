@@ -1005,11 +1005,13 @@ describe("Today", () => {
     const user = open("/today");
     const card = await restaurantsCard();
     await user.click(
-      await card.findByRole("button", { name: "Disney Village 15 with no hours 1 closed" }),
+      await card.findByRole("button", {
+        name: /^Disney Village 15 with no hours listed · 1 closed/,
+      }),
     );
     expect(card.getByText("Annette's Diner").closest("li")).toHaveTextContent("Being refurbished");
     expect(card.getByText("Casa Giulia")).toBeVisible();
-    expect(card.queryByText("Open")).not.toBeInTheDocument();
+    expect(card.queryByText(/^Open/)).not.toBeInTheDocument();
     expect(card.getByRole("link", { name: "See the official page" })).toBeVisible();
     vi.useRealTimers();
   });
@@ -1017,11 +1019,13 @@ describe("Today", () => {
   it("lists the hotels' restaurants under each hotel, with their menus", async () => {
     const user = open("/today");
     const card = await restaurantsCard();
-    expect(card.getByRole("heading", { name: "In the Disney hotels" })).toBeVisible();
+    await user.click(
+      await card.findByRole("button", { name: "Disney hotels 22 places in 7 hotels" }),
+    );
     expect(card.queryByText("La Cantina")).not.toBeInTheDocument();
     await user.click(card.getByRole("button", { name: "Hotel Santa Fe 3 places to eat or drink" }));
     expect(card.getByText("La Cantina")).toBeVisible();
-    await user.click(card.getByRole("button", { name: "See menu for La Cantina" }));
+    await user.click(card.getByRole("button", { name: /^La Cantina .*See menu$/ }));
     expect(await screen.findByRole("dialog", { hidden: true })).toHaveTextContent(
       "Adult breakfast",
     );
@@ -1074,23 +1078,27 @@ describe("Today", () => {
     const user = open("/today");
     const card = await restaurantsCard();
     expect(
-      await card.findByRole("button", { name: "Main Street, U.S.A. 1 opening soon" }),
+      await card.findByRole("button", {
+        name: "Main Street, U.S.A. First opens 11:00 · Quick service",
+      }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(card.getByRole("listitem")).toHaveTextContent(
-      "Example Corner Opens 11:00See menuOpening soon",
+      "Example Corner Hot dogs Opens soon, 11:00 €9.80–12 per adult See menu",
     );
-    await user.click(card.getByRole("button", { name: "Discoveryland 1 closed" }));
+    await user.click(
+      card.getByRole("button", {
+        name: "Discoveryland 1 with no hours listed · 1 closed · Quick service, snacks",
+      }),
+    );
     expect(card.getAllByRole("listitem")[1]).toHaveTextContent(
-      "Example Café All daySee menuClosed",
+      "Example Café Burgers, nuggets and salads Closed all day €15–17.50 per adult See menu",
     );
     expect(
       card.getAllByRole("heading", { level: 4 }).map(({ textContent }) => textContent),
     ).toEqual(["Quick service", "Quick service", "Snacks and kiosks"]);
-    expect(card.getByText("No hours listed:").nextElementSibling).toHaveTextContent(
-      "Example Stand",
-    );
-    expect(card.getAllByRole("button", { name: /^See menu/ })).toHaveLength(3);
-    await user.click(card.getByRole("button", { name: "See menu for Example Café" }));
+    expect(card.getByText("Example Stand").closest("li")).toHaveTextContent("No hours listed");
+    expect(card.getAllByRole("button", { name: /See menu$/ })).toHaveLength(3);
+    await user.click(card.getByRole("button", { name: /^Example Café/ }));
     const menu = within(await screen.findByRole("dialog", { hidden: true }));
     expect(
       menu.getByText("Plant-based burger", { selector: "li *" }).closest("li"),
@@ -1116,8 +1124,9 @@ describe("Today", () => {
   it("keeps a menu with nothing for children on one page", async () => {
     const user = open("/today");
     const card = await restaurantsCard();
-    await user.click(card.getByRole("button", { name: /Newport Bay/ }));
-    await user.click(card.getByRole("button", { name: "See menu for Captain's Quarters" }));
+    await user.click(await card.findByRole("button", { name: /^Disney hotels/ }));
+    await user.click(card.getByRole("button", { name: /^Newport Bay/ }));
+    await user.click(card.getByRole("button", { name: /^Captain's Quarters/ }));
     const menu = within(await screen.findByRole("dialog", { hidden: true }));
     expect(menu.queryByRole("tab", { hidden: true })).not.toBeInTheDocument();
     expect(menu.getByText("Drinks")).toBeInTheDocument();
@@ -1148,9 +1157,48 @@ describe("Restaurants from the live feed", () => {
     });
     open("/today");
     expect(
-      await screen.findByRole("button", { name: "Main Street, U.S.A. 1 open" }),
+      await screen.findByRole("button", { name: /^Main Street, U.S.A. 1 open now/ }),
     ).toBeInTheDocument();
     expect(asked.filter((url) => url.includes(caseys.id))).toEqual([]);
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["REFURBISHMENT", null, "1 closed", "Being refurbished"],
+    ["CLOSED", null, "1 closed", "Closed all day"],
+    ["CLOSED", ["09:00", "11:00"], "1 closed", "Closed at 11:00"],
+    ["CLOSED", ["11:00", "21:00"], "1 closed", "Not open right now"],
+    ["CLOSED", ["12:30", "21:00"], "First opens 12:30", "Opens soon, 12:30"],
+    ["CLOSED", ["18:00", "21:00"], "First opens 18:00", "Opens 18:00"],
+    ["OPERATING", ["11:00", "21:00"], "1 open now", "Open until 21:00"],
+  ] as const)("says in words when a %s place has hours %j", async (status, hours, land, row) => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 9, 11, 0), toFake: ["Date"] });
+    const at = (time: string) => `2030-01-09T${time}:00+01:00`;
+    const place = (id: string, name: string) => ({
+      id,
+      name,
+      entityType: "RESTAURANT",
+      parentId: "dae968d5-630d-4719-8b06-3d107e944401",
+    });
+    const caseys = place("d5c26c67-691b-4250-985f-fdda5e5ac233", "Example Corner");
+    const hyperion = place("2683a803-03c4-48b6-9bbd-a7298400a675", "Example Café");
+    const period = ([from, to]: readonly [string, string]) => [
+      { type: "OPERATING", startTime: at(from), endTime: at(to) },
+    ];
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        children: [caseys, hyperion],
+        liveData: [
+          { ...caseys, status, operatingHours: hours ? period(hours) : [] },
+          { ...hyperion, status: "OPERATING", operatingHours: period(["11:00", "21:00"]) },
+        ],
+      }),
+    );
+    open("/today");
+    expect(
+      await screen.findByRole("button", { name: `Main Street, U.S.A. ${land} · Quick service` }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Example Corner/ })).toHaveTextContent(row);
     vi.useRealTimers();
   });
 });

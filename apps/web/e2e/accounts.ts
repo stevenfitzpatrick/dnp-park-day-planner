@@ -51,7 +51,17 @@ export async function invitePerson(owner: Page): Promise<string> {
   return email;
 }
 
+export const transitionsToFinish = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        () => document.getAnimations().filter((motion) => motion instanceof CSSTransition).length,
+      ),
+    )
+    .toBe(0);
+
 export async function expectAccessible(page: Page) {
+  await transitionsToFinish(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id }) => id)).toEqual([]);
   const overflow = await page.evaluate(
