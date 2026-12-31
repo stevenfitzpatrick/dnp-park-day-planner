@@ -1656,7 +1656,7 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
   const seeMenu = page.getByRole("button", { name: /^Example Café/ });
-  await seeMenu.click();
+  await seeMenu.press("Enter");
   const menu = page.getByRole("dialog", { name: "Example Café" });
   await expect(menu.getByRole("heading", { name: /^Set menus?$/ })).toBeVisible();
   await expectNoAccessibilityProblems(page);
@@ -1682,7 +1682,7 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
   const seeMenu = page.getByRole("button", { name: /^Chuck Wagon Café/ });
-  await seeMenu.click();
+  await seeMenu.press("Enter");
   const menu = page.getByRole("dialog", { name: "Chuck Wagon Café" });
   await expect
     .poll(() =>
