@@ -268,7 +268,7 @@ export function NowScreen() {
                 <Link
                   viewTransition
                   to="/trip#people"
-                  className="inline-block py-2 font-semibold text-accent underline"
+                  className="-mx-2 inline-block rounded-lg px-2 py-2 font-semibold text-accent underline"
                 >
                   Add heights on the Trip screen
                 </Link>

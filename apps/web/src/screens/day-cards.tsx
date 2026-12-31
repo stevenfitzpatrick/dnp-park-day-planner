@@ -131,7 +131,7 @@ export function Bookings() {
       <Link
         viewTransition
         to="/trip#bookings"
-        className="inline-flex min-h-[44px] items-center text-accent underline underline-offset-4"
+        className="-mx-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-accent underline underline-offset-4"
       >
         Add or change bookings
       </Link>

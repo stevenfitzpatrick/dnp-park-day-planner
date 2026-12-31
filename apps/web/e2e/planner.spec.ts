@@ -746,6 +746,24 @@ test("nothing pale can show behind the edges of the header", async ({ page }) =>
   expect(behindPage).toBe(header);
 });
 
+for (const path of ["/app", "/today", "/rides", "/trip", "/playground"])
+  test(`${path} draws every focus outline inside its control`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.keyboard.press("Tab");
+    const spilling = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("a[href], button:not([role=switch])")]
+        .filter((control) => {
+          control.focus({ preventScroll: true });
+          const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(control);
+          const reach = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+          return document.activeElement === control && (outlineStyle === "none" || reach > 0);
+        })
+        .map((control) => control.ariaLabel ?? control.textContent),
+    );
+    expect(spilling).toEqual([]);
+  });
+
 test("focusing a header control leaves the page where it was", async ({ page }) => {
   await page.goto("/app");
   await page.evaluate(() => window.scrollTo(0, 300));
@@ -844,7 +862,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     );
     const link = card("Show times").getByRole("link", { name: /official site$/ });
     await expect(link).toBeVisible();
-    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    const tapHeight = await link.evaluate((element) => {
+      element.scrollIntoView({ block: "center" });
+      const { left, width, top, height } = element.getBoundingClientRect();
+      const middle = top + height / 2;
+      const opensLink = (y: number) =>
+        element.contains(document.elementFromPoint(left + width / 2, y));
+      return Array.from({ length: 80 }, (_, i) => middle - 40 + i).filter(opensLink).length;
+    });
+    expect(tapHeight).toBeGreaterThanOrEqual(44);
     await expectNoAccessibilityProblems(page);
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);
@@ -1708,6 +1734,7 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   const sideways = () => menu.evaluate((box) => box.scrollWidth - box.clientWidth);
   expect(await sideways()).toBe(0);
   await menu.evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await expect(menu).toHaveCSS("scrollbar-gutter", "stable");
   await menu.getByRole("tab", { name: "Children" }).click();
   await expect(menu.getByRole("tabpanel", { name: "Children" })).toBeVisible();
   await expect(menu.getByText("Adult buffet")).toBeHidden();
@@ -1743,5 +1770,58 @@ test.describe("Today on a wide screen", () => {
       await expect(page.getByRole("heading", { name: title })).toBeInViewport();
       await expect(menu.locator('[aria-current="location"]')).toContainText(link);
     }
+  });
+});
+
+test.describe("Today on a phone", () => {
+  test.skip(({ isMobile }) => !isMobile, "Desktops have a side menu");
+
+  for (const viewport of [
+    { width: 412, height: 820 },
+    { width: 320, height: 568 },
+  ])
+    test(`the jump bar reaches each list and stays in view at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/today");
+      const bar = page.getByRole("navigation", { name: "On this page" });
+      const links = bar.getByRole("link");
+      const topOf = async (target: ReturnType<Page["locator"]>) =>
+        (await target.boundingBox())?.y ?? Number.NaN;
+      await expect(links).toHaveText([/Shows/, /Restaurants/]);
+      expect(await topOf(links.first())).toBe(await topOf(links.last()));
+      for (const [link, title] of [
+        ["Restaurants", "Restaurants"],
+        ["Shows", "Show times"],
+      ] as const) {
+        await bar.getByRole("link", { name: link }).tap();
+        const heading = page.getByRole("heading", { name: title });
+        await expect(heading).toBeFocused();
+        await expect(bar.locator('[aria-current="location"]')).toContainText(link);
+        await expect
+          .poll(async () => {
+            const box = await bar.boundingBox();
+            return box ? (await topOf(heading)) - box.y - box.height : Number.NaN;
+          })
+          .toBeGreaterThanOrEqual(0);
+        await expect(heading).toBeInViewport({ ratio: 1 });
+      }
+    });
+
+  test("the jump bar sits right below a header that has grown", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.goto("/today");
+    await page.addStyleTag({ content: "html { font-size: 140% }" });
+    const bar = page.getByRole("navigation", { name: "On this page" });
+    await bar.getByRole("link", { name: "Restaurants" }).tap();
+    await expect(page.getByRole("heading", { name: "Restaurants" })).toBeInViewport({ ratio: 1 });
+    const edges = () =>
+      page.evaluate(() => {
+        const header = document.querySelector("header")?.getBoundingClientRect().bottom;
+        const nav = document.querySelector("nav.jump-bar")?.getBoundingClientRect().top;
+        return Math.abs((header ?? 0) - (nav ?? 1000));
+      });
+    await expect.poll(edges).toBeLessThan(2);
   });
 });

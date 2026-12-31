@@ -891,6 +891,34 @@
     0 -4rem 0 var(--color-night);
 }
 
+/* The track stops short of both ends, so the scrollbar never pokes through a rounded corner. */
+@utility rounded-scroller {
+  --scrollbar-space: 0px;
+  overflow-y: auto;
+
+  @media (pointer: fine) and (min-width: 22.5em) {
+    --scrollbar-space: 14px;
+
+    &::-webkit-scrollbar {
+      width: var(--scrollbar-space);
+    }
+    &::-webkit-scrollbar-track {
+      margin-block: 20px;
+    }
+    &::-webkit-scrollbar-thumb {
+      border: 4px solid transparent;
+      border-radius: 7px;
+      background: var(--scrollbar-thumb, var(--color-field)) content-box;
+    }
+  }
+}
+
+@utility ring-on-fill {
+  &:focus-visible {
+    box-shadow: inset 0 0 0 5px var(--color-surface);
+  }
+}
+
 /* On a phone the header slides up by one row and stops. The top row stays put and covers the row below it.
  * Nothing changes height, so the page never jumps and the pale page behind never shows. */
 @utility folding-header {
@@ -912,6 +940,48 @@
   }
   @variant desk {
     top: 0;
+  }
+}
+
+@utility text-link {
+  position: relative;
+  display: inline-block;
+  margin-inline: -6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--color-accent);
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+
+  &::after {
+    position: absolute;
+    inset: -10px 0;
+    content: "";
+  }
+}
+
+/* Pinned only where the header is, right below the part of it that stays. */
+@utility jump-bar {
+  --pinned-header: calc(var(--header-height, 161px) - 44px);
+  margin-inline: -16px;
+  padding: 8px 16px;
+
+  @variant tall {
+    position: sticky;
+    top: var(--pinned-header);
+    z-index: 5;
+    background: linear-gradient(var(--color-paper) 82%, transparent);
+  }
+  & a {
+    scroll-margin-block: -14rem;
+  }
+}
+
+@utility below-jump-bar {
+  scroll-margin-top: 16px;
+
+  @variant tall {
+    scroll-margin-top: calc(var(--header-height, 161px) - 40px + var(--jump-bar-height, 74px));
   }
 }
 
@@ -1674,17 +1744,22 @@
       scroll-padding-top: 9rem;
       scroll-padding-bottom: 1rem;
     }
+    @variant tall {
+      &:has(.jump-bar) {
+        scroll-padding-top: calc(var(--header-height, 161px) + var(--jump-bar-height, 74px));
+      }
+    }
   }
   /* The header is already in view, so focusing its controls must not scroll the page. */
   header :is(a, button) {
-    scroll-margin-block: -11rem;
+    scroll-margin-block: -14rem;
   }
   body {
     font-size-adjust: from-font;
     @apply bg-paper font-sans text-ink antialiased;
   }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-focus;
+    @apply outline-3 -outline-offset-3 outline-focus;
   }
   :is(h1, h2, h3, p)[tabindex="-1"] {
     outline: none;

@@ -1,24 +1,18 @@
-import { CalendarCheck, Clock, Flag, Utensils } from "lucide-react";
+import { Clock } from "lucide-react";
 import type { ReactNode } from "react";
-import { jumpToSection, useSectionInView } from "../state/section-in-view.ts";
+import { useSectionInView } from "../state/section-in-view.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Stack } from "../ui/layout.tsx";
-import { Bookings, EarlyAccess, ParkHoursOnDay, parks } from "./day-cards.tsx";
+import { Bookings, EarlyAccess, ParkHoursOnDay, parks, ShowTimes } from "./day-cards.tsx";
 import { Restaurants } from "./restaurants-card.tsx";
-import { ShowLooks } from "./show-looks.tsx";
+import { type Part, PartLink, partLooks } from "./today-parts.tsx";
 import { useTodaySummary } from "./today-summary.ts";
 
-type Part = "shows" | "bookings" | "restaurants";
-const partLooks = {
-  shows: { name: "Shows", icon: Flag },
-  bookings: { name: "Your bookings", icon: CalendarCheck },
-  restaurants: { name: "Restaurants", icon: Utensils },
-};
 const withTrip: Part[] = ["shows", "bookings", "restaurants"];
 const withoutTrip = withTrip.filter((part) => part !== "bookings");
 
 const content: Record<Part, ReactNode> = {
-  shows: <ShowLooks />,
+  shows: <ShowTimes wide />,
   bookings: <Bookings />,
   restaurants: <Restaurants />,
 };
@@ -55,21 +49,17 @@ function SideMenu({ parts }: { parts: Part[] }) {
           const { name, icon: Icon } = partLooks[part];
           return (
             <li key={part}>
-              <a
-                href={`#${part}`}
-                aria-current={current === part ? "location" : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  jumpToSection(part);
-                }}
-                className="flex min-h-[56px] min-w-0 items-center gap-3 rounded-[18px] px-4 py-2 text-accent hover:bg-paper aria-[current=location]:bg-accent aria-[current=location]:bg-linear-to-r aria-[current=location]:from-accent aria-[current=location]:to-accent-end aria-[current=location]:text-on-accent"
+              <PartLink
+                part={part}
+                isCurrent={current === part}
+                className="min-h-[56px] min-w-0 gap-3 rounded-[18px] px-4 py-2 hover:bg-paper"
               >
                 <Icon aria-hidden="true" size={22} className="shrink-0" />
                 <span className="min-w-0">
                   <span className="block font-bold text-lg leading-snug">{name}</span>{" "}
                   <span className="block text-sm">{summary[part]}</span>
                 </span>
-              </a>
+              </PartLink>
             </li>
           );
         })}
