@@ -10,7 +10,7 @@ import {
   User,
   Wrench,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { favourites, useFavourites } from "../state/favourites.ts";
 import { useLiveQueues } from "../state/live-queues.ts";
@@ -27,6 +27,7 @@ import {
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { passesFilters, type RideFilterId, rideFilters } from "../state/ride-filters.ts";
 import { loadRidesView, type RidesView, saveRidesView } from "../state/rides-view.ts";
+import { returnToStart } from "../state/section-in-view.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import {
   FavouriteToggle,
@@ -34,20 +35,31 @@ import {
   FilterButton,
   FilterPanel,
   IconButton,
+  PinnedFilterButton,
   SwitchField,
   TicketChoice,
+  ToggleChoice,
 } from "../ui/controls.tsx";
 import { glide } from "../ui/glide.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 import { parkTickets } from "../ui/park-tickets.ts";
+import { publishHeight } from "../ui/publish-height.ts";
 import { RideDetails } from "./ride-details.tsx";
 import { GroupHeading, RidesLoading, rideRow } from "./ride-row.tsx";
 import { SingleRiderWait, Wait } from "./wait.tsx";
 
 const BOTH_PARKS = "both";
 
+const LOOKS = ["1", "2", "3", "4", "5"] as const;
+const SHORT_NAMES: Record<string, string> = {
+  "adventure-world": "Adventure",
+  "disneyland-park": "Disneyland",
+};
+
 const STAR_LANDS_AFTER = 300;
+
+const publishBarHeight = publishHeight("--pinned-bar-height");
 
 type Starring = {
   justStarred: string | null;
@@ -89,6 +101,18 @@ export function RidesScreen() {
     const next = { ...view, ...change };
     setView(next);
     saveRidesView(next);
+  };
+  const [look, setLook] = useState<(typeof LOOKS)[number]>("3");
+  const openFilters = () => {
+    if (!list.current) return;
+    returnToStart(list.current);
+    const filter = list.current.querySelector<HTMLElement>("[aria-expanded]");
+    if (filter?.getAttribute("aria-expanded") === "false") filter.click();
+  };
+  const list = useRef<HTMLDivElement>(null);
+  const choosePark = (id: string) => {
+    flushSync(() => show({ parkId: id === BOTH_PARKS ? null : id }));
+    if (list.current) returnToStart(list.current);
   };
   const [justStarred, setJustStarred] = useState<string | null>(null);
   const starring: Starring = {
@@ -136,30 +160,55 @@ export function RidesScreen() {
   return (
     <>
       <PageTitle title="Rides" />
+      <div className="look-switcher">
+        <ToggleChoice
+          label="Look"
+          options={LOOKS.map((id) => ({ id, name: id }))}
+          value={look}
+          onChange={setLook}
+        />
+      </div>
       <PageBody>
         <div className="space-y-4 desk:mx-auto desk:max-w-[46rem] desk:space-y-6">
           {queues.status !== "unknown" && (
-            <TicketChoice
-              label="Park"
-              options={[
-                { id: BOTH_PARKS, name: "Both parks", icon: Sparkles },
-                ...snapshot.parks.map(({ id, name }) => ({
-                  id,
-                  ...(parkTickets.get(id) ?? { name, icon: Ticket }),
-                })),
-              ]}
-              value={parkId ?? BOTH_PARKS}
-              onChange={(id) => show({ parkId: id === BOTH_PARKS ? null : id })}
-            />
+            <div
+              ref={publishBarHeight}
+              data-look={look}
+              className="pinned-bar phone:-mt-2 phone:mb-2 [--solid-to:calc(100%-8px)]"
+            >
+              <TicketChoice
+                label="Park"
+                options={[
+                  {
+                    id: BOTH_PARKS,
+                    name: "Both parks",
+                    shortName: look === "5" ? "Both" : "Both parks",
+                    icon: Sparkles,
+                  },
+                  ...snapshot.parks.map(({ id, name }) => ({
+                    id,
+                    shortName: SHORT_NAMES[id] ?? name,
+                    ...(parkTickets.get(id) ?? { name, icon: Ticket }),
+                  })),
+                ]}
+                value={parkId ?? BOTH_PARKS}
+                onChange={choosePark}
+              />
+              {look === "5" && (
+                <PinnedFilterButton chosen={chosenFilters.length} onPress={openFilters} />
+              )}
+            </div>
           )}
-          <QueueTimes
-            live={live}
-            queues={queues}
-            night={night}
-            rides={rides.open}
-            starring={starring}
-            filtering={filtering}
-          />
+          <div ref={list} className="below-pinned-bar">
+            <QueueTimes
+              live={live}
+              queues={queues}
+              night={night}
+              rides={rides.open}
+              starring={starring}
+              filtering={filtering}
+            />
+          </div>
           {queues.status === "known" && (
             <>
               <NotOpen

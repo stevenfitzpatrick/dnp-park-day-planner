@@ -1,0 +1,199 @@
+.short-name,
+.pinned-filter {
+  display: none;
+}
+.look-switcher {
+  position: fixed;
+  right: 16px;
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 2px var(--color-accent),
+    0 8px 20px rgb(20 10 70 / 0.3);
+}
+.look-switcher [role="group"] {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.look-switcher button {
+  min-width: 44px;
+  padding-inline: 0;
+}
+
+@media (min-height: 35em) and (max-width: 47.99em) {
+  .pinned-bar[data-look] {
+    container-type: scroll-state;
+    background: none;
+    pointer-events: none;
+
+    & button {
+      pointer-events: auto;
+    }
+    & > div {
+      position: relative;
+    }
+  }
+
+  @container scroll-state(stuck: top) {
+    [data-look] > div::before {
+      position: absolute;
+      z-index: -1;
+      inset: -8px -16px auto;
+      height: 58px;
+      background: var(--color-paper);
+      box-shadow: 0 1px 0 var(--color-line);
+      content: "";
+    }
+    [data-look] .ticket-group {
+      flex-wrap: nowrap;
+      padding-bottom: 16px;
+    }
+    [data-look] .ticket {
+      min-height: 44px;
+      padding-block: 4px;
+    }
+    [data-look] .full-name {
+      display: none;
+    }
+    [data-look] .short-name {
+      display: inline;
+    }
+
+    [data-look]:not([data-look="1"]) .ticket {
+      flex: 1 1 auto;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+
+      &::before,
+      &::after {
+        border-radius: inherit;
+        mask: none;
+      }
+      &::before {
+        background: transparent;
+      }
+    }
+    [data-look]:not([data-look="1"]) .ticket-name {
+      flex: none;
+      padding: 0;
+      border: 0;
+    }
+
+    [data-look="2"] > div::before {
+      inset: -3px -2px auto;
+      height: 54px;
+      border: 1px solid var(--color-glass-edge);
+      border-radius: 999px;
+      background: var(--color-glass);
+      box-shadow: var(--shadow-glass);
+      backdrop-filter: blur(8px) saturate(180%);
+    }
+    [data-look="2"] .ticket-group {
+      gap: 2px;
+      padding-inline: 3px;
+      translate: 0 2px;
+    }
+
+    [data-look="3"] > div::before {
+      height: 56px;
+      background: var(--color-night);
+      box-shadow: 0 6px 14px rgb(20 10 70 / 0.18);
+    }
+    [data-look="3"] .ticket-group {
+      gap: 8px;
+      translate: 0 -5px;
+    }
+    [data-look="3"] .ticket:not([data-pressed]) {
+      color: #fff;
+
+      &::before {
+        background: rgb(255 255 255 / 0.14);
+      }
+    }
+    [data-look="3"] .ticket:focus-visible {
+      outline-color: var(--color-sun);
+    }
+
+    [data-look="4"] > div::before {
+      height: 48px;
+      background: var(--color-surface);
+      box-shadow:
+        0 1px 0 var(--color-line),
+        0 6px 14px rgb(20 10 70 / 0.1);
+    }
+    [data-look="4"] .ticket-group {
+      gap: 0;
+      margin-inline: -8px;
+      padding-bottom: 12px;
+      translate: 0 -8px;
+    }
+    [data-look="4"] .ticket {
+      min-height: 48px;
+      border-radius: 8px;
+      color: var(--color-muted);
+      outline-offset: -4px;
+
+      &[data-pressed] {
+        color: var(--color-accent);
+        font-weight: 700;
+      }
+      &::after {
+        inset: auto 0 0;
+        height: 3px;
+        border-radius: 0;
+        background: var(--color-accent);
+      }
+    }
+
+    [data-look="5"] > div:first-child {
+      margin-right: 92px;
+    }
+    [data-look="5"] > div:first-child::before {
+      right: -108px;
+    }
+    [data-look="5"] .ticket-group {
+      gap: 0;
+    }
+    [data-look="5"] .ticket-group::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 auto;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--color-line);
+      content: "";
+    }
+    [data-look="5"] .ticket {
+      border-radius: 14px;
+      padding-inline: 6px;
+
+      &::after {
+        inset: 3px;
+        border-radius: 11px;
+      }
+    }
+    [data-look="5"] .ticket-icon {
+      display: none;
+    }
+    [data-look="5"] .pinned-filter {
+      position: absolute;
+      top: 8px;
+      right: 16px;
+      display: grid;
+      place-items: center;
+      width: 84px;
+      height: 44px;
+      border: 1px solid var(--color-field);
+      border-radius: 999px;
+      background: var(--color-surface);
+      color: var(--color-accent);
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+  }
+}
