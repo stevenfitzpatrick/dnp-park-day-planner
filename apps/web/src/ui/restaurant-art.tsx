@@ -26,8 +26,16 @@ function SameSize({ children }: { children: ReactNode }) {
   return <span className="grid size-[36px] shrink-0 place-items-center">{children}</span>;
 }
 
-export function RestaurantBadge({ place: { id, name } }: { place: NamedPlace }) {
-  const badge = restaurantBadge(restaurantNameFor(id) ?? name);
+const badgeOf = ({ id, name }: NamedPlace) => restaurantBadge(restaurantNameFor(id) ?? name);
+
+export function MenuCrest({ place }: { place: NamedPlace }) {
+  const badge = badgeOf(place);
+  if (!badge) return null;
+  return <img src={badge} alt="" width={52} height={52} className="size-[52px] shrink-0" />;
+}
+
+export function RestaurantBadge({ place }: { place: NamedPlace }) {
+  const badge = badgeOf(place);
   if (!badge)
     return (
       <SameSize>

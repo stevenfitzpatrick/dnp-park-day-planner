@@ -1,0 +1,82 @@
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/source-serif-4/files/source-serif-4-latin-600-normal.woff2") format("woff2");
+}
+
+@utility restaurant-menu {
+  --color-surface: light-dark(#fdf7ea, #2b1218);
+  --color-paper: light-dark(#f8eeda, #381a22);
+  --color-ink: light-dark(#3b2320, #fbeee0);
+  --color-muted: light-dark(#7a5a50, #d8b9ad);
+  --color-title: light-dark(#8b1e3f, #f2b8a6);
+  --color-accent: light-dark(#8b1e3f, #f0c987);
+  --color-line: light-dark(#d9c3a0, #5e3440);
+  --color-star: light-dark(#86560f, #f0c987);
+
+  font-family: var(--font-menu);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  font-size-adjust: 0.475;
+  overflow-wrap: anywhere;
+
+  & :is(h2, h3, h4:not(.course-title)) {
+    font-family: var(--font-menu-title);
+    font-size-adjust: 0.514;
+    font-variant-numeric: lining-nums;
+  }
+}
+
+@utility set-menu-card {
+  padding: 1.5rem 1.25rem;
+  border: 1px solid var(--color-line);
+  outline: 1px solid var(--color-line);
+  outline-offset: -5px;
+  background: var(--color-paper);
+  text-align: center;
+}
+
+@utility course-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-star);
+  font-family: var(--font-menu);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@utility dish {
+  text-wrap: balance;
+
+  & + &::before {
+    display: block;
+    width: 4px;
+    height: 4px;
+    margin: 0.55em auto;
+    border-radius: 50%;
+    background: var(--color-line);
+    content: "";
+  }
+}

@@ -10,7 +10,6 @@ import {
   IceCreamCone,
   type LucideIcon,
   ShoppingBag,
-  Soup,
   Store,
   Utensils,
   X,
@@ -31,6 +30,7 @@ import {
   type TypeOnDay,
   villageOnDay,
 } from "../state/restaurants.ts";
+import { BuffetDish } from "../ui/buffet-icon.ts";
 import { FoldingList } from "../ui/controls.tsx";
 import { HotelBadge } from "../ui/hotel-art.tsx";
 import { Section } from "../ui/layout.tsx";
@@ -307,7 +307,7 @@ function Totals({ land }: { land: LandOnDay }) {
 
 const typeIcons: Record<RestaurantType, LucideIcon> = {
   table: ConciergeBell,
-  buffet: Soup,
+  buffet: BuffetDish,
   quick: ShoppingBag,
   lounge: Coffee,
   snacks: IceCreamCone,
