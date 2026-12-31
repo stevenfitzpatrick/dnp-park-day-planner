@@ -8,7 +8,8 @@ import {
   startSignIn,
   useRememberedAccount,
 } from "../state/account.ts";
-import { hasUnsentFavourites, useFavourites } from "../state/favourites.ts";
+import { useFavourites } from "../state/favourites.ts";
+import { useMyDay } from "../state/my-day.ts";
 import { useTrips } from "../state/trip-context.tsx";
 import { hasUnsent, libraryIn } from "../state/trip-store.ts";
 import { AccountButton, Button, ConfirmButton, notify, Panel } from "../ui/controls.tsx";
@@ -65,7 +66,9 @@ export function HeaderAccount() {
 
 export function SignedIn({ account, onDeleted }: { account: Account; onDeleted: () => void }) {
   const { state } = useTrips();
-  const isUnsent = hasUnsentFavourites(useFavourites()) || hasUnsent(state);
+  const favourites = useFavourites();
+  const day = useMyDay();
+  const isUnsent = favourites.hasUnsent || day.hasUnsent || hasUnsent(state);
   const [failed, setFailed] = useState<"sign-out" | "delete">();
   const [busy, setBusy] = useState(false);
   const leave = async () => {
@@ -96,7 +99,7 @@ export function SignedIn({ account, onDeleted }: { account: Account; onDeleted: 
         <ConfirmButton
           label="Sign out"
           title="Sign out and lose changes?"
-          description="Some changes haven't reached your account yet. Signing out takes your saved trips and favourites off this device, and those changes go with them."
+          description="Some changes haven't reached your account yet. Signing out takes your saved trips, favourites and days off this device, and those changes go with them."
           confirmLabel="Sign out"
           onConfirm={leave}
         />

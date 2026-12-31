@@ -1,5 +1,5 @@
 import { formatParisTime } from "@planner/planning-engine";
-import { RefreshCw } from "lucide-react";
+import { Check, RefreshCw } from "lucide-react";
 import type { RideIdea } from "../state/ride-idea.ts";
 import { Button } from "../ui/controls.tsx";
 import { RideDetails } from "./ride-details.tsx";
@@ -7,9 +7,11 @@ import { Wait } from "./wait.tsx";
 
 export function RideIdeaCard({
   idea: { ride, parkName, body, checkedAt, passOverNext },
+  onBeenOnIt,
   onShowAnother,
 }: {
   idea: RideIdea;
+  onBeenOnIt: () => void;
   onShowAnother: (passOver: string[]) => void;
 }) {
   return (
@@ -26,13 +28,16 @@ export function RideIdeaCard({
           <span className="tabular-nums">{formatParisTime(checkedAt)}</span>.
         </p>
       </div>
-      {passOverNext && (
-        <div className="grid content-center">
-          <Button variant="primary" onClick={() => onShowAnother(passOverNext)}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(max(7.5rem,40%),1fr))] content-center gap-2">
+        <Button variant="primary" onClick={onBeenOnIt}>
+          <Check aria-hidden="true" size={20} /> Been on it
+        </Button>
+        {passOverNext && (
+          <Button onClick={() => onShowAnother(passOverNext)}>
             <RefreshCw aria-hidden="true" size={20} /> Show another
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

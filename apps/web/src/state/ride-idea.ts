@@ -47,6 +47,7 @@ function toSnapshot(
   parks: Snapshot["parks"],
   now: Instant,
   passedOver: string[],
+  done: string[],
 ): Snapshot {
   const isOurs = ({ id, parkId }: Queue) =>
     usualQueueMinutes.has(id) && parks.some((park) => park.id === parkId);
@@ -85,7 +86,7 @@ function toSnapshot(
     party: [],
     commitments: [],
     completedCommitmentIds: [],
-    completedActivityIds: [],
+    completedActivityIds: done,
     skippedActivityIds: passedOver,
     weather: { status: "unknown" },
   };
@@ -97,13 +98,15 @@ export function rideIdea(
   hours: ParkHours,
   now: Instant,
   passedOver: string[],
+  /** Rides already done today, by the live feed's ids. */
+  done: string[] = [],
 ): RideIdea | null {
   if (queues.status !== "known") return null;
   const parks = openParks(hours, now);
-  const snapshot = toSnapshot(queues.rides, queues.checkedAt, parks, now, passedOver);
+  const snapshot = toSnapshot(queues.rides, queues.checkedAt, parks, now, passedOver, done);
   const result = recommend(snapshot, anyone);
   if (result.decision.kind !== "activity")
-    return passedOver.length > 0 ? rideIdea(queues, hours, now, []) : null;
+    return passedOver.length > 0 ? rideIdea(queues, hours, now, [], done) : null;
   const [{ activity }, ...others] = result.decision.ranked;
   const ride = queues.rides.find(({ id }) => id === activity.id);
   if (!ride) return null;

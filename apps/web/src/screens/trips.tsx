@@ -79,6 +79,17 @@ export function TripList({ onPress }: { onPress?: () => void }) {
   );
 }
 
+export function OtherTrips() {
+  const { state } = useTrips();
+  const saved = libraryIn(state)?.trips.length ?? 0;
+  if (saved + (state.local.stage === "own" ? 1 : 0) < 2) return null;
+  return (
+    <Section title="Your trips">
+      <TripList />
+    </Section>
+  );
+}
+
 export function AddTrip({ onPress }: { onPress?: () => void }) {
   const { state } = useTrips();
   const { account } = useRememberedAccount();

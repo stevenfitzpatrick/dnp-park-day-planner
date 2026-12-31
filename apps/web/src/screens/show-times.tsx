@@ -19,6 +19,7 @@ import { FoldingParts, TicketChoice } from "../ui/controls.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { Section } from "../ui/layout.tsx";
 import { parkTickets } from "../ui/park-tickets.ts";
+import { InYourDay } from "./day-adding.tsx";
 import { parks, useDay, useTodaysShows } from "./day-cards.tsx";
 
 const BOTH_PARKS = "both";
@@ -179,7 +180,7 @@ function Timetable({
   );
 }
 
-const shortName = (name: string) => name.replace(/ presented by .*$/, "");
+export const shortName = (name: string) => name.replace(/ presented by .*$/, "");
 
 function previewOf({ shows }: PartOfDay) {
   const names = shows
@@ -199,7 +200,7 @@ function ShowRow({
 }) {
   const about = showFacts(show.code)?.about;
   return (
-    <li className="grid grid-cols-[4.25rem_1fr] items-start gap-x-2 gap-y-1.5 border-line border-t py-3 first:border-t-0 @min-[38rem]:grid-cols-[5.5rem_1.2fr_1fr] @min-[38rem]:gap-x-3 @min-[38rem]:items-center">
+    <li className="grid grid-cols-[4.25rem_1fr_auto] items-start gap-x-2 gap-y-1.5 border-line border-t py-3 first:border-t-0 @min-[38rem]:grid-cols-[5.5rem_1.2fr_1fr_auto] @min-[38rem]:gap-x-3 @min-[38rem]:items-center">
       <div className="tabular-nums">
         <p className="font-bold text-xl leading-tight">{formatParisTime(show.next)}</p>
         {countdown}
@@ -208,6 +209,12 @@ function ShowRow({
         <Name show={show} />
         {about && <p className="text-sm">{about}</p>}
         <Place show={show} />
+      </div>
+      <div className="@min-[38rem]:order-last">
+        <InYourDay
+          thing={{ kind: "show", placeId: show.code, name: shortName(show.name) }}
+          when={{ startsAt: show.next }}
+        />
       </div>
       <div className="@max-[38rem]:col-start-2">
         <LaterTimes show={show} onceWords={onceWords} />

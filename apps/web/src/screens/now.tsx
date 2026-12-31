@@ -2,6 +2,7 @@ import {
   type Evaluation,
   explain,
   formatParisTime,
+  parisDate,
   type Recommendation,
   recommend,
 } from "@planner/planning-engine";
@@ -22,6 +23,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { useClosures } from "../state/closures.ts";
 import { UNKNOWN } from "../state/live-store.ts";
+import { doneRideIds, useMyDay } from "../state/my-day.ts";
 import { openingDay } from "../state/opening-weather.ts";
 import { parkHours } from "../state/park-hours.ts";
 import { queuesNow } from "../state/queues.ts";
@@ -33,7 +35,8 @@ import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section, Stack } from "../ui/layout.tsx";
 import { Countdown } from "./countdown.tsx";
-import { Bookings, ParkTimes } from "./day-cards.tsx";
+import { addToDay } from "./day-adding.tsx";
+import { ParkTimes } from "./day-cards.tsx";
 import { ExtraMagicCard, extraMagicWords } from "./extra-magic-card.tsx";
 import { OpeningWeather } from "./opening-weather.tsx";
 import { moodWords, ParkMoodList, QueueTimesLink, useResortState } from "./park-mood.tsx";
@@ -41,6 +44,7 @@ import { ParkVibes } from "./park-vibes.tsx";
 import { RideIdeaCard } from "./ride-idea-card.tsx";
 import { ShowTimes } from "./show-times.tsx";
 import { ParkToday } from "./trip/park-choice.tsx";
+import { YourDayInShort } from "./your-day.tsx";
 
 const answerCard =
   "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] border border-transparent bg-surface p-card shadow-scene desk:gap-x-12 desk:lg:grid-cols-[1fr_20rem]";
@@ -66,11 +70,12 @@ export function NowScreen() {
   const notices = resort.status === "normal" ? resort.notices : [];
 
   const hasTrip = trip.stage === "own";
+  const doneToday = doneRideIds(useMyDay().entries, parisDate(now));
   const [passedOver, setPassedOver] = useState<string[]>([]);
   const hours = useSyncExternalStore(parkHours.subscribe, parkHours.current);
   const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
   const queues = queuesNow(live, Date.parse(now));
-  const idea = hasTrip ? null : rideIdea(queues, hours, now, passedOver);
+  const idea = hasTrip ? null : rideIdea(queues, hours, now, passedOver, doneToday);
   const findingIdea =
     !hasTrip && (resort.status === "checking" || (!closed && queues.status === "checking"));
   const closures = useClosures(ridesMayBeOpen ? queues : UNKNOWN, now);
@@ -161,6 +166,9 @@ export function NowScreen() {
               )}
               <RideIdeaCard
                 idea={idea}
+                onBeenOnIt={act(() =>
+                  addToDay({ kind: "ride", placeId: idea.ride.id, name: idea.ride.name }, "now"),
+                )}
                 onShowAnother={(passOver) => act(() => setPassedOver(passOver))()}
               />
             </section>
@@ -282,6 +290,7 @@ export function NowScreen() {
             </section>
           )}
 
+          <YourDayInShort />
           {ridesMayBeOpen && <ParkVibes queues={queues} closures={closures.byPark} now={now} />}
           <div className={closuresSettled ? "" : "settling [--settle-after:4s]"}>
             <Stack>
@@ -318,7 +327,6 @@ export function NowScreen() {
                 {hasTrip ? "The rest of your day" : "Today in the parks"}
               </SparkleHeading>
               <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6 desk:lg:grid-cols-3">
-                {hasTrip && <Bookings />}
                 <ParkTimes />
                 <ShowTimes />
               </div>

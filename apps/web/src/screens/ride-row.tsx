@@ -6,7 +6,8 @@ import { ROOM_FOR_CLOSING_TIME } from "./ride-details.tsx";
 export const rideRow = {
   row: "relative flex flex-wrap items-start justify-end gap-x-2 border-line border-t py-3.5 first:border-t-0",
   name: "min-w-0 flex-1 basis-[6rem]",
-  aside: "flex max-w-full items-center gap-1",
+  aside:
+    "flex max-w-full items-center justify-end gap-1 max-[379px]:max-w-[6.5rem] max-[379px]:flex-wrap",
   details: "basis-full pt-1.5",
 };
 
@@ -70,6 +71,9 @@ function LoadingRows({ count }: { count: number }) {
             <span className="skeleton-block h-[40px] w-[76px] rounded-xl" />
             <span className="grid size-[44px] place-items-center">
               <span className="skeleton-block size-[24px] rounded-full" />
+            </span>
+            <span className="grid size-[44px] place-items-center">
+              <span className="skeleton-block size-[32px] rounded-full" />
             </span>
           </div>
           <div className={`${rideRow.details} flex flex-wrap gap-x-4 gap-y-1 text-sm`}>
