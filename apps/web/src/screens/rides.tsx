@@ -21,7 +21,6 @@ import type { Night } from "../state/overnight.ts";
 import {
   type ArrangedRide,
   arrangeRides,
-  keepOrder,
   MEDIUM_WAIT_UP_TO,
   type Queue,
   type QueuesNow,
@@ -30,7 +29,6 @@ import {
 import { type ResortLive, resortLive } from "../state/resort-live.ts";
 import { passesFilters, type RideFilterId, rideFilters } from "../state/ride-filters.ts";
 import { loadRidesView, type RidesView, saveRidesView } from "../state/rides-view.ts";
-import { useSteadyReading } from "../state/steady-reading.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import {
   FavouriteToggle,
@@ -77,19 +75,19 @@ const focusStar = (id: string) =>
 const focusedRide = () =>
   document.activeElement?.closest<HTMLElement>("[data-glide]")?.dataset.glide;
 
-function slideOpenedRides(rideIds: string[], sort: () => void) {
-  const focused = focusedRide();
-  const rearrange = () => {
-    flushSync(sort);
-    if (focused && focusedRide() !== focused) focusStar(focused);
-  };
-  glide(rearrange, { leads: rideIds, delay: 0 });
-}
+const subscribeSliding = (render: () => void) =>
+  resortLive.subscribe(() => {
+    const focused = focusedRide();
+    glide(() => {
+      flushSync(render);
+      if (focused && focusedRide() !== focused) focusStar(focused);
+    });
+  });
 
 export function RidesScreen() {
   const { snapshot } = useTrip();
   const { rideIds: favouriteIds } = useFavourites();
-  const { live, queues, night } = useLiveQueues();
+  const { live, queues, night } = useLiveQueues(subscribeSliding);
   const [view, setView] = useState(loadRidesView);
   const parkId = snapshot.parks.some(({ id }) => id === view.parkId) ? view.parkId : null;
   const chosenFilters = view.filters;
@@ -98,7 +96,6 @@ export function RidesScreen() {
     setView(next);
     saveRidesView(next);
   };
-  const [sortedBy, sortBy] = useSteadyReading(live, slideOpenedRides);
   const [justStarred, setJustStarred] = useState<string | null>(null);
   const starring: Starring = {
     justStarred,
@@ -111,7 +108,7 @@ export function RidesScreen() {
         });
         focusStar(id);
       };
-      glide(rearrange, { leads: [id], delay: isFavourite ? STAR_LANDS_AFTER : 0 });
+      glide(rearrange, { lead: id, delay: isFavourite ? STAR_LANDS_AFTER : 0 });
     },
   };
   const arrange = (reading: Queue[]) =>
@@ -142,11 +139,6 @@ export function RidesScreen() {
         filters: [...chosenFilters.filter((other) => other !== id), ...(isOn ? [id] : [])],
       }),
   };
-  const open = keepOrder(
-    rides.open,
-    arrange(sortedBy.status === "known" ? sortedBy.queues.rides : []).open,
-  );
-  const isSorted = open.every(({ id }, place) => id === rides.open[place]?.id);
   return (
     <>
       <PageTitle title="Rides" />
@@ -170,9 +162,7 @@ export function RidesScreen() {
             live={live}
             queues={queues}
             night={night}
-            rides={open}
-            isSorted={isSorted}
-            onRefreshed={sortBy}
+            rides={rides.open}
             starring={starring}
             filtering={filtering}
           />
@@ -228,8 +218,6 @@ function QueueTimes({
   queues,
   night,
   rides,
-  isSorted,
-  onRefreshed,
   starring,
   filtering,
 }: {
@@ -237,8 +225,6 @@ function QueueTimes({
   queues: QueuesNow;
   night: Night | null;
   rides: ArrangedRide[];
-  isSorted: boolean;
-  onRefreshed: (reading: ResortLive) => void;
   starring: Starring;
   filtering: Filtering;
 }) {
@@ -250,7 +236,6 @@ function QueueTimes({
     setRefreshing(true);
     const outcome = await resortLive.refreshNow();
     setResult({ outcome, seen: resortLive.current() });
-    onRefreshed(resortLive.current());
     setRefreshing(false);
   };
   const matches = filtering.chosen.length > 0 && queues.status === "known" && !night;
@@ -296,7 +281,6 @@ function QueueTimes({
             <OpenRides
               rides={rides}
               checkedAt={queues.checkedAt}
-              isSorted={isSorted}
               starring={starring}
               chosenFilters={filtering.chosen}
             />
@@ -360,13 +344,11 @@ function ClosedForTheNight({
 function OpenRides({
   rides,
   checkedAt,
-  isSorted,
   starring,
   chosenFilters,
 }: {
   rides: ArrangedRide[];
   checkedAt: number;
-  isSorted: boolean;
   starring: Starring;
   chosenFilters: RideFilterId[];
 }) {
@@ -377,10 +359,7 @@ function OpenRides({
   return (
     <div className="arrives space-y-2">
       <p className="text-muted text-sm">
-        {isSorted
-          ? "Open rides, shortest queue first."
-          : "New waits are in. Refresh to sort again."}{" "}
-        Checked at{" "}
+        Open rides, shortest queue first. Checked at{" "}
         <span className="tabular-nums">{formatParisTime(new Date(checkedAt).toISOString())}</span>.
       </p>
       {showSingleRider && rides.length > 0 && (
