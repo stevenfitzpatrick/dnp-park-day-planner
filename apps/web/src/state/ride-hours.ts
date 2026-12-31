@@ -22,13 +22,13 @@ const openPeriodSchema = z
   .refine(({ openingTime, closingTime }) => toMs(openingTime) < toMs(closingTime))
   .transform(({ openingTime, closingTime }) => ({ opensAt: openingTime, closesAt: closingTime }));
 
+export const readOpenPeriods = (listed: { type: string }[]): OpenPeriod[] | undefined =>
+  z.array(openPeriodSchema).safeParse(listed.filter(({ type }) => type === "OPERATING")).data;
+
 export function parseRideHours(body: unknown, now: number): KnownHours | Unknown {
   const feed = scheduleSchema.safeParse(body);
-  if (!feed.success) return UNKNOWN;
-  const periods = z
-    .array(openPeriodSchema)
-    .safeParse(feed.data.schedule.filter(({ type }) => type === "OPERATING"));
-  return periods.success ? { status: "known", periods: periods.data, measuredAt: now } : UNKNOWN;
+  const periods = feed.success ? readOpenPeriods(feed.data.schedule) : undefined;
+  return periods ? { status: "known", periods, measuredAt: now } : UNKNOWN;
 }
 
 export const CHECKING_CLOSING_TIME = "Checking closing time";

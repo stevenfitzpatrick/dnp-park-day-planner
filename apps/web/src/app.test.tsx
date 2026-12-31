@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { App } from "./app.tsx";
+import { App, everyScreenReady } from "./app.tsx";
 import { forgetAccount } from "./state/account.ts";
 import { favourites } from "./state/favourites.ts";
 import { homeScreen } from "./state/home-screen.ts";
@@ -11,7 +11,8 @@ import { resortLive } from "./state/resort-live.ts";
 import { loadTrip, saveTrip } from "./state/storage.ts";
 import { newTrip, sampleTrip } from "./state/trip.ts";
 
-beforeAll(() => {
+beforeAll(async () => {
+  await everyScreenReady();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 
@@ -1102,6 +1103,37 @@ describe("Today", () => {
       "target",
       "_blank",
     );
+    vi.useRealTimers();
+  });
+});
+
+describe("Restaurants from the live feed", () => {
+  it("asks for no restaurant's own hours when the live feed has them", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 9, 11, 0), toFake: ["Date"] });
+    const caseys = {
+      id: "d5c26c67-691b-4250-985f-fdda5e5ac233",
+      name: "Example Corner",
+      entityType: "RESTAURANT",
+      parentId: "dae968d5-630d-4719-8b06-3d107e944401",
+    };
+    const today = {
+      type: "OPERATING",
+      startTime: "2030-01-09T11:00:00+01:00",
+      endTime: "2030-01-09T21:00:00+01:00",
+    };
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      return Response.json({
+        children: [caseys],
+        liveData: [{ ...caseys, status: "OPERATING", operatingHours: [today] }],
+      });
+    });
+    open("/today");
+    expect(
+      await screen.findByRole("button", { name: "Main Street, U.S.A. 1 open" }),
+    ).toBeInTheDocument();
+    expect(asked.filter((url) => url.includes(caseys.id))).toEqual([]);
     vi.useRealTimers();
   });
 });

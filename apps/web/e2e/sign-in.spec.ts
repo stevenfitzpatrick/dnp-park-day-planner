@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, openSignIn, signInAs } from "./accounts.ts";
+import { expectAccessible, invitePerson, openSignIn, signInAs } from "./accounts.ts";
 
 test.use({ serviceWorkers: "allow", contextOptions: { reducedMotion: "reduce" } });
 
@@ -65,4 +65,39 @@ test("signing in from the header returns to the same screen and says so", async 
   await page.reload();
   await expect(page.getByRole("button", { name: /Your account/ })).toBeVisible();
   await expect(notice).toHaveCount(0);
+});
+
+test("someone can delete their account, and needs a new invite to return", async ({
+  browser,
+  page,
+}) => {
+  const email = await invitePerson(await (await browser.newContext()).newPage());
+  await openSignIn(page, [email]);
+  await signInAs(page, email);
+  const account = page.getByRole("button", { name: /Your account/ });
+  await account.click();
+  const remove = page.getByRole("button", { name: "Delete my account" });
+  await remove.click();
+  await expect(page.getByRole("alertdialog", { name: "Delete your account?" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(remove).toBeFocused();
+
+  await page.context().setOffline(true);
+  await remove.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByText("We couldn't delete your account.")).toBeVisible();
+  await page.context().setOffline(false);
+
+  await remove.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByText("Your account is deleted", { exact: true })).toBeVisible();
+  await expect(account).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
+
+  await page.goto("/sign-in");
+  await signInAs(page, email);
+  await expect(
+    page.getByRole("heading", { name: "This Google account hasn't been invited" }),
+  ).toBeVisible();
 });

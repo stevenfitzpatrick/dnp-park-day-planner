@@ -39,6 +39,10 @@ export function AboutScreen() {
                 them with your account, so they follow you to your other devices.
               </p>
               <p>
+                You can delete your account from the account button at the top. That removes your
+                name, email address, saved trips and favourites from our database.
+              </p>
+              <p>
                 We looked up the height limits by hand and mostly from fan guides, because Disney's
                 own ride pages could not be read. Whether a ride is family friendly or a thrill ride
                 is our own judgement.

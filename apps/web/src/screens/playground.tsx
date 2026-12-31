@@ -7,7 +7,8 @@ import {
 import { Fragment, useState } from "react";
 import type { Trip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { Button, NumberField, SelectField, SwitchField, TimeField } from "../ui/controls.tsx";
+import { Button, SelectField, SwitchField } from "../ui/controls.tsx";
+import { NumberField, TimeField } from "../ui/date-and-number-fields.tsx";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 

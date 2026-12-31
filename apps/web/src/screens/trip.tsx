@@ -1,11 +1,13 @@
 import { Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
 import { useRememberedAccount } from "../state/account.ts";
 import { useToday } from "../state/clock.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
 import { libraryIn, openSaved } from "../state/trip-store.ts";
 import { Button, ConfirmButton } from "../ui/controls.tsx";
+import { focusPageHeading } from "../ui/focus.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Section, Stack } from "../ui/layout.tsx";
 import { Invitations } from "./invitations.tsx";
@@ -80,7 +82,16 @@ function NoTrip() {
           <Button variant="primary" onClick={ask}>
             Carry on
           </Button>
-          <Button onClick={() => dispatch({ type: "remove-trip" })}>Don't add it</Button>
+          <ConfirmButton
+            label="Don't add it"
+            title="Stop adding this trip?"
+            description="The dates and answers you've given so far are removed from this device. This can't be undone."
+            confirmLabel="Remove it"
+            onConfirm={() => {
+              flushSync(() => dispatch({ type: "remove-trip" }));
+              focusPageHeading();
+            }}
+          />
         </div>
       </Section>
     );
@@ -114,7 +125,9 @@ function TripEditor() {
   const [failed, setFailed] = useState(false);
   const remove = async () => {
     setBookingDraft(null);
-    setFailed(!(await store.deleteOpen()));
+    const isDeleted = await store.deleteOpen();
+    flushSync(() => setFailed(!isDeleted));
+    if (isDeleted) focusPageHeading();
   };
   return (
     <>

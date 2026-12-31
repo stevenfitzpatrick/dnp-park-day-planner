@@ -69,6 +69,25 @@ test("the favourites and tickets are accessible in light and dark mode", async (
   await expect(page.getByText("No rides are reported open right now.")).toBeVisible();
 });
 
+test("Rides keeps the chosen park and filters while you look elsewhere", async ({ page }) => {
+  await page.context().route(/^https:/, (route) => route.abort());
+  await showRides(page);
+  const park = page.getByRole("button", { name: "Disneyland", exact: true });
+  const filter = page.getByRole("button", { name: /^Filter/ });
+  await park.click();
+  await filter.click();
+  await page.getByRole("switch", { name: /^Premier Access/ }).click();
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("link", { name: "Now" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Rides" })).toHaveCount(0);
+  await main.getByRole("link", { name: "Rides" }).click();
+  await expect(filter).toHaveText("Filter (1)");
+  await expect(park).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(filter).toHaveText("Filter (1)");
+  await expect(park).toHaveAttribute("aria-pressed", "true");
+});
+
 test("the filter count keeps the heading on one line at 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await showRides(page);

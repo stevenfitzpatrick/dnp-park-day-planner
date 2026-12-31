@@ -32,7 +32,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
 - [x] A picture and small badge for each Disney hotel, in the hotel list and on the Trip screen
 - [x] Save trips to an account, open them on any device, and combine edits made without signal
 - [x] Share a trip from the Trip screen
-- [ ] Invite other families, with a privacy page and account deletion first
+- [x] Delete your own account from the account menu
+- [ ] Invite other families, with a privacy page first
 - [ ] Use arrival, leaving and breakfast answers when planning a day
 - [x] Install on a phone, with an "Add to home screen" button
 - [x] Opens without signal, with the saved trip and bookings. Live waits, hours and weather show as

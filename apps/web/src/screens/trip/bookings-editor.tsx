@@ -19,14 +19,8 @@ import {
 } from "../../data/places.ts";
 import type { Booking } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
-import {
-  Button,
-  ConfirmButton,
-  NumberField,
-  SelectField,
-  TextField,
-  TimeField,
-} from "../../ui/controls.tsx";
+import { Button, ConfirmButton, SelectField, TextField } from "../../ui/controls.tsx";
+import { NumberField, TimeField } from "../../ui/date-and-number-fields.tsx";
 import { focusFirstError, focusOnMount } from "../../ui/focus.ts";
 import { Badge } from "../../ui/layout.tsx";
 import { BookingPlaceBadge } from "../../ui/restaurant-art.tsx";

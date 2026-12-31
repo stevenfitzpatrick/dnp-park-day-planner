@@ -1,10 +1,17 @@
 import { UserRound } from "lucide-react";
-import { useState } from "react";
-import { type Account, signOut, startSignIn, useRememberedAccount } from "../state/account.ts";
+import { type ReactNode, useState } from "react";
+import { flushSync } from "react-dom";
+import {
+  type Account,
+  deleteAccount,
+  signOut,
+  startSignIn,
+  useRememberedAccount,
+} from "../state/account.ts";
 import { hasUnsentFavourites, useFavourites } from "../state/favourites.ts";
 import { useTrips } from "../state/trip-context.tsx";
 import { hasUnsent, libraryIn } from "../state/trip-store.ts";
-import { AccountButton, Button, ConfirmButton, Panel } from "../ui/controls.tsx";
+import { AccountButton, Button, ConfirmButton, notify, Panel } from "../ui/controls.tsx";
 import { GoogleMark } from "../ui/google-mark.tsx";
 import { AddTrip, SaveOffer, TripList } from "./trips.tsx";
 
@@ -42,7 +49,7 @@ export function HeaderAccount() {
             <TripList onPress={close} />
             <SaveOffer />
             <AddTrip onPress={close} />
-            <SignedIn account={account} />
+            <SignedIn account={account} onDeleted={close} />
           </div>
         ) : (
           <div className="space-y-3">
@@ -56,16 +63,28 @@ export function HeaderAccount() {
   );
 }
 
-export function SignedIn({ account }: { account: Account }) {
+export function SignedIn({ account, onDeleted }: { account: Account; onDeleted: () => void }) {
   const { state } = useTrips();
   const isUnsent = hasUnsentFavourites(useFavourites()) || hasUnsent(state);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"sign-out" | "delete">();
   const [busy, setBusy] = useState(false);
   const leave = async () => {
     if (busy) return;
     setBusy(true);
-    setFailed(!(await signOut()));
+    setFailed((await signOut()) ? undefined : "sign-out");
     setBusy(false);
+  };
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    const isDeleted = await deleteAccount();
+    flushSync(() => {
+      setFailed(isDeleted ? undefined : "delete");
+      setBusy(false);
+    });
+    if (!isDeleted) return;
+    notify("success", "Your account is deleted", "Your saved trips and favourites went with it.");
+    onDeleted();
   };
   return (
     <div className="space-y-3">
@@ -84,7 +103,17 @@ export function SignedIn({ account }: { account: Account }) {
       ) : (
         <Button onClick={leave}>{busy ? "Signing out…" : "Sign out"}</Button>
       )}
-      <Problem>{failed && "We couldn't sign you out. Check your signal and try again."}</Problem>
+      <ConfirmButton
+        label="Delete my account"
+        title="Delete your account?"
+        description={`Your account, saved trips and favourites are deleted for good. Anyone you share a trip with loses it too. Sign out on your other devices first, because they keep their own copy. ${account.isAppOwner ? "" : "To come back you'd need a new invite. "}This can't be undone.`}
+        confirmLabel="Delete my account"
+        onConfirm={remove}
+      />
+      <Problem>
+        {failed === "sign-out" && "We couldn't sign you out. Check your signal and try again."}
+        {failed === "delete" && "We couldn't delete your account. Check your signal and try again."}
+      </Problem>
     </div>
   );
 }
@@ -127,7 +156,7 @@ export function SignInWithGoogle() {
   );
 }
 
-function Problem({ children }: { children: string | false }) {
+function Problem({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="font-semibold text-bad empty:hidden">
       {children}
