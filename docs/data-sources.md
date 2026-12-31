@@ -212,8 +212,11 @@ queues during a real Extra Magic Time.**
 
 - The park schedule lists it as `EXTRA_HOURS`. No entry means no display.
 - Nothing in the feed lists the early rides. We read each ride's own hours, about 40 requests, only while
-  the display is showing. A ride counts as early if its hours start before Extra Magic Time ends. That
-  gave 13 rides for the next day: 5 in Disneyland Park and 8 in Disney Adventure World.
+  the display is showing. The day's answers are kept in that visitor's browser, so opening the app again
+  that day asks only for rides that could not be checked. The next day's answers replace them. A change
+  made after the first check shows the next day, but the live queues still decide what is open.
+- A ride counts as early if its hours start before Extra Magic Time ends. That gave 13 rides for the
+  next day: 5 in Disneyland Park and 8 in Disney Adventure World.
 - Once it has started, the live queues decide what is open. A listed ride that is not running says so,
   and a ride reported open is shown even if it was not listed.
 - Main Street Vehicles are left out. They were listed from 08:00, but they are not a queue to plan for.
