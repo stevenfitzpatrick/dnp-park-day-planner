@@ -8,6 +8,7 @@
 @import "./tickets.css";
 @import "./skeleton.css";
 @import "./star-switch.css";
+@import "./click-effects.css";
 
 /* Screens use these names, never raw colours, each with its light and dark value. */
 @theme {
@@ -1691,20 +1692,6 @@
   }
   button:not(:disabled) {
     cursor: pointer;
-  }
-  :is(button:not(:disabled), [role="option"], [role="gridcell"]) {
-    transition:
-      scale 180ms ease-out,
-      opacity 180ms ease-out;
-
-    &:active {
-      opacity: 0.7;
-      transition-duration: 40ms;
-
-      @media (prefers-reduced-motion: no-preference) {
-        scale: 0.96;
-      }
-    }
   }
 }
 

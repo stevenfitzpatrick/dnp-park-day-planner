@@ -14,6 +14,7 @@ import { focusPageHeading } from "../ui/focus.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { HeaderAccount } from "./account.tsx";
+import { ClickEffectSwitcher } from "./click-effect-switcher.tsx";
 import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { SetupHeader } from "./setup-header.tsx";
@@ -64,6 +65,7 @@ export function Shell() {
       <main id="main" tabIndex={-1} className="relative isolate flex-1 outline-none">
         <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
       </main>
+      <ClickEffectSwitcher />
       <Notices />
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
     </div>
