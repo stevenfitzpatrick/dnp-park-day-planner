@@ -64,30 +64,26 @@ export function HeaderAccount() {
   );
 }
 
+const cannotSignOut = "We couldn't sign you out. Check your signal and try again.";
+
 export function SignedIn({ account, onDeleted }: { account: Account; onDeleted: () => void }) {
   const { state } = useTrips();
   const favourites = useFavourites();
   const day = useMyDay();
   const isUnsent = favourites.hasUnsent || day.hasUnsent || hasUnsent(state);
-  const [failed, setFailed] = useState<"sign-out" | "delete">();
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const leave = async () => {
     if (busy) return;
     setBusy(true);
-    setFailed((await signOut()) ? undefined : "sign-out");
+    setFailed(!(await signOut()));
     setBusy(false);
   };
   const remove = async () => {
-    if (busy) return;
-    setBusy(true);
-    const isDeleted = await deleteAccount();
-    flushSync(() => {
-      setFailed(isDeleted ? undefined : "delete");
-      setBusy(false);
-    });
-    if (!isDeleted) return;
+    if (!(await deleteAccount())) return false;
+    flushSync(onDeleted);
     notify("success", "Your account is deleted", "Your saved trips and favourites went with it.");
-    onDeleted();
+    return true;
   };
   return (
     <div className="space-y-3">
@@ -101,7 +97,9 @@ export function SignedIn({ account, onDeleted }: { account: Account; onDeleted: 
           title="Sign out and lose changes?"
           description="Some changes haven't reached your account yet. Signing out takes your saved trips, favourites and days off this device, and those changes go with them."
           confirmLabel="Sign out"
-          onConfirm={leave}
+          workingLabel="Signing out…"
+          problem={cannotSignOut}
+          onConfirm={signOut}
         />
       ) : (
         <Button onClick={leave}>{busy ? "Signing out…" : "Sign out"}</Button>
@@ -111,12 +109,11 @@ export function SignedIn({ account, onDeleted }: { account: Account; onDeleted: 
         title="Delete your account?"
         description={`Your account, saved trips and favourites are deleted for good. Anyone you share a trip with loses it too. Sign out on your other devices first, because they keep their own copy. ${account.isAppOwner ? "" : "To come back you'd need a new invite. "}This can't be undone.`}
         confirmLabel="Delete my account"
+        workingLabel="Deleting…"
+        problem="We couldn't delete your account. Check your signal and try again."
         onConfirm={remove}
       />
-      <Problem>
-        {failed === "sign-out" && "We couldn't sign you out. Check your signal and try again."}
-        {failed === "delete" && "We couldn't delete your account. Check your signal and try again."}
-      </Problem>
+      <Problem>{failed && cannotSignOut}</Problem>
     </div>
   );
 }

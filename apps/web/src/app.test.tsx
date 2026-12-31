@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { App, everyScreenReady } from "./app.tsx";
-import { addToDay } from "./screens/day-adding.tsx";
+import { AddSuggested, addToDay } from "./screens/day-adding.tsx";
 import { forgetAccount } from "./state/account.ts";
 import { favourites } from "./state/favourites.ts";
 import { homeScreen } from "./state/home-screen.ts";
@@ -11,6 +11,7 @@ import { PARK_HOURS_URL } from "./state/park-hours.ts";
 import { resortLive } from "./state/resort-live.ts";
 import { loadTrip, rememberAskedToStartTrip, saveTrip } from "./state/storage.ts";
 import { newTrip, sampleTrip } from "./state/trip.ts";
+import { TripProvider } from "./state/trip-context.tsx";
 
 beforeAll(async () => {
   await everyScreenReady();
@@ -458,9 +459,9 @@ describe("Your day", () => {
   it("takes something typed in, and undoes a removal", async () => {
     const user = open("/today");
     await user.click((await card()).getByRole("button", { name: "Add something" }));
-    const search = await screen.findByRole("searchbox", { hidden: true });
+    const search = await screen.findByRole("combobox", { hidden: true });
     await user.type(search, "Hot chocolate");
-    await user.click(screen.getByRole("button", { name: /^Add “Hot chocolate”/, hidden: true }));
+    await user.keyboard("{Enter}");
     expect(await screen.findByText("Added to your day at 16:00")).toBeVisible();
     await user.click((await card()).getByRole("button", { name: /^16:00Hot chocolate/ }));
     await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));
@@ -509,6 +510,27 @@ describe("Your day", () => {
     expect((await card()).getByText("Nothing here yet")).toBeVisible();
     await user.click(screen.getByRole("link", { name: "Trip" }));
     expect(await screen.findByRole("button", { name: /^Annette's Diner Planned/ })).toBeVisible();
+  });
+
+  it("takes a suggestion for today without asking, even when the trip is later", async () => {
+    saveTrip({
+      ...sampleTrip,
+      plan: { ...sampleTrip.plan, dates: { first: "2030-07-08", last: "2030-07-09" } },
+    });
+    const onAdded = vi.fn();
+    render(
+      <TripProvider>
+        <AddSuggested thing={DUMBO} when={{ someTimeOn: "2030-07-05" }} onAdded={onAdded}>
+          Let's go
+        </AddSuggested>
+      </TripProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Let's go" }));
+    expect(onAdded).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+    cleanup();
+    open("/today");
+    expect((await card()).getByRole("button", { name: /Dumbo/ })).toBeVisible();
   });
 
   it("offers to plan it instead, for someone who isn't there yet", async () => {

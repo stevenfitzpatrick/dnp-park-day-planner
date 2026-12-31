@@ -84,11 +84,10 @@ test("someone can delete their account, and needs a new invite to return", async
   await page.context().setOffline(true);
   await remove.click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete my account" }).click();
-  await expect(page.getByText("We couldn't delete your account.")).toBeVisible();
+  await expect(
+    page.getByRole("alertdialog").getByText("We couldn't delete your account."),
+  ).toBeVisible();
   await page.context().setOffline(false);
-  await expect(page.getByRole("alertdialog")).toBeHidden();
-
-  await remove.click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByText("Your account is deleted", { exact: true })).toBeVisible();
   await expect(account).toHaveCount(0);
