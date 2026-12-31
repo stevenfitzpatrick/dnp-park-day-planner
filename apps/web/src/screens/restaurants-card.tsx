@@ -134,7 +134,7 @@ const hotelSections = hotelsByType.map(({ hotel, count, types }) => ({
 
 function InTheHotels() {
   return (
-    <div className="hotel-box mt-4 rounded-2xl border border-line bg-paper px-2">
+    <div className="mt-4 rounded-2xl border border-line bg-paper px-2">
       <FoldingList
         label="Disney hotels"
         startOpen={false}

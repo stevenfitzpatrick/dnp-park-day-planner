@@ -11,7 +11,6 @@ import { welcomeBack } from "./screens/welcome-back.ts";
 import { homeScreen } from "./state/home-screen.ts";
 import { saveAppOnDevice } from "./state/saved-app.ts";
 import { theme } from "./state/theme.ts";
-import { clickEffects } from "./ui/click-effects.ts";
 import { firstFont } from "./ui/first-font.ts";
 import { letTapsThroughTransitions } from "./ui/tap-through.ts";
 import "./styles.css";
@@ -23,7 +22,6 @@ if (!root) throw new Error("Missing #root");
 theme.restore();
 homeScreen.listen();
 letTapsThroughTransitions();
-clickEffects.listen();
 void welcomeBack();
 const router = createBrowserRouter([
   {
