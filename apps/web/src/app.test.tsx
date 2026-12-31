@@ -711,7 +711,7 @@ describe("A saved trip", () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 2, 1, 12), toFake: ["Date"] });
     saveTrip(ownTrip);
     open("/trip");
-    expect(screen.getByText("8 sleeps until the magic begins!")).toBeVisible();
+    expect(screen.getByText("8 sleeps to go")).toBeVisible();
     expect(screen.getByText("Saved on this device only.")).toBeVisible();
     vi.useRealTimers();
   });

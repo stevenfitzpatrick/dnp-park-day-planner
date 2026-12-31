@@ -13,6 +13,7 @@ import { Section } from "../ui/layout.tsx";
 import { Invitations } from "./invitations.tsx";
 import { ShareTrip } from "./share-trip.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
+import { SleepsToGo } from "./trip/sleeps-to-go.tsx";
 import { tripCheer } from "./trip/trip-cheer.ts";
 import { TripSummary } from "./trip/trip-summary.tsx";
 import { TripWeather } from "./trip/trip-weather.tsx";
@@ -47,6 +48,7 @@ export function TripScreen() {
       >
         {hasTrip ? <TripCheer /> : "Your dates, group and bookings."}
       </PageTitle>
+      {hasTrip && <SleepsToGo />}
       <PageBody>
         <Invitations />
         <LostTrip />
@@ -70,12 +72,13 @@ function TripCheer() {
   const { dates } = useTrip().trip.plan;
   const today = useToday();
   const notice = useSaveNotice();
+  const cheer = dates && tripCheer(dates, today);
   return (
     <>
-      {dates && (
+      {cheer && (
         <span className="flex items-start gap-2 font-semibold text-lg desk:text-2xl">
           <Sparkles aria-hidden="true" className="mt-0.5 shrink-0 text-sun" />
-          {tripCheer(dates, today)}
+          {cheer}
         </span>
       )}
       <span role="status" className="block text-sm">
