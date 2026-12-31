@@ -550,6 +550,9 @@ describe("A saved trip", () => {
     expect(main.getByText("Breakfast not added")).toBeVisible();
     expect(main.getByText("Example lunch")).toBeVisible();
     expect(main.getByText("Outside your trip dates")).toBeVisible();
+    expect(
+      main.getAllByRole("button", { name: /^Add to/ }).map((button) => button.ariaLabel),
+    ).toEqual(["Add to Sat 9 March", "Add to Sun 10 March"]);
     expect(main.queryAllByRole("textbox")).toHaveLength(0);
     expect(main.queryAllByRole("switch")).toHaveLength(0);
 
