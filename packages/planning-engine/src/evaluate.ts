@@ -135,13 +135,14 @@ export function evaluateActivity(
   }
 
   let timing: Timing | null = null;
-  if ((walk !== null || here === null) && park?.hours && (!nextCommitment || onward !== null)) {
+  const isOnwardSettled = !nextCommitment || onward !== null || here === null;
+  if ((walk !== null || here === null) && park?.hours && isOnwardSettled) {
     // With anything unknown this is the best possible case, used only to reject what cannot fit.
     const candidate = calculateTiming(
       snapshot.now,
       { walk: walk ?? 0, wait: wait ?? 0, duration: duration ?? 0, onward: onward ?? 0 },
       park.hours.opensAt,
-      nextCommitment,
+      onward === null ? null : nextCommitment,
     );
     if (toMs(candidate.finishAt) > toMs(park.hours.closesAt))
       reject("outside-park-hours", "Would finish after the park closes");

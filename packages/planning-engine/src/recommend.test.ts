@@ -408,6 +408,18 @@ describe("what's next in the live parks", () => {
     expect(next(booked("15:25"))).toMatch("Head to lunch: It starts at 15:25.");
   });
 
+  it("does not outlast the park just because a booking comes later", () => {
+    const [park] = reference.parks;
+    if (!park?.hours) throw new Error("fixture has no hours");
+    const parks = [{ ...park, hours: { ...park.hours, closesAt: at("15:20") } }];
+    const { evaluations } = recommend(
+      live({ parks, commitments: [{ ...lunch, startsAt: at("19:00") }] }),
+      anyone,
+    );
+    const peterPan = evaluations.find(({ activity }) => activity.id === "peter-pan");
+    expect(peterPan?.issues.map(({ code }) => code)).toEqual(["outside-park-hours"]);
+  });
+
   it("puts a parade or fireworks before a ride, but only just before they start", () => {
     const parade = performance("parade", "15:25");
     expect(next(live({ performances: [parade] }))).toBe(
