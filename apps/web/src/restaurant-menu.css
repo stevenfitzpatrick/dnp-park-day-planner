@@ -24,22 +24,32 @@
 }
 
 @utility restaurant-menu {
-  --color-surface: light-dark(#fdf7ea, #2b1218);
-  --color-paper: light-dark(#f8eeda, #381a22);
-  --color-ink: light-dark(#3b2320, #fbeee0);
-  --color-muted: light-dark(#7a5a50, #d8b9ad);
-  --color-title: light-dark(#8b1e3f, #f2b8a6);
-  --color-accent: light-dark(#8b1e3f, #f0c987);
-  --color-line: light-dark(#d9c3a0, #5e3440);
-  --color-dot: light-dark(#a98654, #96616d);
-  --color-star: light-dark(#86560f, #f0c987);
+  --color-surface: light-dark(#fdf7ea, #151a45);
+  --color-paper: light-dark(#f8eeda, #1f2558);
+  --color-ink: light-dark(#3b2320, #f8f1e2);
+  --color-muted: light-dark(#7a5a50, #bdbde0);
+  --color-title: light-dark(#8b1e3f, #ffdf9e);
+  --color-accent: light-dark(#8b1e3f, #f5c871);
+  --color-line: light-dark(#d9c3a0, #454d92);
+  --color-dot: light-dark(#a98654, #8187c4);
+  --color-star: light-dark(#86560f, #f5c871);
+  --menu-sky: linear-gradient(light-dark(#fdf7ea, #2c2f78), var(--color-surface) 8rem);
+  --menu-star: light-dark(transparent, rgb(255 244 214 / 0.8));
+  --panel-top:
+    radial-gradient(circle at 38% 0.55rem, var(--menu-star) 0.6px, transparent 1.3px),
+    radial-gradient(circle at 57% 0.8rem, var(--menu-star) 0.9px, transparent 1.6px),
+    radial-gradient(circle at 74% 0.5rem, var(--menu-star) 0.7px, transparent 1.4px),
+    radial-gradient(circle at calc(100% - 1.6rem) 4.6rem, var(--menu-star) 0.9px, transparent 1.6px),
+    radial-gradient(circle at calc(100% - 3.1rem) 5.1rem, var(--menu-star) 0.6px, transparent 1.3px),
+    var(--menu-sky);
 
+  background-image: var(--menu-sky);
   font-family: var(--font-menu);
   font-size: 1.0625rem;
   font-weight: 400;
   font-size-adjust: 0.475;
   overflow-wrap: anywhere;
-  --scrollbar-thumb: light-dark(#94796d, #b39a8f);
+  --scrollbar-thumb: light-dark(#94796d, #8f95c9);
   scrollbar-gutter: stable;
 
   & :is(h2, h3, h4:not(.course-title)) {

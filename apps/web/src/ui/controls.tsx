@@ -644,7 +644,7 @@ export function PagedPanelLink({
         className={`fixed inset-0 m-auto dialog-motion max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] rounded-scroller rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
       >
         <Tabs defaultValue={first.id}>
-          <div className="tall:sticky top-0 z-10 bg-surface pt-[16px] pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pl-card">
+          <div className="tall:sticky top-0 z-10 bg-(image:--panel-top) bg-surface pt-[16px] pr-[calc(var(--spacing-card)-var(--scrollbar-space))] pl-card">
             <div className={`flex items-start gap-3 pb-3 ${hasTabs ? "" : "border-line border-b"}`}>
               {picture}
               <div className="min-w-0 flex-1">
@@ -661,18 +661,26 @@ export function PagedPanelLink({
               </DialogClose>
             </div>
             {hasTabs && (
-              <TabsList aria-label={title} className="flex flex-wrap border-line border-b">
+              <TabsList
+                aria-label={title}
+                className="@container flex flex-wrap border-line border-b"
+              >
                 {pages.map(({ id, name, icon: Icon }) => (
                   <TabsTab
                     key={id}
                     value={id}
                     onClick={backToTop}
-                    className="relative -mb-px flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-muted -outline-offset-7 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] hover:text-ink data-selected:after:bg-accent data-selected:font-semibold data-selected:text-accent"
+                    className="relative -mb-px flex min-h-[48px] flex-auto @min-[17.5rem]:flex-row flex-col items-center justify-center @min-[17.5rem]:gap-1.5 gap-0.5 whitespace-nowrap rounded-lg px-1.5 @max-[17.5rem]:py-1.5 text-muted -outline-offset-7 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] hover:text-ink data-selected:after:bg-accent data-selected:font-semibold data-selected:text-accent"
                   >
                     <TabsTabIcon className="shrink-0">
                       <Icon aria-hidden="true" size={18} />
                     </TabsTabIcon>
-                    {name}
+                    <span
+                      data-label={name}
+                      className="before:invisible before:block before:h-0 before:overflow-hidden before:font-semibold before:content-[attr(data-label)]"
+                    >
+                      {name}
+                    </span>
                   </TabsTab>
                 ))}
               </TabsList>
