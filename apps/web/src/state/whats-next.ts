@@ -191,7 +191,12 @@ const performancesToday = (all: Performance[], now: Instant): Snapshot["performa
   }));
 };
 
-function toSnapshot(input: WhatsNextInput): Snapshot {
+type Repeats = "no-repeats" | "repeats";
+
+const hiddenRides = ({ doneRideIds }: DaySoFar, repeats: Repeats) =>
+  repeats === "repeats" ? [] : doneRideIds;
+
+function toSnapshot(input: WhatsNextInput, repeats: Repeats): Snapshot {
   const { now, hours, queues, performances, weather, trip, day, passedOver } = input;
   const { parks, isOpen } = parksToday(hours, trip, now);
   const rides = queues.status === "known" ? queues.rides : [];
@@ -216,7 +221,7 @@ function toSnapshot(input: WhatsNextInput): Snapshot {
     ateAt: day.ateAt,
     completedCommitmentIds: passedOver,
     completedActivityIds: day.doneRideIds,
-    skippedActivityIds: isOpen ? passedOver : [],
+    skippedActivityIds: isOpen ? [...passedOver, ...hiddenRides(day, repeats)] : [],
     weather:
       weather.status === "known"
         ? {
@@ -278,10 +283,11 @@ function standingOf({ decision }: Recommendation): Standing {
 
 const isRide = (id: string) => rideNames.has(id);
 
-function answer(input: WhatsNextInput): WhatsNext {
-  const { showingId, passedOver } = input;
-  const snapshot = toSnapshot(input);
-  const isShowing = showingId !== null && !passedOver.includes(showingId);
+function answer(input: WhatsNextInput, repeats: Repeats = "no-repeats"): WhatsNext {
+  const { showingId, passedOver, day } = input;
+  const snapshot = toSnapshot(input, repeats);
+  const isShowing =
+    showingId !== null && ![...passedOver, ...hiddenRides(day, repeats)].includes(showingId);
   const result = recommend(snapshot, preferencesOf(input), {
     showingId: isShowing ? showingId : null,
   });
@@ -295,20 +301,25 @@ function answer(input: WhatsNextInput): WhatsNext {
 }
 
 /** The one place the live feeds become planner input. Null when nothing useful is known. */
-export function whatsNext(asked: WhatsNextInput): WhatsNext | null {
-  const passedOver = [...new Set([...asked.passedOver, ...asked.day.doneRideIds])];
-  const input = { ...asked, passedOver };
+export function whatsNext(input: WhatsNextInput): WhatsNext | null {
+  const { passedOver, day } = input;
   const best = (a: WhatsNext, b: WhatsNext) =>
     standingOf(b.result) > standingOf(a.result) ? b : a;
   const first = answer(input);
-  if (standingOf(first.result) === 2 || passedOver.length === 0)
+  if (standingOf(first.result) === 2 || passedOver.length + day.doneRideIds.length === 0)
     return standingOf(first.result) === 0 && input.hours.status !== "known" ? null : first;
 
   // Every good ride has been done or passed over, so go round again, leaving the last one until later.
   const others = passedOver.filter((id) => !isRide(id));
   const last = passedOver.findLast(isRide);
-  const again = [[...others, ...(last ? [last] : [])], others, []]
-    .map((ids) => answer({ ...input, passedOver: ids, showingId: null }))
+  const rounds: [string[], Repeats][] = [
+    [[...others, ...(last ? [last] : [])], "no-repeats"],
+    [others, "no-repeats"],
+    [others, "repeats"],
+    [[], "repeats"],
+  ];
+  const again = rounds
+    .map(([ids, repeats]) => answer({ ...input, passedOver: ids, showingId: null }, repeats))
     .reduce(best, first);
   return standingOf(again.result) === 0 && input.hours.status !== "known" ? null : again;
 }

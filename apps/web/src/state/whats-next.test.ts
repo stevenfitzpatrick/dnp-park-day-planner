@@ -148,6 +148,16 @@ describe("what's next from the live feeds", () => {
     expect(headline({ queues, trip: small, day })).toBe("Try Dumbo the Flying Elephant");
   });
 
+  it("keeps a done ride out of the round, and out of what was passed over", () => {
+    const day = { doneRideIds: [PETER_PAN], ateAt: [], plans: [], lastRideId: PETER_PAN };
+    const queues = known(ride(PETER_PAN, 5), ride(BIG_THUNDER, 20), ride(DUMBO, 20));
+    const seen = pressing(6, { day, queues });
+    expect(new Set(seen).size).toBe(2);
+    expect(seen.some((name, i) => name === seen[i - 1])).toBe(false);
+    expect(seen.join()).not.toMatch("Peter Pan");
+    expect(ask({ day, queues })?.passOverNext).not.toContain(PETER_PAN);
+  });
+
   const pressing = (times: number, change: Partial<WhatsNextInput> = {}) => {
     const seen: string[] = [];
     let passedOver: string[] = [];
