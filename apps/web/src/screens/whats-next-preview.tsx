@@ -20,12 +20,11 @@ import meal from "../assets/looks/meal.svg?no-inline";
 import parade from "../assets/looks/parade.svg?no-inline";
 import rain from "../assets/looks/rain.svg?no-inline";
 import ride from "../assets/looks/ride.svg?no-inline";
-import { Button, notify, PressArea, SelectField, ToggleChoice } from "../ui/controls.tsx";
+import { notify, PressArea, SelectField, ToggleChoice } from "../ui/controls.tsx";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { restaurantBadge } from "../ui/restaurant-art.tsx";
 import { ParkTimes, ShowTimes } from "./day-cards.tsx";
 import { ParkBusyness } from "./park-busyness.tsx";
-import { DaySoFar, type Entry, exampleDay } from "./whats-next-day.tsx";
 import { type Idea, type Kind, type Moment, moments } from "./whats-next-examples.ts";
 import "./whats-next-preview.css";
 
@@ -58,61 +57,29 @@ type LookProps = {
   moment: Moment;
   idea: Idea;
   spares: Idea[];
-  best: Idea;
-  available: Idea[];
   onPick: (idea: Idea) => void;
   onNext: () => void;
-  onTick: () => void;
 };
-
-const minutesInto = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-
-function stillToDo(moment: Moment, entries: Entry[]): Idea[] {
-  const hasEaten = entries.some(
-    ({ kind, time }) =>
-      kind === "Food" && Math.abs(minutesInto(moment.time) - minutesInto(time)) < 150,
-  );
-  return [...moment.ideas, ...moment.others].filter(
-    ({ kind, name }) =>
-      !entries.some((entry) => entry.name === name) && !(kind === "Food" && hasEaten),
-  );
-}
 
 export function WhatsNextPreview() {
   const [params, setParams] = useSearchParams();
   const look = looks.find(({ id }) => id === params.get("look"))?.id ?? "1";
   const moment = moments.find(({ id }) => id === params.get("moment")) ?? moments[0];
   const [picked, setPicked] = useState<{ moment: Moment; idea: Idea }>();
-  const [entries, setEntries] = useState(exampleDay);
-  const [justAdded, setJustAdded] = useState<string>();
-  const available = stillToDo(moment, entries);
-  const [best = moment.ideas[0]] = available;
-  const idea = picked?.moment === moment ? picked.idea : best;
+  const idea = picked?.moment === moment ? picked.idea : moment.ideas[0];
   const onPick = (next: Idea) => setPicked({ moment, idea: next });
   const onNext = () => {
-    onPick(available[(available.indexOf(idea) + 1) % available.length] ?? best);
+    const place = moment.ideas.indexOf(idea);
+    onPick(moment.ideas[(place + 1) % moment.ideas.length] ?? moment.ideas[0]);
   };
-  const onTick = () => {
-    const id = `${idea.kind}-${idea.name}-${moment.time}`;
-    const kind = idea.kind === "Food" ? "Food" : "Ride";
-    const next = [...entries, { id, time: moment.time, name: idea.name, kind } satisfies Entry];
-    setEntries(next);
-    setJustAdded(id);
-    setPicked(undefined);
-  };
-  const added = entries.find(({ id }) => id === justAdded);
-  const undo = () => setEntries(entries.filter(({ id }) => id !== justAdded));
   const go = (change: { look?: string; moment?: string }) =>
     setParams({ look, moment: moment.id, ...change }, { replace: true, preventScrollReset: true });
   const props = {
     moment,
     idea,
-    best,
-    available,
-    spares: available.filter((other) => other !== idea).slice(0, 2),
+    spares: moment.ideas.filter((other) => other !== idea).slice(0, 2),
     onPick,
     onNext,
-    onTick,
   };
   const Card = cards[look];
   const isPostcard = look === "4";
@@ -153,20 +120,6 @@ export function WhatsNextPreview() {
         >
           <Card {...props} />
         </section>
-        {added && (
-          <div
-            role="status"
-            className="flex items-center justify-between gap-3 rounded-3xl bg-good-soft px-4 py-1 text-good"
-          >
-            <p className="min-w-0 font-semibold">
-              Added {added.name} at {added.time}
-            </p>
-            <Button variant="quiet" onClick={undo}>
-              Undo
-            </Button>
-          </div>
-        )}
-        <DaySoFar entries={entries} onChange={setEntries} />
         {!moment.closed && <ParkBusyness />}
         <div className="grid items-start gap-4 desk:grid-cols-2 desk:gap-6">
           <ParkTimes />
@@ -347,9 +300,10 @@ function Postcard(props: LookProps) {
 }
 
 function BestPick(props: LookProps) {
-  const { moment, idea, best, available, onPick } = props;
+  const { moment, idea, onPick } = props;
+  const [best] = moment.ideas;
   const firstOf = (kind: Kind) =>
-    [...available, ...moment.others].find((other) => other.kind === kind);
+    [...moment.ideas, ...moment.others].find((other) => other.kind === kind);
   return (
     <>
       <div className="ch">
@@ -440,7 +394,7 @@ function Details({ moment, idea }: LookProps) {
 
 const explain = (words: string) => () => notify("success", "Just a preview", words);
 
-function Actions({ moment, idea, onNext, onTick }: LookProps) {
+function Actions({ moment, idea, onNext }: LookProps) {
   const extra = moment.closed
     ? {
         icon: CalendarDays,
@@ -453,7 +407,9 @@ function Actions({ moment, idea, onNext, onTick }: LookProps) {
           label: "See menu",
           press: explain("This will open the restaurant’s menu."),
         }
-      : null;
+      : moment.booking
+        ? { icon: Check, label: "Done", press: onNext }
+        : null;
   return (
     <div className="bt">
       {extra && (
@@ -466,12 +422,6 @@ function Actions({ moment, idea, onNext, onTick }: LookProps) {
         <RefreshCw aria-hidden="true" size={20} />
         Something else
       </PressArea>
-      {!moment.closed && (idea.kind === "Ride" || idea.kind === "Food") && (
-        <PressArea className="b" onPress={onTick}>
-          <Check aria-hidden="true" size={20} />
-          {idea.kind === "Food" ? "We ate here" : "Been on it"}
-        </PressArea>
-      )}
     </div>
   );
 }
