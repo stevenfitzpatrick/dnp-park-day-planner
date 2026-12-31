@@ -25,7 +25,7 @@ type TripContextValue = {
   snapshot: Snapshot;
   /** The trip's preferences with this person's own favourites. */
   preferences: Preferences;
-  /** The one shared answer. Now, Today and Playground all read this. */
+  /** The answer for the sample day in the Playground. Now asks `whatsNext` instead. */
   recommendation: Recommendation;
   dispatch: Dispatch<TripAction>;
 };

@@ -3,7 +3,7 @@ import { bookingProgress } from "./day-times.ts";
 import type { DayEntry } from "./my-day.ts";
 import type { Booking } from "./trip.ts";
 
-const SHOW_MINUTES = 30;
+export const SHOW_MINUTES = 30;
 
 export type DayItem = {
   id: string;

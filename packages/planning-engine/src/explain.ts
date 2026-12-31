@@ -1,7 +1,7 @@
-import type { Evaluation } from "./evaluate.ts";
-import type { Snapshot } from "./model.ts";
+import type { Evaluation, ScoreFactor } from "./evaluate.ts";
+import type { Commitment, Snapshot } from "./model.ts";
 import type { Recommendation } from "./recommend.ts";
-import { formatParisTime } from "./time.ts";
+import { formatParisTime, minutesBetween, parisDate, toMs } from "./time.ts";
 
 export type Explanation = {
   headline: string;
@@ -23,6 +23,45 @@ export function explain(result: Recommendation, snapshot: Snapshot, choice = 0):
       return {
         headline: `Try ${best.activity.name}`,
         body: describeActivity(result, snapshot, best, decision.ranked[choice + 1]),
+      };
+    }
+    case "performance": {
+      const { kind, name, startsAt, isLastToday } = decision.performance;
+      const early = kind === "show" ? "" : " Go early for a good view.";
+      return {
+        headline: kind === "fireworks" ? `Find a spot for ${name}` : `See ${name}`,
+        body: `It starts at ${formatParisTime(startsAt)}${kind === "show" && isLastToday ? ", the last time today" : ""}.${early}`,
+      };
+    }
+    case "meal": {
+      const { service, closesAt } = decision.restaurant;
+      const kindOfMeal = {
+        counter: "Quick service, so no booking needed.",
+        buffet: "It's a buffet. Ask at the door, as tables can be booked up.",
+        table: "Ask at the door, as tables can be booked up.",
+      };
+      return {
+        headline: `${capitalise(decision.meal)} at ${decision.restaurant.name}`,
+        body: `${kindOfMeal[service]} Open until ${formatParisTime(closesAt)}.`,
+      };
+    }
+    case "parks-closed": {
+      const { firstRide, opensAt } = decision;
+      if (!firstRide || !opensAt)
+        return { headline: "The parks are closed", body: "The next opening time isn't known yet." };
+      const usual = firstRide.usualWaitMinutes;
+      const day =
+        parisDate(opensAt) === parisDate(snapshot.now)
+          ? "when the gates open"
+          : minutesBetween(snapshot.now, opensAt) < 24 * 60
+            ? "first thing tomorrow"
+            : "first thing when the parks reopen";
+      return {
+        headline: `Start with ${firstRide.name}`,
+        body:
+          usual === null
+            ? `Go ${day}, before the queues build.`
+            : `Its queue is usually about ${countMinutes(usual)}, so go ${day}.`,
       };
     }
     case "head-to-booking": {
@@ -48,11 +87,18 @@ export function explain(result: Recommendation, snapshot: Snapshot, choice = 0):
         headline: "We need a height first",
         body: `Add the height for ${list.format(decision.members.map((m) => m.label))} to check ${list.format(names(decision.options))}.`,
       };
-    case "waits-unknown":
+    case "waits-unknown": {
+      const [first] = decision.options;
+      if (snapshot.currentAreaId === null && first)
+        return {
+          headline: `Try ${first.activity.name}`,
+          body: "We can't see the live queues right now, so check the sign at the entrance first.",
+        };
       return {
         headline: "Wait times are unknown right now",
         body: `We can't promise finish times. ${list.format(names(decision.options.slice(0, 3)))} could suit you: check the board at the entrance before joining.`,
       };
+    }
     case "take-a-break":
       return {
         headline: "Take a break",
@@ -70,7 +116,7 @@ function describeActivity(
   alternative: Evaluation | undefined,
 ): string {
   const { timing, activity } = chosen;
-  if (!timing) return describeQueue(result, chosen, alternative);
+  if (!timing) return describePick(result, snapshot, chosen);
   const stale = result.freshness.waits === "stale";
   const wait = stale
     ? `the wait was ${timing.waitMinutes} minutes when last seen, ${result.freshness.waitsAgeMinutes} minutes ago`
@@ -99,29 +145,46 @@ function describeActivity(
   return sentences.join(" ");
 }
 
-function describeQueue(
-  { freshness }: Recommendation,
-  { activity: { usualWaitMinutes }, waitMinutes }: Evaluation,
-  alternative: Evaluation | undefined,
+/** One line on why this ride, for someone whose walking times we don't know. */
+function describePick(
+  { nextBooking, freshness }: Recommendation,
+  { now, weather }: Snapshot,
+  { activity, waitMinutes, issues, scoreParts }: Evaluation,
 ): string {
-  if (waitMinutes === null) return "";
-  const usual =
-    usualWaitMinutes === null
-      ? ""
-      : `, compared with about ${countMinutes(usualWaitMinutes)} usually`;
-  const sentences = [
-    freshness.waits === "stale"
-      ? `The wait was ${countMinutes(waitMinutes)} when last seen, ${countMinutes(freshness.waitsAgeMinutes ?? 0)} ago${usual}.`
-      : waitMinutes === 0
-        ? `There is no queue${usual}.`
-        : `The posted wait is ${countMinutes(waitMinutes)}${usual}.`,
+  if (issues.some(({ code }) => code === "queue-over-limit"))
+    return "Every queue is over your limit right now. This is the shortest.";
+  const { exposure, usualWaitMinutes: usual } = activity;
+  const helpedBy = (factor: ScoreFactor) =>
+    scoreParts.some((part) => part.factor === factor && part.points > 0);
+  const rain = weather.status === "known" ? weather.rain : null;
+  const isRaining = rain !== null && toMs(rain.from) <= toMs(now) && toMs(now) <= toMs(rain.until);
+  const wait = waitMinutes ?? 0;
+  const reasons = [
+    ...(isRaining && exposure === "indoor" ? ["it's indoors"] : []),
+    ...(helpedBy("favourite") ? ["it's one of your favourites"] : []),
+    ...(helpedBy("nearby") ? ["it's near your last stop"] : []),
+    ...(usual !== null && usual - wait >= WORTH_SAYING_MINUTES
+      ? [`the queue is usually about ${countMinutes(usual)}`]
+      : wait <= SHORT_QUEUE_MINUTES
+        ? ["the queue is short"]
+        : []),
   ];
-  if (alternative && alternative.waitMinutes !== null)
-    sentences.push(
-      `Next best is ${alternative.activity.name}, at ${countMinutes(alternative.waitMinutes)}.`,
-    );
-  return sentences.join(" ");
+  const [reason = "it's the best of the live queues", second] = reasons;
+  const free = nextBooking && `you're free until ${describeStart(nextBooking.commitment)}`;
+  const parts = free ? [free, reason] : second ? [reason, second] : [reason];
+  const age = freshness.waitsAgeMinutes ?? 0;
+  const checked =
+    freshness.waits === "stale" ? ` The queue was last checked ${countMinutes(age)} ago.` : "";
+  return `${capitalise(parts.join(", and "))}.${checked}`;
 }
+
+const WORTH_SAYING_MINUTES = 10;
+const SHORT_QUEUE_MINUTES = 20;
+
+const describeStart = ({ title, startsAt }: Commitment) =>
+  `${title} at ${formatParisTime(startsAt)}`;
+
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const countMinutes = (minutes: number) => `${minutes} minute${minutes === 1 ? "" : "s"}`;
 

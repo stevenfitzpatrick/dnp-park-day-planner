@@ -1,6 +1,6 @@
 import { formatDay, formatParisTime, parisDate, toMs } from "@planner/planning-engine";
-import { useState } from "react";
-import { useAccount } from "../state/account.ts";
+import { type ReactNode, useState } from "react";
+import { useRememberedAccount } from "../state/account.ts";
 import { currentMinute, useToday } from "../state/clock.ts";
 import {
   type Addable,
@@ -102,14 +102,69 @@ export function InYourDay({ thing, when }: { thing: Addable; when: When }) {
     <>
       <AddToggle name={thing.name} pressed={entry !== undefined} onPress={press} />
       {isForToday && question && (
-        <Panel title={questionTitles[question]} open={isAsking} onOpenChange={setAsking}>
-          <BeforeAdding
-            question={question}
-            thing={thing}
-            when={when}
-            onAdded={() => setAsking(false)}
-          />
-        </Panel>
+        <AskFirst
+          question={question}
+          thing={thing}
+          when={when}
+          isAsking={isAsking}
+          setAsking={setAsking}
+        />
+      )}
+    </>
+  );
+}
+
+function AskFirst({
+  question,
+  isAsking,
+  setAsking,
+  onAdded,
+  ...asked
+}: Omit<Asked, "onAdded"> & {
+  question: Question;
+  isAsking: boolean;
+  setAsking: (isAsking: boolean) => void;
+  onAdded?: () => void;
+}) {
+  return (
+    <Panel title={questionTitles[question]} open={isAsking} onOpenChange={setAsking}>
+      <BeforeAdding
+        question={question}
+        {...asked}
+        onAdded={() => {
+          setAsking(false);
+          onAdded?.();
+        }}
+      />
+    </Panel>
+  );
+}
+
+export function AddSuggested({ thing, when, onAdded, children }: Asked & { children: ReactNode }) {
+  const [isAsking, setAsking] = useState(false);
+  const question = useQuestion();
+  const press = () => {
+    if (question) {
+      setAsking(true);
+      return;
+    }
+    addToDay(thing, when);
+    onAdded();
+  };
+  return (
+    <>
+      <Button variant="primary" onClick={press}>
+        {children}
+      </Button>
+      {question && (
+        <AskFirst
+          question={question}
+          thing={thing}
+          when={when}
+          isAsking={isAsking}
+          setAsking={setAsking}
+          onAdded={onAdded}
+        />
       )}
     </>
   );
@@ -123,7 +178,7 @@ export const BeforeAdding = ({ question, ...asked }: Asked & { question: Questio
 /** Starts a trip of one day and opens it. Null when another one is already being added. */
 function useStartTripForToday(): (() => void) | null {
   const { state, store } = useTrips();
-  const { account } = useAccount();
+  const { account } = useRememberedAccount();
   const today = useToday();
   const hasSavedTripOpen = openSaved(state) !== undefined;
   if (!isBlank(state.local) || (hasSavedTripOpen && !account?.canCreateTrips)) return null;
@@ -176,7 +231,7 @@ function DayChoice({ thing, when, onAdded }: Asked) {
 }
 
 function TripOffer({ thing, when, onAdded }: Asked) {
-  const { account } = useAccount();
+  const { account } = useRememberedAccount();
   const startTrip = useStartTripForToday();
   const add = () => {
     rememberAskedToStartTrip();

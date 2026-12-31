@@ -1,4 +1,4 @@
-# 8. A person's day is a list of one-tap entries, separate from the trip
+# 9. A person's day is a list of one-tap entries, separate from the trip
 
 **Decision.** "Your day" on Now, Today and Trip joins two things: what a person adds with a tap (a
 ride just done, a restaurant, a show to catch) and the trip's bookings. Entries belong to the person,
@@ -14,7 +14,9 @@ like [favourites](0007-personal-favourites.md), and work without a trip.
 - **On a shared trip each person sees only their own entries.** Bookings are shared as before.
 - **Before a trip starts, + asks which day.** Without a trip, the first + offers to start one for
   today, once. In every other case it adds to today straight away.
-- **The planner reads it.** Rides done today are never suggested again.
+- **The planner reads it.** Rides done today are only suggested again once nothing else is left, a meal eaten counts as lunch or
+  dinner, and a plan with a time is something to be on time for. The What's next card has a button to
+  add its suggestion.
 
 **Saving.** Signed out, entries stay in the browser. Signing in adds them to the account, one row
 each, and signing out takes them off the device. Changes made without signal are sent later.

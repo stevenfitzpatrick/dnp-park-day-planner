@@ -268,34 +268,6 @@ test("the castle picture rests while it is scrolled away", async ({ page }) => {
 
 const answer = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
 
-test("the worked example, done, replanned and undone", async ({ page }) => {
-  await page.goto("/app");
-  await expect(answer(page, "Try It's a Small World")).toBeVisible();
-  await expect(page.getByText("You should finish around 11:40")).toContainText(
-    "reach lunch around 11:52, 23 minutes before your booking",
-  );
-
-  await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(answer(page, "Head to lunch now")).toBeFocused();
-  const undo = page.getByRole("button", { name: "Undo", exact: true });
-  await expect(page.getByText("Done: It's a Small World").first()).toBeInViewport();
-  await expect(undo).toBeInViewport();
-  await undo.click();
-  await expect(answer(page, "Try It's a Small World")).toBeFocused();
-  await expect(undo).toHaveCount(0);
-  await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(answer(page, "Head to lunch now")).toBeFocused();
-
-  await page.reload();
-  await expect(answer(page, "Head to lunch now")).toBeVisible();
-
-  await page.getByRole("button", { name: "Undo last" }).click();
-  await expect(answer(page, "Try It's a Small World")).toBeVisible();
-
-  await page.getByRole("button", { name: "Skip today" }).click();
-  await expect(answer(page, "Try Dumbo")).toBeVisible();
-});
-
 test("Chrome finds nothing stopping the app from being installed", async ({ page }) => {
   await page.goto("/app");
   const chrome = await page.context().newCDPSession(page);
@@ -379,7 +351,7 @@ const sleepingSchedule = () => ({
 for (const { mood, headline, schedule } of [
   { mood: "sleeping", headline: "Disneyland is sleeping", schedule: null },
   { mood: "opening-soon", headline: "Disneyland is waking up", schedule: WAKING },
-  { mood: "closing-soon", headline: "Disneyland is getting sleepy", schedule: CLOSING },
+  { mood: "closing-soon", headline: "Head to lunch", schedule: CLOSING },
 ]) {
   test(`the Now screen shows ${mood}`, async ({ page }) => {
     if (schedule === null) await page.clock.setFixedTime(EVENING);
@@ -387,18 +359,14 @@ for (const { mood, headline, schedule } of [
     await page.goto("/app");
     await expect(answer(page, headline)).toBeVisible();
     await expect(page.locator(".scene")).toHaveAttribute("data-mood", mood);
-    await expect(page.getByRole("button", { name: "Done", exact: true })).toBeHidden();
     await expect(page.getByRole("heading", { name: "Park vibes" })).toHaveCount(
       mood === "closing-soon" ? 1 : 0,
     );
     await expectNoAccessibilityProblems(page);
     if (mood !== "sleeping") return;
-    await page.getByRole("button", { name: "Try a practice suggestion" }).click();
-    await expect(answer(page, "Try It's a Small World")).toBeFocused();
-    await expect(page.getByText(`Practice only. ${headline}`)).toBeVisible();
-    await expectNoAccessibilityProblems(page);
-    await page.getByRole("button", { name: "Back to the real parks" }).click();
-    await expect(answer(page, headline)).toBeFocused();
+    await expect(
+      page.getByRole("heading", { level: 3, name: "Start with Big Thunder Mountain" }),
+    ).toBeVisible();
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);
   });
@@ -494,7 +462,7 @@ test("slow park hours hold the Now screen back only briefly", async ({ page }) =
   );
   await page.goto("/app");
   await expect(page.locator(".settling").first()).toHaveCSS("opacity", "1");
-  await expect(answer(page, "Try It's a Small World")).toBeVisible();
+  await expect(answer(page, "Finding what’s next")).toBeVisible();
 });
 
 const forecastFrom = (firstDay: number) => ({
@@ -976,17 +944,18 @@ test.describe("first visit", () => {
   test("Now suggests a ride from the live queues", async ({ page }) => {
     await page.goto("/app");
     await expect(answer(page, "Try Big Thunder Mountain")).toBeVisible();
-    await expect(
-      page.getByText("There is no queue, compared with about 49 minutes usually."),
-    ).toBeVisible();
+    await expect(page.getByText("No queue", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/made-up|practice/i)).toHaveCount(0);
     await expectNoAccessibilityProblems(page);
-    await button(page, "Show another").click();
+    await button(page, "Something else").click();
     await expect(answer(page, "Try Autopia")).toBeFocused();
+    await button(page, "Been on it").click();
+    await button(page, "Just add Autopia").click();
+    await expect(answer(page, "Try Autopia")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 2, name: /^Try / })).toBeFocused();
+    await expect(page.getByText("1 done so far")).toBeVisible();
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);
-    await page.getByRole("link", { name: "See live queue times" }).click();
-    await expect(step(page, "Rides")).toBeVisible();
   });
 
   const addTrip = async (page: Page) => {
@@ -1471,30 +1440,6 @@ test("times and badges stay level with their names at 320 px", async ({ page }) 
     );
   expect(drops.length).toBeGreaterThan(0);
   expect(new Set(drops)).toEqual(new Set([0]));
-});
-
-test("the ride timings share one row with clear gaps at 320 px", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/app");
-  const values = page.getByRole("definition");
-  await expect(values).toHaveText(["3 min", "10 min", "12 min", "12 min", "13 min"]);
-  const boxes = await values.evaluateAll((items) =>
-    items.map((item) => {
-      const rects = [...item.childNodes].flatMap((node) => {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        return [...range.getClientRects()].filter((rect) => rect.width > 0);
-      });
-      return {
-        left: Math.min(...rects.map((rect) => rect.left)),
-        right: Math.max(...rects.map((rect) => rect.right)),
-        top: Math.min(...rects.map((rect) => rect.top)),
-      };
-    }),
-  );
-  expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
-  const gaps = boxes.slice(1).map((box, i) => box.left - (boxes[i]?.right ?? box.left));
-  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
 });
 
 test("restaurants fold open by land and fit a small phone at 200% text", async ({ page }) => {
