@@ -1,5 +1,12 @@
 import { formatParisMonth, type Instant, parisDate } from "@planner/planning-engine";
-import { ArrowRight, Hourglass, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  CircleSlash,
+  Hourglass,
+  type LucideIcon,
+  RollerCoaster,
+  Sparkles,
+} from "lucide-react";
 import { rideFacts, UNCHECKED_RIDE } from "../data/ride-facts.ts";
 import { parkByFeedId } from "../data/ride-feed.ts";
 import {
@@ -44,7 +51,7 @@ export function ParkVibes({
 }) {
   return (
     <Section title="Park vibes" icon={Sparkles}>
-      <div className="divide-y divide-line desk:grid desk:grid-cols-2 desk:gap-x-12 desk:divide-y-0">
+      <div className="divide-y-2 divide-line desk:grid desk:grid-cols-2 desk:divide-x-2 desk:divide-y-0">
         {[...parkByFeedId.values()].map((park) => (
           <Park
             key={park.id}
@@ -84,13 +91,13 @@ function Park({
       ? { headline: levelWords[busyness.level], detail: compareToUsual(busyness.percentOfUsual) }
       : otherWords[busyness.status];
   return (
-    <div className="py-2.5 first:pt-0 desk:py-3 desk:first:pt-3">
+    <div className="py-5 first:pt-0 last:pb-3 desk:my-3 desk:py-0 desk:last:pb-0 desk:last:pl-8 desk:first:pr-8">
       <h3 className="font-semibold">{name}</h3>
       <p className="font-bold text-2xl">{headline}</p>
       <Meter level={busyness.status === "known" ? busyness.level : null} />
       <p className="text-muted text-sm">{detail}</p>
-      <div className="mt-2 min-h-16 desk:mt-3">
-        <h4 className="text-muted text-sm">Shortest big-ride queue</h4>
+      <div className="mt-4 min-h-[4.5rem]">
+        <PartHeading icon={RollerCoaster}>Shortest big-ride queue</PartHeading>
         {bigRide ? (
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -107,8 +114,8 @@ function Park({
           <p>{busyness.status === "checking" ? "Checking" : "None reported"}</p>
         )}
       </div>
-      <div className="mt-2 desk:mt-3">
-        <h4 className="text-muted text-sm">Closed right now</h4>
+      <div className="mt-4">
+        <PartHeading icon={CircleSlash}>Closed right now</PartHeading>
         {busyness.status in noClosureList ? (
           <p className={closureRow}>{noClosureList[busyness.status]}</p>
         ) : (
@@ -116,6 +123,15 @@ function Park({
         )}
       </div>
     </div>
+  );
+}
+
+function PartHeading({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+  return (
+    <h4 className="mb-0.5 flex items-center gap-2 font-bold text-accent">
+      <Icon aria-hidden="true" size={18} className="shrink-0" />
+      {children}
+    </h4>
   );
 }
 
