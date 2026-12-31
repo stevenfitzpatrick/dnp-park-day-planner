@@ -46,6 +46,7 @@ import {
   SelectValueIcon,
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from "@ui-sdk/react/tabs";
 import {
   createToaster,
   Toast,
@@ -281,7 +282,7 @@ export function FoldingList({
       {sections.map(({ id, title, icon, summary, content }) => (
         <AccordionItem key={id} value={id} className="border-line border-t first:border-t-0">
           <AccordionHeader>
-            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl py-2.5 text-left">
+            <AccordionTrigger className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left -outline-offset-3">
               {icon}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-lg leading-snug">{title}</span>{" "}
@@ -561,17 +562,35 @@ export function Panel({
   );
 }
 
-export function PanelLink({
+type PanelPage = { id: string; name: string; icon: LucideIcon; content: ReactNode };
+
+const backToTop = ({ currentTarget }: { currentTarget: Element }) => {
+  const panel = currentTarget.closest("dialog, [role=dialog]");
+  if (panel) panel.scrollTop = 0;
+};
+
+export function PagedPanelLink({
   title,
+  intro,
+  picture,
   label,
   spokenLabel,
+  pages,
+  className,
   children,
 }: {
   title: string;
+  intro: string;
+  picture: ReactNode;
   label: string;
   spokenLabel: string;
+  pages: PanelPage[];
+  className: string;
   children: ReactNode;
 }) {
+  const [first] = pages;
+  if (!first) return null;
+  const hasTabs = pages.length > 1;
   return (
     <Dialog>
       <DialogTrigger
@@ -580,7 +599,58 @@ export function PanelLink({
       >
         {label}
       </DialogTrigger>
-      <PanelContent title={title}>{children}</PanelContent>
+      <DialogBackdrop className="fixed inset-0 m-0 bg-black/60" />
+      <DialogContent
+        initialFocus="content"
+        className={`fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[min(30rem,calc(100vw-24px))] overflow-y-auto rounded-3xl border border-line bg-surface text-ink outline-none tall:scroll-pt-36 ${hasTabs ? "h-[52rem]" : "h-fit"} ${className}`}
+      >
+        <Tabs defaultValue={first.id}>
+          <div className="tall:sticky top-0 z-10 border-line border-b bg-surface px-[20px] pt-[16px] desk:px-[28px]">
+            <div className="flex items-start gap-3 pb-3">
+              {picture}
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="text-balance font-bold text-2xl text-title leading-tight">
+                  {title}
+                </DialogTitle>
+                <p className="text-muted">{intro}</p>
+              </div>
+              <DialogClose
+                aria-label="Close"
+                className="-mt-1.5 -mr-2.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
+              >
+                <X aria-hidden="true" size={22} />
+              </DialogClose>
+            </div>
+            {hasTabs && (
+              <TabsList aria-label={title} className="flex flex-wrap">
+                {pages.map(({ id, name, icon: Icon }) => (
+                  <TabsTab
+                    key={id}
+                    value={id}
+                    onClick={backToTop}
+                    className="-mb-px flex min-h-[48px] flex-1 items-center justify-center gap-1.5 border-transparent border-b-3 px-1.5 text-muted hover:text-ink data-selected:border-accent data-selected:font-semibold data-selected:text-accent"
+                  >
+                    <TabsTabIcon className="shrink-0">
+                      <Icon aria-hidden="true" size={18} />
+                    </TabsTabIcon>
+                    {name}
+                  </TabsTab>
+                ))}
+              </TabsList>
+            )}
+          </div>
+          <div className="px-[20px] pt-6 pb-[20px] desk:px-[28px]">
+            {hasTabs
+              ? pages.map(({ id, content }) => (
+                  <TabsPanel key={id} value={id}>
+                    {content}
+                  </TabsPanel>
+                ))
+              : first.content}
+            {children}
+          </div>
+        </Tabs>
+      </DialogContent>
     </Dialog>
   );
 }

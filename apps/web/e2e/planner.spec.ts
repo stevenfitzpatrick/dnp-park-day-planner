@@ -1666,7 +1666,7 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   const seeMenu = page.getByRole("button", { name: "See menu for Example Café" });
   await seeMenu.click();
   const menu = page.getByRole("dialog", { name: "Example Café" });
-  await expect(menu.getByRole("heading", { name: "Set menus" })).toBeVisible();
+  await expect(menu.getByRole("heading", { name: /^Set menus?$/ })).toBeVisible();
   await expectNoAccessibilityProblems(page);
   expect(await menu.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
   await page.keyboard.press("Escape");
@@ -1682,15 +1682,38 @@ test("hotel restaurants fold open by hotel and fit a small phone at 200% text", 
   await expect(page.getByRole("heading", { name: "In the Disney hotels" })).toBeVisible();
   await page.getByRole("button", { name: /^Hotel Cheyenne/ }).press("Enter");
   await expect(page.getByText("Chuck Wagon Café")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Hotel Cheyenne/ })).toHaveCSS(
+    "outline-offset",
+    "-3px",
+  );
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
   const seeMenu = page.getByRole("button", { name: "See menu for Chuck Wagon Café" });
   await seeMenu.click();
   const menu = page.getByRole("dialog", { name: "Chuck Wagon Café" });
-  await expect(menu.getByRole("heading", { name: "Set menus" })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ["Playfair Display", "Source Serif 4"].map((name) =>
+          [...document.fonts].some(
+            ({ family, status }) => family.includes(name) && status === "loaded",
+          ),
+        ),
+      ),
+    )
+    .toEqual([true, true]);
+  await expect(menu.getByRole("heading", { name: /^Set menus?$/ })).toBeVisible();
   await expectNoAccessibilityProblems(page);
-  expect(await menu.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+  const sideways = () => menu.evaluate((box) => box.scrollWidth - box.clientWidth);
+  expect(await sideways()).toBe(0);
+  await menu.evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await menu.getByRole("tab", { name: "Children" }).click();
+  await expect(menu.getByRole("tabpanel", { name: "Children" })).toBeVisible();
+  await expect(menu.getByText("Adult buffet")).toBeHidden();
+  expect(await menu.evaluate((box) => box.scrollTop)).toBe(0);
+  await expectNoAccessibilityProblems(page);
+  expect(await sideways()).toBe(0);
 });
 
 test.describe("Today on a wide screen", () => {
