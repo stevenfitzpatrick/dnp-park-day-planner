@@ -45,7 +45,14 @@ class EverythingOnScreen implements IntersectionObserver {
   }
 }
 
+class SizesNeverChange implements ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", SizesNeverChange);
   vi.stubGlobal("IntersectionObserver", EverythingOnScreen);
   vi.stubGlobal("matchMedia", (query: string) =>
     Object.assign(new EventTarget(), { matches: query.includes("reduced-motion: reduce") }),

@@ -11,6 +11,7 @@ import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { Notices } from "../ui/controls.tsx";
 import { focusPageHeading } from "../ui/focus.ts";
+import { publishHeight } from "../ui/publish-height.ts";
 import { SiteFooter } from "../ui/site-footer.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
 import { HeaderAccount } from "./account.tsx";
@@ -70,10 +71,13 @@ export function Shell() {
   );
 }
 
+const publishHeaderHeight = publishHeight("--header-height");
+
 function Header({ still }: { still: boolean }) {
   const scrolled = useScrolled();
   return (
     <header
+      ref={publishHeaderHeight}
       data-scrolled={scrolled}
       className="gutter header-edge menu-header folding-header z-10 flex flex-wrap items-center bg-night pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white desk:block desk:p-0"
     >
