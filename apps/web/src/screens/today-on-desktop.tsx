@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { jumpToSection, useSectionInView } from "../state/section-in-view.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Stack } from "../ui/layout.tsx";
-import { Bookings, EarlyAccess, ParkHoursOnDay, parks, ShowTimes } from "./day-cards.tsx";
+import { Bookings, EarlyAccess, ParkHoursOnDay, parks } from "./day-cards.tsx";
 import { Restaurants } from "./restaurants-card.tsx";
+import { ShowLooks } from "./show-looks.tsx";
 import { useTodaySummary } from "./today-summary.ts";
 
 type Part = "shows" | "bookings" | "restaurants";
@@ -17,7 +18,7 @@ const withTrip: Part[] = ["shows", "bookings", "restaurants"];
 const withoutTrip = withTrip.filter((part) => part !== "bookings");
 
 const content: Record<Part, ReactNode> = {
-  shows: <ShowTimes wide />,
+  shows: <ShowLooks />,
   bookings: <Bookings />,
   restaurants: <Restaurants />,
 };

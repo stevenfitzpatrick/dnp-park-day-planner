@@ -1,0 +1,17 @@
+@utility parade-card {
+  color: #ffffff;
+  background: linear-gradient(100deg, #8b2466, #a93a52);
+}
+@utility fireworks-card {
+  color: #ffffff;
+  background: linear-gradient(120deg, #171345, #46278f);
+}
+@utility show-stub {
+  color: #ffffff;
+  background: linear-gradient(140deg, #4326b8, #7a35c9);
+}
+@utility ticket-notches {
+  mask:
+    radial-gradient(circle 8px at 104px 0, transparent 97%, black) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle 8px at 104px 100%, transparent 97%, black) 0 100% / 100% 51% no-repeat;
+}

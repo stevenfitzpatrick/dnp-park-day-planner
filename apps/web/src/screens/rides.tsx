@@ -1,11 +1,9 @@
 import { formatParisTime } from "@planner/planning-engine";
 import {
-  Castle,
   CircleQuestionMark,
   CircleSlash,
   Hourglass,
   type LucideIcon,
-  MountainSnow,
   RefreshCw,
   Sparkles,
   Ticket,
@@ -42,16 +40,12 @@ import {
 import { glide } from "../ui/glide.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
+import { parkTickets } from "../ui/park-tickets.ts";
 import { RideDetails } from "./ride-details.tsx";
 import { GroupHeading, RidesLoading, rideRow } from "./ride-row.tsx";
 import { SingleRiderWait, Wait } from "./wait.tsx";
 
 const BOTH_PARKS = "both";
-
-const parkTickets = new Map([
-  ["disneyland-park", { name: "Disneyland", icon: Castle }],
-  ["adventure-world", { name: "Adventure World", icon: MountainSnow }],
-]);
 
 const STAR_LANDS_AFTER = 300;
 

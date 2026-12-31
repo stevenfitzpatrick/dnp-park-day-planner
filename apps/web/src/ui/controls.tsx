@@ -304,6 +304,54 @@ export function FoldingList({
   );
 }
 
+export type FoldingRow = { id: string; heading: ReactNode; content: ReactNode };
+
+export function FoldingRows({
+  label,
+  level,
+  rows,
+  startOpen = [],
+  className,
+  rowClass,
+  headingClass,
+}: {
+  label: string;
+  level: "h3" | "h4";
+  rows: FoldingRow[];
+  startOpen?: string[];
+  className?: string;
+  rowClass: string;
+  headingClass: string;
+}) {
+  const Heading = level;
+  return (
+    <Accordion multiple aria-label={label} defaultValue={startOpen} className={className}>
+      {rows.map(({ id, heading, content }) => (
+        <AccordionItem key={id} value={id} className={rowClass}>
+          <AccordionHeader render={<Heading />}>
+            <AccordionTrigger
+              className={`group w-full text-left -outline-offset-3 ${headingClass}`}
+            >
+              {heading}
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0 motion-safe:transition-[height] motion-safe:duration-200">
+            {content}
+          </AccordionPanel>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  );
+}
+
+export const FoldArrow = () => (
+  <ChevronDown
+    aria-hidden="true"
+    size={20}
+    className="shrink-0 text-accent motion-safe:transition-transform group-data-open:rotate-180"
+  />
+);
+
 export function SwitchField({
   label,
   description,
