@@ -385,7 +385,7 @@ describe("The rest of the day", () => {
         ...plan,
         dates: { first: day, last: "2030-08-06" },
         bookings: [],
-        stay: { ...plan.stay, ticket: "one-park" },
+        stay: { ...plan.stay, ticket: "both-parks" },
         parkByDay: { [day]: "disneyland-park" },
       },
     });
@@ -398,9 +398,7 @@ describe("The rest of the day", () => {
     const user = open("/trip");
     const days = card("Your days");
     expect(await within(days).findByText("Open 09:30 to 22:00")).toBeVisible();
-    expect(days).toHaveTextContent(
-      "Park not decidedPark hours not published yet They'll appear here",
-    );
+    expect(days).toHaveTextContent("Park hours not published yet They'll appear here");
     expect(asked.some((url) => url.endsWith("/children"))).toBe(false);
 
     await editTrip(user);

@@ -1,7 +1,7 @@
 import { formatDay, listDays } from "@planner/planning-engine";
 import { useId } from "react";
 import { useToday } from "../../state/clock.ts";
-import { type Plan, parksPickedForDayTrip } from "../../state/trip.ts";
+import { isDayTrip, type Plan, parksPicked } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { SelectField, TicketList } from "../../ui/controls.tsx";
 import { parkTickets } from "../../ui/park-tickets.ts";
@@ -12,14 +12,14 @@ const ticketOptions = parks.flatMap(({ id, name }) => {
   return ticket ? [{ id, name, icon: ticket.icon }] : [];
 });
 
-export function dayTripParkWords(plan: Plan): string | null {
-  const [only, ...more] = parksPickedForDayTrip(plan);
-  if (more.length > 0) return "Both parks, same day";
+export function parkWords(plan: Plan): string | null {
+  const [only, ...more] = parksPicked(plan);
+  if (more.length > 0) return isDayTrip(plan) ? "Both parks, same day" : "Both parks";
   const park = parks.find(({ id }) => id === only);
   return park ? `${park.name} only` : null;
 }
 
-export function DayTripParks() {
+export function ParkTickets() {
   const { trip, dispatch } = useTrip();
   const hintId = useId();
   return (
@@ -31,30 +31,31 @@ export function DayTripParks() {
         label="Your parks"
         describedBy={hintId}
         options={ticketOptions}
-        selected={parksPickedForDayTrip(trip.plan)}
-        onChange={(parkIds) => dispatch({ type: "set-day-trip-parks", parkIds })}
+        selected={parksPicked(trip.plan)}
+        onChange={(parkIds) => dispatch({ type: "set-parks", parkIds })}
       />
-      <p className="text-center font-semibold">
-        {dayTripParkWords(trip.plan) ?? "Not decided yet"}
-      </p>
+      <p className="text-center font-semibold">{parkWords(trip.plan) ?? "Not decided yet"}</p>
     </div>
   );
 }
 
+const choosesParkByDay = (plan: Plan) => !isDayTrip(plan) && parksPicked(plan).length > 1;
+
 export function ParkToday() {
-  const { dates } = useTrip().trip.plan;
+  const { plan } = useTrip().trip;
   const today = useToday();
-  if (!dates || today < dates.first || today > dates.last) return null;
+  const { dates } = plan;
+  if (!dates || today < dates.first || today > dates.last || !choosesParkByDay(plan)) return null;
   return <ParkChoice label="Park today" day={today} />;
 }
 
 export function ParkForEachDay() {
-  const { dates, stay } = useTrip().trip.plan;
-  if (!dates || stay.ticket !== "one-park") return null;
+  const { plan } = useTrip().trip;
+  if (!plan.dates || !choosesParkByDay(plan)) return null;
   return (
     <fieldset>
       <legend className="font-medium">Park for each day</legend>
-      {listDays(dates.first, dates.last).map((day) => (
+      {listDays(plan.dates.first, plan.dates.last).map((day) => (
         <ParkChoice key={day} label={formatDay(day)} day={day} />
       ))}
     </fieldset>
@@ -63,13 +64,11 @@ export function ParkForEachDay() {
 
 function ParkChoice({ label, day }: { label: string; day: string }) {
   const { trip, snapshot, dispatch } = useTrip();
-  const { stay, parkByDay } = trip.plan;
-  if (stay.ticket !== "one-park") return null;
   return (
     <SelectField
       label={label}
-      value={parkByDay[day] ?? ""}
-      options={[{ id: "", name: "Not decided" }, ...snapshot.parks]}
+      value={trip.plan.parkByDay[day] ?? ""}
+      options={[{ id: "", name: "Either park" }, ...snapshot.parks]}
       onChange={(parkId) => dispatch({ type: "set-park", day, parkId: parkId || null })}
     />
   );

@@ -135,32 +135,37 @@ export const daysStillAhead = ({ stage, plan: { dates } }: Trip, today: string):
   stage === "own" && dates && dates.first > today ? listDays(dates.first, dates.last) : [];
 
 export function parkIdsOn(plan: Plan, day: string): string[] {
-  const chosen = plan.stay.ticket === "one-park" ? plan.parkByDay[day] : undefined;
+  const chosen = plan.parkByDay[day];
   return chosen ? [chosen] : sampleSnapshot.ticketedParkIds;
 }
 
-/** The parks a day trip is for. Empty until someone has picked. */
-export function parksPickedForDayTrip({ dates, stay, parkByDay }: Plan): string[] {
+/** The parks the family is going to. Empty until someone has picked. */
+export function parksPicked({ dates, stay, parkByDay }: Plan): string[] {
   if (stay.ticket === "both-parks") return sampleSnapshot.ticketedParkIds;
-  const only = stay.ticket === "one-park" && dates ? parkByDay[dates.first] : undefined;
-  return only ? [only] : [];
+  if (stay.ticket !== "one-park" || !dates) return [];
+  const chosen = new Set(listDays(dates.first, dates.last).flatMap((day) => parkByDay[day] ?? []));
+  return sampleSnapshot.ticketedParkIds.filter((id) => chosen.has(id));
 }
 
-function withParksPicked(plan: Plan, day: string, parkIds: string[]): Plan {
+const everyDay = ({ first, last }: TripDates, parkId: string): Plan["parkByDay"] =>
+  Object.fromEntries(listDays(first, last).map((day) => [day, parkId]));
+
+function withParksPicked(plan: Plan, dates: TripDates, parkIds: string[]): Plan {
   const [only, ...more] = parkIds;
   const ticket = !only ? null : more.length > 0 ? "both-parks" : "one-park";
   return {
     ...plan,
     stay: { ...plan.stay, ticket },
-    parkByDay: only && ticket === "one-park" ? { [day]: only } : {},
+    parkByDay: only && ticket === "one-park" ? everyDay(dates, only) : {},
   };
 }
 
 function parkByDayAfterMove(plan: Plan, dates: TripDates): Plan["parkByDay"] {
-  if (!plan.dates || !isDayTrip(plan) || !isDayTrip({ dates })) return plan.parkByDay;
-  const { [plan.dates.first]: parkId, ...otherDays } = plan.parkByDay;
-  return parkId && plan.dates.first !== dates.first
-    ? { ...otherDays, [dates.first]: parkId }
+  if (plan.dates?.first === dates.first && plan.dates.last === dates.last) return plan.parkByDay;
+  if (plan.stay.ticket === "both-parks" && isDayTrip({ dates })) return {};
+  const [only, ...more] = parksPicked(plan);
+  return plan.stay.ticket === "one-park" && only && more.length === 0
+    ? everyDay(dates, only)
     : plan.parkByDay;
 }
 
@@ -222,7 +227,7 @@ export type TripAction =
   | { type: "set-visit"; dates: TripDates; arrivesAt: string | null; leavesAt: string | null }
   | { type: "clear-visit" }
   | { type: "set-stay"; change: Partial<Stay> }
-  | { type: "set-day-trip-parks"; parkIds: string[] }
+  | { type: "set-parks"; parkIds: string[] }
   | { type: "set-park"; day: string; parkId: string | null }
   | { type: "set-age"; memberId: string; ageYears: number | null }
   | { type: "set-party-size"; kind: Member["kind"]; count: number }
@@ -278,12 +283,9 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
       return withPlan({ dates: null, arrivesAt: null, leavesAt: null });
     case "set-stay":
       return withPlan({ stay: { ...plan.stay, ...action.change } });
-    case "set-day-trip-parks":
+    case "set-parks":
       return plan.dates
-        ? startDay(
-            { ...trip, plan: withParksPicked(plan, plan.dates.first, action.parkIds) },
-            trip.day,
-          )
+        ? startDay({ ...trip, plan: withParksPicked(plan, plan.dates, action.parkIds) }, trip.day)
         : trip;
     case "set-park": {
       const { [action.day]: _, ...otherDays } = plan.parkByDay;
