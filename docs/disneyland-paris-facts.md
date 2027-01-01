@@ -190,7 +190,7 @@ The resort signs some rides only in French, and the live feed copies that. We sh
 - Raiponce is the French name for Rapunzel. We found no guide with an English name for that ride, so
   leaving the word out is our judgement.
 
-**For the app:** names are in `apps/web/src/data/ride-facts.ts`, matched to the feed by id. A ride that is
+**For the app:** names are in `apps/web/src/services/themeparks/catalog/ride-facts.ts`, matched to the feed by id. A ride that is
 not listed there keeps the feed's name. Signs at the resort may still be in French.
 
 ## Premier Access
@@ -223,7 +223,7 @@ that day, and that ride was closed.
 - **Disney Adventure World:** Avengers Assemble: Flight Force, Cars Road Trip, Crush's Coaster, Frozen
   Ever After, Tangled Spin, Ratatouille, Spider-Man W.E.B. Adventure, Tower of Terror.
 
-**For the app:** the list in `apps/web/src/data/ride-facts.ts` says which rides can sell it. The live
+**For the app:** the list in `apps/web/src/services/themeparks/catalog/ride-facts.ts` says which rides can sell it. The live
 feed adds the price, the next slot and whether it is on sale now.
 
 ## Single rider
@@ -241,7 +241,7 @@ official page that automated readers can open.
 - The queue can close while its ride stays open.
 - Crush's Coaster has been closed since September 2026 and is not expected back before summer 2027.
 
-**For the app:** the list is in `apps/web/src/data/ride-facts.ts`, and the live feed adds the wait. A
+**For the app:** the list is in `apps/web/src/services/themeparks/catalog/ride-facts.ts`, and the live feed adds the wait. A
 ride with the queue but no wait shows the wait as unknown, because the queue may be closed.
 
 ## Parent swap (Baby Switch or Rider Switch)
@@ -256,7 +256,7 @@ Checked 30 December 2026. Official: [visiting questions][off-visiting]. Reported
   Parachute Drop. It adds that any ride a child is afraid of may offer it. Reported.
 - [DLP Tips][dlptips-swap] gives the same nine only as rides to ask about, not as confirmed.
 
-**For the app:** the nine are in `apps/web/src/data/ride-facts.ts`. They are the same as our thrill rides
+**For the app:** the nine are in `apps/web/src/services/themeparks/catalog/ride-facts.ts`. They are the same as our thrill rides
 today, but are recorded separately because either list can change. Always say to ask at the entrance.
 
 ## Height limits
@@ -280,7 +280,7 @@ which agree on every limit below. The official ride pages refuse automated reade
 - Julie Ears also lists Wilderness Explorers Sky Swings at 105 cm. It is not in the live feed yet.
 - Some rides without a height limit still have age advice, which we have not collected.
 
-**For the app:** limits are in `apps/web/src/data/ride-facts.ts`. A ride we have not checked shows its limit
+**For the app:** limits are in `apps/web/src/services/themeparks/catalog/ride-facts.ts`. A ride we have not checked shows its limit
 as unknown, never as none. Always say that the sign at the ride decides.
 
 ## Family friendly or thrill ride
@@ -307,7 +307,7 @@ Checked 31 December 2026. Reported: [DLP Tips on Disneyland Park][dlptips-park] 
 - **Sources disagree on Crush's Coaster:** Magic Tips says fully indoors, DLP Tips says mixed. It stays unknown.
 - Flying Carpets Over Agrabah and Tower of Terror are listed at World Premiere Plaza.
 
-**For the app:** the list is in `apps/web/src/data/ride-places.ts`. It describes the ride, not its queue, so
+**For the app:** the list is in `apps/web/src/services/themeparks/catalog/ride-places.ts`. It describes the ride, not its queue, so
 never promise that people stay dry.
 
 ## Ride closing times
@@ -339,7 +339,7 @@ Checked 30 December 2026. Reported: [DLP Tips on dining styles][dlptips-types],
 Checked 30 December 2026. Official: the menu PDFs on `media.disneylandparis.com`, one for each place,
 for example [Walt's][menu-walts], [The Lucky Nugget Saloon][menu-nugget], [Colonel Hathi's][menu-hathi],
 [Toad Hall][menu-toad] and [Café Hyperion][menu-hyperion]. Each menu's own link is in its entry in
-`apps/web/src/data/menus/`. The links came from a [fan site's restaurant pages][je-restaurants].
+`apps/web/src/features/dining/data/menus/`. The links came from a [fan site's restaurant pages][je-restaurants].
 
 - **Official:** most menus are dated between March and December 2026. Older ones are Walt's, Plaza Gardens
   and La Grange (October 2025), Silver Spur (December 2025), Speciality Ice Cream (2022), and Earl of
@@ -356,7 +356,7 @@ for example [Walt's][menu-walts], [The Lucky Nugget Saloon][menu-nugget], [Colon
 - We found no official menu for FAN-tastic Food Truck, WEB Food Truck, Annette's Diner or McDonald's.
 - The PDFs' text comes out jumbled and pairs dishes with the wrong prices. Read the page as a picture.
 
-**For the app:** the typed menus are in `apps/web/src/data/menus/`, one file for each land. Check them again
+**For the app:** the typed menus are in `apps/web/src/features/dining/data/menus/`, one file for each land. Check them again
 when the seasons change. An estimate is per meal, with extras left out, and never a promise.
 
 ## Restaurant opening hours
@@ -416,7 +416,7 @@ server as the park menus.
   for the two hotel Starbucks.
 - We left out Les Villages Nature, which is not one of the seven Disney hotels.
 
-**For the app:** the list is in `apps/web/src/data/restaurant-list.ts` and shows no opening hours, because
+**For the app:** the list is in `apps/web/src/services/themeparks/catalog/restaurant-list.ts` and shows no opening hours, because
 the feed has none. The times printed on a menu are shown inside that menu.
 
 ## Seasons
@@ -437,7 +437,7 @@ The resort runs named seasons with their own shows, food and decorations.
 - ThemeParks.wiki does not supply seasons. Its park schedule holds only hours and Extra Magic Time, for
   about 30 days.
 
-**For the app:** the list is typed by hand in `apps/web/src/data/seasons.ts`, in the order the seasons
+**For the app:** the list is typed by hand in `apps/web/src/features/seasons/data/seasons.ts`, in the order the seasons
 start. It names the season in Park vibes and decorates the castle. Add each season when Disney
 announces it, and the anniversary's end date. When two overlap, the one that started last is shown.
 
@@ -471,7 +471,7 @@ Checked 31 December 2026. Reported by [Sortir à Paris][sap-shows] and its
 - Several shows are seasonal: the Christmas ones end around 6 January 2027, Rise of Doom on 28 February
   2027, and The Lion King pauses from 6 January to 12 February 2027.
 
-**For the app:** the list is in `apps/web/src/data/show-facts.ts`, matched by the feed's `externalId`.
+**For the app:** the list is in `apps/web/src/features/entertainment/data/show-facts.ts`, matched by the feed's `externalId`.
 Descriptions are one short line in our own words. A show we have not typed names only its park.
 
 [dlptips-park]: https://dlptips.com/disneyland-park-rides/

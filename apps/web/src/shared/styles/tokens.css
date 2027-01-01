@@ -1,0 +1,63 @@
+/* Screens use these names, never raw colours, each with its light and dark value. */
+@theme {
+  --font-sans: "Cabin Variable", system-ui, sans-serif;
+  --font-menu: "Source Serif 4", Georgia, "Noto Serif", serif;
+  --font-menu-title: "Playfair Display", Georgia, "Noto Serif", serif;
+  --spacing-card: 20px;
+  --color-night: light-dark(#3a349e, #0a0d2c);
+  --color-sun: #ffd36e;
+  --color-on-sun: #231b52;
+  --color-star: light-dark(#a86c00, #ffd36e);
+  --color-sunset-start: light-dark(#6a45d8, #9a7bff);
+  --color-sunset-middle: #ee6fa6;
+  --color-sunset-end: #ffc45e;
+  --color-glow-gold: #ffe19a;
+  --color-shine: #fff6da;
+  --color-rain: #9fd4ff;
+  --color-dusk: light-dark(#8450be, #1b1c5a);
+  --color-rosy: light-dark(#ee8fb0, #3b2a80);
+  --color-peach: light-dark(#ffc79a, #7a3f98);
+  --color-glow: light-dark(#ffe9c2, #c25f9e);
+  --shadow-scene: 0 20px 50px -18px rgb(20 12 70 / 0.45);
+  --color-paper: light-dark(#f8f4ff, #0d1030);
+  --color-surface: light-dark(#ffffff, #181c47);
+  --color-glass: light-dark(rgb(255 255 255 / 0.76), rgb(24 28 71 / 0.8));
+  --color-glass-edge: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.2));
+  --shadow-glass:
+    0 10px 30px -6px rgb(20 12 70 / 0.38), 0 0 0 0.5px rgb(20 12 70 / 0.12),
+    inset 0 -8px 14px -10px rgb(140 110 230 / 0.35);
+  --color-ink: light-dark(#231b52, #f3f0ff);
+  --color-muted: light-dark(#5d5685, #b9b5e0);
+  --color-line: light-dark(#e0d8f2, #343a78);
+  --color-field: light-dark(#857cab, #8984c0);
+  --color-title: light-dark(#a02a6e, #ff9fce);
+  --color-accent: light-dark(#4326b8, #ffd36e);
+  --color-accent-end: light-dark(#7a35c9, #ffb86b);
+  --color-on-accent: light-dark(#ffffff, #231b52);
+  --color-focus: light-dark(#155dfc, #8ab4ff);
+  --color-good: light-dark(#11633f, #6fd6a3);
+  --color-good-soft: light-dark(#f0fdf4, #12362a);
+  --color-warn: light-dark(#8a4600, #f5b95f);
+  --color-warn-soft: light-dark(#fffbeb, #3d2a10);
+  --color-bad: light-dark(#a3222b, #ffa3a8);
+  --color-bad-soft: light-dark(#fef2f2, #451d24);
+}
+
+@layer theme {
+  :root {
+    color-scheme: light dark;
+
+    &[data-theme="light"] {
+      color-scheme: light;
+    }
+    &[data-theme="dark"] {
+      color-scheme: dark;
+    }
+    @media (max-width: 22.4375em) {
+      --spacing-card: 16px;
+    }
+    @variant desk {
+      --spacing-card: 28px;
+    }
+  }
+}
