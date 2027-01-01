@@ -38,7 +38,7 @@ function TodaysShows({ wide }: { wide: boolean }) {
       {...shows}
       isToday
       wide={wide}
-      none="Today's show times are not available right now."
+      none="Today’s show times are not available right now."
     />
   );
 }

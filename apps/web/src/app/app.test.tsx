@@ -1367,7 +1367,7 @@ describe("Rides", () => {
     const names = () =>
       card.getAllByRole("button", { name: /^Favourite/ }).map((b) => b.getAttribute("aria-label"));
     await star("Slow Ride");
-    expect(card.getByText("Tap a ride's star to keep it here.")).toBeVisible();
+    expect(card.getByText("Tap a ride’s star to keep it here.")).toBeVisible();
     await user.click(await star("Slow Ride"));
     expect(names()).toEqual(["Favourite Slow Ride", "Favourite Quick Ride", "Favourite Dumbo"]);
     expect(await star("Slow Ride")).toHaveAttribute("aria-pressed", "true");
@@ -1434,10 +1434,10 @@ describe("Rides", () => {
   it("can be refreshed by hand after a failure, then says it is up to date", async () => {
     const user = open("/rides");
     const card = await queueCard();
-    await card.findByText(/aren't available right now/);
+    await card.findByText(/aren’t available right now/);
     const refresh = card.getByRole("button", { name: "Refresh queue times" });
     await user.click(refresh);
-    expect(await card.findByText(/couldn't refresh/)).toBeVisible();
+    expect(await card.findByText(/couldn’t refresh/)).toBeVisible();
     vi.stubGlobal("fetch", async () => Response.json({ liveData: feed }));
     await user.click(refresh);
     expect(await card.findByText("Queue times updated.")).toBeVisible();
@@ -1483,7 +1483,7 @@ describe("Rides", () => {
   it("says so when the queues cannot be fetched", async () => {
     open("/rides");
     const card = await queueCard();
-    expect(await card.findByText(/aren't available right now/)).toBeVisible();
+    expect(await card.findByText(/aren’t available right now/)).toBeVisible();
     expect(card.queryByRole("listitem")).toBeNull();
   });
 });
