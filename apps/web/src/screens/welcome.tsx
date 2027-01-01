@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { Navigate, useNavigate, useOutletContext } from "react-router";
 import { useRememberedAccount } from "../state/account.ts";
+import { isDayTrip } from "../state/trip.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { Button } from "../ui/controls.tsx";
 import { focusOnMount } from "../ui/focus.ts";
 import { Hero, PageBody } from "../ui/hero.tsx";
 import { Section } from "../ui/layout.tsx";
-import { type SetupStep, setupSteps } from "./setup-steps.ts";
+import { type SetupStep, stepsFor } from "./setup-steps.ts";
 import { BookingsEditor } from "./trip/bookings-editor.tsx";
 import { PartyFields } from "./trip/party-fields.tsx";
 import { StayFields } from "./trip/stay-fields.tsx";
@@ -23,14 +24,15 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
   if (trip.stage !== "setup") return <Navigate to="/trip" replace />;
   if (step !== "visit" && trip.plan.dates === null) return <Navigate to="/welcome" replace />;
 
-  const index = setupSteps.findIndex(({ id }) => id === step);
-  const { title, intro } = setupSteps[index] ?? {};
+  const steps = stepsFor(trip.plan);
+  const index = steps.findIndex(({ id }) => id === step);
+  const { title, intro } = steps[index] ?? {};
   return (
     <>
       <Hero size="page" liveWeather={false}>
         <div className="setup-title space-y-1 desk:space-y-2">
           <p className="font-semibold">
-            Step {index + 1} of {setupSteps.length}
+            Step {index + 1} of {steps.length}
           </p>
           <h1
             key={step}
@@ -75,7 +77,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
             </Section>
           )}
           {step === "stay" && (
-            <Section title="Your stay">
+            <Section title={isDayTrip(trip.plan) ? "Your tickets" : "Your stay"}>
               <StayFields />
               <Actions>
                 <Button onClick={() => goTo("/welcome/people")}>Back</Button>

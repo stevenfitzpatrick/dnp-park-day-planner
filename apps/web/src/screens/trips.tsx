@@ -40,6 +40,17 @@ function useTripChoice() {
   };
 }
 
+function useAddAnother() {
+  const { store } = useTrips();
+  const navigate = useNavigate();
+  const [, setBookingDraft] = useBookingDraft();
+  return () => {
+    setBookingDraft(null);
+    store.addAnother();
+    navigate("/welcome", { viewTransition: true });
+  };
+}
+
 const whereKept: Record<ListedTrip["role"], string> = {
   device: "On this device only",
   owner: "Saved to your account",
@@ -95,10 +106,9 @@ export function OtherTrips() {
 }
 
 export function AddTrip({ onPress }: { onPress?: () => void }) {
-  const { state, store } = useTrips();
+  const { state } = useTrips();
   const { account } = useRememberedAccount();
-  const navigate = useNavigate();
-  const [, setBookingDraft] = useBookingDraft();
+  const addAnother = useAddAnother();
   if (account && !account.canCreateTrips)
     return (
       <p className="text-muted text-sm">
@@ -110,13 +120,24 @@ export function AddTrip({ onPress }: { onPress?: () => void }) {
     <Button
       onClick={() => {
         onPress?.();
-        setBookingDraft(null);
-        store.addAnother();
-        navigate("/welcome", { viewTransition: true });
+        addAnother();
       }}
     >
       <Plus aria-hidden="true" size={20} />
       {isAddingTrip(state) ? "Carry on adding a trip" : "Add a trip"}
+    </Button>
+  );
+}
+
+export function AddAnotherTrip() {
+  const { state } = useTrips();
+  const { account } = useRememberedAccount();
+  const addAnother = useAddAnother();
+  if (account && !account.canCreateTrips) return null;
+  return (
+    <Button variant="onNight" onClick={addAnother}>
+      <Plus aria-hidden="true" size={20} />
+      {isAddingTrip(state) ? "Carry on adding a trip" : "Add another trip"}
     </Button>
   );
 }

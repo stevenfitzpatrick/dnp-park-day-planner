@@ -22,7 +22,7 @@ import {
 } from "@ui-sdk/react/number-input";
 import { TimeInput } from "@ui-sdk/react/time-input";
 import { CalendarDays, ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
-import { type FocusEvent, type SyntheticEvent, useMemo, useState } from "react";
+import { type FocusEvent, type ReactNode, type SyntheticEvent, useMemo, useState } from "react";
 import { fieldLabel, type InputProps, inputBox, LabelledField, popupBox } from "./controls.tsx";
 
 const segmentedBox = `${inputBox} flex items-center tabular-nums focus-within:outline-3 focus-within:outline-focus focus-within:-outline-offset-3`;
@@ -144,6 +144,22 @@ const showProblem = ({ target }: FocusEvent) => {
   if (target instanceof HTMLInputElement) target.checkValidity();
 };
 
+const calendarDay =
+  "h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-range-middle:rounded-none data-range-middle:bg-accent/15 data-range-end:bg-accent data-range-start:bg-accent data-today:font-bold data-range-end:ring-on-fill data-range-start:ring-on-fill data-range-end:text-on-accent data-range-start:text-on-accent data-disabled:opacity-40 data-today:underline data-today:underline-offset-4 forced-colors:data-range-end:bg-[Highlight] forced-colors:data-range-start:bg-[Highlight]";
+
+const singleDay =
+  "h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-today:font-bold data-disabled:opacity-40 data-today:underline data-today:underline-offset-4 data-selected:bg-accent data-selected:text-on-accent data-selected:ring-on-fill forced-colors:data-selected:bg-[Highlight]";
+
+const calendarGrid = "w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-[2px]";
+
+const Weekdays = () => (
+  <CalendarWeekdays>
+    {(index) => (
+      <CalendarWeekday index={index} className="h-[32px] font-medium text-[14px] text-muted" />
+    )}
+  </CalendarWeekdays>
+);
+
 type DateRange = { first: string; last: string };
 
 const dayAt = ({ target }: SyntheticEvent) =>
@@ -186,23 +202,11 @@ function RangeDays({
         onFocus={(event) => setFocused(dayAt(event))}
         onPointerOver={(event) => setHovered(dayAt(event))}
         onPointerLeave={() => setHovered(undefined)}
-        className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-[2px]"
+        className={calendarGrid}
       >
-        <CalendarWeekdays>
-          {(index) => (
-            <CalendarWeekday
-              index={index}
-              className="h-[32px] font-medium text-[14px] text-muted"
-            />
-          )}
-        </CalendarWeekdays>
+        <Weekdays />
         <CalendarWeeks>
-          {(cell) => (
-            <CalendarDay
-              value={cell.date}
-              className="h-[44px] cursor-pointer rounded-full text-center align-middle text-[clamp(16px,1rem,20px)] tabular-nums hover:bg-paper data-outside:text-muted data-disabled:cursor-default data-range-middle:rounded-none data-range-middle:bg-accent/15 data-range-end:bg-accent data-range-start:bg-accent data-today:font-bold data-range-end:ring-on-fill data-range-start:ring-on-fill data-range-end:text-on-accent data-range-start:text-on-accent data-disabled:opacity-40 data-today:underline data-today:underline-offset-4 forced-colors:data-range-end:bg-[Highlight] forced-colors:data-range-start:bg-[Highlight]"
-            />
-          )}
+          {(cell) => <CalendarDay value={cell.date} className={calendarDay} />}
         </CalendarWeeks>
       </CalendarGrid>
       <p
@@ -212,6 +216,95 @@ function RangeDays({
         {range ? summarise(range) : start ? endHint : hint}
       </p>
     </>
+  );
+}
+
+function CalendarOpener({ label }: { label: string }) {
+  return (
+    <DatePickerTrigger
+      aria-label={`Open the calendar for ${label}`}
+      className="grid size-[42px] shrink-0 place-items-center rounded-lg text-accent"
+    >
+      <CalendarDays aria-hidden="true" size={20} />
+    </DatePickerTrigger>
+  );
+}
+
+function CalendarPopup({ anchor, children }: { anchor: HTMLElement | null; children: ReactNode }) {
+  return (
+    <DatePickerContent
+      anchor={anchor}
+      align="end"
+      sideOffset={8}
+      collisionPadding={12}
+      className={`${popupBox} p-[12px]`}
+    >
+      <div className="mx-auto w-[308px] max-w-full">
+        <div className="flex items-center justify-between">
+          <CalendarPrevious className={monthButton}>
+            <ChevronLeft aria-hidden="true" size={22} />
+          </CalendarPrevious>
+          <CalendarHeading className="font-bold text-title" />
+          <CalendarNext className={monthButton}>
+            <ChevronRight aria-hidden="true" size={22} />
+          </CalendarNext>
+        </div>
+        {children}
+      </div>
+    </DatePickerContent>
+  );
+}
+
+export function DateField({
+  label,
+  problem,
+  value,
+  min,
+  error,
+  onChange,
+}: {
+  label: string;
+  problem: string;
+  value: string | null;
+  min: string;
+  error?: string | undefined;
+  onChange: (value: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  return (
+    <LabelledField label={label} error={error} problem={problem} onBlur={showProblem}>
+      <DatePicker
+        className="min-w-0 max-w-full phone:w-full"
+        locale="en-GB"
+        timeZone="Europe/Paris"
+        presentation="auto"
+        value={value}
+        min={min}
+        open={open}
+        onOpenChange={setOpen}
+        onValueChange={(next) => onChange(typeof next === "string" ? next : null)}
+      >
+        <div ref={setBox} className={segmentedBox}>
+          <DatePickerInput
+            aria-label={label}
+            inputMode="none"
+            placeholder="Choose a day"
+            onClick={() => setOpen(true)}
+            className={dateInput}
+          />
+          <CalendarOpener label={label} />
+        </div>
+        <CalendarPopup anchor={box}>
+          <CalendarGrid className={calendarGrid}>
+            <Weekdays />
+            <CalendarWeeks>
+              {(cell) => <CalendarDay value={cell.date} className={singleDay} />}
+            </CalendarWeeks>
+          </CalendarGrid>
+        </CalendarPopup>
+      </DatePicker>
+    </LabelledField>
   );
 }
 
@@ -292,33 +385,11 @@ export function DateRangeField({
             onClick={() => setOpen(true)}
             className={dateInput}
           />
-          <DatePickerTrigger
-            aria-label={`Open the calendar for ${label}`}
-            className="grid size-[42px] shrink-0 place-items-center rounded-lg text-accent"
-          >
-            <CalendarDays aria-hidden="true" size={20} />
-          </DatePickerTrigger>
+          <CalendarOpener label={label} />
         </div>
-        <DatePickerContent
-          anchor={box}
-          align="end"
-          sideOffset={8}
-          collisionPadding={12}
-          className={`${popupBox} p-[12px]`}
-        >
-          <div className="mx-auto w-[308px] max-w-full">
-            <div className="flex items-center justify-between">
-              <CalendarPrevious className={monthButton}>
-                <ChevronLeft aria-hidden="true" size={22} />
-              </CalendarPrevious>
-              <CalendarHeading className="font-bold text-title" />
-              <CalendarNext className={monthButton}>
-                <ChevronRight aria-hidden="true" size={22} />
-              </CalendarNext>
-            </div>
-            <RangeDays value={value} hint={hint} endHint={endHint} summarise={summarise} />
-          </div>
-        </DatePickerContent>
+        <CalendarPopup anchor={box}>
+          <RangeDays value={value} hint={hint} endHint={endHint} summarise={summarise} />
+        </CalendarPopup>
       </DatePicker>
     </LabelledField>
   );

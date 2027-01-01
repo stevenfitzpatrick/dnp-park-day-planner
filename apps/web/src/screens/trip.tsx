@@ -9,16 +9,17 @@ import { everyTrip, openSaved, openTripId } from "../state/trip-store.ts";
 import { Button, ConfirmButton } from "../ui/controls.tsx";
 import { focusPageHeading } from "../ui/focus.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
-import { Section, Stack } from "../ui/layout.tsx";
+import { Section } from "../ui/layout.tsx";
 import { Invitations } from "./invitations.tsx";
 import { ShareTrip } from "./share-trip.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
+import { SleepsToGo } from "./trip/sleeps-to-go.tsx";
 import { tripCheer } from "./trip/trip-cheer.ts";
-import { TripPreferences } from "./trip/trip-preferences.tsx";
 import { TripSummary } from "./trip/trip-summary.tsx";
 import { TripWeather } from "./trip/trip-weather.tsx";
 import { YourDays } from "./trip/your-days.tsx";
 import {
+  AddAnotherTrip,
   AddTrip,
   Clashes,
   LostTrip,
@@ -46,9 +47,18 @@ export function TripScreen() {
   const open = openSaved(state);
   return (
     <>
-      <PageTitle title="Trip" action={<ShareTrip key={open?.id} />}>
+      <PageTitle
+        title="Trip"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <ShareTrip key={open?.id} />
+            {hasTrip && <AddAnotherTrip />}
+          </div>
+        }
+      >
         {hasTrip ? <TripCheer /> : "Your dates, group and bookings."}
       </PageTitle>
+      {hasTrip && <SleepsToGo />}
       <PageBody>
         <Invitations />
         <LostTrip />
@@ -59,7 +69,7 @@ export function TripScreen() {
           </Section>
         )}
         {hasTrip ? (
-          <TripEditor key={openTripId(state)} />
+          <OwnTrip key={openTripId(state)} />
         ) : (
           (state.invitations.length === 0 || account?.canCreateTrips) && <NoTrip />
         )}
@@ -72,12 +82,13 @@ function TripCheer() {
   const { dates } = useTrip().trip.plan;
   const today = useToday();
   const notice = useSaveNotice();
+  const cheer = dates && tripCheer(dates, today);
   return (
     <>
-      {dates && (
+      {cheer && (
         <span className="flex items-start gap-2 font-semibold text-lg desk:text-2xl">
           <Sparkles aria-hidden="true" className="mt-0.5 shrink-0 text-sun" />
-          {tripCheer(dates, today)}
+          {cheer}
         </span>
       )}
       <span role="status" className="block text-sm">
@@ -134,7 +145,7 @@ function NoTrip() {
   );
 }
 
-function TripEditor() {
+function OwnTrip() {
   const { dates } = useTrip().trip.plan;
   const [, setBookingDraft] = useBookingDraft();
   const { state, store } = useTrips();
@@ -149,10 +160,7 @@ function TripEditor() {
     <>
       <div className="grid items-start gap-4 desk:grid-cols-[1.25fr_1fr] desk:gap-6">
         <TripSummary datesReceived={open?.datesReceived} />
-        <Stack>
-          <YourDays />
-          <TripPreferences />
-        </Stack>
+        <YourDays />
       </div>
       {dates && <TripWeather dates={dates} />}
       <OtherTrips />

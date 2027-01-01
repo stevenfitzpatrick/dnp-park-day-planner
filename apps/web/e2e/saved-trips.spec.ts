@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible } from "./accessibility.ts";
 import { invitePerson } from "./accounts.ts";
-import { editPreferences, newDevice, openTrip, reachesAccount, saveFirstTrip } from "./trips.ts";
+import { editTrip, newDevice, openTrip, reachesAccount, saveFirstTrip } from "./trips.ts";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -18,8 +18,8 @@ test("a trip saved on one device opens on another, and changes on both are kept"
 
   const other = await newDevice(browser, email);
   await other.goto("/trip");
-  await editPreferences(other);
-  await editPreferences(page);
+  await editTrip(other);
+  await editTrip(page);
 
   await page.context().setOffline(true);
   await thrills(page).click();
@@ -33,7 +33,7 @@ test("a trip saved on one device opens on another, and changes on both are kept"
   await expect(thrills(page)).toBeChecked({ checked: thrillsNow });
 
   await other.reload();
-  await editPreferences(other);
+  await editTrip(other);
   await expect(thrills(other)).toBeChecked({ checked: thrillsNow });
 });
 
@@ -49,7 +49,9 @@ test("leaving a half-added trip goes back to the last one, and signing out clear
   await expect(panel.getByText("1 to 3 February")).toBeVisible();
   await expect(panel.getByText("Open now")).toBeVisible();
   await expectAccessible(page);
-  await panel.getByRole("button", { name: "Add a trip" }).click();
+  await expect(panel.getByRole("button", { name: "Add a trip" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Add another trip" }).click();
   await expect(page).toHaveURL(/welcome/);
 
   await page.goto("/trip");
