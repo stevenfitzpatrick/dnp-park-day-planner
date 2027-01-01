@@ -1,0 +1,120 @@
+/*
+ * Blank pages cover the number until the last one lands on it. Every page is a whole tile, clipped to
+ * the half that shows. Each sits a hair above the next, so the browser's own depth sorting keeps the
+ * unturned and the fallen pages in the right order.
+ */
+@utility page-tile {
+  --page-gap: 0.2px;
+  --tile-delay: 60ms;
+  position: relative;
+  perspective: 600px;
+  transform-style: preserve-3d;
+
+  &:nth-child(2) {
+    --tile-delay: 90ms;
+  }
+  &:nth-child(n + 3) {
+    --tile-delay: 120ms;
+  }
+  & .page-rest,
+  & .page-leaf {
+    display: none;
+  }
+  & .page-rest,
+  & .page-leaf,
+  & .page-front,
+  & .page-back {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  & .page-rest,
+  & .page-front,
+  & .page-back {
+    overflow: hidden;
+    background: var(--color-paper);
+  }
+  & .page-rest {
+    clip-path: inset(50% 0 0);
+    translate: 0 0 calc(var(--page-gap) / 2);
+  }
+  & .page-leaf {
+    transform-style: preserve-3d;
+    translate: 0 0 calc(var(--page-gap) * 4);
+    --page-time: 150ms;
+
+    &[data-page="0"] {
+      --page-depth: calc(var(--page-gap) * 3);
+      --page-delay: 0ms;
+    }
+    &[data-page="1"] {
+      --page-depth: calc(var(--page-gap) * 2);
+      --page-delay: 70ms;
+    }
+    &[data-page="today"] {
+      --page-depth: var(--page-gap);
+      --page-time: 300ms;
+      --page-delay: 140ms;
+    }
+  }
+  & .page-front,
+  & .page-back {
+    backface-visibility: hidden;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      background: var(--color-line);
+      content: "";
+      opacity: 0;
+    }
+  }
+  & .page-front {
+    clip-path: inset(0 0 calc(50% - 1px));
+    transform: translateZ(var(--page-depth));
+  }
+  & .page-back {
+    clip-path: inset(50% 0 0);
+    transform: translateZ(var(--page-depth)) rotateX(180deg);
+  }
+  & .page-leaf[data-page="today"] .page-back {
+    display: grid;
+    place-items: center;
+    clip-path: inset(calc(50% - 1px) 0 0);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & .page-rest,
+    & .page-leaf {
+      display: block;
+    }
+    & .page-leaf {
+      animation: page-turn var(--page-time) calc(var(--tile-delay) + var(--page-delay))
+        cubic-bezier(0.645, 0.045, 0.355, 1) both;
+    }
+    & .page-front::after,
+    & .page-back::after {
+      animation: page-shade var(--page-time) calc(var(--tile-delay) + var(--page-delay));
+    }
+  }
+}
+
+@keyframes page-turn {
+  from {
+    rotate: x 0deg;
+  }
+  to {
+    rotate: x -180deg;
+  }
+}
+
+/* The two halves of page-turn's curve, so the shade is deepest when the page is upright. */
+@keyframes page-shade {
+  from {
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  50% {
+    opacity: 0.6;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+}
