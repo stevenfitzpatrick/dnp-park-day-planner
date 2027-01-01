@@ -1,14 +1,21 @@
 /*
- * Every page is a whole tile, clipped to the half that shows. Each sits a hair above the next, so
- * the browser's own depth sorting keeps the unturned and the fallen pages in the right order. The
- * first and last reach a little past the hinge, so no line shows through while the tile is still.
+ * Blank pages cover the number until the last one lands on it. Every page is a whole tile, clipped to
+ * the half that shows. Each sits a hair above the next, so the browser's own depth sorting keeps the
+ * unturned and the fallen pages in the right order.
  */
 @utility page-tile {
   --page-gap: 0.2px;
+  --tile-delay: 120ms;
   position: relative;
   perspective: 600px;
   transform-style: preserve-3d;
 
+  &:nth-child(2) {
+    --tile-delay: 170ms;
+  }
+  &:nth-child(n + 3) {
+    --tile-delay: 220ms;
+  }
   & .page-rest,
   & .page-leaf {
     display: none;
@@ -26,14 +33,6 @@
   & .page-back {
     overflow: hidden;
     background: var(--color-paper);
-
-    &::before {
-      display: grid;
-      position: absolute;
-      inset: 0;
-      place-items: center;
-      content: attr(data-digit);
-    }
   }
   & .page-rest {
     clip-path: inset(50% 0 0);
@@ -41,22 +40,25 @@
   }
   & .page-leaf {
     transform-style: preserve-3d;
-    translate: 0 0 calc(var(--page-gap) * 4);
+    translate: 0 0 calc(var(--page-gap) * 5);
+    --page-time: 180ms;
 
-    &[data-turn="0"] {
+    &[data-page="0"] {
+      --page-depth: calc(var(--page-gap) * 4);
+      --page-delay: 0ms;
+    }
+    &[data-page="1"] {
       --page-depth: calc(var(--page-gap) * 3);
-      --page-time: 240ms;
-      --page-delay: 300ms;
+      --page-delay: 90ms;
     }
-    &[data-turn="1"] {
+    &[data-page="2"] {
       --page-depth: calc(var(--page-gap) * 2);
-      --page-time: 280ms;
-      --page-delay: 470ms;
+      --page-delay: 180ms;
     }
-    &[data-turn="2"] {
+    &[data-page="today"] {
       --page-depth: var(--page-gap);
       --page-time: 420ms;
-      --page-delay: 670ms;
+      --page-delay: 280ms;
     }
   }
   & .page-front,
@@ -72,17 +74,16 @@
     }
   }
   & .page-front {
-    clip-path: inset(0 0 50%);
+    clip-path: inset(0 0 calc(50% - 1px));
     transform: translateZ(var(--page-depth));
   }
   & .page-back {
     clip-path: inset(50% 0 0);
     transform: translateZ(var(--page-depth)) rotateX(180deg);
   }
-  & .page-rest + .page-leaf .page-front {
-    clip-path: inset(0 0 calc(50% - 1px));
-  }
-  & .page-leaf:last-child .page-back {
+  & .page-leaf[data-page="today"] .page-back {
+    display: grid;
+    place-items: center;
     clip-path: inset(calc(50% - 1px) 0 0);
   }
 
@@ -92,12 +93,12 @@
       display: block;
     }
     & .page-leaf {
-      animation: page-turn var(--page-time) var(--page-delay) cubic-bezier(0.645, 0.045, 0.355, 1)
-        both;
+      animation: page-turn var(--page-time) calc(var(--tile-delay) + var(--page-delay))
+        cubic-bezier(0.645, 0.045, 0.355, 1) both;
     }
     & .page-front::after,
     & .page-back::after {
-      animation: page-shade var(--page-time) var(--page-delay);
+      animation: page-shade var(--page-time) calc(var(--tile-delay) + var(--page-delay));
     }
   }
 }

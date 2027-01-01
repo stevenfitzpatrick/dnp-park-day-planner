@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { type CountdownTile, countdownTiles } from "../utils/countdown-pages.ts";
 import { sleepsUntil } from "../utils/trip-cheer.ts";
+
+const FEWEST_TILES = 3;
+const places = ["ones", "tens", "hundreds", "thousands", "ten thousands"];
+const BLANK_PAGES = [0, 1, 2];
 
 let hasLandedOnToday = false;
 
@@ -13,6 +16,7 @@ export function SleepsToGo() {
   const [isTurning, setIsTurning] = useState(!hasLandedOnToday);
   const sleeps = dates ? sleepsUntil(dates, today) : 0;
   if (sleeps < 1) return null;
+  const digits = [...String(sleeps).padStart(FEWEST_TILES, "0")];
   const words = sleeps === 1 ? "sleep to go" : "sleeps to go";
   const landOnToday = () => {
     hasLandedOnToday = true;
@@ -31,13 +35,13 @@ export function SleepsToGo() {
           if (animationName === "page-turn" && target === lastLeaf) landOnToday();
         }}
       >
-        {countdownTiles(sleeps).map(({ place, digit, turns }) => (
+        {digits.map((digit, i) => (
           <span
-            key={place}
+            key={places[digits.length - 1 - i]}
             className="page-tile grid h-[3.6rem] w-[2.5rem] place-items-center rounded-[11px] bg-paper font-bold text-[2.4rem] text-accent leading-none tabular-nums desk:h-[5.25rem] desk:rounded-[7px] desk:w-[3.75rem] desk:text-[3.6rem]"
           >
             {digit}
-            {isTurning && <TurningPages turns={turns} />}
+            {isTurning && <TurningPages landingOn={digit} />}
           </span>
         ))}
       </span>
@@ -48,18 +52,20 @@ export function SleepsToGo() {
   );
 }
 
-function TurningPages({ turns }: Pick<CountdownTile, "turns">) {
-  const [first] = turns;
-  if (!first) return null;
+function TurningPages({ landingOn }: { landingOn: string }) {
   return (
     <>
-      <span className="page-rest" data-digit={first.from} />
-      {turns.map(({ turn, from, to }) => (
-        <span key={turn} className="page-leaf" data-turn={turn}>
-          <span className="page-front" data-digit={from} />
-          <span className="page-back" data-digit={to} />
+      <span className="page-rest" />
+      {BLANK_PAGES.map((page) => (
+        <span key={page} className="page-leaf" data-page={page}>
+          <span className="page-front" />
+          <span className="page-back" />
         </span>
       ))}
+      <span className="page-leaf" data-page="today">
+        <span className="page-front" />
+        <span className="page-back">{landingOn}</span>
+      </span>
     </>
   );
 }
