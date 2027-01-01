@@ -1650,7 +1650,7 @@ test.describe("Today on a wide screen", { tag: "@desktop-only" }, () => {
     expect(await overflow(page)).toBe(0);
   });
 
-  test("the side menu jumps to a part and marks it", async ({ page }) => {
+  test("the side menu jumps to a part and marks it", async ({ page, context }) => {
     await page.goto("/today");
     const menu = menuOf(page);
     for (const [link, title] of [
@@ -1662,6 +1662,11 @@ test.describe("Today on a wide screen", { tag: "@desktop-only" }, () => {
       await expect(page.getByRole("heading", { name: title })).toBeInViewport();
       await expect(menu.locator('[aria-current="location"]')).toContainText(link);
     }
+    await expect(page).toHaveURL(/\/today#shows$/);
+    const newTab = context.waitForEvent("page");
+    await menu.getByRole("link", { name: "Restaurants" }).click({ modifiers: ["ControlOrMeta"] });
+    await expect(await newTab).toHaveURL(/\/today#restaurants$/);
+    await expect(page).toHaveURL(/\/today#shows$/);
   });
 });
 
