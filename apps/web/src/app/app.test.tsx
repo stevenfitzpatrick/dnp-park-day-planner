@@ -1598,7 +1598,7 @@ describe("Today", () => {
       }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(card.getByRole("listitem")).toHaveTextContent(
-      "Example Corner Hot dogs Opens soon, 11:00 €9.80–12 per adult See menu",
+      "Example Corner €€€Price 1 out of 3, · Hot dogs Opens soon, 11:00 See menu",
     );
     await user.click(
       card.getByRole("button", {
@@ -1606,7 +1606,7 @@ describe("Today", () => {
       }),
     );
     expect(card.getAllByRole("listitem")[1]).toHaveTextContent(
-      "Example Café Burgers, nuggets and salads Closed all day €15–17.50 per adult See menu",
+      "Example Café €€€Price 1 out of 3, · Burgers, nuggets and salads Closed all day See menu",
     );
     expect(
       card.getAllByRole("heading", { level: 4 }).map(({ textContent }) => textContent),
