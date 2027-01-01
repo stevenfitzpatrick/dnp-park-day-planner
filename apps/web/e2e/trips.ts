@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page } from "@playwright/test";
-import { sampleTrip } from "../src/state/trip.ts";
+import { sampleTrip } from "../src/features/trips/utils/trip.ts";
 import { expectSignedIn, openSignIn, signInAs } from "./accounts.ts";
 
 const ownTrip = {

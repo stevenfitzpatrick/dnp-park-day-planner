@@ -1,6 +1,6 @@
 import { formatParisTime, parisTimeToInstant } from "@planner/planning-engine";
 import { test as base, expect, type Page } from "@playwright/test";
-import { sampleTrip, type Trip } from "../src/state/trip.ts";
+import { sampleTrip, type Trip } from "../src/features/trips/utils/trip.ts";
 import { expectAccessible, overflow, transitionsToFinish } from "./accessibility.ts";
 
 const MIDDAY = Date.parse("2030-01-05T12:00:00+01:00");

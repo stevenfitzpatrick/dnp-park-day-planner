@@ -1,0 +1,46 @@
+/* Tall enough, at the reader's own text size, to keep the header pinned. */
+@custom-variant tall (@media (min-height: 35em));
+@custom-variant desk (@media (min-width: 48em) and (min-height: 30em));
+@custom-variant phone (@media not ((min-width: 48em) and (min-height: 30em)));
+
+/* Wide enough for the whole header to share one row. */
+@custom-variant one-row (@media (min-width: 75em) and (min-height: 30em));
+
+@custom-variant light {
+  :root[data-theme="light"] & {
+    @slot;
+  }
+  @media not (prefers-color-scheme: dark) {
+    :root:not([data-theme]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant dark {
+  :root[data-theme="dark"] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant night {
+  @variant dark {
+    @slot;
+  }
+  .scene:is([data-mood="sleeping"], [data-mood="closing-soon"]) & {
+    @slot;
+  }
+}
+
+@custom-variant stars-moving {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-stars="moving"] & {
+      @slot;
+    }
+  }
+}
