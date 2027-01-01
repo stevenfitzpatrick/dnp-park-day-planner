@@ -164,14 +164,14 @@ export function RidesScreen() {
                     min, and red is longer.
                   </p>
                   <p>
-                    Premier Access is a paid pass for a shorter queue, sold in the resort's own app.
+                    Premier Access is a paid pass for a shorter queue, sold in the resort’s own app.
                   </p>
                   <p>
                     Single rider is a free queue that fills empty seats, so your group is split up.
                     It can close while the ride stays open.
                   </p>
                   <p>
-                    Parent swap is for when a child can't ride. One adult rides while another waits
+                    Parent swap is for when a child can’t ride. One adult rides while another waits
                     with the child, then they swap without queueing again. The resort has no public
                     list of rides, so ours is from a fan guide. Ask staff at the entrance first.
                   </p>

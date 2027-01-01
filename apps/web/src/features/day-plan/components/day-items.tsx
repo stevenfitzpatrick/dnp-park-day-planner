@@ -245,7 +245,7 @@ export function ItemDetail({ item }: { item: DayItem }) {
         : howSoon(at, now);
   return (
     <>
-      <span className="block text-muted text-sm">
+      <span className="block text-muted text-sm tabular-nums">
         {soon}
         {leaveBy && !hasStarted && (
           <>

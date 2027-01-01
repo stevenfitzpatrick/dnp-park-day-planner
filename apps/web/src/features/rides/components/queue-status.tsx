@@ -5,7 +5,7 @@ import type { Night } from "@/services/themeparks/overnight.ts";
 const refreshOutcomes: Record<RefreshOutcome, string> = {
   updated: "Queue times updated.",
   "already-recent": "Already up to date. We check again every 5 minutes.",
-  failed: "We couldn't refresh the queues. Please try again.",
+  failed: "We couldn’t refresh the queues. Please try again.",
 };
 
 export const describeOutcome = (outcome: RefreshOutcome, atNight: boolean) =>

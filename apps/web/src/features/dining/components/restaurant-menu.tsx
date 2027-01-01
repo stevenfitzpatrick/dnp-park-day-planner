@@ -222,7 +222,7 @@ function Source({ menu: { note, menuDate, officialMenu } }: { menu: Menu }) {
         From the newest official menu we found, from {menuDate}, in our own words. Checked{" "}
         {MENUS_CHECKED_ON}. {note} Dishes and prices change.
       </p>
-      <p className="pt-2">We don't list allergens. Ask the restaurant before you order.</p>
+      <p className="pt-2">We don’t list allergens. Ask the restaurant before you order.</p>
       <a
         href={officialMenu}
         target="_blank"
@@ -282,7 +282,7 @@ function GroupCost({ cost }: { cost: NonNullable<Menu["cost"]> }) {
         {cost.note}
         {!cost.child &&
           children.count > 0 &&
-          " We found no children's menu here, so everyone is counted at the same price."}
+          " We found no children’s menu here, so everyone is counted at the same price."}
         {underThrees > 0 && " Under-3s are not counted."}
         {unknownAges > 0 &&
           ` ${countOf(unknownAges, "child has", "children have")} no age added, so we counted them as 3 to 11.`}

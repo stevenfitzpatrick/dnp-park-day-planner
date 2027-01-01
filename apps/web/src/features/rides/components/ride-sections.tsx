@@ -52,7 +52,7 @@ export function OpenRides({
             />
           ) : (
             <p className="text-muted text-sm">
-              {isFiltered ? "No open favourites match." : "Tap a ride's star to keep it here."}
+              {isFiltered ? "No open favourites match." : "Tap a ride’s star to keep it here."}
             </p>
           )}
         </div>

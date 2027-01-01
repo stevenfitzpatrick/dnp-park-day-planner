@@ -79,7 +79,7 @@ export function RestaurantsOn({ day }: { day: string }) {
       <div className="space-y-2 border-line border-t pt-2.5 text-muted text-sm">
         {someHaveNoHours && (
           <p>
-            Many snack stands list no hours, so they may be open or closed. Check the park's app.
+            Many snack stands list no hours, so they may be open or closed. Check the park’s app.
           </p>
         )}
         {hours.status === "known" && hours.missingNames.length > 0 && (

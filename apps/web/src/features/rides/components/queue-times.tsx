@@ -70,7 +70,7 @@ export function QueueTimes({
         {queues.status === "checking" && <RidesLoading />}
         {queues.status === "unknown" && (
           <p className="text-muted">
-            Live queue times aren't available right now. We'll keep trying every few minutes.
+            Live queue times aren’t available right now. We’ll keep trying every few minutes.
           </p>
         )}
         {queues.status === "known" &&
