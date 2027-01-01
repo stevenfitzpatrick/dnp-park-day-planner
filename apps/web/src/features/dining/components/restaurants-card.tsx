@@ -134,7 +134,7 @@ function VillageRestaurants({ types, day }: { types: TypeOnDay[]; day: string })
         We have no opening hours for Disney Village.{" "}
         <a
           href="https://www.disneylandparis.com/en-usd/destinations/disney-village"
-          className="text-link -my-0.5"
+          className="text-link -my-2.5 min-h-11 py-2.5"
         >
           See the official page
         </a>
