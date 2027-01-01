@@ -1,6 +1,6 @@
 import { Hourglass, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { RidesLoading } from "@/features/rides/components/ride-row.tsx";
+import { RidesLoading } from "@/features/rides/components/ride-list-parts.tsx";
 import type { RefreshOutcome } from "@/services/live-store.ts";
 import type { Night } from "@/services/themeparks/overnight.ts";
 import type { ArrangedRide, QueuesNow } from "@/services/themeparks/queues.ts";
@@ -11,7 +11,7 @@ import { Section } from "@/shared/components/ui/layout.tsx";
 import type { Filtering, Starring } from "../types.ts";
 import { ClosedForTheNight, describeOutcome } from "./queue-status.tsx";
 import { RideFilters } from "./ride-filters.tsx";
-import { OpenRides } from "./ride-lists.tsx";
+import { OpenRides } from "./ride-sections.tsx";
 
 export function QueueTimes({
   live,

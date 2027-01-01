@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { InYourDay } from "@/features/day-plan/components/day-adding.tsx";
 import { RideDetails } from "@/features/rides/components/ride-details.tsx";
-import { rideRow } from "@/features/rides/components/ride-row.tsx";
+import { rideRow } from "@/features/rides/components/ride-list-parts.tsx";
 import { SingleRiderWait } from "@/features/rides/components/wait.tsx";
 import { useTrip } from "@/features/trips/state/trip-context.tsx";
 import type { ArrangedRide } from "@/services/themeparks/queues.ts";

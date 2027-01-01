@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { PageBody, PageTitle } from "@/app/layout/hero.tsx";
 import { parkTickets } from "@/features/resort/components/park-tickets.ts";
 import { QueueTimes } from "@/features/rides/components/queue-times.tsx";
-import { NotOpen } from "@/features/rides/components/ride-lists.tsx";
+import { NotOpen } from "@/features/rides/components/ride-sections.tsx";
 import { useLiveQueues } from "@/features/rides/hooks/use-live-queues.ts";
 import { favourites, useFavourites } from "@/features/rides/state/favourites.ts";
 import { loadRidesView, type RidesView, saveRidesView } from "@/features/rides/state/rides-view.ts";

@@ -1,6 +1,6 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { type LucideIcon, User } from "lucide-react";
-import { GroupHeading } from "@/features/rides/components/ride-row.tsx";
+import { GroupHeading } from "@/features/rides/components/ride-list-parts.tsx";
 import { Wait } from "@/features/rides/components/wait.tsx";
 import type { RideFilterId } from "@/features/rides/utils/ride-filters.ts";
 import type { ArrangedRide } from "@/services/themeparks/queues.ts";
