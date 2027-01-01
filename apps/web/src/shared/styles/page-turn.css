@@ -5,16 +5,16 @@
  */
 @utility page-tile {
   --page-gap: 0.2px;
-  --tile-delay: 120ms;
+  --tile-delay: 60ms;
   position: relative;
   perspective: 600px;
   transform-style: preserve-3d;
 
   &:nth-child(2) {
-    --tile-delay: 170ms;
+    --tile-delay: 90ms;
   }
   &:nth-child(n + 3) {
-    --tile-delay: 220ms;
+    --tile-delay: 120ms;
   }
   & .page-rest,
   & .page-leaf {
@@ -40,25 +40,21 @@
   }
   & .page-leaf {
     transform-style: preserve-3d;
-    translate: 0 0 calc(var(--page-gap) * 5);
-    --page-time: 180ms;
+    translate: 0 0 calc(var(--page-gap) * 4);
+    --page-time: 150ms;
 
     &[data-page="0"] {
-      --page-depth: calc(var(--page-gap) * 4);
+      --page-depth: calc(var(--page-gap) * 3);
       --page-delay: 0ms;
     }
     &[data-page="1"] {
-      --page-depth: calc(var(--page-gap) * 3);
-      --page-delay: 90ms;
-    }
-    &[data-page="2"] {
       --page-depth: calc(var(--page-gap) * 2);
-      --page-delay: 180ms;
+      --page-delay: 70ms;
     }
     &[data-page="today"] {
       --page-depth: var(--page-gap);
-      --page-time: 420ms;
-      --page-delay: 280ms;
+      --page-time: 300ms;
+      --page-delay: 140ms;
     }
   }
   & .page-front,

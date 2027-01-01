@@ -5,7 +5,7 @@ import { sleepsUntil } from "../utils/trip-cheer.ts";
 
 const FEWEST_TILES = 3;
 const places = ["ones", "tens", "hundreds", "thousands", "ten thousands"];
-const BLANK_PAGES = [0, 1, 2];
+const BLANK_PAGES = [0, 1];
 
 let hasLandedOnToday = false;
 
