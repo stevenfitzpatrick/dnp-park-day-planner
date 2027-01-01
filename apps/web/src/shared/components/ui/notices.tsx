@@ -41,7 +41,7 @@ export function Notices() {
   return (
     <ToastRegion toaster={toaster} className="notices">
       {({ type, action, cancel }) => (
-        <Toast className="notice flex flex-wrap items-center gap-x-3 rounded-3xl border border-line bg-surface py-2 pr-2 pl-4 text-ink shadow-lg">
+        <Toast className="notice flex flex-wrap items-center gap-x-3 rounded-[31px] border border-line bg-surface py-2 pr-2 pl-4 text-ink shadow-lg">
           {type === "success" ? (
             <Check aria-hidden="true" size={22} className="shrink-0 text-accent" />
           ) : (

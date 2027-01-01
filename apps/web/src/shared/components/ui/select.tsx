@@ -23,7 +23,7 @@ function SelectOption({ id, name, icon }: Option<string>) {
   return (
     <SelectItem
       value={id}
-      className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl px-3 outline-none data-highlighted:bg-paper data-selected:font-bold data-highlighted:outline-2 data-highlighted:outline-focus data-highlighted:-outline-offset-2"
+      className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-[15px] px-3 outline-none data-highlighted:bg-paper data-selected:font-bold data-highlighted:outline-2 data-highlighted:outline-focus data-highlighted:-outline-offset-2"
     >
       {icon && <SelectItemIcon className="shrink-0">{icon}</SelectItemIcon>}
       <span className="flex-1">{name}</span>
