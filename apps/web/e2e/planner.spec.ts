@@ -245,6 +245,7 @@ test("things join the day from any tab", async ({ page }) => {
 test("a ride in the day can be moved, removed and brought back", async ({ page }) => {
   await page.goto("/rides");
   await page.getByRole("button", { name: "Add Ride 2 to your day" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Today" }).click();
   const day = page.locator("#your-day");
