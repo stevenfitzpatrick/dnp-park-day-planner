@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { vi } from "vitest";
 import { createApp } from "../app.ts";
 import * as schema from "../db/schema.ts";
+import type { Stardust } from "../stardust/stardust.ts";
 import { type GoogleProfile, googleAnswering } from "./google.ts";
 
 export const APP_URL = "https://planner.example";
@@ -43,17 +44,19 @@ const answerAsGoogle = (profile: GoogleProfile) =>
 const cookiesFrom = (response: Response) =>
   response.headers.getSetCookie().map((cookie) => cookie.split(";")[0] ?? "");
 
-export async function startServer() {
+export async function startServer(stardust: Stardust | null = null) {
   const client = new PGlite();
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: new URL("../../migrations", import.meta.url).pathname });
-  const app = createApp(db, {
+  const config = {
     databaseUrl: "postgresql://unused.example/db",
     secret: "a-made-up-secret-used-only-in-tests",
     google: { clientId: "client-id", clientSecret: "client-secret" },
     ownerEmail: OWNER,
     appUrl: APP_URL,
-  });
+    stardust: null,
+  };
+  const app = createApp(db, config, stardust);
 
   let visits = 0;
   const sendWith =

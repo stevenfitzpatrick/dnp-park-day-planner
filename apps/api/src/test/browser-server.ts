@@ -20,6 +20,7 @@ const app = createApp(db, {
   google: { clientId: "client-id", clientSecret: "client-secret" },
   ownerEmail: "owner@example.com",
   appUrl: APP_URL,
+  stardust: null,
 });
 
 createServer((incoming, outgoing) =>

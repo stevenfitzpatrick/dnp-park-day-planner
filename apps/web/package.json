@@ -12,14 +12,18 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@ai-sdk/react": "4.0.205",
     "@fontsource-variable/cabin": "6.0.1",
     "@fontsource/playfair-display": "6.0.1",
     "@fontsource/source-serif-4": "6.0.1",
     "@planner/planning-engine": "workspace:*",
+    "@planner/stardust": "workspace:*",
     "@planner/trip": "workspace:*",
+    "@shadcn/react": "0.3.1",
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/react": "0.1.0-beta.26",
     "@vercel/analytics": "2.0.1",
+    "ai": "7.1.9",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

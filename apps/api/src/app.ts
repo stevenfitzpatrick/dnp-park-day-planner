@@ -13,14 +13,18 @@ import { invitationRoutes } from "./routes/invitations.ts";
 import { inviteRoutes } from "./routes/invites.ts";
 import { deleteAccount, meRoutes } from "./routes/me.ts";
 import { peopleRoutes } from "./routes/people.ts";
+import { stardustRoutes } from "./routes/stardust.ts";
 import { tripRoutes } from "./routes/trips.ts";
+import type { Stardust } from "./stardust/stardust.ts";
 
 const LARGEST_BODY = 64 * 1024;
+const LARGEST_CHAT = 512 * 1024;
+const CHAT_PATH = "/api/stardust";
 
 const logFailure = (error: unknown) =>
   console.error("Request failed:", error instanceof Error ? error.name : "unknown");
 
-export function createApp(db: Database, config: Config) {
+export function createApp(db: Database, config: Config, stardust: Stardust | null = null) {
   const auth = createAuth(db, config);
 
   const forPeople = new Hono<AppEnv>()
@@ -53,7 +57,8 @@ export function createApp(db: Database, config: Config) {
     .route("/trips", tripRoutes(db))
     .route("/trips", peopleRoutes(db))
     .route("/invitations", invitationRoutes(db))
-    .route("/invites", inviteRoutes(db));
+    .route("/invites", inviteRoutes(db))
+    .route("/stardust", stardustRoutes(db, stardust));
 
   const app = new Hono()
     .basePath("/api")
@@ -64,11 +69,11 @@ export function createApp(db: Database, config: Config) {
       await next();
       c.header("cache-control", "no-store");
     })
-    .use(
+    .use((c, next) =>
       bodyLimit({
-        maxSize: LARGEST_BODY,
-        onError: (c) => c.json({ error: "too-large" }, 413),
-      }),
+        maxSize: c.req.path === CHAT_PATH ? LARGEST_CHAT : LARGEST_BODY,
+        onError: () => c.json({ error: "too-large" }, 413),
+      })(c, next),
     )
     .post("/auth/sign-in/social", (c) => auth.handler(c.req.raw))
     .get("/auth/callback/google", async (c) => {
