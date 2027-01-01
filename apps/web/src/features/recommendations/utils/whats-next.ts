@@ -320,6 +320,16 @@ function answer(input: WhatsNextInput, repeats: Repeats = "no-repeats"): WhatsNe
   };
 }
 
+/** Everything on offer today with other wishes, such as staying dry, and nothing passed over. */
+export function considerAll(
+  input: WhatsNextInput,
+  wishes: Partial<Preferences> = {},
+  repeats: Repeats = "no-repeats",
+): Recommendation {
+  const open = { ...input, passedOver: [] };
+  return recommend(toSnapshot(open, repeats), { ...preferencesOf(open), ...wishes });
+}
+
 /** The one place the live feeds become planner input. Null when nothing useful is known. */
 export function whatsNext(input: WhatsNextInput): WhatsNext | null {
   const { passedOver, day } = input;

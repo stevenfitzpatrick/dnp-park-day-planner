@@ -11,7 +11,12 @@ import { resortWeather } from "@/features/weather/state/weather.ts";
 import { parkHours } from "@/services/themeparks/park-hours.ts";
 import type { Performance } from "@/services/themeparks/performances.ts";
 import { usePassedOver } from "../state/passed-over.ts";
-import { type DaySoFar, type WhatsNext, whatsNext } from "../utils/whats-next.ts";
+import {
+  type DaySoFar,
+  type WhatsNext,
+  type WhatsNextInput,
+  whatsNext,
+} from "../utils/whats-next.ts";
 
 function useDaySoFar(now: Instant, performances: Performance[]): DaySoFar {
   const { trip, entries } = useTrip();
@@ -21,7 +26,8 @@ function useDaySoFar(now: Instant, performances: Performance[]): DaySoFar {
   return daySoFar(entries, bookings, today, now, nextStop, performances);
 }
 
-export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking: boolean } {
+/** Null while any live feed is still loading. */
+export function useWhatsNextInput(now: Instant): WhatsNextInput | null {
   const { trip } = useTrip();
   const { rideIds: favouriteIds } = useFavourites();
   const { live, queues } = useLiveQueues();
@@ -29,18 +35,17 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
   const weather = useSyncExternalStore(resortWeather.subscribe, resortWeather.current);
   const today = parisDate(now);
   const restaurants = useRestaurantHours(today, today, now);
-  const { menus, isLoading } = useMenus();
+  const { menus } = useMenus();
   const passedOver = usePassedOver(Date.parse(now));
   const performances = live.status === "known" ? (live.performances ?? []) : [];
   const day = useDaySoFar(now, performances);
-  const [showingId, setShowingId] = useState<string | null>(null);
 
   const isWaitingForFeeds = [hours, queues, weather, restaurants.hours].some(
     ({ status }) => status === "checking",
   );
-  const answer = isWaitingForFeeds
+  return isWaitingForFeeds
     ? null
-    : whatsNext({
+    : {
         now,
         hours,
         queues,
@@ -52,10 +57,17 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
         favouriteIds,
         day,
         passedOver,
-        showingId,
-      });
+        showingId: null,
+      };
+}
+
+export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking: boolean } {
+  const input = useWhatsNextInput(now);
+  const { isLoading } = useMenus();
+  const [showingId, setShowingId] = useState<string | null>(null);
+  const answer = input && whatsNext({ ...input, showingId });
   const needsPrices = isLoading && answer?.result.decision.kind === "meal";
   const next = needsPrices ? null : answer;
   if (next && next.id !== showingId) setShowingId(next.id);
-  return { next, isChecking: isWaitingForFeeds || needsPrices };
+  return { next, isChecking: input === null || needsPrices };
 }

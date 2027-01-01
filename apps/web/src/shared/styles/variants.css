@@ -3,8 +3,17 @@
 @custom-variant desk (@media (min-width: 48em) and (min-height: 30em));
 @custom-variant phone (@media not ((min-width: 48em) and (min-height: 30em)));
 
-/* Wide enough for the whole header to share one row. */
-@custom-variant one-row (@media (min-width: 75em) and (min-height: 30em));
+/* Wide enough for the whole header to share one row, and for that row beside an open side panel. */
+@custom-variant one-row {
+  @media (min-width: 75em) and (min-height: 30em) {
+    :root:not(:has([data-side-panel])) & {
+      @slot;
+    }
+  }
+  @media (min-width: 100em) and (min-height: 30em) {
+    @slot;
+  }
+}
 
 @custom-variant light {
   :root[data-theme="light"] & {

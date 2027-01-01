@@ -224,7 +224,9 @@ test("things join the day from any tab", async ({ page }) => {
   ).toBeInViewport();
 
   await page.evaluate(() => window.scrollTo(0, 900));
-  await page.getByRole("button", { name: "Add to your day", exact: true }).click();
+  await page.getByRole("button", { name: "Open Stardust" }).and(page.locator(":visible")).click();
+  const stardust = page.getByRole("dialog", { name: "Stardust" });
+  await stardust.getByRole("button", { name: "Add to your day", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "What have you just done?" });
   await sheet.getByRole("combobox").fill("musical");
   await expectAccessible(page);
@@ -233,7 +235,8 @@ test("things join the day from any tab", async ({ page }) => {
   await expectAccessible(page);
   await sheet.getByRole("button", { name: "Add it" }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByText("Added to your day for 12:01", { exact: true })).toBeVisible();
+  await expect(page.getByText("Added to your day for 12:01", { exact: true })).toBeInViewport();
+  await stardust.getByRole("button", { name: "Close Stardust" }).click();
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Today" }).click();
@@ -1366,7 +1369,7 @@ test("the phone tabs shrink to the current one on the way down and return on the
   await expect.poll(width).toBe(124);
   await rides.focus();
   await page.keyboard.press("Shift+Tab");
-  await expect(nav.getByRole("button", { name: "Add to your day" })).toBeFocused();
+  await expect(nav.getByRole("button", { name: "Open Stardust" })).toBeFocused();
   await expect.poll(width).toBe(full);
   await page.keyboard.press("Shift+Tab");
   await expect(today).toBeFocused();

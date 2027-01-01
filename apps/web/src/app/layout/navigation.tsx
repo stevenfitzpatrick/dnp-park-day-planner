@@ -1,9 +1,7 @@
 import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import { NavLink, useLocation } from "react-router";
-import { QuickAdd } from "@/features/day-plan/components/quick-add.tsx";
-import { TabBarAdd } from "@/shared/components/ui/button.tsx";
-import { useToday } from "@/shared/hooks/clock.ts";
+import { OpenStardust } from "@/features/stardust/components/open-stardust.tsx";
 import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
 
 export const tabs = [
@@ -13,13 +11,11 @@ export const tabs = [
   { to: "/trip", label: "Trip", icon: Users },
 ];
 
-const ADD_AFTER = "/today";
+const STARDUST_AFTER = "/today";
 
 export function MainNav() {
   const shrunk = useTabBarShrunk();
   const { pathname } = useLocation();
-  const today = useToday();
-  const [isAdding, setAdding] = useState(false);
   return (
     <nav aria-label="Main" data-shrunk={shrunk} className="tab-bar">
       <ul className="flex flex-wrap">
@@ -45,15 +41,14 @@ export function MainNav() {
                 </span>
               </NavLink>
             </li>
-            {to === ADD_AFTER && (
-              <li className="add desk:hidden">
-                <TabBarAdd onPress={() => setAdding(true)} />
+            {to === STARDUST_AFTER && (
+              <li className="stardust desk:hidden">
+                <OpenStardust place="tabBar" />
               </li>
             )}
           </Fragment>
         ))}
       </ul>
-      <QuickAdd day={today} open={isAdding} onOpenChange={setAdding} />
     </nav>
   );
 }

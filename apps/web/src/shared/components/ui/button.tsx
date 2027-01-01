@@ -1,5 +1,4 @@
 import { Button as SdkButton } from "@ui-sdk/react/button";
-import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { focusOnMount } from "@/shared/utils/focus.ts";
@@ -103,14 +102,35 @@ export function WholeRowButton({
   );
 }
 
-export function TabBarAdd({ onPress }: { onPress: () => void }) {
+const brightButtonStyles = {
+  tabBar: "size-[50px]",
+  floating: "fixed right-6 bottom-6 z-30 size-[56px] shadow-scene phone:hidden",
+};
+
+export function BrightButton({
+  id,
+  label,
+  place,
+  isHidden = false,
+  onPress,
+  children,
+}: {
+  id: string;
+  label: string;
+  place: keyof typeof brightButtonStyles;
+  isHidden?: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
   return (
     <SdkButton
-      aria-label="Add to your day"
+      id={id}
+      aria-label={label}
+      title={label}
       onClick={onPress}
-      className="grid size-[50px] place-items-center rounded-full bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent ring-on-fill"
+      className={`${isHidden ? "invisible" : ""} grid place-items-center rounded-full bg-accent bg-linear-to-r from-accent to-accent-end text-on-accent ring-on-fill ${brightButtonStyles[place]}`}
     >
-      <Plus aria-hidden="true" size={26} strokeWidth={2.4} />
+      {children}
     </SdkButton>
   );
 }

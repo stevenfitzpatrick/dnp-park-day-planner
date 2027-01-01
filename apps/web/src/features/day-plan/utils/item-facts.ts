@@ -30,6 +30,7 @@ const showTypes = { show: "Show", parade: "Parade", fireworks: "Fireworks" };
 
 const sources: Record<Source, string> = {
   suggestion: "Suggested",
+  stardust: "Suggested by Stardust",
   manual: "Added by you",
 };
 
