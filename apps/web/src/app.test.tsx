@@ -473,6 +473,33 @@ describe("Your day", () => {
     expect(loadTrip().stage).toBe("own");
   });
 
+  it.each([
+    ["a day trip just started", "2030-07-05", "2030-07-05"],
+    ["a longer trip already under way", "2030-07-03", "2030-07-06"],
+  ])("lists the next stop on Now too, on %s", async (_, first, last) => {
+    tripOn(first, last);
+    const startsAt = "2030-07-05T14:04:00.000Z";
+    save({ kind: "show", placeId: "example", name: "Example Show" }, { startsAt });
+    const openToday = {
+      type: "OPERATING",
+      openingTime: "2030-07-05T08:00:00Z",
+      closingTime: "2030-07-05T20:00:00Z",
+    };
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url !== PARK_HOURS_URL) throw new Error("Tests have no network");
+      const parks = [
+        "dae968d5-630d-4719-8b06-3d107e944401",
+        "ca888437-ebb4-4d50-aed2-d227f7096968",
+      ];
+      return Response.json({ parks: parks.map((id) => ({ id, schedule: [openToday] })) });
+    });
+    open("/app");
+    expect(await screen.findByText("In your day")).toBeVisible();
+    expect((await card()).getByText("Example Show")).toBeVisible();
+    expect((await card()).getByText("16:04")).toBeVisible();
+    expect((await card()).queryByText("Nothing else planned today.")).toBeNull();
+  });
+
   it("links to the bookings of today's trip, and only when there is one", async () => {
     const user = open("/today");
     expect((await card()).queryByRole("link")).toBeNull();
