@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { askNothing } from "./live-store.ts";
 import { resortLive } from "./resort-live.ts";
 import {
+  closedAllDay,
   hoursFromLiveFeed,
   type LandOnDay,
   liveFeedHasHoursFor,
@@ -16,20 +17,39 @@ export function useRestaurantHours(
   day: string,
   today: string,
   now: Instant,
+  isNeeded = true,
 ): { hours: RestaurantHours; lands: LandOnDay[] | null } {
-  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
+  const live = useSyncExternalStore(
+    isNeeded ? resortLive.subscribe : askNothing,
+    resortLive.current,
+  );
   const isInLiveFeed = day === today && liveFeedHasHoursFor(live, day);
   const isWaiting = day === today && live.status === "checking";
   const list = useSyncExternalStore(
-    isInLiveFeed ? restaurantList.subscribe : askNothing,
+    isNeeded && isInLiveFeed ? restaurantList.subscribe : askNothing,
     restaurantList.current,
   );
   const schedules = useSyncExternalStore(
-    isInLiveFeed || isWaiting ? askNothing : restaurantHours.subscribe,
+    !isNeeded || isInLiveFeed || isWaiting ? askNothing : restaurantHours.subscribe,
     restaurantHours.current,
   );
   const hours = isInLiveFeed && live.status === "known" ? hoursFromLiveFeed(list, live) : schedules;
   const lands =
     hours.status === "known" ? restaurantsOnDay(hours.restaurants, live, day, now) : null;
   return { hours, lands };
+}
+
+const NONE_CLOSED: ReadonlySet<string> = new Set();
+
+export function useClosedToday(
+  today: string,
+  now: Instant,
+  isNeeded: boolean,
+): ReadonlySet<string> {
+  const live = useSyncExternalStore(
+    isNeeded ? resortLive.subscribe : askNothing,
+    resortLive.current,
+  );
+  const { lands } = useRestaurantHours(today, today, now, isNeeded);
+  return isNeeded ? closedAllDay(lands, live, today) : NONE_CLOSED;
 }

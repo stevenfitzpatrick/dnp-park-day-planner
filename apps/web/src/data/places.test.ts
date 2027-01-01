@@ -1,17 +1,54 @@
 import { expect, test } from "vitest";
-import { hotelRestaurants } from "./hotel-restaurants.ts";
 import { restaurants } from "./places.ts";
-import { parkRestaurants, villageRestaurants } from "./restaurant-facts.ts";
+import { restaurantsByHotel, restaurantsByLand, villageRestaurants } from "./restaurant-list.ts";
 
-const plainName = (name: string) => name.replace(/’/g, "'").replace(/^The | Restaurant$/g, "");
+const listed = [
+  ...Object.values(restaurantsByLand).flat(),
+  ...villageRestaurants,
+  ...Object.values(restaurantsByHotel).flat(),
+];
 
-test("every table-service and buffet restaurant can be picked for a table booking", () => {
-  const listed = restaurants.map(({ name }) => plainName(name));
-  const takeBookings = [...parkRestaurants, ...villageRestaurants, ...hotelRestaurants].filter(
-    ({ type }) => type === "table" || type === "buffet",
-  );
-  expect(takeBookings.length).toBeGreaterThan(20);
-  expect(
-    takeBookings.map(({ name }) => plainName(name)).filter((n) => !listed.includes(n)),
-  ).toEqual([]);
+test("every table-service and buffet restaurant takes bookings", () => {
+  const sitDown = listed.filter(({ type }) => type === "table" || type === "buffet");
+  expect(sitDown.filter(({ booking }) => !booking).map(({ name }) => name)).toEqual([]);
+});
+
+test("each bookable restaurant keeps the id that saved bookings hold", () => {
+  const ids = restaurants.map(({ id }) => id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(ids.toSorted()).toMatchInlineSnapshot(`
+    [
+      "agrabah-cafe",
+      "annettes-diner",
+      "auberge-de-cendrillon",
+      "beaver-creek-tavern",
+      "billy-bobs",
+      "bistrot-chez-remy",
+      "brasserie-rosalie",
+      "cape-cod",
+      "captain-jacks",
+      "casa-giulia",
+      "chuck-wagon-cafe",
+      "crocketts-tavern",
+      "downtown-restaurant",
+      "hunters-grill",
+      "la-cantina",
+      "la-foret-secrete",
+      "la-grange",
+      "lucky-nugget",
+      "manhattan-restaurant",
+      "plaza-gardens",
+      "pym-kitchen",
+      "regal-view",
+      "royal-banquet",
+      "royal-pub",
+      "silver-spur",
+      "sports-bar",
+      "steakhouse",
+      "table-de-lumiere",
+      "victorias",
+      "walts",
+      "yacht-club",
+    ]
+  `);
 });

@@ -1,4 +1,4 @@
-import { parisTimeToInstant } from "@planner/planning-engine";
+import { formatDay, parisTimeToInstant } from "@planner/planning-engine";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -1682,6 +1682,99 @@ describe("Restaurants from the live feed", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Example Corner/ })).toHaveTextContent(row);
     vi.useRealTimers();
+  });
+});
+
+describe("Booking a table on the day", () => {
+  const FIRST = "2030-01-09";
+  const NEXT = "2030-01-10";
+  const at = (time: string) => `${FIRST}T${time}:00+01:00`;
+  const place = (id: string, name: string, status: string, hours?: [string, string]) => ({
+    id,
+    name,
+    entityType: "RESTAURANT",
+    parentId: "dae968d5-630d-4719-8b06-3d107e944401",
+    status,
+    operatingHours: hours
+      ? [{ type: "OPERATING", startTime: at(hours[0]), endTime: at(hours[1]) }]
+      : [],
+  });
+  const walts = place("ca17a056-3f23-41d2-babb-af6b178a9456", "Walt's", "REFURBISHMENT");
+  const silverSpur = place("222aa656-ac33-457c-8193-7c625949f40e", "Silver Spur", "CLOSED");
+  const captainJacks = place("8598d1c9-9693-4b10-a7a8-50077ba62a3f", "Captain Jack's", "CLOSED", [
+    "18:00",
+    "22:00",
+  ]);
+  const waltsOn = (day: string) => ({
+    id: "dinner",
+    kind: "meal" as const,
+    title: "Walt's",
+    placeId: "walts",
+    areaId: "main-street",
+    startsAt: parisTimeToInstant(day, "19:00"),
+    durationMinutes: 60,
+    arrivalBufferMinutes: 10,
+    partySize: null,
+  });
+  const openTrip = (bookings: ReturnType<typeof waltsOn>[] = []) => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 9, 11, 0), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const feed = [walts, silverSpur, captainJacks];
+    vi.stubGlobal("fetch", async () => Response.json({ children: feed, liveData: feed }));
+    saveTrip({
+      ...sampleTrip,
+      plan: { ...sampleTrip.plan, dates: { first: FIRST, last: NEXT }, bookings },
+    });
+    return open("/trip");
+  };
+  const restaurantsOffered = async (user: User) => {
+    await user.click(screen.getByRole("combobox", { name: "Restaurant" }));
+    const options = await screen.findAllByRole("option", { hidden: true });
+    const names = options.map(({ textContent }) => textContent);
+    await user.keyboard("{Escape}");
+    return names;
+  };
+  const offeredOn = async (day: string) => {
+    const user = openTrip();
+    await user.click(await screen.findByRole("button", { name: `Add to ${formatDay(day)}` }));
+    await user.click(await screen.findByRole("button", { name: "Table", hidden: true }));
+    const names = await restaurantsOffered(user);
+    cleanup();
+    return names;
+  };
+
+  it("leaves out places closed all day, but only for today", async () => {
+    const later = await offeredOn(NEXT);
+    const today = await offeredOn(FIRST);
+    expect(later).toContain("Captain Jack's");
+    expect(later.filter((name) => !today.includes(name))).toEqual([
+      "Silver Spur Steakhouse",
+      "Walt's",
+    ]);
+  });
+
+  it("asks for another place when a table moves to a day its restaurant is closed", async () => {
+    const user = openTrip([waltsOn(NEXT)]);
+    await user.click(await screen.findByRole("button", { name: /^Walt's .*Change$/ }));
+    await choose(user, "Day", formatDay(FIRST));
+    const restaurant = screen.getByRole("combobox", { name: "Restaurant" });
+    expect(restaurant).toHaveAccessibleDescription(
+      "Walt's is closed today. Choose another restaurant or day.",
+    );
+    await user.click(screen.getByRole("button", { name: "Save booking" }));
+    expect(restaurant).toHaveFocus();
+    expect(loadTrip().plan.bookings).toEqual([waltsOn(NEXT)]);
+  });
+
+  it("keeps a table already booked at a place that is closed today", async () => {
+    const user = openTrip([waltsOn(FIRST)]);
+    await user.click(await screen.findByRole("button", { name: /^Walt's .*Change$/ }));
+    expect(await restaurantsOffered(user)).toContain("Walt's");
+    await pickTime(user, "Starts at", "20:00");
+    await user.click(screen.getByRole("button", { name: "Save booking" }));
+    expect(loadTrip().plan.bookings).toMatchObject([
+      { placeId: "walts", startsAt: parisTimeToInstant(FIRST, "20:00") },
+    ]);
   });
 });
 

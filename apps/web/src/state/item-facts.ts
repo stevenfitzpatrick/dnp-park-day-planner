@@ -1,5 +1,6 @@
 import { hotelsWithRestaurants } from "../data/hotel-restaurants.ts";
-import { DISNEY_VILLAGE, landOfRestaurant, villageRestaurants } from "../data/restaurant-facts.ts";
+import { landOfRestaurant } from "../data/restaurant-facts.ts";
+import { DISNEY_VILLAGE, villageRestaurants } from "../data/restaurant-list.ts";
 import { ridePlaces } from "../data/ride-places.ts";
 import { showFacts } from "../data/show-facts.ts";
 import { parkTickets } from "../ui/park-tickets.ts";

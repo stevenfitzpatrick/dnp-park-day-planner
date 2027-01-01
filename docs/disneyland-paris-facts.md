@@ -416,7 +416,7 @@ server as the park menus.
   for the two hotel Starbucks.
 - We left out Les Villages Nature, which is not one of the seven Disney hotels.
 
-**For the app:** the list is in `apps/web/src/data/hotel-restaurants.ts` and shows no opening hours, because
+**For the app:** the list is in `apps/web/src/data/restaurant-list.ts` and shows no opening hours, because
 the feed has none. The times printed on a menu are shown inside that menu.
 
 ## Seasons
