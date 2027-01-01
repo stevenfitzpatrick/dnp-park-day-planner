@@ -85,7 +85,7 @@ export function RestaurantsOn({ day }: { day: string }) {
         {hours.status === "known" && hours.missingNames.length > 0 && (
           <p>Could not check: {hours.missingNames.join(", ")}.</p>
         )}
-        <p>Prices are a rough guide for one adult. The menu says what they cover.</p>
+        <p>€ is under €20 for an adult, €€ €20 to €39, €€€ €40 or more. Menus have the prices.</p>
         {lands && day > today && <p>Planned hours, which can change.</p>}
       </div>
     </div>

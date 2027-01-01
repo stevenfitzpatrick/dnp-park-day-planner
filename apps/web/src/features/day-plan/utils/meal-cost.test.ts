@@ -4,7 +4,7 @@ import type { Member } from "@/features/trips/utils/trip.ts";
 import { hotelRestaurants } from "@/services/themeparks/catalog/hotel-restaurants.ts";
 import { parkRestaurantNames } from "@/services/themeparks/catalog/restaurant-facts.ts";
 import { villageRestaurants } from "@/services/themeparks/catalog/restaurant-list.ts";
-import { formatPrice, mealCost } from "./meal-cost.ts";
+import { formatPrice, mealCost, priceSigns } from "./meal-cost.ts";
 
 const HYPERION = "2683a803-03c4-48b6-9bbd-a7298400a675";
 const person = (kind: Member["kind"], ageYears: number | null = null): Member => ({
@@ -92,5 +92,18 @@ describe("the menus", () => {
       ...(menu.cost ? [menu.cost.adult, menu.cost.child ?? menu.cost.adult] : []),
     ]);
     expect(prices.filter(({ from, to }) => from <= 0 || to < from)).toEqual([]);
+  });
+});
+
+describe("priceSigns", () => {
+  it.each([
+    [7, 7, 1],
+    [19, 20.5, 1],
+    [20, 20, 2],
+    [39.5, 39.5, 2],
+    [40, 40, 3],
+    [100, 120, 3],
+  ])("gives €%s to €%s %s signs", (from, to, signs) => {
+    expect(priceSigns({ from, to })).toBe(signs);
   });
 });

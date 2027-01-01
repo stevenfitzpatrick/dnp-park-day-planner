@@ -34,8 +34,14 @@ export function mealCost(
   };
 }
 
-export const shortPrice = ({ from, to }: Price) =>
-  from === to ? euros(from) : `${euros(from)}–${euros(to).replace("€", "")}`;
-
 export const formatPrice = ({ from, to }: Price) =>
   from === to ? euros(from) : `${euros(from)} to ${euros(to)}`;
+
+const TWO_SIGNS_FROM = 20;
+const THREE_SIGNS_FROM = 40;
+
+export function priceSigns({ from, to }: Price) {
+  const middle = (from + to) / 2;
+  if (middle < TWO_SIGNS_FROM) return 1;
+  return middle < THREE_SIGNS_FROM ? 2 : 3;
+}

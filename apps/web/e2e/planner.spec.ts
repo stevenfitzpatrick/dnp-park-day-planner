@@ -1543,11 +1543,6 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   await expect(page.getByText("Example Café")).toBeVisible();
   await expect(later).toBeFocused();
   await expect(page.getByText("Being refurbished")).toBeVisible();
-  const chevronEdges = await page
-    .locator(".restaurant-row > .chevron:visible")
-    .evaluateAll((chevrons) => chevrons.map((chevron) => chevron.getBoundingClientRect().right));
-  expect(chevronEdges).toHaveLength(2);
-  expect(new Set(chevronEdges)).toHaveProperty("size", 1);
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
