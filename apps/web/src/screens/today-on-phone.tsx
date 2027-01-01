@@ -15,9 +15,7 @@ export function TodayOnPhone() {
   return (
     <Stack>
       <JumpBar />
-      <div id="your-day" className="below-pinned-bar">
-        <YourDay />
-      </div>
+      <YourDay />
       <ParkTimes />
       <div id="shows" className="below-pinned-bar">
         <ShowTimes />

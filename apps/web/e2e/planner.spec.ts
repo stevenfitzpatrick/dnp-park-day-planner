@@ -215,7 +215,9 @@ test("things join the day from any tab, and can be changed or undone", async ({ 
   const ride = page.getByRole("button", { name: "Add Ride 2 to your day" });
   await ride.click();
   await expect(ride).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Added to your day at 12:00", { exact: true })).toBeInViewport();
+  await expect(
+    page.getByText("Added to your day at 12:00. Started a trip for today."),
+  ).toBeInViewport();
 
   await page.evaluate(() => window.scrollTo(0, 900));
   await page.getByRole("button", { name: "Add to your day", exact: true }).click();
@@ -223,6 +225,9 @@ test("things join the day from any tab, and can be changed or undone", async ({ 
   await sheet.getByRole("combobox").fill("musical");
   await expectAccessible(page);
   await sheet.getByRole("option", { name: /^Example Musical/ }).click();
+  await expect(sheet.getByRole("heading", { name: "What time today?" })).toBeVisible();
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: "Add it" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(page.getByText("Added to your day for 12:01", { exact: true })).toBeVisible();
 
@@ -950,16 +955,22 @@ test.describe("first visit", () => {
     await button(page, "Other ideas").click();
     await expect(answer(page, "Try Autopia")).toBeFocused();
     await button(page, "Let's go").click();
-    await button(page, "No thanks").click();
     await expect(answer(page, "Head to Autopia")).toBeFocused();
     await expect(step(page, "Your next stop")).toBeVisible();
     await expect(page.getByText("In your day", { exact: true })).toBeVisible();
     await expectNoAccessibilityProblems(page);
     await page.reload();
     await expect(answer(page, "Head to Autopia")).toBeVisible();
+    await button(page, "Going again").click();
+    await expect(answer(page, "Head to Autopia")).toBeFocused();
+    await expect(page.getByText("1 done so far")).toBeVisible();
     await button(page, "Done").click();
     await expect(page.getByRole("heading", { level: 2, name: /^Try / })).toBeFocused();
-    await expect(page.getByText("1 done so far")).toBeVisible();
+    await expect(page.getByText("2 done so far")).toBeVisible();
+    await page.getByRole("link", { name: "Whole day" }).click();
+    const wholeDay = page.getByRole("heading", { name: "Your day", exact: true });
+    await expect(wholeDay).toBeFocused();
+    await expect.poll(async () => (await wholeDay.boundingBox())?.y).toBeLessThan(320);
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);
   });

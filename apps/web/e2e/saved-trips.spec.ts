@@ -37,7 +37,7 @@ test("a trip saved on one device opens on another, and changes on both are kept"
   await expect(thrills(other)).toBeChecked({ checked: thrillsNow });
 });
 
-test("a second trip can be added and opened, and signing out clears them", async ({
+test("leaving a half-added trip goes back to the last one, and signing out clears them", async ({
   browser,
   page,
 }) => {
@@ -53,7 +53,6 @@ test("a second trip can be added and opened, and signing out clears them", async
   await expect(page).toHaveURL(/welcome/);
 
   await page.goto("/trip");
-  await page.getByRole("button", { name: "Open 1 to 3 February" }).click();
   await expect(openTrip(page)).toBeVisible();
 
   await account.click();
@@ -73,7 +72,8 @@ test("a trip for today starts beside a later one, and the day follows the accoun
   await page.getByRole("button", { name: "Add something" }).click();
   await page.getByRole("combobox").fill("Picnic");
   await page.getByRole("option", { name: /^Add “Picnic”/ }).click();
-  await reachesAccount(page, () => page.getByRole("button", { name: "Start trip" }).click());
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await reachesAccount(page, () => page.getByRole("button", { name: "Add it" }).click());
   await page.getByRole("link", { name: "Trip", exact: true }).click();
   await expect(page.getByRole("button", { name: "Open 1 to 3 February" })).toBeVisible();
   await expect(page.getByText("1 done so far")).toBeVisible();
@@ -81,6 +81,9 @@ test("a trip for today starts beside a later one, and the day follows the accoun
   const other = await newDevice(browser, email);
   await other.goto("/today");
   await expect(other.getByText("Picnic")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open 1 to 3 February" }).click();
+  await expect(page.getByRole("button", { name: /^Open / })).toHaveCount(1);
 });
 
 test("a deleted trip goes from every device", async ({ browser, page }) => {

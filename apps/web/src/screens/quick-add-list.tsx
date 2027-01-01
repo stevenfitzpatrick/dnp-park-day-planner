@@ -14,7 +14,7 @@ import { focusOnMount } from "../ui/focus.ts";
 import { RoundIcon } from "../ui/hotel-art.tsx";
 import { RestaurantBadge } from "../ui/restaurant-art.tsx";
 import { MatchedText, SearchGroup, SearchList, SearchOption } from "../ui/search-list.tsx";
-import { addToDay, BeforeAdding, questionTitles, useQuestion, whenToEat } from "./day-adding.tsx";
+import { BeforeAdding, useAddToDay, useAsksFirst, whenToEat } from "./day-adding.tsx";
 import { parks, useTodaysShows } from "./day-cards.tsx";
 import { useRestaurantsOn } from "./restaurants-card.tsx";
 import { shortName, useShowsOn } from "./show-times.tsx";
@@ -39,7 +39,8 @@ export function QuickAddList({ day, onAdded }: { day: string; onAdded: () => voi
   const rides = useRideChoices(whenDone);
   const food = useFoodChoices(day);
   const shows = useShowChoices(day, isToday);
-  const question = useQuestion();
+  const asksFirst = useAsksFirst();
+  const addToDay = useAddToDay();
   const [picked, setPicked] = useState<Pick<Choice, "thing" | "when">>();
   const typed = query.trim();
   const found = findByName(
@@ -59,20 +60,20 @@ export function QuickAddList({ day, onAdded }: { day: string; onAdded: () => voi
         },
       ];
   const pick = ({ thing, when }: Pick<Choice, "thing" | "when">) => {
-    if (isToday && question) {
+    if (isToday && asksFirst(thing)) {
       setPicked({ thing, when });
       return;
     }
     onAdded();
     addToDay(thing, when);
   };
-  if (picked && question)
+  if (picked)
     return (
       <div className="px-card">
         <h3 ref={focusOnMount} tabIndex={-1} className="pb-2 font-bold text-lg">
-          {questionTitles[question]}
+          {picked.thing.name}
         </h3>
-        <BeforeAdding question={question} {...picked} onAdded={onAdded} />
+        <BeforeAdding {...picked} onAdded={onAdded} />
       </div>
     );
   return (
