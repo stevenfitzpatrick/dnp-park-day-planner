@@ -214,13 +214,13 @@ test("the ride list sorts itself when new waits arrive", async ({ page }) => {
   await expect(star).toBeFocused();
 });
 
-test("things join the day from any tab, and can be changed or undone", async ({ page }) => {
+test("things join the day from any tab", async ({ page }) => {
   await page.goto("/rides");
   const ride = page.getByRole("button", { name: "Add Ride 2 to your day" });
   await ride.click();
   await expect(ride).toHaveAttribute("aria-pressed", "true");
   await expect(
-    page.getByText("Added to your day at 12:00. Started a trip for today."),
+    page.getByText("Added to your day at 12:00. Started a trip for today.", { exact: true }),
   ).toBeInViewport();
 
   await page.evaluate(() => window.scrollTo(0, 900));
@@ -239,6 +239,15 @@ test("things join the day from any tab, and can be changed or undone", async ({ 
   await page.getByRole("link", { name: "Today" }).click();
   const day = page.locator("#your-day");
   await expect(day.getByText("Example Musical: a Long Adventure")).toBeVisible();
+  await expect(day.getByRole("button", { name: /^12:00 ?Ride 2/ })).toBeVisible();
+});
+
+test("a ride in the day can be moved, removed and brought back", async ({ page }) => {
+  await page.goto("/rides");
+  await page.getByRole("button", { name: "Add Ride 2 to your day" }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("link", { name: "Today" }).click();
+  const day = page.locator("#your-day");
   await day.getByRole("button", { name: /^12:00 ?Ride 2/ }).click();
   const change = page.getByRole("dialog", { name: "Ride 2" });
   await pickTime(page, "Time", "11:20");
