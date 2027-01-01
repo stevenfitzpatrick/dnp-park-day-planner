@@ -1,3 +1,4 @@
+import { parisTimeToInstant } from "@planner/planning-engine";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -37,9 +38,16 @@ const choose = async (user: User, field: string, option: string) => {
   await user.click(screen.getByRole("combobox", { name: field }));
   await user.click(await screen.findByRole("option", { name: option, hidden: true }));
 };
-const typeTime = async (user: User, field: string, time: string) => {
-  const [hour] = within(screen.getByRole("group", { name: field })).getAllByRole("spinbutton");
-  if (hour) await user.type(hour, time.replace(":", ""));
+const pickPartOfTime = async (user: User, field: string, part: string, option: string) => {
+  const box = within(screen.getByRole("group", { name: field }));
+  await user.click(box.getByRole("combobox", { name: part }));
+  const list = within(await screen.findByRole("group", { name: part, hidden: true }));
+  await user.click(list.getByRole("option", { name: option, hidden: true }));
+};
+const pickTime = async (user: User, field: string, time: string) => {
+  const [hour = "", minutes = ""] = time.split(":");
+  await pickPartOfTime(user, field, "Hour", hour);
+  await pickPartOfTime(user, field, "Minutes", minutes);
 };
 const editTrip = (user: User) => user.click(screen.getByRole("button", { name: "Edit trip" }));
 const pressDone = (user: User) =>
@@ -796,7 +804,7 @@ describe("A saved trip", () => {
     const row = () => screen.getByRole("button", { name: /^Example lunch .*Change$/ });
     await user.click(row());
     expect(screen.getByRole("heading", { name: "Change a table booking" })).toBeVisible();
-    await typeTime(user, "Starts at", "13:30");
+    await pickTime(user, "Starts at", "13:30");
     await user.click(screen.getByRole("button", { name: "Save booking" }));
     expect(row()).toHaveTextContent("13:30");
     await user.click(row());
@@ -878,7 +886,7 @@ describe("Adding a trip", () => {
     expect(screen.getByText("In Worlds of Pixar, Disney Adventure World")).toBeVisible();
     for (const name of ["People", "Lasts about (min)", "Arrive early by (min)"])
       expect(screen.queryByRole("textbox", { name })).not.toBeInTheDocument();
-    await typeTime(user, "Starts at", "18:30");
+    await pickTime(user, "Starts at", "18:30");
     await press(user, "Save booking");
     expect(await screen.findByText("Saved Bistrot Chez Rémy.")).toHaveFocus();
     expect(screen.getByText(/18:30, Worlds of Pixar, Disney Adventure World, for 3/)).toBeVisible();
@@ -903,7 +911,7 @@ describe("Adding a trip", () => {
     await press(user, "Character meet");
     await user.type(screen.getByLabelText("Character"), "Example character");
     await choose(user, "Where", "Fantasyland");
-    await typeTime(user, "Starts at", "11:00");
+    await pickTime(user, "Starts at", "11:00");
     await press(user, "Save booking");
     expect(loadTrip().plan).toMatchObject({
       stay: { hotelId: "sequoia-lodge", extraMagicTime: true, breakfast: "hotel" },
@@ -999,13 +1007,20 @@ describe("Adding a trip", () => {
     expect(screen.getByText("3 days, 2 nights")).toBeVisible();
   });
 
-  it("asks for the rest of a half-typed time instead of dropping it", async () => {
+  it("takes a time from just the hour, keeps minutes picked first, and can be cleared", async () => {
     const user = await addTrip();
     enterDates(day(1), day(2));
-    await typeTime(user, "Arrival time (optional)", "14");
-    await press(user, "Next");
-    expect(screen.getByText("Finish the time, or clear it.")).toBeVisible();
-    await typeTime(user, "Arrival time (optional)", "14:30");
+    const pick = (part: string, option: string) =>
+      pickPartOfTime(user, "Arrival time (optional)", part, option);
+    const saved = () => loadTrip().plan.arrivesAt;
+    await pick("Minutes", "35");
+    expect(saved()).toBeNull();
+    await pick("Hour", "14");
+    expect(saved()).toBe(parisTimeToInstant(day(1), "14:35"));
+    await pick("Hour", "No time");
+    expect(saved()).toBeNull();
+    await pick("Hour", "09");
+    expect(saved()).toBe(parisTimeToInstant(day(1), "09:00"));
     await press(user, "Next");
     await step("Who's going?");
   });
@@ -1051,7 +1066,11 @@ describe("Adding a trip", () => {
     expect(screen.getByRole("textbox", { name: "Lasts about (min)" })).toHaveValue("30");
     await press(user, "Save booking");
     expect(screen.getByLabelText("Show")).toHaveFocus();
-    expect(screen.getByLabelText("Starts at")).toBeInvalid();
+    const hour = within(screen.getByRole("group", { name: "Starts at" })).getByRole("combobox", {
+      name: "Hour",
+    });
+    expect(hour).toBeInvalid();
+    expect(hour).toHaveAccessibleDescription("Add the start time.");
     expect(screen.queryByRole("button", { name: "See my plan" })).not.toBeInTheDocument();
   });
 
@@ -1078,7 +1097,7 @@ describe("Adding a trip", () => {
     await screen.findByText("Example Bistro");
     await user.click(screen.getByRole("button", { name: /^Example Bistro .*Change$/ }));
     expect(screen.queryByRole("textbox", { name: "Lasts about (min)" })).not.toBeInTheDocument();
-    await typeTime(user, "Starts at", "19:00");
+    await pickTime(user, "Starts at", "19:00");
     await press(user, "Save booking");
     expect(loadTrip().plan.bookings).toMatchObject([
       { startsAt: `${day(5)}T18:00:00.000Z`, durationMinutes: 90, arrivalBufferMinutes: 25 },

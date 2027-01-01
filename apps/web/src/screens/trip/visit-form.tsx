@@ -172,11 +172,13 @@ export function VisitForm({
         />
       )}
       <TimeField
+        optional
         label="Arrival time (optional)"
         value={draft.arrivalTime}
         onChange={(arrivalTime) => change({ arrivalTime })}
       />
       <TimeField
+        optional
         label="Leaving time (optional)"
         value={draft.departureTime}
         onChange={(departureTime) => change({ departureTime })}

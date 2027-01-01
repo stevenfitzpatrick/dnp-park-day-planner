@@ -33,6 +33,7 @@ export function TimeChoice({ thing, when, onAdded, takesFocus }: Asked & { takes
         What time today?
       </h3>
       <TimeField
+        optional
         label="Time"
         value={time}
         error={error}
