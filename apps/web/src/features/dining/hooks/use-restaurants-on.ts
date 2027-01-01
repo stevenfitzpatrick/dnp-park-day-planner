@@ -1,5 +1,6 @@
 import type { Instant } from "@planner/planning-engine";
 import { useSyncExternalStore } from "react";
+import { useDay } from "@/features/resort/hooks/use-day.tsx";
 import { askNothing } from "@/services/live-store.ts";
 import { resortLive } from "@/services/themeparks/resort-live.ts";
 import {
@@ -12,6 +13,11 @@ import {
   restaurantList,
   restaurantsOnDay,
 } from "@/services/themeparks/restaurants.ts";
+
+export function useRestaurantsOn(day: string) {
+  const { now, today } = useDay();
+  return useRestaurantHours(day, today, now);
+}
 
 export function useRestaurantHours(
   day: string,

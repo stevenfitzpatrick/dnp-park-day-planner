@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 import { whenToEat } from "@/features/day-plan/components/day-adding.tsx";
-import { useDay } from "@/features/resort/components/day-cards.tsx";
+import { useRestaurantsOn } from "@/features/dining/hooks/use-restaurants-on.ts";
+import { useDay } from "@/features/resort/hooks/use-day.tsx";
 import { HotelBadge } from "@/features/trips/components/hotel-art.tsx";
 import { restaurantTypes } from "@/services/themeparks/catalog/restaurant-facts.ts";
 import type { RestaurantType } from "@/services/themeparks/catalog/restaurant-list.ts";
@@ -24,7 +25,6 @@ import {
 } from "@/services/themeparks/restaurants.ts";
 import { FoldingList } from "@/shared/components/ui/disclosure.tsx";
 import { Section } from "@/shared/components/ui/layout.tsx";
-import { useRestaurantHours } from "../hooks/use-restaurants-on.ts";
 import { BuffetDish } from "./buffet-icon.ts";
 import { RestaurantRow } from "./restaurant-row.tsx";
 import { type Look, looks, noHoursListed, type Status, statusOf } from "./restaurant-status.tsx";
@@ -36,11 +36,6 @@ export function Restaurants() {
       <RestaurantsOn day={today} />
     </Section>
   );
-}
-
-export function useRestaurantsOn(day: string) {
-  const { now, today } = useDay();
-  return useRestaurantHours(day, today, now);
 }
 
 export function RestaurantsOn({ day }: { day: string }) {

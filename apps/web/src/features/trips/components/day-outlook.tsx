@@ -1,12 +1,10 @@
 import { daysBetween, formatDay, formatParisTime } from "@planner/planning-engine";
 import { Drama, type LucideIcon, UtensilsCrossed } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
-import {
-  countWithHours,
-  RestaurantsOn,
-  useRestaurantsOn,
-} from "@/features/dining/components/restaurants-card.tsx";
-import { ShowTimesOn, useShowsOn } from "@/features/entertainment/components/show-times.tsx";
+import { countWithHours, RestaurantsOn } from "@/features/dining/components/restaurants-card.tsx";
+import { useRestaurantsOn } from "@/features/dining/hooks/use-restaurants-on.ts";
+import { ShowTimesOn } from "@/features/entertainment/components/show-times.tsx";
+import { useShowsOn } from "@/features/entertainment/hooks/use-shows-on.ts";
 import { parks } from "@/features/resort/components/day-cards.tsx";
 import { hoursByPark, parkHoursFor } from "@/services/themeparks/day-times.ts";
 import { PagedPanelLink } from "@/shared/components/ui/dialog.tsx";

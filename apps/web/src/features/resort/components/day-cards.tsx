@@ -1,23 +1,13 @@
-import { formatParisTime, parisDate } from "@planner/planning-engine";
+import { formatParisTime } from "@planner/planning-engine";
 import { Clock } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
-import { useTrip } from "@/features/trips/state/trip-context.tsx";
+import { useDay } from "@/features/resort/hooks/use-day.tsx";
 import { parkByFeedId } from "@/services/themeparks/catalog/ride-feed.ts";
 import { describeHours, hoursOn } from "@/services/themeparks/day-times.ts";
 import { parkHours } from "@/services/themeparks/park-hours.ts";
-import { resortLive } from "@/services/themeparks/resort-live.ts";
 import { Section, SplitList, SplitRow } from "@/shared/components/ui/layout.tsx";
-import { useCurrentTime } from "@/shared/hooks/clock.ts";
 
 export const parks = [...parkByFeedId.values()];
-
-export function useDay() {
-  const { trip } = useTrip();
-  const now = useCurrentTime();
-  const today = parisDate(now);
-  const label = <p className="px-2 py-2 text-muted text-sm">Today</p>;
-  return { trip, now, today, label };
-}
 
 export function ParkTimes() {
   const { label } = useDay();
@@ -75,11 +65,4 @@ function TwoLines({ detail, children }: { detail: string; children: ReactNode })
       <p className="text-muted text-sm">{detail}</p>
     </>
   );
-}
-
-export function useTodaysShows() {
-  const { now, today } = useDay();
-  const live = useSyncExternalStore(resortLive.subscribe, resortLive.current);
-  const performances = live.status === "known" ? (live.performances ?? []) : [];
-  return { status: live.status, performances, day: today, now };
 }

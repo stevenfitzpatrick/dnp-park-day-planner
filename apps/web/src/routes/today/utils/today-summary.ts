@@ -1,5 +1,5 @@
-import { useRestaurantsOn } from "@/features/dining/components/restaurants-card.tsx";
-import { useDay, useTodaysShows } from "@/features/resort/components/day-cards.tsx";
+import { useRestaurantsOn } from "@/features/dining/hooks/use-restaurants-on.ts";
+import { useDay, useTodaysShows } from "@/features/resort/hooks/use-day.tsx";
 import { showsOnDay } from "@/services/themeparks/day-times.ts";
 
 export function useTodaySummary() {

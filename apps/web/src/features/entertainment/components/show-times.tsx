@@ -1,12 +1,11 @@
 import { formatParisTime, type Instant } from "@planner/planning-engine";
 import { Flag, Sparkles, Ticket } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
-import { parks, useDay, useTodaysShows } from "@/features/resort/components/day-cards.tsx";
+import { parks } from "@/features/resort/components/day-cards.tsx";
 import { parkTickets } from "@/features/resort/components/park-tickets.ts";
-import { askNothing } from "@/services/live-store.ts";
+import { useDay, useTodaysShows } from "@/features/resort/hooks/use-day.tsx";
 import { type PartOfDay, partsOfDay, showsOnDay } from "@/services/themeparks/day-times.ts";
 import type { Performance } from "@/services/themeparks/performances.ts";
-import { resortLive } from "@/services/themeparks/resort-live.ts";
 import { FoldingParts } from "@/shared/components/ui/disclosure.tsx";
 import { Section } from "@/shared/components/ui/layout.tsx";
 import { TicketChoice } from "@/shared/components/ui/toggle.tsx";
@@ -29,22 +28,6 @@ export function ShowTimes({ wide = false }: { wide?: boolean }) {
 export function ShowTimesOn({ day }: { day: string }) {
   const { now, today } = useDay();
   return day === today ? <TodaysShows wide={false} /> : <FutureShows day={day} now={now} />;
-}
-
-export function useShowsOn(day: string) {
-  const { now, today } = useDay();
-  const isToday = day === today;
-  const live = useSyncExternalStore(
-    isToday ? resortLive.subscribe : askNothing,
-    resortLive.current,
-  );
-  const schedules = useSyncExternalStore(
-    isToday ? askNothing : showSchedules.subscribe,
-    showSchedules.current,
-  );
-  const feed = isToday ? live : schedules;
-  const performances = feed.status === "known" ? (feed.performances ?? []) : [];
-  return { status: feed.status, upcoming: showsOnDay(performances, day, now).upcoming };
 }
 
 function TodaysShows({ wide }: { wide: boolean }) {
