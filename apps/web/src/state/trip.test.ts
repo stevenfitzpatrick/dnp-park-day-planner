@@ -15,6 +15,7 @@ import {
   newTrip,
   nextBookingToday,
   onToday,
+  parksPickedForDayTrip,
   sampleTrip,
   type Trip,
   type TripAction,
@@ -190,6 +191,33 @@ describe("a family's own trip", () => {
     const ahead = tripReducer(chosen, { type: "set-park", day: middle, parkId: "disneyland-park" });
     expect(ahead).toMatchObject({ day: first, currentAreaId: "worlds-of-pixar" });
     expect(parks(onToday(ahead, middle))).toEqual(["disneyland-park"]);
+  });
+
+  it("saves the parks picked for a day trip and keeps them when its date moves", () => {
+    const visit = (day: string): TripAction => ({
+      type: "set-visit",
+      dates: { first: day, last: day },
+      arrivesAt: null,
+      leavesAt: null,
+    });
+    const pick = (trip: Trip, ...parkIds: string[]) =>
+      tripReducer(trip, { type: "set-day-trip-parks", parkIds });
+    const dayTrip = tripReducer(newTrip, visit(first));
+    expect(parksPickedForDayTrip(dayTrip.plan)).toEqual([]);
+
+    const one = pick(dayTrip, "adventure-world");
+    expect(one.plan).toMatchObject({
+      stay: { ticket: "one-park" },
+      parkByDay: { [first]: "adventure-world" },
+    });
+    const moved = tripReducer(one, visit(middle));
+    expect(moved.plan.parkByDay).toEqual({ [middle]: "adventure-world" });
+    expect(parksPickedForDayTrip(moved.plan)).toEqual(["adventure-world"]);
+
+    const both = pick(moved, "adventure-world", "disneyland-park");
+    expect(both.plan).toMatchObject({ stay: { ticket: "both-parks" }, parkByDay: {} });
+    expect(parksPickedForDayTrip(both.plan)).toHaveLength(2);
+    expect(pick(both).plan).toMatchObject({ stay: { ticket: null }, parkByDay: {} });
   });
 
   it("hides early access only when the family has said they don't have it", () => {

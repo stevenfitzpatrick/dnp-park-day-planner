@@ -34,12 +34,12 @@ export const setupSteps: SetupStep[] = [
   },
 ];
 
-const ticketStep = {
-  title: "Which tickets?",
-  intro: "These decide which parks you can visit.",
+const parkStep = {
+  title: "Which parks?",
+  intro: "So we only suggest what you can get to.",
 };
 
 export const stepsFor = (plan: Pick<Plan, "dates">): SetupStep[] =>
   isDayTrip(plan)
-    ? setupSteps.map((step) => (step.id === "stay" ? { ...step, ...ticketStep } : step))
+    ? setupSteps.map((step) => (step.id === "stay" ? { ...step, ...parkStep } : step))
     : setupSteps;

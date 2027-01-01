@@ -139,6 +139,31 @@ export function parkIdsOn(plan: Plan, day: string): string[] {
   return chosen ? [chosen] : sampleSnapshot.ticketedParkIds;
 }
 
+/** The parks a day trip is for. Empty until someone has picked. */
+export function parksPickedForDayTrip({ dates, stay, parkByDay }: Plan): string[] {
+  if (stay.ticket === "both-parks") return sampleSnapshot.ticketedParkIds;
+  const only = stay.ticket === "one-park" && dates ? parkByDay[dates.first] : undefined;
+  return only ? [only] : [];
+}
+
+function withParksPicked(plan: Plan, day: string, parkIds: string[]): Plan {
+  const [only, ...more] = parkIds;
+  const ticket = !only ? null : more.length > 0 ? "both-parks" : "one-park";
+  return {
+    ...plan,
+    stay: { ...plan.stay, ticket },
+    parkByDay: only && ticket === "one-park" ? { [day]: only } : {},
+  };
+}
+
+function parkByDayAfterMove(plan: Plan, dates: TripDates): Plan["parkByDay"] {
+  if (!plan.dates || !isDayTrip(plan) || !isDayTrip({ dates })) return plan.parkByDay;
+  const { [plan.dates.first]: parkId, ...otherDays } = plan.parkByDay;
+  return parkId && plan.dates.first !== dates.first
+    ? { ...otherDays, [dates.first]: parkId }
+    : plan.parkByDay;
+}
+
 const parksOn = (day: string): Snapshot["parks"] =>
   sampleSnapshot.parks.map((park) => ({
     ...park,
@@ -197,6 +222,7 @@ export type TripAction =
   | { type: "set-visit"; dates: TripDates; arrivesAt: string | null; leavesAt: string | null }
   | { type: "clear-visit" }
   | { type: "set-stay"; change: Partial<Stay> }
+  | { type: "set-day-trip-parks"; parkIds: string[] }
   | { type: "set-park"; day: string; parkId: string | null }
   | { type: "set-age"; memberId: string; ageYears: number | null }
   | { type: "set-party-size"; kind: Member["kind"]; count: number }
@@ -242,13 +268,23 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
       return plan.dates ? startDay({ ...trip, stage: "own" }, trip.day) : trip;
     case "set-visit": {
       const { dates, arrivesAt, leavesAt } = action;
-      const next = withPlan({ dates, arrivesAt, leavesAt });
-      return arrivesAt === plan.arrivesAt ? next : startDay(next, trip.day);
+      const parkByDay = parkByDayAfterMove(plan, dates);
+      const next = withPlan({ dates, arrivesAt, leavesAt, parkByDay });
+      return arrivesAt === plan.arrivesAt && parkByDay === plan.parkByDay
+        ? next
+        : startDay(next, trip.day);
     }
     case "clear-visit":
       return withPlan({ dates: null, arrivesAt: null, leavesAt: null });
     case "set-stay":
       return withPlan({ stay: { ...plan.stay, ...action.change } });
+    case "set-day-trip-parks":
+      return plan.dates
+        ? startDay(
+            { ...trip, plan: withParksPicked(plan, plan.dates.first, action.parkIds) },
+            trip.day,
+          )
+        : trip;
     case "set-park": {
       const { [action.day]: _, ...otherDays } = plan.parkByDay;
       const parkByDay = action.parkId ? { ...otherDays, [action.day]: action.parkId } : otherDays;

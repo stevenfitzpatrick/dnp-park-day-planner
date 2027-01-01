@@ -647,6 +647,50 @@ export function TicketChoice<T extends string>({
   );
 }
 
+export function TicketList({
+  label,
+  describedBy,
+  options,
+  selected,
+  onChange,
+}: {
+  label: string;
+  describedBy: string;
+  options: readonly { id: string; name: string; icon: LucideIcon }[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  return (
+    <ToggleGroup
+      multiple
+      orientation="vertical"
+      aria-label={label}
+      aria-describedby={describedBy}
+      value={selected}
+      onValueChange={(ids) => onChange([...ids])}
+      className="grid gap-3"
+    >
+      {options.map(({ id, name, icon: Icon }) => (
+        <Toggle
+          key={id}
+          value={id}
+          className="ticket group data-pressed:ring-on-fill flex min-h-[84px] items-center gap-3 rounded-lg px-5 py-2 text-left font-bold text-lg leading-tight"
+        >
+          <ToggleIcon className="shrink-0">
+            <Icon size={34} />
+          </ToggleIcon>
+          <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-4">
+            {name}
+          </span>
+          <ToggleIcon className="grid size-[28px] shrink-0 place-items-center rounded-full border-2 border-current">
+            <Check size={18} strokeWidth={3} className="hidden group-data-pressed:block" />
+          </ToggleIcon>
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  );
+}
+
 export function ToggleList({
   label,
   options,
