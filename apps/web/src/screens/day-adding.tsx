@@ -1,6 +1,5 @@
 import { formatDay, formatParisTime, parisDate, toMs } from "@planner/planning-engine";
-import { type ReactNode, useState } from "react";
-import { useRememberedAccount } from "../state/account.ts";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { currentMinute, useToday } from "../state/clock.ts";
 import {
   type Addable,
@@ -10,16 +9,14 @@ import {
   myDay,
   newEntry,
   untimedPlan,
-  useMyDay,
   type When,
 } from "../state/my-day.ts";
 import { nextStop } from "../state/next-stop.ts";
 import type { RestaurantState } from "../state/restaurants.ts";
-import { rememberAskedToStartTrip, wasAskedToStartTrip } from "../state/storage.ts";
 import { type Booking, daysStillAhead } from "../state/trip.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
-import { isBlank, libraryIn, openSaved } from "../state/trip-store.ts";
 import { AddToggle, Button, notify, notifyWithUndo, Panel } from "../ui/controls.tsx";
+import { DidNotLoadHere } from "./later.tsx";
 
 export function describeAdded({ day, at, status }: DayEntry, now: string): string {
   const isToday = day === parisDate(now);
@@ -28,29 +25,40 @@ export function describeAdded({ day, at, status }: DayEntry, now: string): strin
   return `${words} ${status === "done" ? "at" : "for"} ${formatParisTime(at)}`;
 }
 
-export function addToDay(
-  thing: Addable,
-  when: When,
-  {
-    offersLater = false,
-    isNextStop = false,
-  }: { offersLater?: boolean; isNextStop?: boolean | undefined } = {},
-) {
-  const now = new Date(currentMinute()).toISOString();
-  const { items } = myDay.current();
-  const plan = when === "now" ? untimedPlan(items, thing, parisDate(now)) : undefined;
-  const entry: DayEntry = plan ? { ...plan, at: now, status: "done" } : newEntry(thing, when, now);
-  myDay.save(entry);
-  if (isNextStop && entry.day === parisDate(now)) nextStop.choose(entry.id, entry.day);
-  notifyWithUndo({
-    title: entry.name,
-    description: describeAdded(entry, now),
-    onUndo: () => (plan ? myDay.save(plan) : myDay.remove(entry.id)),
-    ...(offersLater &&
-      when === "now" && {
-        instead: { label: "Plan for later", onPress: () => planForLater(entry) },
-      }),
-  });
+type AddOptions = { offersLater?: boolean; isNextStop?: boolean | undefined };
+
+/** Saves something for a day, in the trip that day belongs to. Starts one of just that day if needed. */
+export function useAddToDay() {
+  const { store } = useTrips();
+  return (
+    thing: Addable,
+    when: When,
+    { offersLater = false, isNextStop = false }: AddOptions = {},
+  ) => {
+    const now = new Date(currentMinute()).toISOString();
+    const made = newEntry(thing, when, now, isNextStop ? "suggestion" : "manual");
+    const plan =
+      made.status === "done" && made.at
+        ? untimedPlan(myDay.current().items, thing, parisDate(now))
+        : undefined;
+    const entry: DayEntry = plan ? { ...plan, at: made.at, status: "done" } : made;
+    const { undoStart } = store.openTripFor(entry.day);
+    myDay.save(entry);
+    if (isNextStop && entry.day === parisDate(now)) nextStop.choose(entry.id, entry.day);
+    notifyWithUndo({
+      title: entry.name,
+      description: `${describeAdded(entry, now)}${undoStart ? ". Started a trip for today." : ""}`,
+      onUndo: () => {
+        if (plan) myDay.save(plan);
+        else myDay.remove(entry.id);
+        undoStart?.();
+      },
+      ...(offersLater &&
+        when === "now" && {
+          instead: { label: "Plan for later", onPress: () => planForLater(entry) },
+        }),
+    });
+  };
 }
 
 function planForLater(entry: DayEntry) {
@@ -66,6 +74,24 @@ export function markDone(entry: DayEntry) {
     title: entry.name,
     description: `Done at ${formatParisTime(at)}`,
     onUndo: () => myDay.save(entry),
+  });
+}
+
+/** Done, and straight back in the queue for the same ride. */
+export function goAgain(entry: DayEntry) {
+  const now = new Date(currentMinute()).toISOString();
+  const again: DayEntry = { ...entry, id: crypto.randomUUID(), at: null, status: "planned" };
+  myDay.save({ ...entry, status: "done", at: now });
+  myDay.save(again);
+  nextStop.choose(again.id, again.day);
+  notifyWithUndo({
+    title: entry.name,
+    description: `Done at ${formatParisTime(now)}, and going again`,
+    onUndo: () => {
+      myDay.remove(again.id);
+      myDay.save(entry);
+      nextStop.choose(entry.id, entry.day);
+    },
   });
 }
 
@@ -87,35 +113,30 @@ export function removeFromDay(entry: DayEntry) {
   });
 }
 
-export type Question = "which-day" | "start-trip";
+/** Rides are nearly always added on the way out. Anything else could be for later. */
+const asksTime = ({ kind }: Addable) => kind !== "ride";
 
-export const questionTitles: Record<Question, string> = {
-  "which-day": "Which day?",
-  "start-trip": "Start a trip for today?",
-};
+export const useAsksDay = () => daysStillAhead(useTrip().trip, useToday()).length > 0;
 
-export function useQuestion(): Question | null {
-  const { trip } = useTrip();
-  const { state } = useTrips();
-  const today = useToday();
-  if (daysStillAhead(trip, today).length > 0) return "which-day";
-  const hasNoTrip = isBlank(trip) && !libraryIn(state)?.trips.length;
-  return hasNoTrip && !wasAskedToStartTrip() ? "start-trip" : null;
+/** What to ask before adding something from today's lists. */
+export function useAsksFirst(): (thing: Addable) => boolean {
+  const asksDay = useAsksDay();
+  return (thing) => asksDay || asksTime(thing);
 }
 
 export function InYourDay({ thing, when }: { thing: Addable; when: When }) {
-  const { entries } = useMyDay();
-  const { trip } = useTrip();
+  const { trip, entries } = useTrip();
   const today = useToday();
+  const addToDay = useAddToDay();
   const [isAsking, setAsking] = useState(false);
   const isForToday = dayOf(when, today) === today;
-  const question = useQuestion();
+  const asksFirst = useAsksFirst()(thing) && isForToday;
   const tripDays = isForToday ? daysStillAhead(trip, today) : [];
   const entry = [when, ...tripDays.map((day) => ({ someTimeOn: day }))]
     .flatMap((choice) => entryMadeBy(entries, thing, choice, today) ?? [])
     .at(-1);
   const press = () => {
-    if (!entry && isForToday && question) {
+    if (!entry && asksFirst) {
       setAsking(true);
       return false;
     }
@@ -126,172 +147,72 @@ export function InYourDay({ thing, when }: { thing: Addable; when: When }) {
   return (
     <>
       <AddToggle name={thing.name} pressed={entry !== undefined} onPress={press} />
-      {isForToday && question && (
-        <AskFirst
-          question={question}
-          thing={thing}
-          when={when}
-          isAsking={isAsking}
-          setAsking={setAsking}
-        />
+      {asksFirst && (
+        <Panel title={thing.name} open={isAsking} onOpenChange={setAsking}>
+          <BeforeAdding thing={thing} when={when} onAdded={() => setAsking(false)} />
+        </Panel>
       )}
     </>
   );
 }
 
-function AskFirst({
-  question,
-  isAsking,
-  setAsking,
-  onAdded,
-  ...asked
-}: Omit<Asked, "onAdded"> & {
-  question: Question;
-  isAsking: boolean;
-  setAsking: (isAsking: boolean) => void;
-  onAdded?: () => void;
-}) {
-  return (
-    <Panel title={questionTitles[question]} open={isAsking} onOpenChange={setAsking}>
-      <BeforeAdding
-        question={question}
-        {...asked}
-        onAdded={() => {
-          setAsking(false);
-          onAdded?.();
-        }}
-      />
-    </Panel>
-  );
-}
-
-/** "Let's go" is about right now, so it never asks which day. */
+/** "Let's go" is about right now, so it never asks which day or what time. */
 export function AddSuggested({ thing, when, onAdded, children }: Asked & { children: ReactNode }) {
-  const [isAsking, setAsking] = useState(false);
-  const offersTrip = useQuestion() === "start-trip";
-  const press = () => {
-    if (offersTrip) {
-      setAsking(true);
-      return;
-    }
-    addToDay(thing, when, { isNextStop: true });
-    onAdded();
-  };
+  const addToDay = useAddToDay();
   return (
-    <>
-      <Button variant="primary" onClick={press}>
-        {children}
-      </Button>
-      {offersTrip && (
-        <AskFirst
-          question="start-trip"
-          thing={thing}
-          when={when}
-          isAsking={isAsking}
-          setAsking={setAsking}
-          onAdded={onAdded}
-          isNextStop
-        />
-      )}
-    </>
+    <Button
+      variant="primary"
+      onClick={() => {
+        addToDay(thing, when, { isNextStop: true });
+        onAdded();
+      }}
+    >
+      {children}
+    </Button>
   );
 }
 
-export type Asked = {
-  thing: Addable;
-  when: When;
-  onAdded: () => void;
-  isNextStop?: boolean | undefined;
-};
+export type Asked = { thing: Addable; when: When; onAdded: () => void };
 
-export const BeforeAdding = ({ question, ...asked }: Asked & { question: Question }) =>
-  question === "which-day" ? <DayChoice {...asked} /> : <TripOffer {...asked} />;
+const TimeChoice = lazy(() =>
+  import("./time-choice.tsx").then(
+    ({ TimeChoice }) => ({ default: TimeChoice }),
+    () => ({ default: DidNotLoadHere }),
+  ),
+);
 
-/** Starts a trip of one day and opens it. Null when another one is already being added. */
-function useStartTripForToday(): (() => void) | null {
-  const { state, store } = useTrips();
-  const { account } = useRememberedAccount();
-  const today = useToday();
-  const hasSavedTripOpen = openSaved(state) !== undefined;
-  if (!isBlank(state.local) || (hasSavedTripOpen && !account?.canCreateTrips)) return null;
-  return () => {
-    if (hasSavedTripOpen) store.open(null);
-    const dates = { first: today, last: today };
-    store.dispatch({ type: "set-visit", dates, arrivesAt: null, leavesAt: null }, today);
-    store.dispatch({ type: "finish-setup" }, today);
-  };
+export function BeforeAdding(asked: Asked) {
+  const asksDay = useAsksDay();
+  const [isForToday, setForToday] = useState(!asksDay);
+  if (!isForToday) return <DayChoice {...asked} onToday={() => setForToday(true)} />;
+  return (
+    <Suspense fallback={<p className="min-h-[11rem] text-muted">One moment</p>}>
+      <TimeChoice {...asked} takesFocus={asksDay} />
+    </Suspense>
+  );
 }
 
-function DayChoice({ thing, when, onAdded }: Asked) {
+function DayChoice({ thing, when, onAdded, onToday }: Asked & { onToday: () => void }) {
   const { trip } = useTrip();
   const tripDays = daysStillAhead(trip, useToday());
-  const startTrip = useStartTripForToday();
-  const add = (chosen: When) => () => {
+  const addToDay = useAddToDay();
+  const add = (chosen: When) => {
     onAdded();
     addToDay(thing, chosen);
   };
   return (
     <div className="space-y-3">
-      <p>
-        Add <strong className="font-semibold">{thing.name}</strong> to your trip.
-      </p>
+      <h3 className="font-semibold">Which day?</h3>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
         {tripDays.map((day) => (
-          <Button key={day} onClick={add({ someTimeOn: day })}>
+          <Button key={day} onClick={() => add({ someTimeOn: day })}>
             {formatDay(day)}
           </Button>
         ))}
       </div>
       <div className="border-line border-t pt-3">
         <p className="mb-2 font-medium">In the parks now?</p>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={add(when)}>Just today</Button>
-          {startTrip && (
-            <Button
-              onClick={() => {
-                startTrip();
-                add(when)();
-              }}
-            >
-              Start trip
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TripOffer({ thing, when, onAdded, isNextStop }: Asked) {
-  const { account } = useRememberedAccount();
-  const startTrip = useStartTripForToday();
-  const add = () => {
-    rememberAskedToStartTrip();
-    onAdded();
-    addToDay(thing, when, { offersLater: true, isNextStop });
-  };
-  return (
-    <div className="space-y-3">
-      <p>
-        <strong className="font-semibold">{thing.name}</strong> is going into Your day. Want a trip
-        too, so today shows on your Trip page?
-      </p>
-      <p className="text-muted text-sm">
-        {account?.canCreateTrips
-          ? "Saved to your account."
-          : "Saved on this device. No sign-in needed."}
-      </p>
-      <div className="grid gap-2">
-        <Button
-          variant="primary"
-          onClick={() => {
-            startTrip?.();
-            add();
-          }}
-        >
-          Start trip
-        </Button>
-        <Button onClick={add}>No thanks</Button>
+        <Button onClick={() => (asksTime(thing) ? onToday() : add(when))}>Today</Button>
       </div>
     </div>
   );
@@ -304,6 +225,7 @@ export function whenToEat(
   now: string,
 ): When | null {
   if (state?.kind === "closed" || state?.kind === "refurbishment") return null;
-  const opensLater = state !== undefined && "opensAt" in state && toMs(state.opensAt) > toMs(now);
-  return day !== parisDate(now) || opensLater ? { someTimeOn: day } : "now";
+  if (day !== parisDate(now)) return { someTimeOn: day };
+  const opensAt = state && "opensAt" in state ? state.opensAt : null;
+  return opensAt && toMs(opensAt) > toMs(now) ? { someTimeOn: day, opensAt } : "now";
 }
