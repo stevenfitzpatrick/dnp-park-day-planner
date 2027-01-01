@@ -41,7 +41,7 @@ export function ExtraMagicCard({ magicTime, now }: { magicTime: ExtraMagicTime; 
         <p className="font-semibold">Rides due to open early</p>
       )}
       <div
-        className={`grid content-start items-start gap-x-12 gap-y-5 desk:grid-cols-2 ${isOn ? "min-h-[54rem] desk:min-h-[33rem]" : "min-h-[31rem] desk:min-h-[13rem]"}`}
+        className={`grid content-start items-start gap-x-12 gap-y-5 desk:grid-cols-2 ${isOn ? "min-h-216 desk:min-h-132" : "min-h-124 desk:min-h-52"}`}
       >
         {magicTime.sessions.map((session) => (
           <Park key={session.park.id} session={session} hours={hours} queues={queues} />

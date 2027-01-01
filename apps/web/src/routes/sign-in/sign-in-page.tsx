@@ -38,7 +38,7 @@ export function SignInScreen() {
     <>
       <PageTitle title="Sign in">Only for people who have been invited.</PageTitle>
       <PageBody>
-        <div className="mx-auto max-w-[36rem] space-y-4">
+        <div className="mx-auto max-w-xl space-y-4">
           {problem && (
             <Section title={problem.title}>
               <p>{problem.body}</p>

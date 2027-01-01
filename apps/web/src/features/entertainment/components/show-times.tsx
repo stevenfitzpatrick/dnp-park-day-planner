@@ -66,9 +66,7 @@ function FutureShows({ day, now }: { day: string; now: Instant }) {
 }
 
 function CheckingShows({ wide = false }: { wide?: boolean }) {
-  return (
-    <p className={`${wide ? "min-h-[60rem]" : "min-h-[48rem]"} text-muted`}>Checking show times</p>
-  );
+  return <p className={`${wide ? "min-h-240" : "min-h-192"} text-muted`}>Checking show times</p>;
 }
 
 function Timetable({

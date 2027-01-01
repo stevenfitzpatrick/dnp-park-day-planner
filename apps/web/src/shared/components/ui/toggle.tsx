@@ -72,7 +72,7 @@ export function TicketChoice<T extends string>({
             key={id}
             value={id}
             {...(shortName && { "aria-label": name })}
-            className="ticket data-pressed:ring-on-fill flex min-h-[60px] flex-1 basis-[4rem] items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight @min-[30rem]:gap-3 @min-[30rem]:px-4 @min-[30rem]:text-base"
+            className="ticket data-pressed:ring-on-fill flex min-h-[60px] flex-1 basis-16 items-center gap-1 rounded-lg px-2 py-2 text-left font-semibold text-[0.8125rem] leading-tight @min-[30rem]:gap-3 @min-[30rem]:px-4 @min-[30rem]:text-base"
           >
             <ToggleIcon className="shrink-0">
               <Icon className="size-[16px] @min-[20rem]:size-[18px] @min-[30rem]:size-[24px]" />

@@ -14,7 +14,7 @@ export function SleepsToGo() {
   const digits = [...String(sleeps).padStart(FEWEST_TILES, "0")];
   const words = sleeps === 1 ? "sleep to go" : "sleeps to go";
   return (
-    <p className="relative z-[1] -mt-[92px] mb-5 grid justify-items-center gap-1.5 px-4 desk:-mt-[120px] desk:mb-8">
+    <p className="relative z-1 -mt-[92px] mb-5 grid justify-items-center gap-1.5 px-4 desk:-mt-[120px] desk:mb-8">
       <span className="sr-only">
         {sleeps} {words}
       </span>
@@ -25,7 +25,7 @@ export function SleepsToGo() {
         {digits.map((digit, i) => (
           <span
             key={places[digits.length - 1 - i]}
-            className="grid h-[3.6rem] w-[2.5rem] place-items-center rounded-lg bg-paper font-bold text-[2.4rem] text-accent leading-none tabular-nums desk:h-[5.25rem] desk:w-[3.75rem] desk:text-[3.6rem]"
+            className="grid h-[3.6rem] w-10 place-items-center rounded-lg bg-paper font-bold text-[2.4rem] text-accent leading-none tabular-nums desk:h-21 desk:w-15 desk:text-[3.6rem]"
           >
             {digit}
           </span>

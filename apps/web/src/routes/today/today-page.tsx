@@ -13,7 +13,7 @@ export function TodayScreen() {
     <>
       <PageTitle title="Today">{formatDay(today)}</PageTitle>
       <PageBody>
-        <div className="max-w-[28rem] empty:hidden">
+        <div className="max-w-md empty:hidden">
           <ParkToday />
         </div>
         {isWide ? <TodayOnDesktop /> : <TodayOnPhone />}

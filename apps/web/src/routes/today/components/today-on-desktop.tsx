@@ -70,7 +70,7 @@ function SideMenu() {
 function ParkTimesStrip() {
   return (
     <section className="@container rounded-3xl border border-line bg-surface px-card py-4">
-      <div className="grid items-center gap-x-8 gap-y-3 @min-[56rem]:grid-cols-[auto_1fr_1fr]">
+      <div className="grid items-center gap-x-8 gap-y-3 @4xl:grid-cols-[auto_1fr_1fr]">
         <h2 className="flex items-center gap-2 font-bold text-title text-xl">
           <Clock aria-hidden="true" size={22} className="shrink-0" />
           Park times
@@ -78,13 +78,13 @@ function ParkTimesStrip() {
         {parks.map(({ id, name }) => (
           <div
             key={id}
-            className="flex flex-wrap items-start justify-between gap-x-4 border-line @max-[56rem]:border-t @min-[56rem]:border-l @max-[56rem]:pt-3 @min-[56rem]:pl-8"
+            className="flex flex-wrap items-start justify-between gap-x-4 border-line @max-4xl:border-t @4xl:border-l @max-4xl:pt-3 @4xl:pl-8"
           >
             <div>
               <p className="font-semibold">{name}</p>
               <EarlyAccess parkId={id} />
             </div>
-            <div className="min-h-11 @min-[24rem]:text-right">
+            <div className="min-h-11 @sm:text-right">
               <ParkHoursToday parkId={id} />
             </div>
           </div>

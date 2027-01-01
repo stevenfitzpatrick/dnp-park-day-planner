@@ -112,7 +112,7 @@ export function RidesScreen() {
     <>
       <PageTitle title="Rides" />
       <PageBody>
-        <div className="space-y-4 desk:mx-auto desk:max-w-[46rem] desk:space-y-6">
+        <div className="space-y-4 desk:mx-auto desk:max-w-184 desk:space-y-6">
           {queues.status !== "unknown" && (
             <div
               ref={publishBarHeight}

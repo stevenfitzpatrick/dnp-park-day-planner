@@ -45,7 +45,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
         <p className="pr-28 text-pretty desk:pr-0">{intro}</p>
       </Hero>
       <PageBody>
-        <div className="mx-auto max-w-[36rem] space-y-4">
+        <div className="mx-auto max-w-xl space-y-4">
           {step === "visit" && (
             <>
               <Section title="Your dates">

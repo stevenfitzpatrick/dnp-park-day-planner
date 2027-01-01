@@ -78,7 +78,7 @@ export function SelectBox<T extends string>({
       <SelectTrigger
         {...(label && { "aria-label": label })}
         {...(describedBy && { "aria-describedby": describedBy, "aria-invalid": true })}
-        className={`${inputBox} inline-flex items-center justify-between gap-2 py-1 pr-2 pl-3 text-left ${keepsWidth ? "min-w-[4.25rem] tabular-nums" : ""}`}
+        className={`${inputBox} inline-flex items-center justify-between gap-2 py-1 pr-2 pl-3 text-left ${keepsWidth ? "min-w-17 tabular-nums" : ""}`}
       >
         {options.some((option) => option.icon) && <SelectValueIcon className="shrink-0" />}
         <SelectValue />

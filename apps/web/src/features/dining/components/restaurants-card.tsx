@@ -43,9 +43,7 @@ export function RestaurantsOn({ day }: { day: string }) {
   const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
     return (
-      <p className="min-h-[112.8125rem] desk:min-h-[87.0625rem] text-muted">
-        Checking opening hours
-      </p>
+      <p className="min-h-[112.8125rem] desk:min-h-348.25 text-muted">Checking opening hours</p>
     );
   const someHaveNoHours = lands?.some(({ types }) =>
     types.some(({ withoutHours }) => withoutHours.length > 0),

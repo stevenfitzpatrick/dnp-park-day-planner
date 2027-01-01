@@ -60,6 +60,11 @@ notice, that a unit or component test can't catch.
   the same line as the card's heading. Leave 16 px (`gap-4`) between a round picture and its text.
 - Use the named colours in `apps/web/src/shared/styles/tokens.css`, never raw ones such as `bg-white`, so dark mode
   works without extra classes.
+- Write each Tailwind class in its standard form where that looks the same at every text size:
+  `min-h-36`, not `min-h-[9rem]`, and `z-1`, not `z-[1]`. A `px` size is the exception: standard
+  sizes grow with the reader's text setting and `px` does not, so `min-h-[44px]` and `min-h-11`
+  differ at 200% text. `pnpm lint` fails on a class it can safely shorten, and `pnpm format`
+  rewrites it. Also fix any other Tailwind warning, such as two classes that set the same property.
 - Treat React's `useEffect` as a last resort, only for syncing with something outside React that
   nothing else can handle. First try working the value out during render, an event handler, or a
   `key` that resets state.

@@ -41,7 +41,7 @@ export function Suggestion({
   const plan = stage === "suggestion" ? planFor(result) : null;
   return (
     <>
-      <div className="flex min-h-[5.5rem] min-w-0 items-start gap-4 desk:min-h-[4rem] desk:items-center">
+      <div className="flex min-h-22 min-w-0 items-start gap-4 desk:min-h-16 desk:items-center">
         <div className="min-w-0 flex-1 space-y-2">
           {stage !== "suggestion" && <InPlanTag stage={stage} />}
           <p>{body}</p>

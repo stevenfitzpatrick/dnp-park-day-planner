@@ -98,7 +98,7 @@ function Park({
       <p className="font-bold text-2xl">{headline}</p>
       <Meter level={busyness.status === "known" ? busyness.level : null} />
       <p className="text-muted text-sm">{detail}</p>
-      <div className="mt-4 min-h-[4.5rem]">
+      <div className="mt-4 min-h-18">
         <PartHeading icon={RollerCoaster}>Shortest big-ride queue</PartHeading>
         {bigRide ? (
           <div className="flex items-start justify-between gap-3">

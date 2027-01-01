@@ -43,7 +43,7 @@ function JumpBar() {
                 className="min-h-[46px] justify-center gap-1.5 rounded-[23px] px-1 py-1"
               >
                 <Icon aria-hidden="true" size={20} className="shrink-0" />
-                <span className="min-w-[6rem] leading-tight">
+                <span className="min-w-24 leading-tight">
                   <span className="block font-bold">{name}</span>{" "}
                   <span className="block text-xs">{summary[part]}</span>
                 </span>

@@ -129,7 +129,7 @@ export function DoneItems({
         {items.map((item) => (
           <li key={item.id}>
             <ItemRow item={item} className="flex items-center gap-4 px-4 py-1.5">
-              <ItemTime at={item.at} className="w-[3.25rem] font-semibold" />
+              <ItemTime at={item.at} className="w-13 font-semibold" />
               <span className="min-w-0 flex-1">
                 <span className="wrap-anywhere block leading-snug">{item.name}</span>{" "}
                 <Facts item={item} />
@@ -176,7 +176,7 @@ function EntryPanel({
 }) {
   return (
     <Panel title={entry.name} open={open} onOpenChange={onOpenChange}>
-      <Suspense fallback={<p className="min-h-[9rem] text-muted">One moment</p>}>
+      <Suspense fallback={<p className="min-h-36 text-muted">One moment</p>}>
         <EntryEditor entry={entry} onDone={() => onOpenChange(false)} />
       </Suspense>
     </Panel>
@@ -202,8 +202,8 @@ export function ComingUpItems({ items }: { items: DayItem[] }) {
       {items.map((item) => (
         <li key={item.id} className="border-line border-t">
           <ItemRow item={item} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-            <ItemTime at={item.at} className="w-[3.75rem] font-bold text-xl" />
-            <span className="min-w-0 flex-1 basis-[7rem]">
+            <ItemTime at={item.at} className="w-15 font-bold text-xl" />
+            <span className="min-w-0 flex-1 basis-28">
               <span className="wrap-anywhere block font-semibold leading-snug first-letter:uppercase">
                 {item.name}
               </span>{" "}

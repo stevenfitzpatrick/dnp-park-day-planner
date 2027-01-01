@@ -117,7 +117,7 @@ export function NowScreen() {
                   </div>
                 )}
                 {isFinding ? (
-                  <p className="min-h-[9.5rem] text-muted desk:min-h-[4rem]">
+                  <p className="min-h-38 text-muted desk:min-h-16">
                     Checking the queues, shows and restaurants.
                   </p>
                 ) : next ? (

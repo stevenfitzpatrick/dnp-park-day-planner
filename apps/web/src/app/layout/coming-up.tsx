@@ -78,7 +78,7 @@ export function ComingUp() {
             .join(". ");
 
   return (
-    <div className="order-4 flex w-full flex-wrap items-center gap-1.5 pt-1 text-sm desk:order-none desk:w-auto desk:gap-1 desk:pt-0">
+    <div className="order-4 flex w-full flex-wrap items-center gap-1.5 pt-1 text-sm desk:order-0 desk:w-auto desk:gap-1 desk:pt-0">
       {tags.map(({ kind, label, icon, startsAt }) => (
         <Tag
           key={kind}

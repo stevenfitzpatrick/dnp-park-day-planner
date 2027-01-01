@@ -189,7 +189,7 @@ export function BeforeAdding(asked: Asked) {
   const [isForToday, setForToday] = useState(!asksDay);
   if (!isForToday) return <DayChoice {...asked} onToday={() => setForToday(true)} />;
   return (
-    <Suspense fallback={<p className="min-h-[11rem] text-muted">One moment</p>}>
+    <Suspense fallback={<p className="min-h-44 text-muted">One moment</p>}>
       <TimeChoice {...asked} takesFocus={asksDay} />
     </Suspense>
   );

@@ -20,7 +20,7 @@ const monthButton =
   "grid size-[44px] place-items-center rounded-full text-accent hover:bg-paper data-disabled:opacity-40";
 
 const dateInput =
-  "min-h-[42px] w-[7rem] min-w-[5.5rem] rounded-lg phone:flex-1 bg-transparent text-center outline-none placeholder:text-muted";
+  "min-h-[42px] w-28 min-w-22 rounded-lg phone:flex-1 bg-transparent text-center outline-none placeholder:text-muted";
 
 const showProblem = ({ target }: FocusEvent) => {
   if (target instanceof HTMLInputElement) target.checkValidity();
