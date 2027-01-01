@@ -27,14 +27,6 @@ export const startChat = (
       lastAssistantMessageIsCompleteWithToolCalls({ messages }),
   });
 
-let current: { owner: string; chat: Chat<StardustMessage> } | undefined;
-
-/** One chat for as long as the app is open. Someone else signing in never sees it. */
-export function chatOf(owner: string): Chat<StardustMessage> {
-  if (current?.owner !== owner) current = { owner, chat: startChat() };
-  return current.chat;
-}
-
 /** What the browser still has to look up before Stardust can go on. */
 export function lookupsIn(messages: StardustMessage[]): Lookup[] {
   const last = messages.at(-1);

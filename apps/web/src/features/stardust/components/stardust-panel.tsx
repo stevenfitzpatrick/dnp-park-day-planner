@@ -10,7 +10,7 @@ import { MessageBox, QuickReply } from "@/shared/components/ui/chat-controls.tsx
 import { SidePanel } from "@/shared/components/ui/side-panel.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { useWideScreen } from "@/shared/hooks/use-wide-screen.ts";
-import { chatOf, lookupsIn, problemIn, withoutLookups } from "../state/chat.ts";
+import { lookupsIn, problemIn, startChat, withoutLookups } from "../state/chat.ts";
 import { stardustPanel, useStardustOpen } from "../state/panel.ts";
 import { Conversation } from "./conversation.tsx";
 import { Lookups } from "./lookups.tsx";
@@ -31,7 +31,7 @@ const useHasSignal = () => useSyncExternalStore(subscribeToSignal, () => navigat
 
 export function StardustPanel() {
   const { account } = useRememberedAccount();
-  return account ? <Chatting key={account.email} owner={account.email} /> : <SignedOut />;
+  return account ? <Chatting key={account.email} /> : <SignedOut />;
 }
 
 function Frame({ actions = null, children }: { actions?: ReactNode; children: ReactNode }) {
@@ -94,8 +94,10 @@ function AddToDay() {
   );
 }
 
-function Chatting({ owner }: { owner: string }) {
-  const chat = useChat({ chat: chatOf(owner) });
+/** The chat lives as long as this does: from page to page, until a reload or signing out. */
+function Chatting() {
+  const [ownChat] = useState(() => startChat());
+  const chat = useChat({ chat: ownChat, throttle: 50 });
   const { messages, status, error, sendMessage, setMessages, addToolOutput, clearError } = chat;
   const hasSignal = useHasSignal();
   const lookups = status === "ready" ? lookupsIn(messages) : [];

@@ -50,6 +50,26 @@ export function AboutScreen() {
               <p>Always check times and safety rules with the park.</p>
             </div>
           </Section>
+          <Section title="Stardust, the AI planner">
+            <div className="space-y-3">
+              <p>
+                Stardust is an AI, so it can be wrong. It may only use what our planner finds in the
+                live information. When it says a number or a ride that the planner didn't give, we
+                show the planner's own answer instead.
+              </p>
+              <p>
+                What you type goes through Vercel's AI Gateway to Anthropic, which runs the AI
+                model, so leave out names and private details. Your plans for today and the ideas
+                the planner found go with it. We leave out anything you named yourself, and never
+                add people's names, ages or heights, or your trip dates.
+              </p>
+              <p>
+                We don't keep your chat. It is gone when you reload the page or sign out. To see
+                what Stardust costs, we record how long each answer took and which lookups it made,
+                in Langfuse. That record doesn't say who asked or what was said.
+              </p>
+            </div>
+          </Section>
           <Section title="What is live">
             <div className="space-y-3">
               <p>
