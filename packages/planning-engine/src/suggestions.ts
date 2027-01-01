@@ -83,12 +83,65 @@ export function mealAround(snapshot: Snapshot, config: PlannerConfig): Meal | nu
   return meal ?? null;
 }
 
+/** Everywhere there is still time to eat, best first, whatever the hour. */
+export function rankRestaurants(
+  snapshot: Snapshot,
+  config: PlannerConfig,
+  commitment: Commitment | null,
+): Restaurant[] {
+  const { allowance, weights } = config;
+  if (!fitsBefore(snapshot.now, allowance.mealMinutes, commitment, config)) return [];
+  const eatingMinutes = allowance.walkMinutes + allowance.mealMinutes;
+  const score = ({ areaId }: Restaurant) => nearbyPoints(snapshot, weights, areaId);
+  const services = ["counter", "buffet", "table"];
+  return snapshot.restaurants
+    .filter(
+      ({ id, parkId, closesAt }) =>
+        snapshot.ticketedParkIds.includes(parkId) &&
+        !snapshot.skippedActivityIds.includes(id) &&
+        minutesBetween(snapshot.now, closesAt) >= eatingMinutes,
+    )
+    .sort(
+      (a, b) =>
+        services.indexOf(a.service) - services.indexOf(b.service) ||
+        score(b) - score(a) ||
+        (a.adultPriceFrom ?? Number.MAX_SAFE_INTEGER) -
+          (b.adultPriceFrom ?? Number.MAX_SAFE_INTEGER) ||
+        a.name.localeCompare(b.name, "en"),
+    );
+}
+
+/** What is still to come today and clear of every booking, soonest first. */
+export function performancesAhead(snapshot: Snapshot, { allowance }: PlannerConfig): Performance[] {
+  const isClear = ({ startsAt }: Performance) =>
+    snapshot.commitments.every((commitment) => {
+      const { id, durationMinutes, arrivalBufferMinutes } = commitment;
+      if (snapshot.completedCommitmentIds.includes(id)) return true;
+      const startsAfter = minutesBetween(startsAt, commitment.startsAt);
+      const { walkMinutes, performanceMinutes } = allowance;
+      return (
+        startsAfter >= performanceMinutes + walkMinutes + arrivalBufferMinutes ||
+        -startsAfter >= durationMinutes + walkMinutes
+      );
+    });
+  return snapshot.performances
+    .filter(
+      (performance) =>
+        minutesBetween(snapshot.now, performance.startsAt) > 0 &&
+        performance.parkId !== null &&
+        snapshot.ticketedParkIds.includes(performance.parkId) &&
+        !snapshot.skippedActivityIds.includes(performance.id) &&
+        isClear(performance),
+    )
+    .sort((a, b) => minutesBetween(b.startsAt, a.startsAt) || a.name.localeCompare(b.name, "en"));
+}
+
 export function bestMeal(
   snapshot: Snapshot,
   config: PlannerConfig,
   commitment: Commitment | null,
 ): Suggestion | null {
-  const { allowance, mealMarginMinutes, weights } = config;
+  const { allowance, mealMarginMinutes } = config;
   const meal = mealSchema.options.find((option) => {
     const { from, until } = mealTimes(snapshot, config, option);
     return isWithin(snapshot.now, from, until);
@@ -105,24 +158,7 @@ export function bestMeal(
   );
   if (isSorted || !fitsBefore(snapshot.now, allowance.mealMinutes, commitment, config)) return null;
 
-  const eatingMinutes = allowance.walkMinutes + allowance.mealMinutes;
-  const score = ({ areaId }: Restaurant) => nearbyPoints(snapshot, weights, areaId);
-  const services = ["counter", "buffet", "table"];
-  const [restaurant] = snapshot.restaurants
-    .filter(
-      ({ id, parkId, closesAt }) =>
-        snapshot.ticketedParkIds.includes(parkId) &&
-        !snapshot.skippedActivityIds.includes(id) &&
-        minutesBetween(snapshot.now, closesAt) >= eatingMinutes,
-    )
-    .sort(
-      (a, b) =>
-        services.indexOf(a.service) - services.indexOf(b.service) ||
-        score(b) - score(a) ||
-        (a.adultPriceFrom ?? Number.MAX_SAFE_INTEGER) -
-          (b.adultPriceFrom ?? Number.MAX_SAFE_INTEGER) ||
-        a.name.localeCompare(b.name, "en"),
-    );
+  const [restaurant] = rankRestaurants(snapshot, config, commitment);
   return restaurant
     ? {
         decision: { kind: "meal", meal, restaurant },
