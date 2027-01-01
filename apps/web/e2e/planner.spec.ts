@@ -1523,6 +1523,14 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
       },
     }),
   );
+  await page.route("https://api.themeparks.wiki/**/live", (route) =>
+    route.fulfill({
+      headers,
+      json: {
+        liveData: [{ id: restaurants[0]?.[0], entityType: "RESTAURANT", status: "REFURBISHMENT" }],
+      },
+    }),
+  );
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/today");
   const later = page.getByRole("button", { name: /^Discoveryland/ });
@@ -1534,6 +1542,12 @@ test("restaurants fold open by land and fit a small phone at 200% text", async (
   await later.press("Enter");
   await expect(page.getByText("Example Café")).toBeVisible();
   await expect(later).toBeFocused();
+  await expect(page.getByText("Being refurbished")).toBeVisible();
+  const chevronEdges = await page
+    .locator(".restaurant-row > .chevron:visible")
+    .evaluateAll((chevrons) => chevrons.map((chevron) => chevron.getBoundingClientRect().right));
+  expect(chevronEdges).toHaveLength(2);
+  expect(new Set(chevronEdges)).toHaveProperty("size", 1);
   await expectNoAccessibilityProblems(page);
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
