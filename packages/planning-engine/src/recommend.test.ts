@@ -534,6 +534,34 @@ describe("what's next in the live parks", () => {
     );
   });
 
+  it("lists everywhere to eat and every show still possible, clear of bookings", () => {
+    const options = (change: Partial<Snapshot>) => {
+      const { restaurants, performances } = recommend(
+        live({
+          restaurants: [restaurant("Table", { service: "table" }), restaurant("Counter")],
+          performances: [
+            performance("show", "18:00"),
+            performance("parade", "17:30"),
+            performance("show", "14:00"),
+            performance("show", "19:00", { parkId: null }),
+          ],
+          ...change,
+        }),
+        anyone,
+      );
+      return [...restaurants, ...performances].map(({ id }) => id);
+    };
+    expect(options({})).toEqual(["Counter", "Table", "parade 17:30", "show 18:00"]);
+    expect(options({ commitments: [{ ...lunch, startsAt: at("15:30") }] })).toEqual([
+      "parade 17:30",
+      "show 18:00",
+    ]);
+    expect(options({ commitments: [{ ...lunch, startsAt: at("18:15") }] })).toEqual([
+      "Counter",
+      "Table",
+    ]);
+  });
+
   it("offers the shortest queue when every queue is over the limit", () => {
     const { decision } = recommend(live(), { ...anyone, maxWaitMinutes: 5 });
     expect(decision).toMatchObject({ kind: "activity", ranked: [{ waitMinutes: 10 }, {}, {}] });
