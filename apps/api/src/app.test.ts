@@ -680,6 +680,7 @@ describe("a person's day", () => {
     status: "done",
     placeId: "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9",
     name: "Dumbo",
+    source: "suggestion",
   };
   const dayOf = async (person: Visitor) =>
     (await (await person("GET", "/api/day-entries")).json()).entries;

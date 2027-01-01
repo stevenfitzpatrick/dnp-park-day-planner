@@ -2,7 +2,7 @@ import { formatDay } from "@planner/planning-engine";
 import { lazy, Suspense } from "react";
 import { useToday } from "../state/clock.ts";
 import { SheetOrDialog } from "../ui/controls.tsx";
-import { useQuestion } from "./day-adding.tsx";
+import { useAsksDay } from "./day-adding.tsx";
 import { DidNotLoadHere } from "./later.tsx";
 
 export const QuickAddList = lazy(() =>
@@ -22,7 +22,7 @@ export function QuickAdd({
   onOpenChange: (open: boolean) => void;
 }) {
   const isToday = day === useToday();
-  const asksDay = useQuestion() === "which-day" && isToday;
+  const asksDay = useAsksDay() && isToday;
   const title = asksDay
     ? "Add to your trip"
     : isToday
@@ -34,7 +34,9 @@ export function QuickAdd({
       intro={
         asksDay
           ? "Pick something, then the day."
-          : "One tap adds it. Shows go in at their start time."
+          : isToday
+            ? "One tap adds a ride. Food and shows ask what time."
+            : "One tap adds it. Shows go in at their start time."
       }
       open={open}
       onOpenChange={onOpenChange}

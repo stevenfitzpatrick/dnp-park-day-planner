@@ -1,14 +1,18 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { Check, ChevronRight, Plus, Route } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useToday } from "../state/clock.ts";
-import { useTrip } from "../state/trip-context.tsx";
+import { useTrips } from "../state/trip-context.tsx";
+import { tripCovering } from "../state/trip-store.ts";
 import { Button } from "../ui/controls.tsx";
+import { focusHeadingInside } from "../ui/focus.ts";
 import { Section } from "../ui/layout.tsx";
 import { markDone } from "./day-adding.tsx";
 import { ComingUpItems, DoneItems, ItemDetail, ItemPicture, useDayPlan } from "./day-items.tsx";
 import { QuickAdd } from "./quick-add.tsx";
+
+const PART_ID = "your-day";
 
 function AddSomething({ primary = false }: { primary?: boolean }) {
   const today = useToday();
@@ -26,17 +30,12 @@ function AddSomething({ primary = false }: { primary?: boolean }) {
 const linkClass =
   "-mx-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-accent underline underline-offset-4";
 
-function useIsTripDay(day: string) {
-  const { stage, plan } = useTrip().trip;
-  if (stage !== "own") return false;
-  return !plan.dates || (day >= plan.dates.first && day <= plan.dates.last);
-}
+const useTripFor = (day: string) => tripCovering(useTrips().state, day);
 
 export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }) {
   const today = useToday();
   const { done, ahead } = useDayPlan(today);
-  const isTripDay = useIsTripDay(today);
-  if (!isTripDay && done.length + ahead.length === 0) return null;
+  if (!useTripFor(today)) return null;
   const others = ahead.filter(({ id }) => id !== shownAboveId);
   const chosen = others.findLast(({ at }) => at === null);
   const timed = others.find(({ at }) => at !== null);
@@ -48,7 +47,7 @@ export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }
       action={
         <Link
           viewTransition
-          to="/today#your-day"
+          to={`/today#${PART_ID}`}
           className="mr-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 font-semibold text-accent text-sm hover:bg-paper"
         >
           Whole day <ChevronRight aria-hidden="true" size={18} />
@@ -97,12 +96,25 @@ export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }
 }
 
 export function YourDay({ wide = false }: { wide?: boolean }) {
+  const { hash } = useLocation();
+  return (
+    <div
+      id={PART_ID}
+      ref={hash === `#${PART_ID}` ? focusHeadingInside : undefined}
+      className="-scroll-mt-[24px] desk:-scroll-mt-[48px]"
+    >
+      <WholeDay wide={wide} />
+    </div>
+  );
+}
+
+function WholeDay({ wide }: { wide: boolean }) {
   const today = useToday();
   const { done, ahead } = useDayPlan(today);
-  const hasTrip = useTrip().trip.stage === "own";
+  const trip = useTripFor(today);
   const isEmpty = done.length + ahead.length === 0;
-  const bookingsLink = hasTrip && (
-    <Link viewTransition to="/trip#bookings" className={linkClass}>
+  const bookingsLink = trip && (
+    <Link viewTransition to={`/trip?trip=${trip.id}#bookings`} className={linkClass}>
       Add or change bookings
     </Link>
   );
@@ -117,7 +129,7 @@ export function YourDay({ wide = false }: { wide?: boolean }) {
             <h3 className="font-bold text-lg">Nothing here yet</h3>
             <p className="text-muted">
               Tap + beside any ride, show or restaurant and it lands here.
-              {!hasTrip && " No trip needed."}
+              {!trip && " Your first one starts a trip for today."}
             </p>
           </div>
           <AddSomething primary />

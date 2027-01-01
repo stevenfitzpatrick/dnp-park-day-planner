@@ -4,10 +4,17 @@ import { useNavigate } from "react-router";
 import { useRememberedAccount } from "../state/account.ts";
 import { useToday } from "../state/clock.ts";
 import type { Clash } from "../state/combine.ts";
-import { type Booking, bookingPartySize, type Plan, type Trip } from "../state/trip.ts";
+import { type Booking, bookingPartySize, type Plan } from "../state/trip.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
 import { subjectOf } from "../state/trip-library.ts";
-import { hasUnsent, isBlank, libraryIn, openSaved } from "../state/trip-store.ts";
+import {
+  everyTrip,
+  hasUnsent,
+  isAddingTrip,
+  type ListedTrip,
+  openSaved,
+  openTripId,
+} from "../state/trip-store.ts";
 import { Button } from "../ui/controls.tsx";
 import { Badge, Section } from "../ui/layout.tsx";
 import { useBookingDraft } from "./trip/booking-draft.tsx";
@@ -22,42 +29,51 @@ export function tripName({ dates }: Pick<Plan, "dates">): string {
   return last.endsWith(` ${month}`) ? `${day} to ${last}` : `${first} to ${last}`;
 }
 
-const DEVICE = "device";
-
 function useTripChoice() {
   const { store } = useTrips();
   const navigate = useNavigate();
   const [, setBookingDraft] = useBookingDraft();
-  return (id: string | null, path: string) => {
+  return (id: string) => {
     setBookingDraft(null);
     store.open(id);
-    navigate(path, { viewTransition: true });
+    navigate("/trip", { viewTransition: true });
   };
 }
+
+function useAddAnother() {
+  const { store } = useTrips();
+  const navigate = useNavigate();
+  const [, setBookingDraft] = useBookingDraft();
+  return () => {
+    setBookingDraft(null);
+    store.addAnother();
+    navigate("/welcome", { viewTransition: true });
+  };
+}
+
+const whereKept: Record<ListedTrip["role"], string> = {
+  device: "On this device only",
+  owner: "Saved to your account",
+  editor: "Shared with you",
+};
 
 export function TripList({ onPress }: { onPress?: () => void }) {
   const { state } = useTrips();
   const choose = useTripChoice();
-  const openId = openSaved(state)?.id ?? null;
-  const own = (trip: Trip, id: string | null, about: string) => ({ id, trip, about });
-  const listed = [
-    ...(state.local.stage === "own" ? [own(state.local, null, "On this device only")] : []),
-    ...(libraryIn(state)?.trips ?? []).map(({ id, trip, role }) =>
-      own(trip, id, role === "owner" ? "Saved to your account" : "Shared with you"),
-    ),
-  ];
+  const openId = openTripId(state);
+  const listed = everyTrip(state);
   if (listed.length === 0) return <p className="py-2 text-muted">No trips yet.</p>;
   return (
     <ul>
-      {listed.map(({ id, trip, about }) => (
+      {listed.map(({ id, trip, role }) => (
         <li
-          key={id ?? DEVICE}
+          key={id}
           className="flex min-h-[64px] items-center gap-3 border-line border-t py-2 first:border-t-0"
         >
           <CalendarDays aria-hidden="true" size={22} className="shrink-0 text-accent" />
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{tripName(trip.plan)}</p>
-            <p className="text-muted text-sm">{about}</p>
+            <p className="text-muted text-sm">{whereKept[role]}</p>
           </div>
           {openId === id ? (
             <Badge tone="good">Open now</Badge>
@@ -65,7 +81,7 @@ export function TripList({ onPress }: { onPress?: () => void }) {
             <Button
               onClick={() => {
                 onPress?.();
-                choose(id, "/trip");
+                choose(id);
               }}
             >
               <span>
@@ -81,8 +97,7 @@ export function TripList({ onPress }: { onPress?: () => void }) {
 
 export function OtherTrips() {
   const { state } = useTrips();
-  const saved = libraryIn(state)?.trips.length ?? 0;
-  if (saved + (state.local.stage === "own" ? 1 : 0) < 2) return null;
+  if (everyTrip(state).length < 2) return null;
   return (
     <Section title="Your trips">
       <TripList />
@@ -93,7 +108,7 @@ export function OtherTrips() {
 export function AddTrip({ onPress }: { onPress?: () => void }) {
   const { state } = useTrips();
   const { account } = useRememberedAccount();
-  const choose = useTripChoice();
+  const addAnother = useAddAnother();
   if (account && !account.canCreateTrips)
     return (
       <p className="text-muted text-sm">
@@ -101,16 +116,15 @@ export function AddTrip({ onPress }: { onPress?: () => void }) {
         app.
       </p>
     );
-  if (state.local.stage === "own") return null;
   return (
     <Button
       onClick={() => {
         onPress?.();
-        choose(null, "/welcome");
+        addAnother();
       }}
     >
       <Plus aria-hidden="true" size={20} />
-      {isBlank(state.local) ? "Add a trip" : "Carry on adding a trip"}
+      {isAddingTrip(state) ? "Carry on adding a trip" : "Add a trip"}
     </Button>
   );
 }
@@ -118,12 +132,12 @@ export function AddTrip({ onPress }: { onPress?: () => void }) {
 export function AddAnotherTrip() {
   const { state } = useTrips();
   const { account } = useRememberedAccount();
-  const choose = useTripChoice();
-  if (!account?.canCreateTrips || state.local.stage === "own") return null;
+  const addAnother = useAddAnother();
+  if (account && !account.canCreateTrips) return null;
   return (
-    <Button variant="onNight" onClick={() => choose(null, "/welcome")}>
+    <Button variant="onNight" onClick={addAnother}>
       <Plus aria-hidden="true" size={20} />
-      {isBlank(state.local) ? "Add another trip" : "Carry on adding a trip"}
+      {isAddingTrip(state) ? "Carry on adding a trip" : "Add another trip"}
     </Button>
   );
 }
@@ -131,12 +145,15 @@ export function AddAnotherTrip() {
 export function SaveOffer() {
   const { state, store } = useTrips();
   const { account } = useRememberedAccount();
-  if (!account?.canCreateTrips || state.local.stage !== "own") return null;
+  const onDevice = everyTrip(state).filter(({ role }) => role === "device");
+  const [first, ...others] = onDevice;
+  if (!account?.canCreateTrips || !first) return null;
   return (
     <div className="space-y-3">
       <p>
-        Your trip for {tripName(state.local.plan)} is only on this device. Save it to your account
-        to open it on your other devices too.
+        {others.length > 0
+          ? `${onDevice.length} of your trips are only on this device. Save them to your account to open them on your other devices too.`
+          : `Your trip for ${tripName(first.trip.plan)} is only on this device. Save it to your account to open it on your other devices too.`}
       </p>
       <Button variant="primary" onClick={store.saveToAccount}>
         Save to my account

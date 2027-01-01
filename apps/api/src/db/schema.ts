@@ -124,6 +124,7 @@ export const dayEntry = pgTable(
     status: text("status").notNull(),
     placeId: text("place_id"),
     name: text("name").notNull(),
+    source: text("source"),
     createdAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.id] })],

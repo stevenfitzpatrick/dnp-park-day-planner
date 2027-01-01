@@ -49,5 +49,7 @@ export const dayEntrySchema = z.object({
   /** The live feed's id or our own name for the place. Null for something typed in. */
   placeId: z.string().min(1).max(120).nullable(),
   name: z.string().min(1).max(120),
+  /** How it got there. Null for entries from before this was kept. */
+  source: z.enum(["suggestion", "manual"]).nullable().default(null),
 });
 export type DayEntry = z.infer<typeof dayEntrySchema>;

@@ -3,6 +3,13 @@ import { PLAN_VERSION } from "@planner/trip";
 import { z } from "zod";
 import { call, checkAccount, currentAccount, onAccountChange, send } from "./account.ts";
 import type { Clash } from "./combine.ts";
+import {
+  DEVICE_TRIPS_KEY,
+  type DeviceTrip,
+  loadDeviceTrips,
+  saveDeviceTrips,
+} from "./device-trips.ts";
+import { myDay } from "./my-day.ts";
 import { isSame } from "./same.ts";
 import { loadTrip, saveTrip, TRIP_KEY } from "./storage.ts";
 import { newTrip, onToday, type Trip, type TripAction, tripReducer } from "./trip.ts";
@@ -32,6 +39,9 @@ type Progress = "idle" | "sending" | "retrying" | "waiting" | "full";
 export type TripState = {
   /** The trip that lives on this device only, or the one being added. */
   local: Trip;
+  localId: string;
+  /** More trips on this device only. At most one is still being added. */
+  shelf: DeviceTrip[];
   libraries: Library[];
   progress: Progress;
   /** An open trip has been deleted, or is no longer shared. */
@@ -58,6 +68,38 @@ export const openSaved = (state: TripState): SavedTrip | undefined => {
 
 export const openTripIn = (state: TripState): Trip => openSaved(state)?.trip ?? state.local;
 
+export type ListedTrip = { id: string; trip: Trip; role: SavedTrip["role"] | "device" };
+
+/** Every finished trip, wherever it is kept. */
+export const everyTrip = (state: TripState): ListedTrip[] => [
+  ...[{ id: state.localId, trip: state.local }, ...state.shelf]
+    .filter(({ trip }) => trip.stage === "own")
+    .map((kept) => ({ ...kept, role: "device" as const })),
+  ...(libraryIn(state)?.trips ?? []).map(({ id, trip, role }) => ({ id, trip, role })),
+];
+
+export const openTripId = (state: TripState): string => openSaved(state)?.id ?? state.localId;
+
+export const isAddingTrip = (state: TripState): boolean =>
+  [state.local, ...state.shelf.map(({ trip }) => trip)].some(
+    (trip) => trip.stage === "setup" && !isBlank(trip),
+  );
+
+/** A trip whose dates aren't known yet could be on any day. */
+const covers = ({ stage, plan: { dates } }: Trip, day: string) =>
+  stage === "own" && (!dates || (day >= dates.first && day <= dates.last));
+
+/** The trip a day belongs to. The open one comes first when several do. */
+export function tripCovering(state: TripState, day: string): ListedTrip | undefined {
+  const covering = everyTrip(state).filter(({ trip }) => covers(trip, day));
+  const openId = openTripId(state);
+  return (
+    covering.find(({ id }) => id === openId) ??
+    covering.find(({ trip }) => trip.plan.dates) ??
+    covering[0]
+  );
+}
+
 export const hasUnsent = (state: TripState): boolean =>
   libraryIn(state)?.trips.some(isUnsent) ?? false;
 
@@ -72,13 +114,18 @@ class Unreachable extends Error {}
 export type TripStore = ReturnType<typeof createTripStore>;
 
 export function createTripStore() {
-  const load = (): TripState => ({
-    local: loadTrip(),
-    libraries: loadLibraries(),
-    progress: "idle",
-    lostTrip: false,
-    invitations: [],
-  });
+  const load = (): TripState => {
+    const { localId, others } = loadDeviceTrips();
+    return {
+      local: loadTrip(),
+      localId,
+      shelf: others,
+      libraries: loadLibraries(),
+      progress: "idle",
+      lostTrip: false,
+      invitations: [],
+    };
+  };
   let state = load();
   const listeners = new Set<() => void>();
   const deleted = new Set<string>();
@@ -90,6 +137,8 @@ export function createTripStore() {
   const set = (change: Partial<TripState>) => {
     state = { ...state, ...change };
     if (change.local) saveTrip(change.local);
+    if (change.localId || change.shelf)
+      saveDeviceTrips({ localId: state.localId, others: state.shelf });
     if (change.libraries) saveLibraries(change.libraries);
     for (const listener of listeners) listener();
   };
@@ -270,7 +319,7 @@ export function createTripStore() {
   };
 
   const followOtherTabs = ({ key }: StorageEvent) => {
-    if (key !== TRIP_KEY && key !== LIBRARIES_KEY) return;
+    if (key !== TRIP_KEY && key !== DEVICE_TRIPS_KEY && key !== LIBRARIES_KEY) return;
     state = { ...load(), progress: state.progress, invitations: state.invitations };
     for (const listener of listeners) listener();
   };
@@ -291,24 +340,55 @@ export function createTripStore() {
   };
   let stop = () => {};
 
-  const saveToAccount = () => {
+  const canSaveToAccount = () => {
     const { account } = currentAccount();
-    const library = libraryIn(state);
-    if (!account?.canCreateTrips || library?.owner !== account.email) return;
-    const id = crypto.randomUUID();
-    const saved: SavedTrip = {
-      id,
-      role: "owner",
-      trip: state.local,
-      base: null,
-      revision: 0,
-      clashes: [],
-      datesReceived: 0,
-    };
-    setLibrary({ openId: id, trips: [...library.trips, saved] });
-    set({ local: newTrip });
+    return account?.canCreateTrips === true && libraryIn(state)?.owner === account.email;
+  };
+
+  const addToLibrary = (added: DeviceTrip[], openId: string | null) => {
+    const trips = added.map(
+      ({ id, trip }): SavedTrip => ({
+        id,
+        role: "owner",
+        trip,
+        base: null,
+        revision: 0,
+        clashes: [],
+        datesReceived: 0,
+      }),
+    );
+    setLibrary({ openId, trips: [...(libraryIn(state)?.trips ?? []), ...trips] });
     void sync();
   };
+
+  const putAside = (): DeviceTrip[] =>
+    isBlank(state.local) ? state.shelf : [...state.shelf, { id: state.localId, trip: state.local }];
+
+  const openOnDevice = (trip: Trip, id: string = crypto.randomUUID()) => {
+    set({ local: trip, localId: id, shelf: putAside().filter((other) => other.id !== id) });
+    setLibrary({ openId: null });
+  };
+
+  const saveToAccount = () => {
+    if (!canSaveToAccount()) return;
+    const isFinished = ({ trip }: DeviceTrip) => trip.stage === "own";
+    const { local, localId, shelf } = state;
+    const kept = [{ id: localId, trip: local }, ...shelf].filter(isFinished);
+    if (kept.length === 0) return;
+    const openId = openSaved(state)?.id ?? (local.stage === "own" ? localId : null);
+    if (local.stage === "own") set({ local: newTrip, localId: crypto.randomUUID() });
+    set({ shelf: shelf.filter((other) => !isFinished(other)) });
+    addToLibrary(kept, openId);
+  };
+
+  /** What someone saved for a day goes with the last trip that day belonged to. */
+  const forgetDaysOf = ({ plan: { dates } }: Trip) => {
+    if (!dates) return;
+    for (const { id, day } of myDay.current().items)
+      if (day >= dates.first && day <= dates.last && !tripCovering(state, day)) myDay.remove(id);
+  };
+
+  const clearLocal = () => set({ local: newTrip, localId: crypto.randomUUID() });
 
   const answerInvitation = async (
     id: string,
@@ -342,6 +422,8 @@ export function createTripStore() {
       const open = openSaved(state);
       if (!open) {
         set({ local: change(state.local), lostTrip: false });
+        const last = state.shelf.at(-1);
+        if (action.type === "remove-trip" && last) openOnDevice(last.trip, last.id);
         if (action.type === "finish-setup" && state.local.stage === "own") saveToAccount();
         return;
       }
@@ -356,9 +438,68 @@ export function createTripStore() {
 
     saveToAccount,
 
-    open(id: string | null) {
-      setLibrary({ openId: id });
+    open(id: string) {
+      const shelved = state.shelf.find((other) => other.id === id);
+      const isSaved = libraryIn(state)?.trips.some((saved) => saved.id === id);
+      if (shelved) openOnDevice(shelved.trip, id);
+      else if (isSaved) setLibrary({ openId: id });
+      else if (id === state.localId) setLibrary({ openId: null });
+      else return;
       set({ lostTrip: false });
+    },
+
+    /** For the start of a visit: today's trip, or the next one once the open one is over. */
+    openForToday(today: string) {
+      const open = openTripIn(state);
+      const isAdding = open.stage === "setup" && !isBlank(open);
+      if (isAdding || covers(open, today)) return;
+      const isOver = !open.plan.dates || open.plan.dates.last < today;
+      const firstDay = ({ trip }: ListedTrip) => trip.plan.dates?.first ?? "";
+      const ahead = everyTrip(state)
+        .filter((listed) => firstDay(listed) > today)
+        .toSorted((a, b) => (firstDay(a) < firstDay(b) ? -1 : 1));
+      const next = tripCovering(state, today) ?? (isOver ? ahead[0] : undefined);
+      if (next) store.open(next.id);
+    },
+
+    /** Makes room for a further trip, or goes back to one that was only half added. */
+    addAnother() {
+      const halfAdded = state.shelf.find(({ trip }) => trip.stage === "setup");
+      if (state.local.stage === "setup" && !isBlank(state.local)) setLibrary({ openId: null });
+      else if (halfAdded) openOnDevice(halfAdded.trip, halfAdded.id);
+      else openOnDevice(newTrip);
+    },
+
+    /** Opens the trip a day belongs to, or a new one of just that day with the same people. */
+    openTripFor(day: string): { undoStart: (() => void) | null } {
+      const covering = tripCovering(state, day);
+      if (covering) {
+        if (covering.id !== openTripId(state)) store.open(covering.id);
+        return { undoStart: null };
+      }
+      const before = openTripId(state);
+      const { party, preferences } = openTripIn(state).plan;
+      const plan = { ...newTrip.plan, dates: { first: day, last: day }, party, preferences };
+      const trip: Trip = { ...newTrip, stage: "own", plan };
+      const id = crypto.randomUUID();
+      if (canSaveToAccount()) addToLibrary([{ id, trip }], id);
+      else openOnDevice(trip, id);
+      return {
+        undoStart: () => {
+          const started = everyTrip(state).find((listed) => listed.id === id);
+          const isInUse = myDay.current().items.some((entry) => entry.day === day);
+          if (!started || isInUse || !isSame(started.trip.plan, plan)) return;
+          if (started.role === "device") {
+            store.open(id);
+            clearLocal();
+          } else {
+            deleted.add(id);
+            drop([id]);
+            void send(`/trips/${id}`, {}, "DELETE").catch(() => {});
+          }
+          store.open(before);
+        },
+      };
     },
 
     keepTheirs(clash: Clash) {
@@ -407,15 +548,19 @@ export function createTripStore() {
       } catch {
         return false;
       }
+      const left = libraryIn(state)?.trips.find((saved) => saved.id === id);
       deleted.add(id);
       drop([id]);
+      if (left) forgetDaysOf(left.trip);
       return true;
     },
 
     async deleteOpen(): Promise<boolean> {
       const open = openSaved(state);
       if (!open) {
-        set({ local: newTrip });
+        const { local } = state;
+        clearLocal();
+        forgetDaysOf(local);
         return true;
       }
       try {
@@ -426,8 +571,10 @@ export function createTripStore() {
       }
       deleted.add(open.id);
       drop([open.id]);
+      forgetDaysOf(open.trip);
       return true;
     },
   };
+  store.openForToday(parisDate(new Date().toISOString()));
   return store;
 }

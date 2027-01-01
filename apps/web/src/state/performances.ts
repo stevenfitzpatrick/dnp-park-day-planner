@@ -40,7 +40,7 @@ const showSchema = z.object({
     .nullish(),
 });
 
-function kindOf(code: string, name: string): PerformanceKind {
+export function kindOf(code: string, name: string): PerformanceKind {
   if (FIREWORKS_CODES.has(code) || FIREWORKS_NAME.test(name)) return "fireworks";
   return PARADE_NAME.test(name) ? "parade" : "show";
 }

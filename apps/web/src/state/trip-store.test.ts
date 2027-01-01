@@ -1,10 +1,20 @@
 import type { Plan } from "@planner/trip";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkAccount, forgetAccount, signOut } from "./account.ts";
+import { myDay, newEntry } from "./my-day.ts";
 import { loadTrip, saveTrip } from "./storage.ts";
 import { type Booking, newTrip, sampleTrip, type Trip } from "./trip.ts";
 import { type Invitation, loadLibraries, type ServerTrip } from "./trip-library.ts";
-import { createTripStore, hasUnsent, openSaved, openTripIn, type TripStore } from "./trip-store.ts";
+import {
+  createTripStore,
+  everyTrip,
+  hasUnsent,
+  isAddingTrip,
+  openSaved,
+  openTripIn,
+  type TripStore,
+  tripCovering,
+} from "./trip-store.ts";
 
 const TODAY = "2030-01-05";
 const FIRST = "11111111-1111-4111-8111-111111111111";
@@ -112,6 +122,7 @@ const setBookings = (booking: Booking) => store.dispatch({ type: "save-booking",
 beforeEach(async () => {
   vi.useFakeTimers({ now: Date.parse(`${TODAY}T12:00:00Z`) });
   localStorage.clear();
+  myDay.forget();
   forgetAccount();
   Object.assign(server, {
     email: "alex@example.com",
@@ -322,4 +333,94 @@ it("takes a trip off the device when its guest leaves", async () => {
   await comeBack();
   expect(loadLibraries()[0]?.trips.map(({ id }) => id)).toEqual([FIRST]);
   expect(store.current().lostTrip).toBe(false);
+});
+
+const datesOf = () => everyTrip(store.current()).map(({ trip }) => trip.plan.dates?.first);
+const openDates = () => openTripIn(store.current()).plan.dates;
+const saveOn = (day: string) => {
+  const ride = { kind: "ride", placeId: "dumbo", name: "Dumbo" } as const;
+  myDay.save(newEntry(ride, { someTimeOn: day }, `${TODAY}T12:00:00.000Z`));
+};
+const later: Trip = { ...ownTrip, plan };
+
+it("starts a trip of one day beside a later one on this device, and can take it back", () => {
+  saveTrip(later);
+  openApp();
+  const { undoStart } = store.openTripFor(TODAY);
+  expect(openTripIn(store.current())).toMatchObject({
+    stage: "own",
+    plan: { dates: { first: TODAY, last: TODAY }, stay: { hotelId: null }, party: plan.party },
+  });
+  expect(datesOf()).toEqual([TODAY, "2030-02-01"]);
+  openApp();
+  expect(datesOf()).toEqual([TODAY, "2030-02-01"]);
+  expect(undoStart).toBeTypeOf("function");
+});
+
+it("goes back to the trip that was open when the start is undone", () => {
+  saveTrip(later);
+  openApp();
+  store.openTripFor(TODAY).undoStart?.();
+  expect(datesOf()).toEqual(["2030-02-01"]);
+  expect(openDates()).toEqual(plan.dates);
+});
+
+it("joins the trip a day already belongs to", () => {
+  saveTrip(later);
+  openApp();
+  expect(store.openTripFor("2030-02-02").undoStart).toBeNull();
+  expect(datesOf()).toHaveLength(1);
+});
+
+it("saves a started trip to the account, and undoes it there too", async () => {
+  await signIn();
+  const { undoStart } = store.openTripFor(TODAY);
+  await settle();
+  expect(server.trips.size).toBe(2);
+  undoStart?.();
+  await settle();
+  expect([...server.trips.keys()]).toEqual([FIRST]);
+  expect(saved()?.id).toBe(FIRST);
+});
+
+it("deletes what was saved on a trip's days, unless another trip has that day", async () => {
+  saveTrip({ ...later, plan: { ...plan, dates: { first: TODAY, last: "2030-02-01" } } });
+  openApp();
+  for (const day of [TODAY, "2030-02-01", "2030-03-01"]) saveOn(day);
+  store.addAnother();
+  const visit = { dates: { first: "2030-02-01", last: "2030-02-02" }, arrivesAt: null };
+  store.dispatch({ type: "set-visit", ...visit, leavesAt: null }, TODAY);
+  store.dispatch({ type: "finish-setup" }, TODAY);
+  store.open(tripCovering(store.current(), TODAY)?.id ?? "");
+  await store.deleteOpen();
+  expect(myDay.current().items.map(({ day }) => day)).toEqual(["2030-02-01", "2030-03-01"]);
+});
+
+it("keeps a half-added trip while another one is open", () => {
+  saveTrip(later);
+  openApp();
+  store.addAnother();
+  store.dispatch(
+    { type: "set-visit", dates: { first: TODAY, last: TODAY }, arrivesAt: null, leavesAt: null },
+    TODAY,
+  );
+  store.open(everyTrip(store.current())[0]?.id ?? "");
+  expect(openDates()).toEqual(plan.dates);
+  expect(isAddingTrip(store.current())).toBe(true);
+  store.addAnother();
+  expect(openDates()).toEqual({ first: TODAY, last: TODAY });
+  store.dispatch({ type: "remove-trip" }, TODAY);
+  expect(openDates()).toEqual(plan.dates);
+});
+
+it("opens today's trip at the start of a visit, and the next one after that", () => {
+  saveTrip(later);
+  openApp();
+  store.openTripFor(TODAY);
+  store.open(tripCovering(store.current(), "2030-02-01")?.id ?? "");
+  openApp();
+  expect(openDates()?.first).toBe(TODAY);
+  vi.setSystemTime(Date.parse("2030-01-06T12:00:00Z"));
+  openApp();
+  expect(openDates()?.first).toBe("2030-02-01");
 });

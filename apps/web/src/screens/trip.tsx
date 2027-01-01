@@ -1,10 +1,11 @@
 import { Plus, Sparkles } from "lucide-react";
+import { useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useRememberedAccount } from "../state/account.ts";
 import { useToday } from "../state/clock.ts";
 import { useTrip, useTrips } from "../state/trip-context.tsx";
-import { libraryIn, openSaved } from "../state/trip-store.ts";
+import { everyTrip, openSaved, openTripId } from "../state/trip-store.ts";
 import { Button, ConfirmButton } from "../ui/controls.tsx";
 import { focusPageHeading } from "../ui/focus.ts";
 import { PageBody, PageTitle } from "../ui/hero.tsx";
@@ -28,7 +29,17 @@ import {
   useSaveNotice,
 } from "./trips.tsx";
 
+/** A link can name its trip, so it never lands on another one that happens to be open. */
+function useLinkedTrip() {
+  const { store } = useTrips();
+  const id = useSearchParams()[0].get("trip");
+  useLayoutEffect(() => {
+    if (id) store.open(id);
+  }, [id, store]);
+}
+
 export function TripScreen() {
+  useLinkedTrip();
   const { trip } = useTrip();
   const { state } = useTrips();
   const { account } = useRememberedAccount();
@@ -58,7 +69,7 @@ export function TripScreen() {
           </Section>
         )}
         {hasTrip ? (
-          <OwnTrip key={open?.id} />
+          <OwnTrip key={openTripId(state)} />
         ) : (
           (state.invitations.length === 0 || account?.canCreateTrips) && <NoTrip />
         )}
@@ -112,7 +123,7 @@ function NoTrip() {
         </div>
       </Section>
     );
-  if (libraryIn(state)?.trips.length)
+  if (everyTrip(state).length > 0)
     return (
       <Section title="Choose a trip">
         <TripList />
@@ -158,7 +169,7 @@ function OwnTrip() {
           <ConfirmButton
             label="Delete this trip"
             title="Delete this trip?"
-            description={`Your dates, party, bookings and preferences are removed from ${open ? "your account and all your devices" : "this device"}. This can't be undone.`}
+            description={`Your dates, party, bookings, preferences and what you saved on those days are removed from ${open ? "your account and all your devices" : "this device"}. This can't be undone.`}
             confirmLabel="Delete"
             workingLabel="Deleting…"
             problem="We couldn't delete it. Check your signal and try again."
