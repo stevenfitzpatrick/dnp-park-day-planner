@@ -354,8 +354,10 @@ function RestaurantRow({
           <div className={rowClass}>{row}</div>
         )}
       </div>
-      {when && (
+      {when ? (
         <InYourDay thing={{ kind: "meal", placeId: place.id, name: place.name }} when={when} />
+      ) : (
+        <span className="w-[44px] shrink-0" />
       )}
     </li>
   );
