@@ -1,5 +1,5 @@
 import { Plus, Sparkles } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router";
 import { useRememberedAccount } from "../state/account.ts";
@@ -139,12 +139,11 @@ function TripEditor() {
   const [, setBookingDraft] = useBookingDraft();
   const { state, store } = useTrips();
   const open = openSaved(state);
-  const [failed, setFailed] = useState(false);
   const remove = async () => {
     setBookingDraft(null);
     const isDeleted = await store.deleteOpen();
-    flushSync(() => setFailed(!isDeleted));
     if (isDeleted) focusPageHeading();
+    return isDeleted;
   };
   return (
     <>
@@ -164,14 +163,11 @@ function TripEditor() {
             title="Delete this trip?"
             description={`Your dates, party, bookings, preferences and what you saved on those days are removed from ${open ? "your account and all your devices" : "this device"}. This can't be undone.`}
             confirmLabel="Delete"
+            workingLabel="Deleting…"
+            problem="We couldn't delete it. Check your signal and try again."
             onConfirm={remove}
           />
         </div>
-      )}
-      {failed && (
-        <p role="alert" className="font-semibold text-bad">
-          We couldn't delete it. Check your signal and try again.
-        </p>
       )}
     </>
   );

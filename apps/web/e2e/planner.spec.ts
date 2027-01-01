@@ -222,9 +222,9 @@ test("things join the day from any tab, and can be changed or undone", async ({ 
   await page.evaluate(() => window.scrollTo(0, 900));
   await page.getByRole("button", { name: "Add to your day", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "What have you just done?" });
-  await sheet.getByRole("searchbox").fill("musical");
+  await sheet.getByRole("combobox").fill("musical");
   await expectAccessible(page);
-  await sheet.getByRole("button", { name: /^Example Musical/ }).click();
+  await sheet.getByRole("option", { name: /^Example Musical/ }).click();
   await expect(sheet.getByRole("heading", { name: "What time today?" })).toBeVisible();
   await expectAccessible(page);
   await sheet.getByRole("button", { name: "Add it" }).click();

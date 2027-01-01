@@ -70,8 +70,8 @@ test("a trip for today starts beside a later one, and the day follows the accoun
   await saveFirstTrip(page, email);
   await page.goto("/today");
   await page.getByRole("button", { name: "Add something" }).click();
-  await page.getByRole("searchbox").fill("Picnic");
-  await page.getByRole("button", { name: /^Add “Picnic”/ }).click();
+  await page.getByRole("combobox").fill("Picnic");
+  await page.getByRole("option", { name: /^Add “Picnic”/ }).click();
   await page.getByRole("button", { name: "Today", exact: true }).click();
   await reachesAccount(page, () => page.getByRole("button", { name: "Add it" }).click());
   await page.getByRole("link", { name: "Trip", exact: true }).click();
