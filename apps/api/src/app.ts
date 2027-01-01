@@ -6,6 +6,7 @@ import { createAuth, deleteUnfinishedSignUps } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db/database.ts";
 import { type AppEnv, refuse } from "./http.ts";
+import { limitRequests } from "./request-limit.ts";
 import { dayEntryRoutes } from "./routes/day-entries.ts";
 import { favouriteRoutes } from "./routes/favourites.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
@@ -34,6 +35,7 @@ export function createApp(db: Database, config: Config) {
       c.set("person", { userId: id, email, name });
       await next();
     })
+    .use(limitRequests(db))
     .delete("/me", async (c) => {
       await deleteAccount(db, c.get("person"));
       return c.body(null, 204);

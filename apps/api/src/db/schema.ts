@@ -90,6 +90,12 @@ export const rateLimit = pgTable("rate_limit", {
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
+export const requestCount = pgTable("request_count", {
+  userId: userId().primaryKey(),
+  count: integer("count").notNull(),
+  startedAt: moment("started_at").notNull(),
+});
+
 export const appInvite = pgTable("app_invite", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull().unique(),

@@ -5,7 +5,7 @@ import type { Access, Person } from "./access.ts";
 
 export type AppEnv = { Variables: { person: Person; access: Access } };
 
-export const refuse = (status: 400 | 401 | 403 | 404 | 409, error: string) =>
+export const refuse = (status: 400 | 401 | 403 | 404 | 409 | 429, error: string) =>
   new HTTPException(status, { res: Response.json({ error }, { status }) });
 
 export async function readBody<Schema extends z.ZodType>(

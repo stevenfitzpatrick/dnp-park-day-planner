@@ -29,6 +29,9 @@ it. The API is `apps/api`: Hono, Drizzle and PostgreSQL on Neon.
 - **An unused trip invite stops working after 14 days,** in case the address was mistyped. Adding the
   person again starts it afresh. The owner sees the address back before it is saved, and can cancel.
 - **Favourite rides are saved for a person, not a trip.** See [decision 7](0007-personal-favourites.md).
+- **What can be saved has limits.** A trip is up to 30 days, 20 people and 200 bookings, and each person
+  can send 300 requests a minute. Limits apply when saving, never when reading, so tightening one can't
+  hide a saved trip.
 - **We send no email.** The owner passes on a link to the sign-in page, which holds nothing secret.
 - **Guests can leave a trip.** Only its owner can add or remove people.
 
