@@ -77,7 +77,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
             </Section>
           )}
           {step === "stay" && (
-            <Section title={isDayTrip(trip.plan) ? "Your tickets" : "Your stay"}>
+            <Section title={isDayTrip(trip.plan) ? "Your parks" : "Your stay"}>
               <StayFields />
               <Actions>
                 <Button onClick={() => goTo("/welcome/people")}>Back</Button>

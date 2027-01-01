@@ -156,6 +156,14 @@ function withParksPicked(plan: Plan, day: string, parkIds: string[]): Plan {
   };
 }
 
+function parkByDayAfterMove(plan: Plan, dates: TripDates): Plan["parkByDay"] {
+  if (!plan.dates || !isDayTrip(plan) || !isDayTrip({ dates })) return plan.parkByDay;
+  const { [plan.dates.first]: parkId, ...otherDays } = plan.parkByDay;
+  return parkId && plan.dates.first !== dates.first
+    ? { ...otherDays, [dates.first]: parkId }
+    : plan.parkByDay;
+}
+
 const parksOn = (day: string): Snapshot["parks"] =>
   sampleSnapshot.parks.map((park) => ({
     ...park,
@@ -260,13 +268,11 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
       return plan.dates ? startDay({ ...trip, stage: "own" }, trip.day) : trip;
     case "set-visit": {
       const { dates, arrivesAt, leavesAt } = action;
-      const isMovedDayTrip =
-        isDayTrip(plan) && isDayTrip({ dates }) && plan.dates?.first !== dates.first;
-      const moved = isMovedDayTrip
-        ? withParksPicked(plan, dates.first, parksPickedForDayTrip(plan))
-        : plan;
-      const next = { ...trip, plan: { ...moved, dates, arrivesAt, leavesAt } };
-      return arrivesAt === plan.arrivesAt && !isMovedDayTrip ? next : startDay(next, trip.day);
+      const parkByDay = parkByDayAfterMove(plan, dates);
+      const next = withPlan({ dates, arrivesAt, leavesAt, parkByDay });
+      return arrivesAt === plan.arrivesAt && parkByDay === plan.parkByDay
+        ? next
+        : startDay(next, trip.day);
     }
     case "clear-visit":
       return withPlan({ dates: null, arrivesAt: null, leavesAt: null });

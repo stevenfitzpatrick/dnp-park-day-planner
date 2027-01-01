@@ -899,7 +899,7 @@ describe("Adding a trip", () => {
     );
   });
 
-  it("asks a day trip for one date and tickets, never a hotel", async () => {
+  it("asks a day trip for one date and its parks, never a hotel", async () => {
     const user = await addTrip();
     await press(user, "Day trip");
     await press(user, "Next");
@@ -910,14 +910,21 @@ describe("Adding a trip", () => {
     await press(user, "Next");
     await step("Who's going?");
     await press(user, "Next");
-    expect(await step("Which tickets?")).toBeVisible();
+    expect(await step("Which parks?")).toBeVisible();
     expect(screen.queryByRole("combobox", { name: "Hotel" })).not.toBeInTheDocument();
     expect(screen.queryByText(/breakfast|extra magic/i)).not.toBeInTheDocument();
-    await press(user, "One park");
+    const main = within(screen.getByRole("main"));
+    expect(main.getByText("Not decided yet")).toBeVisible();
+    await press(user, "Disney Adventure World");
+    expect(main.getByText("Disney Adventure World only")).toBeVisible();
     expect(loadTrip().plan).toMatchObject({
       dates: { first: day(3), last: day(3) },
       stay: { hotelId: "none", extraMagicTime: false, ticket: "one-park" },
+      parkByDay: { [day(3)]: "adventure-world" },
     });
+    await press(user, "Disneyland Park");
+    expect(main.getByText("Both parks, same day")).toBeVisible();
+    expect(loadTrip().plan).toMatchObject({ stay: { ticket: "both-parks" }, parkByDay: {} });
   });
 
   it("goes back to the Trip screen when adding is cancelled", async () => {

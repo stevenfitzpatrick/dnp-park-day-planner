@@ -6,6 +6,7 @@ import { isDayTrip, type Member, type Plan, type Stay } from "../../state/trip.t
 import { useTrip } from "../../state/trip-context.tsx";
 import { IconButton } from "../../ui/controls.tsx";
 import { HotelPicture } from "../../ui/hotel-art.tsx";
+import { dayTripParkWords } from "./park-choice.tsx";
 import { isSleepingOver, NOT_STAYING } from "./stay-fields.tsx";
 import { TripEditor, useLinkedPart } from "./trip-editor.tsx";
 import { ChosenPreferences } from "./trip-preferences.tsx";
@@ -163,7 +164,6 @@ function People({ party }: { party: Member[] }) {
 }
 
 const ticketWords = { "one-park": "One park a day", "both-parks": "Both parks, same day" };
-const dayTripTicketWords = { "one-park": "One park", "both-parks": "Both parks" };
 const breakfastWords = {
   hotel: "Breakfast at the hotel",
   parks: "Breakfast in the parks or Village",
@@ -176,8 +176,8 @@ function Extras({ plan }: { plan: Plan }) {
     <ul className="space-y-2">
       <Extra
         icon={Ticket}
-        answer={ticket && (isDayTrip(plan) ? dayTripTicketWords : ticketWords)[ticket]}
-        missing="Park tickets not added"
+        answer={isDayTrip(plan) ? dayTripParkWords(plan) : ticket && ticketWords[ticket]}
+        missing={isDayTrip(plan) ? "Parks not decided yet" : "Park tickets not added"}
       />
       {isSleepingOver(plan) && (
         <>
