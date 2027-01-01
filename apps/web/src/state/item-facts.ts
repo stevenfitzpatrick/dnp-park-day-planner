@@ -2,11 +2,12 @@ import { hotelsWithRestaurants } from "../data/hotel-restaurants.ts";
 import { DISNEY_VILLAGE, landOfRestaurant, villageRestaurants } from "../data/restaurant-facts.ts";
 import { ridePlaces } from "../data/ride-places.ts";
 import { showFacts } from "../data/show-facts.ts";
+import { parkTickets } from "../ui/park-tickets.ts";
 import type { DayItem } from "./day-plan.ts";
 import type { DayEntry, Source } from "./my-day.ts";
 import { kindOf } from "./performances.ts";
 import type { Booking } from "./trip.ts";
-import { areaName } from "./whats-next.ts";
+import { areaName, parkIdOfArea, parkIdOfLand } from "./whats-next.ts";
 
 const bookingTypes: Record<Booking["kind"], string> = {
   meal: "Meal",
@@ -29,28 +30,48 @@ function typeOf({ kind, placeId, name }: DayEntry): string | null {
   return { ride: "Ride", meal: "Food", other: null }[kind];
 }
 
-const restaurantPlace = (id: string) =>
-  landOfRestaurant(id) ??
-  (villageRestaurants.some(({ name }) => name === id)
-    ? DISNEY_VILLAGE
-    : hotelsWithRestaurants.find(({ places }) => places.some(({ name }) => name === id))?.hotel
-        .name);
+const parkName = (id: string | undefined) => parkTickets.get(id ?? "")?.name;
 
-function placeOf({ kind, placeId }: DayEntry): string | null {
-  if (!placeId) return null;
-  if (kind === "ride") return areaName(ridePlaces.get(placeId)?.areaId ?? null);
-  if (kind === "show") return showFacts(placeId)?.venue ?? null;
-  return restaurantPlace(placeId) ?? null;
+const inPark = (parkId: string | undefined, spot: string | null | undefined) => {
+  const isWholePark = spot === areaName(parkId ?? null);
+  return [parkName(parkId), isWholePark ? null : spot];
+};
+
+const inArea = (areaId: string, spot = areaName(areaId)) => inPark(parkIdOfArea(areaId), spot);
+
+const plainName = (name: string) => name.replace(/^The /, "");
+const sitsIn = (places: { name: string }[], wanted: string) =>
+  places.some(({ name }) => plainName(name) === plainName(wanted));
+
+const outsideTheParks = (name: string) =>
+  sitsIn(villageRestaurants, name)
+    ? DISNEY_VILLAGE
+    : hotelsWithRestaurants.find(({ places }) => sitsIn(places, name))?.hotel.name;
+
+/** The live feed's codes start with the park's number. */
+const parkOfShow = (code: string) =>
+  code.startsWith("P1") ? "disneyland-park" : code.startsWith("P2") ? "adventure-world" : undefined;
+
+function whereIsEntry({ kind, placeId }: DayEntry): (string | null | undefined)[] {
+  if (!placeId) return [];
+  if (kind === "ride") return inArea(ridePlaces.get(placeId)?.areaId ?? "");
+  if (kind === "show") return inPark(parkOfShow(placeId), showFacts(placeId)?.venue);
+  const land = landOfRestaurant(placeId);
+  return land ? inPark(parkIdOfLand(land), land) : [outsideTheParks(placeId)];
 }
 
-/** What it is, where it is and how it got into the day. Anything unknown is left out. */
-export function itemFacts({ entry, booking }: DayItem): string[] {
+const whereIsBooking = ({ title, placeId, areaId }: Booking) => {
+  const outside = outsideTheParks(title);
+  return outside ? [outside] : inArea(areaId, showFacts(placeId)?.venue);
+};
+
+/**
+ * What it is, where it is and how it got into the day. Anything unknown is left out, and a booking still to
+ * come already has a "Booked" tag.
+ */
+export function itemFacts({ entry, booking, state }: DayItem): string[] {
   const facts = entry
-    ? [typeOf(entry), placeOf(entry), entry.source && sources[entry.source]]
-    : [
-        bookingTypes[booking.kind],
-        showFacts(booking.placeId)?.venue ?? areaName(booking.areaId),
-        "Booked",
-      ];
-  return facts.filter((fact) => fact !== null);
+    ? [typeOf(entry), ...whereIsEntry(entry), entry.source && sources[entry.source]]
+    : [bookingTypes[booking.kind], ...whereIsBooking(booking), state === "done" && "Booked"];
+  return [...new Set(facts.filter((fact) => typeof fact === "string"))];
 }
