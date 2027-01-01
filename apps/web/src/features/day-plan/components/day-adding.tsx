@@ -1,9 +1,9 @@
 import { formatDay, formatParisTime, parisDate, toMs } from "@planner/planning-engine";
 import { lazy, type ReactNode, Suspense, useState } from "react";
-import { DidNotLoadHere } from "@/app/later.tsx";
 import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
 import { type Booking, daysStillAhead } from "@/features/trips/utils/trip.ts";
 import type { RestaurantState } from "@/services/themeparks/restaurants.ts";
+import { DidNotLoadHere } from "@/shared/components/did-not-load-here.tsx";
 import { AddToggle } from "@/shared/components/ui/add-toggle.tsx";
 import { Button } from "@/shared/components/ui/button.tsx";
 import { Panel } from "@/shared/components/ui/dialog.tsx";

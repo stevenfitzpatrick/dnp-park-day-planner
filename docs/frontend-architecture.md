@@ -40,6 +40,7 @@ apps/web/src/
       catalog/
     live-store.ts
     storage.ts
+    theme.ts
   shared/
     components/ui/
     hooks/

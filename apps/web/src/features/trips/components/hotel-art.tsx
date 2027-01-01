@@ -1,6 +1,6 @@
 import { BedDouble } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { theme } from "@/app/state/theme.ts";
+import { theme } from "@/services/theme.ts";
 import type { Hotel } from "@/services/themeparks/catalog/places.ts";
 import { RoundIcon } from "@/shared/components/ui/round-icon.tsx";
 import cheyenneBadge from "../../../assets/hotels/cheyenne.svg";

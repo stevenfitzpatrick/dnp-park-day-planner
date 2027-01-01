@@ -2,8 +2,8 @@ import { Moon, Sun } from "lucide-react";
 import { type CSSProperties, useState, useSyncExternalStore } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { Theme } from "@/services/storage.ts";
+import { theme } from "@/services/theme.ts";
 import { IconButton } from "@/shared/components/ui/button.tsx";
-import { theme } from "../state/theme.ts";
 
 type Spot = { x: number; y: number };
 type Turn = { to: Theme; spot: Spot };

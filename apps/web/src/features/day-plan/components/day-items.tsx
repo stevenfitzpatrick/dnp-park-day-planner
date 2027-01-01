@@ -16,13 +16,13 @@ import {
   Utensils,
 } from "lucide-react";
 import { Fragment, lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
-import { DidNotLoadHere } from "@/app/later.tsx";
 import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
 import { tripCovering } from "@/features/trips/state/trip-store.ts";
 import { nextBookingToday } from "@/features/trips/utils/trip.ts";
 import { askNothing } from "@/services/live-store.ts";
 import { howSoon } from "@/services/themeparks/day-times.ts";
 import { resortLive } from "@/services/themeparks/resort-live.ts";
+import { DidNotLoadHere } from "@/shared/components/did-not-load-here.tsx";
 import { RowButton } from "@/shared/components/ui/button.tsx";
 import { Panel } from "@/shared/components/ui/dialog.tsx";
 import { DoneFold } from "@/shared/components/ui/disclosure.tsx";

@@ -1,6 +1,6 @@
 import { formatDay } from "@planner/planning-engine";
 import { lazy, Suspense } from "react";
-import { DidNotLoadHere } from "@/app/later.tsx";
+import { DidNotLoadHere } from "@/shared/components/did-not-load-here.tsx";
 import { SheetOrDialog } from "@/shared/components/ui/dialog.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { useAsksDay } from "./day-adding.tsx";
