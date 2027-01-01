@@ -16,9 +16,15 @@ import {
 } from "react";
 import { useToday } from "./clock.ts";
 import { toPlannerIds, useFavourites } from "./favourites.ts";
-import { doneRideIds, useMyDay } from "./my-day.ts";
+import { type DayEntry, doneRideIds, useMyDay } from "./my-day.ts";
 import { onToday, type Trip, type TripAction, toSnapshot } from "./trip.ts";
-import { createTripStore, openTripIn, type TripState, type TripStore } from "./trip-store.ts";
+import {
+  createTripStore,
+  openTripIn,
+  type TripState,
+  type TripStore,
+  tripCovering,
+} from "./trip-store.ts";
 
 type TripContextValue = {
   trip: Trip;
@@ -28,6 +34,8 @@ type TripContextValue = {
   /** The answer for the sample day in the Playground. Now asks `whatsNext` instead. */
   recommendation: Recommendation;
   dispatch: Dispatch<TripAction>;
+  /** What this person saved, for the days that belong to a trip. */
+  entries: DayEntry[];
 };
 
 const TripContext = createContext<TripContextValue | null>(null);
@@ -39,7 +47,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(store.subscribe, store.current);
   const open = openTripIn(state);
   const { rideIds } = useFavourites();
-  const { entries } = useMyDay();
+  const { entries: saved } = useMyDay();
+  const entries = useMemo(
+    () => saved.filter(({ day }) => tripCovering(state, day)),
+    [saved, state],
+  );
   const trip = useMemo(() => onToday(open, today), [open, today]);
   const dispatch = useCallback(
     (action: TripAction) => store.dispatch(action, today),
@@ -57,6 +69,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
       preferences,
       recommendation: recommend(snapshot, preferences),
       dispatch,
+      entries,
     };
   }, [trip, rideIds, entries, dispatch]);
   const trips = useMemo(() => ({ state, store }), [state, store]);

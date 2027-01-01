@@ -1,0 +1,1 @@
+ALTER TABLE "day_entry" ADD COLUMN "source" text;

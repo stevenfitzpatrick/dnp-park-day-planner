@@ -4,7 +4,7 @@ import {
   minutesBetween,
   parisDate,
 } from "@planner/planning-engine";
-import { CalendarCheck, Check, MapPin, Play, RefreshCw, Ruler } from "lucide-react";
+import { CalendarCheck, Check, MapPin, Play, RefreshCw, Repeat, Ruler } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { rideFacts } from "../data/ride-facts.ts";
@@ -16,7 +16,7 @@ import { useMenus } from "../state/menus.ts";
 import { waitLength } from "../state/queues.ts";
 import { areaName, type WhatsNext } from "../state/whats-next.ts";
 import { Button } from "../ui/controls.tsx";
-import { AddSuggested, type Asked, finishBooking, markDone } from "./day-adding.tsx";
+import { AddSuggested, type Asked, finishBooking, goAgain, markDone } from "./day-adding.tsx";
 import { useDayPlan } from "./day-items.tsx";
 import { waitColours } from "./wait.tsx";
 
@@ -49,7 +49,7 @@ export function Suggestion({
           </AddSuggested>
         )}
         {dayItemId && decision.kind !== "head-to-booking" && (
-          <DoneButton itemId={dayItemId} onDone={onMoved} />
+          <DoneButtons itemId={dayItemId} onDone={onMoved} />
         )}
         {((id && stage === "suggestion") || stage === "next-stop") && (
           <Button onClick={onSkip}>
@@ -91,20 +91,33 @@ function InPlanTag({ stage }: { stage: keyof typeof tags }) {
   );
 }
 
-function DoneButton({ itemId, onDone }: { itemId: string; onDone: () => void }) {
+function DoneButtons({ itemId, onDone }: { itemId: string; onDone: () => void }) {
   const item = useDayPlan(useToday()).ahead.find(({ id }) => id === itemId);
   if (!item) return null;
+  const { entry, booking } = item;
   return (
-    <Button
-      variant="primary"
-      onClick={() => {
-        if (item.entry) markDone(item.entry);
-        else finishBooking(item.booking);
-        onDone();
-      }}
-    >
-      <Check aria-hidden="true" size={20} className="shrink-0" /> Done
-    </Button>
+    <>
+      <Button
+        variant="primary"
+        onClick={() => {
+          if (entry) markDone(entry);
+          else finishBooking(booking);
+          onDone();
+        }}
+      >
+        <Check aria-hidden="true" size={20} className="shrink-0" /> Done
+      </Button>
+      {entry?.kind === "ride" && (
+        <Button
+          onClick={() => {
+            goAgain(entry);
+            onDone();
+          }}
+        >
+          <Repeat aria-hidden="true" size={20} className="shrink-0" /> Going again
+        </Button>
+      )}
+    </>
   );
 }
 

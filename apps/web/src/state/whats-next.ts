@@ -93,6 +93,10 @@ const areaIdByName = new Map(sampleSnapshot.areas.map(({ id, name }) => [name, i
 
 const nameByArea = new Map(areas.map(({ id, name }) => [id, name]));
 export const areaName = (id: string | null) => nameByArea.get(id ?? "") ?? null;
+const parkOfArea = new Map(areas.map(({ id, parkId }) => [id, parkId]));
+export const parkIdOfArea = (id: string) => parkOfArea.get(id);
+export const parkIdOfLand = (land: string) =>
+  parkIdByName.get(land) ?? parkOfArea.get(areaIdByName.get(land) ?? "");
 
 const isRunning = ({ hours }: Snapshot["parks"][number], now: Instant) =>
   hours !== null && toMs(hours.opensAt) <= toMs(now) && toMs(now) < toMs(hours.closesAt);
@@ -140,7 +144,6 @@ function toActivity(id: string, parkId: string): Activity[] {
   ];
 }
 
-const parkOfArea = new Map(areas.map(({ id, parkId }) => [id, parkId]));
 const usualRides = [...usualQueueMinutes.keys()].flatMap((id) => {
   const parkId = parkOfArea.get(ridePlaces.get(id)?.areaId ?? "");
   return parkId ? toActivity(id, parkId) : [];
