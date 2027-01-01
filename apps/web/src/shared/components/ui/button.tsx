@@ -1,5 +1,5 @@
 import { Button as SdkButton } from "@ui-sdk/react/button";
-import { Check, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { focusOnMount } from "@/shared/utils/focus.ts";
@@ -141,48 +141,6 @@ export function AccountButton({ onPress, children }: { onPress: () => void; chil
       className="grid min-h-[44px] min-w-[44px] shrink-0 place-content-center justify-items-center gap-0.5 rounded-full text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun desk:min-h-12 desk:border desk:border-white/70 desk:px-3"
     >
       {children}
-    </SdkButton>
-  );
-}
-
-export function SdkRow({
-  className,
-  onPress,
-  children,
-}: {
-  className: string;
-  onPress: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <SdkButton type="button" className={className} onClick={onPress}>
-      {children}
-    </SdkButton>
-  );
-}
-
-export function CornerButton({
-  name,
-  added,
-  onPress,
-}: {
-  name: string;
-  added: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <SdkButton
-      type="button"
-      aria-label={`Add ${name} to your day`}
-      aria-pressed={added}
-      onClick={onPress}
-      className="grid size-[44px] place-items-center rounded-full"
-    >
-      <span
-        className={`grid size-[28px] place-items-center rounded-full ring-3 ring-surface ${added ? "bg-good text-surface" : "bg-accent text-on-accent"}`}
-      >
-        {added ? <Check aria-hidden="true" size={18} /> : <Plus aria-hidden="true" size={18} />}
-      </span>
     </SdkButton>
   );
 }

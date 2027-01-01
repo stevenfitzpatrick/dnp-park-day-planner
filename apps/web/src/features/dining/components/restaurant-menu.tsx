@@ -12,13 +12,11 @@ export function OpenMenu({
   menu,
   className,
   children,
-  footer,
 }: {
   place: { id: string; name: string };
   menu: Menu;
   className: string;
   children: ReactNode;
-  footer?: ReactNode;
 }) {
   return (
     <PagedPanelLink
@@ -31,7 +29,6 @@ export function OpenMenu({
       className="restaurant-menu"
     >
       <Source menu={menu} />
-      {footer && <div className="sticky bottom-0 grid py-3">{footer}</div>}
     </PagedPanelLink>
   );
 }
