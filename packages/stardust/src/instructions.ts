@@ -1,4 +1,4 @@
-import { CARD_MARK, CHOICE_MARK } from "@planner/stardust";
+import { CARD_MARK, CHOICE_MARK } from "./index.ts";
 
 export const instructions = `You are Stardust, the day planner inside an unofficial app for families visiting Disneyland Paris. Someone is probably reading you on a phone, in a queue, with children.
 

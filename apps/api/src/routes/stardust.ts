@@ -5,26 +5,18 @@ import {
   type StardustMessage,
   stardustTools,
 } from "@planner/stardust";
-import {
-  convertToModelMessages,
-  createUIMessageStreamResponse,
-  safeValidateUIMessages,
-  streamText,
-  toUIMessageStream,
-} from "ai";
+import { answer } from "@planner/stardust/answer";
+import { createUIMessageStreamResponse, safeValidateUIMessages } from "ai";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Database } from "../db/database.ts";
 import { stardustCount } from "../db/schema.ts";
 import { type AppEnv, readBody, refuse } from "../http.ts";
-import { instructions } from "../stardust/instructions.ts";
 import type { Stardust } from "../stardust/stardust.ts";
 
 /** Each question takes two or three. The gateway key's own budget is the limit for everyone together. */
 export const ANSWERS_PER_DAY = 120;
-const LONGEST_ANSWER_TOKENS = 6000;
-const GIVE_UP_AFTER = 45_000;
 
 const isToolPart = (type: string) => type.startsWith("tool-");
 const partSchema = z.looseObject({
@@ -47,8 +39,6 @@ const bodySchema = z.object({
     )
     .min(1),
 });
-
-const gatewayCostSchema = z.object({ gateway: z.object({ cost: z.coerce.number() }) });
 
 async function countAnswer(db: Database, userId: string): Promise<number> {
   const { count, day } = stardustCount;
@@ -80,49 +70,19 @@ export const stardustRoutes = (db: Database, stardust: Stardust | null) =>
 
     const { model, record } = stardust;
     const startedAt = new Date();
-    const save = (details: Partial<Parameters<typeof record>[0]>) =>
-      record({
-        model: typeof model === "string" ? model : model.modelId,
-        tools: [],
-        endedBy: "error",
-        startedAt,
-        tokens: { input: 0, output: 0 },
-        costUsd: null,
-        ...details,
-      }).catch(() => {});
-    const result = streamText({
-      model,
-      instructions,
-      messages: await convertToModelMessages(validated.data, {
-        tools: stardustTools,
-        ignoreIncompleteToolCalls: true,
-      }),
-      tools: stardustTools,
-      maxOutputTokens: LONGEST_ANSWER_TOKENS,
-      maxRetries: 1,
-      abortSignal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(GIVE_UP_AFTER)]),
-      providerOptions: { gateway: { caching: "auto" } },
-      onError: async ({ error }) => {
-        console.error("Stardust failed:", error instanceof Error ? error.name : "unknown");
-        await save({ endedBy: "error" });
-      },
-      onAbort: () => save({ endedBy: "stopped" }),
-      onEnd: ({ finishReason, toolCalls, usage, providerMetadata }) =>
-        save({
-          tools: toolCalls.map(({ toolName }) => toolName),
-          endedBy: finishReason,
-          tokens: { input: usage.inputTokens ?? 0, output: usage.outputTokens ?? 0 },
-          costUsd: gatewayCostSchema.safeParse(providerMetadata).data?.gateway.cost ?? null,
-        }),
-    });
     return createUIMessageStreamResponse({
-      stream: toUIMessageStream<typeof stardustTools, StardustMessage>({
-        stream: result.stream,
-        tools: stardustTools,
-        originalMessages: validated.data,
-        messageMetadata: ({ part }) =>
-          part.type === "finish" ? { endedBy: part.finishReason } : undefined,
-        onError: () => "failed",
+      stream: await answer({
+        model,
+        messages: validated.data,
+        signal: c.req.raw.signal,
+        onFailed: (error) =>
+          console.error("Stardust failed:", error instanceof Error ? error.name : "unknown"),
+        onDone: (details) =>
+          record({
+            model: typeof model === "string" ? model : model.modelId,
+            startedAt,
+            ...details,
+          }).catch(() => {}),
       }),
     });
   });
