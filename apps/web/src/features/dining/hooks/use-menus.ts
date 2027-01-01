@@ -1,38 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { laterModule, useLaterModule } from "@/shared/hooks/use-later-module.ts";
 
-const WAIT_FOR = 3000;
-
-type Menus = typeof import("../data/menu-prices.ts");
-
-let menus: Menus | "loading" | "unavailable" | undefined;
-const listeners = new Set<() => void>();
-
-const show = (next: Menus | "unavailable") => {
-  menus = next;
-  for (const listener of listeners) listener();
-};
-
-async function load() {
-  menus = "loading";
-  const giveUp = setTimeout(() => show("unavailable"), WAIT_FOR);
-  const loaded = await import("../data/menu-prices.ts").catch(() => "unavailable" as const);
-  clearTimeout(giveUp);
-  show(loaded);
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  if (menus === undefined || menus === "unavailable") void load();
-  return () => {
-    listeners.delete(listener);
-  };
-}
+const menuPrices = laterModule(() => import("../data/menu-prices.ts"));
 
 /** The menus are big, so they load after the first screen. Null until then. */
-export function useMenus(): { menus: Menus | null; isLoading: boolean } {
-  const current = useSyncExternalStore(subscribe, () => menus);
-  return {
-    menus: typeof current === "object" ? current : null,
-    isLoading: current === undefined || current === "loading",
-  };
+export function useMenus() {
+  const { loaded, isLoading } = useLaterModule(menuPrices);
+  return { menus: loaded, isLoading };
 }

@@ -5,7 +5,7 @@ import {
   parisDate,
 } from "@planner/planning-engine";
 import { CalendarCheck, Check, MapPin, Play, RefreshCw, Repeat, Ruler } from "lucide-react";
-import { type ComponentType, lazy, type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
   AddSuggested,
@@ -24,6 +24,7 @@ import { ridePlaces } from "@/services/themeparks/catalog/ride-places.ts";
 import { waitLength } from "@/services/themeparks/queues.ts";
 import { Button } from "@/shared/components/ui/button.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
+import { laterModule, useLaterModule } from "@/shared/hooks/use-later-module.ts";
 import { areaName, type WhatsNext } from "../utils/whats-next.ts";
 
 export function Suggestion({
@@ -217,11 +218,7 @@ function RidePlace({ id }: { id: string }) {
   );
 }
 
-const MealMenu = lazy<ComponentType<{ id: string; name: string }>>(async () => ({
-  default: await import("@/features/dining/components/meal-menu.tsx")
-    .then(({ MealMenu }) => MealMenu)
-    .catch(() => () => null),
-}));
+const mealMenu = laterModule(() => import("@/features/dining/components/meal-menu.tsx"));
 
 function MealPlace({
   restaurant: { id, name, areaId, parkId },
@@ -229,14 +226,11 @@ function MealPlace({
   restaurant: Extract<Decision, { kind: "meal" }>["restaurant"];
 }) {
   const { menus } = useMenus();
+  const { loaded } = useLaterModule(mealMenu);
   return (
     <div className="flex flex-wrap items-center gap-x-4">
       <Place>{areaName(areaId ?? parkId)}</Place>
-      {menus && (
-        <Suspense fallback={null}>
-          <MealMenu id={id} name={name} />
-        </Suspense>
-      )}
+      {menus && loaded && <loaded.MealMenu id={id} name={name} />}
     </div>
   );
 }
