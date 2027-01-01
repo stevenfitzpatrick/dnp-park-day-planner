@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { useTrip } from "@/features/trips/state/trip-context.tsx";
+// PROTO stardust
+import { StardustMount } from "@/proto/stardust/mounts.tsx";
 import { loadStarsPaused, saveStarsPaused } from "@/services/storage.ts";
 import { Notices } from "@/shared/components/ui/notices.tsx";
 import { focusPageHeading } from "@/shared/utils/focus.ts";
@@ -51,6 +53,8 @@ export function Shell() {
         <Outlet context={{ isPageLoad: key === loadedKey } satisfies ShellContext} />
       </main>
       <Notices />
+      {/* PROTO stardust */}
+      {import.meta.env.DEV && <StardustMount />}
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
     </div>
   );

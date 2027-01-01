@@ -1,0 +1,70 @@
+.sd-move {
+  transition:
+    opacity var(--sd-ms, 260ms) cubic-bezier(0.23, 1, 0.32, 1),
+    translate var(--sd-ms, 260ms) cubic-bezier(0.32, 0.72, 0, 1),
+    scale var(--sd-ms, 260ms) cubic-bezier(0.23, 1, 0.32, 1);
+}
+.sd-move[data-starting-style],
+.sd-move[data-ending-style] {
+  opacity: 0;
+  translate: var(--sd-from, 0 16px);
+  scale: var(--sd-scale, 1);
+}
+.sd-move[data-ending-style] {
+  transition-duration: calc(var(--sd-ms, 260ms) * 0.7);
+}
+.sd-in {
+  transition:
+    opacity 200ms ease-out,
+    translate 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  @starting-style {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.sd-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.3em;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.sd-shimmer {
+  animation: sd-pulse 1.4s ease-in-out infinite;
+}
+@keyframes sd-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (min-width: 48em) and (min-height: 30em) {
+  :root[data-sd-docked] body {
+    padding-right: 400px;
+  }
+  body {
+    transition: padding-right var(--sd-ms, 260ms) cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+.sd-sky {
+  color-scheme: dark;
+  background: radial-gradient(120% 80% at 50% 110%, #7a3f98 0%, #1b1c5a 45%, #0a0d2c 80%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-move,
+  .sd-in,
+  body {
+    transition-property: opacity;
+  }
+  .sd-move[data-starting-style],
+  .sd-move[data-ending-style] {
+    translate: none;
+    scale: 1;
+  }
+  .sd-in {
+    translate: none;
+  }
+  .sd-shimmer {
+    animation: none;
+  }
+}

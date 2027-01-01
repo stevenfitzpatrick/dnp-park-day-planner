@@ -2,6 +2,8 @@ import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
 import { Fragment, useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { QuickAdd } from "@/features/day-plan/components/quick-add.tsx";
+// PROTO stardust
+import { TabBarStardust } from "@/proto/stardust/mounts.tsx";
 import { TabBarAdd } from "@/shared/components/ui/button.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
@@ -47,7 +49,12 @@ export function MainNav() {
             </li>
             {to === ADD_AFTER && (
               <li className="add desk:hidden">
-                <TabBarAdd onPress={() => setAdding(true)} />
+                {/* PROTO stardust */}
+                {import.meta.env.DEV ? (
+                  <TabBarStardust />
+                ) : (
+                  <TabBarAdd onPress={() => setAdding(true)} />
+                )}
               </li>
             )}
           </Fragment>
