@@ -9,7 +9,7 @@ import { type Addable, myDay, newEntry, type When } from "@/features/day-plan/st
 import { favourites } from "@/features/rides/state/favourites.ts";
 import { TripProvider } from "@/features/trips/state/trip-context.tsx";
 import { newTrip, sampleTrip } from "@/features/trips/utils/trip.ts";
-import { loadTrip, saveTrip } from "@/services/storage.ts";
+import { loadTrip, saveTrip } from "@/features/trips/utils/trip-storage.ts";
 import { PARK_HOURS_URL } from "@/services/themeparks/park-hours.ts";
 import { resortLive } from "@/services/themeparks/resort-live.ts";
 import { App } from "./app.tsx";

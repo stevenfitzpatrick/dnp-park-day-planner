@@ -9,7 +9,8 @@ import {
   send,
 } from "@/features/auth/state/account.ts";
 import { myDay } from "@/features/day-plan/state/my-day.ts";
-import { loadTrip, saveTrip, TRIP_KEY } from "@/services/storage.ts";
+import { loadTrip, saveTrip } from "@/features/trips/utils/trip-storage.ts";
+import { TRIP_KEY } from "@/services/storage.ts";
 import { isSame } from "@/shared/utils/same.ts";
 import type { Clash } from "../utils/combine.ts";
 import { newTrip, onToday, type Trip, type TripAction, tripReducer } from "../utils/trip.ts";

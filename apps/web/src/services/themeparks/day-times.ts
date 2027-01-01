@@ -7,7 +7,7 @@ import {
   parisDate,
   toMs,
 } from "@planner/planning-engine";
-import type { Booking } from "@/features/trips/utils/trip.ts";
+import type { Booking } from "@planner/trip";
 import { formatDuration } from "@/shared/utils/format.ts";
 import {
   createParkHoursStore,

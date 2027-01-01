@@ -2,7 +2,7 @@ import type { Plan } from "@planner/trip";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkAccount, forgetAccount, signOut } from "@/features/auth/state/account.ts";
 import { myDay, newEntry } from "@/features/day-plan/state/my-day.ts";
-import { loadTrip, saveTrip } from "@/services/storage.ts";
+import { loadTrip, saveTrip } from "@/features/trips/utils/trip-storage.ts";
 import { type Booking, newTrip, sampleTrip, type Trip } from "../utils/trip.ts";
 import { type Invitation, loadLibraries, type ServerTrip } from "./trip-library.ts";
 import {

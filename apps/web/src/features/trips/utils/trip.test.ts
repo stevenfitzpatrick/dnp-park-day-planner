@@ -6,7 +6,7 @@ import {
 } from "@planner/planning-engine";
 import { at, sampleSnapshot } from "@planner/planning-engine/fixtures";
 import { describe, expect, it } from "vitest";
-import { loadTrip, saveTrip } from "@/services/storage.ts";
+import { loadTrip, saveTrip } from "@/features/trips/utils/trip-storage.ts";
 import {
   characterRestaurants,
   fireworks,
