@@ -71,6 +71,8 @@ matters too.
 - Every trip route goes through `canOpen` in `access.ts`. New routes and AI tools must too. Someone
   else's trip answers 404, including for the app's owner.
 - Take the person from the session, never from the request.
+- Every request from someone signed in counts towards their limit per minute (`request-limit.ts`). A
+  plan is saved only if `planToSaveSchema` accepts it. Give any new field in a plan a limit there.
 - Settings are read once by `readConfig`, which stops the server if one is missing or malformed. The
   live ones exist only in the host's settings, for production only. A local copy has its own Google
   client and secret in `.env`, and a database folder instead of a connection to Neon. The server

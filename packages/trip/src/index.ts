@@ -4,7 +4,7 @@ import { z } from "zod";
 export const tripDatesSchema = z.object({ first: z.iso.date(), last: z.iso.date() });
 export type TripDates = z.infer<typeof tripDatesSchema>;
 
-const memberSchema = partyMemberSchema.extend({
+export const memberSchema = partyMemberSchema.extend({
   ageYears: z.number().int().nonnegative().nullable(),
 });
 export type Member = z.infer<typeof memberSchema>;
@@ -15,7 +15,7 @@ export const bookingSchema = commitmentSchema.extend({
 export type Booking = z.infer<typeof bookingSchema>;
 
 /** Null always means "not told", never "no". */
-const staySchema = z.object({
+export const staySchema = z.object({
   hotelId: z.string().nullable(),
   extraMagicTime: z.boolean().nullable(),
   breakfast: z.enum(["hotel", "parks", "none"]).nullable(),
@@ -36,6 +36,8 @@ export const planSchema = z.object({
   preferences: preferencesSchema.omit({ favouriteIds: true }),
 });
 export type Plan = z.infer<typeof planSchema>;
+
+export const LONGEST_TRIP_DAYS = 30;
 
 /** Something someone did, or plans to do, on one day. It belongs to a person, not a trip. */
 export const dayEntrySchema = z.object({

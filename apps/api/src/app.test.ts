@@ -1,17 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { PLAN_VERSION } from "@planner/trip";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import {
   account,
   dayEntry,
   favouriteRide,
   rateLimit,
+  requestCount,
   session,
   trip,
   tripShare,
   user,
 } from "./db/schema.ts";
+import { REQUESTS_PER_MINUTE } from "./request-limit.ts";
 import { APP_URL, OWNER, plan, startServer } from "./test/server.ts";
 
 const FRIEND = "friend@example.com";
@@ -289,6 +291,58 @@ describe("saving a trip", () => {
     expect(await statusOf(owner("POST", "/api/trips", body))).toBe(400);
   });
 
+  const [adult] = plan.party;
+  const booking = {
+    id: "lunch",
+    title: "Lunch",
+    kind: "meal",
+    placeId: "cafe",
+    areaId: "fantasyland",
+    startsAt: "2030-06-03T11:00:00.000Z",
+    durationMinutes: 60,
+    arrivalBufferMinutes: 10,
+    partySize: null,
+  };
+
+  test.each([
+    ["dates 31 days long", { dates: { first: "2030-06-01", last: "2030-07-01" } }],
+    ["dates that end before they start", { dates: { first: "2030-06-03", last: "2030-06-02" } }],
+    ["21 people", { party: Array.from({ length: 21 }, (_, i) => ({ ...adult, id: `${i}` })) }],
+    [
+      "201 bookings",
+      { bookings: Array.from({ length: 201 }, (_, i) => ({ ...booking, id: `${i}` })) },
+    ],
+    ["a booking longer than a day", { bookings: [{ ...booking, durationMinutes: 1441 }] }],
+    ["a very long title", { bookings: [{ ...booking, title: "x".repeat(201) }] }],
+  ])("refuses a plan with %s, new or changed", async (_, change) => {
+    const owner = await ownerWithTrip();
+    const body = { plan: { ...plan, ...change }, planVersion: PLAN_VERSION };
+    const created = owner("POST", "/api/trips", { id: OTHER_TRIP, ...body });
+    expect(await statusOf(created)).toBe(400);
+    const changed = owner("PUT", `/api/trips/${TRIP}`, { ...body, baseRevision: 1 });
+    expect(await statusOf(changed)).toBe(400);
+  });
+
+  test("accepts the biggest trip the app can make", async () => {
+    const owner = await server.signIn(OWNER);
+    const biggest = {
+      ...plan,
+      dates: { first: "2030-06-01", last: "2030-06-30" },
+      party: Array.from({ length: 20 }, (_, i) => ({ ...adult, id: `${i}` })),
+      bookings: [{ ...booking, title: "x".repeat(60), durationMinutes: 300, partySize: 20 }],
+    };
+    const body = { ...newTrip(), plan: biggest };
+    expect(await statusOf(owner("POST", "/api/trips", body))).toBe(201);
+  });
+
+  test("still opens a trip saved before there were limits", async () => {
+    const owner = await ownerWithTrip();
+    const long = { ...plan, dates: { first: "2030-06-01", last: "2030-08-01" } };
+    await server.db.update(trip).set({ plan: long });
+    const { trips } = await (await owner("GET", "/api/trips")).json();
+    expect(trips).toMatchObject([{ plan: { dates: long.dates } }]);
+  });
+
   test("refuses a very large request", async () => {
     const owner = await server.signIn(OWNER);
     const body = { ...newTrip(), padding: "x".repeat(200_000) };
@@ -486,7 +540,7 @@ describe("other families", () => {
     expect(await statusOf(friend("POST", "/api/invites", { email: RELATIVE }))).toBe(403);
   });
 
-  test("lose all access when removed, but their trip stays for the people on it", async () => {
+  test("lose all access when removed, and the trips they created are deleted", async () => {
     const { owner, friend } = await invitedFriend();
     await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
     await friend("POST", "/api/trips", newTrip(OTHER_TRIP));
@@ -499,9 +553,8 @@ describe("other families", () => {
     expect(await refused.json()).toEqual({ error: "access-removed" });
     const again = await server.returnFromGoogle({ email: FRIEND });
     expect(again.headers.get("location")).toContain("error=not_invited");
-    const relative = await server.signIn(RELATIVE);
-    await acceptAll(relative);
-    expect((await (await relative("GET", "/api/trips")).json()).trips).toHaveLength(1);
+    expect((await server.db.select().from(trip)).map(({ id }) => id)).toEqual([TRIP]);
+    expect(await server.db.select().from(tripShare)).toEqual([]);
   });
 });
 
@@ -540,6 +593,27 @@ test("deleting an account removes the person, their trips and their invites", as
   const { people } = await (await owner("GET", `/api/trips/${TRIP}/people`)).json();
   expect(people).toEqual([]);
   expect((await (await owner("GET", "/api/invites")).json()).invites).toEqual([]);
+});
+
+test("one person's flood of requests is refused for a minute, and nobody else's", async () => {
+  const { owner, friend } = await invitedFriend();
+  await friend("GET", "/api/me");
+  await server.db
+    .update(requestCount)
+    .set({ count: REQUESTS_PER_MINUTE - 1, startedAt: new Date() })
+    .where(
+      inArray(
+        requestCount.userId,
+        server.db.select({ id: user.id }).from(user).where(eq(user.email, FRIEND)),
+      ),
+    );
+  expect(await statusOf(friend("GET", "/api/me"))).toBe(200);
+  expect(await statusOf(friend("GET", "/api/me"))).toBe(429);
+  expect(await statusOf(friend("POST", "/api/trips", newTrip(OTHER_TRIP)))).toBe(429);
+  expect(await statusOf(owner("GET", "/api/me"))).toBe(200);
+  await server.db.update(requestCount).set({ startedAt: new Date(Date.now() - 60_000) });
+  expect(await statusOf(friend("GET", "/api/me"))).toBe(200);
+  expect(await statusOf(friend("GET", "/api/me"))).toBe(200);
 });
 
 test("a database failure tells the visitor and the logs nothing about the trip", async () => {

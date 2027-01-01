@@ -5,6 +5,7 @@ import {
   parisDate,
   parisTimeToInstantOrNull,
 } from "@planner/planning-engine";
+import { LONGEST_TRIP_DAYS } from "@planner/trip";
 import { type ReactNode, type SubmitEvent, useState } from "react";
 import { flushSync } from "react-dom";
 import { isDayTrip, type Plan, type Stay, type TripDates } from "../../state/trip.ts";
@@ -15,7 +16,6 @@ import { focusFirstError } from "../../ui/focus.ts";
 import { NOT_STAYING } from "./stay-fields.tsx";
 
 const saveMessages = { unchanged: "", saved: "Saved", unsaved: "Not saved yet." };
-const LONGEST_TRIP_DAYS = 30;
 
 type Length = "day" | "days";
 const lengths: { id: Length; name: string }[] = [
