@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hotelRestaurants } from "../data/hotel-restaurants.ts";
 import { allMenus, menuFor, menuNames } from "../data/menus/index.ts";
-import { parkRestaurantNames, villageRestaurants } from "../data/restaurant-facts.ts";
+import { parkRestaurantNames } from "../data/restaurant-facts.ts";
+import { villageRestaurants } from "../data/restaurant-list.ts";
 import { formatPrice, mealCost } from "./meal-cost.ts";
 import type { Member } from "./trip.ts";
 

@@ -208,7 +208,7 @@ The card groups restaurants by land, for the day shown. Checked against the feed
 - A day past the last published one says "not published yet".
 - The live feed adds two things: `REFURBISHMENT`, and a restaurant that still says closed 15 minutes or
   more after it was due to open, shown as closed with "Due to be open until". The 15 minutes is our own choice.
-- The feed gives a park but no land or type. `apps/web/src/data/restaurant-facts.ts` holds both. Lands in
+- The feed gives a park but no land or type. `apps/web/src/data/restaurant-list.ts` holds both. Lands in
   Disneyland Park were checked against [Sortir à Paris](https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/359382-where-to-eat-at-disneyland-park-discover-the-restaurants-and-snack-stops-area-by-area).
   Plaza Gardens, Victoria's, The Ice Cream Company and Cookie Kitchen were not on that list, so we placed
   them on Main Street from their map positions. A restaurant we have not placed shows under "Elsewhere in
@@ -271,8 +271,13 @@ queues during a real Extra Magic Time.**
 
 ## Places in the booking form
 
-`apps/web/src/data/places.ts` lists real places by name and area, so a booking can fill in its park.
-We typed it by hand on 29 December 2026, and it is not a complete list. Shows change with the season.
+Every restaurant is listed once, in `apps/web/src/data/restaurant-list.ts`. One with a `booking` can be
+picked for a table booking, and its `booking.id` is saved in trips, so never change or remove an id.
+A booking for a later day offers all of them, whatever today's status is. A booking for today leaves out
+the ones the live feed says are closed all day or being refurbished. Unknown hours never count as closed.
+
+`apps/web/src/data/places.ts` lists the shows and fireworks. We typed them by hand on 29 December 2026,
+and it is not a complete list. Shows change with the season.
 
 - Restaurants: [dein-dlrp.de](https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/table-service-restaurants.html), a fan guide
 - Disney Adventure World areas and shows: [Disney Parks Blog](https://disneyparksblog.com/dlp/guide-to-disney-adventure-world/)

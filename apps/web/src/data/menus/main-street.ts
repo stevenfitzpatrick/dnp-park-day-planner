@@ -11,7 +11,7 @@ import {
 } from "./menu.ts";
 
 export const mainStreet: Record<string, Menu> = {
-  "Walt’s": menu("P1MR10_walts-american-restaurant", {
+  "Walt's": menu("P1MR10_walts-american-restaurant", {
     food: "American classics",
     menuDate: "October 2025",
     adultSets: [
@@ -107,7 +107,7 @@ export const mainStreet: Record<string, Menu> = {
     cost: { adult: price(45), child: price(25), note: "The daytime buffet with one drink each." },
     note: "This is from before the restaurant closed for refurbishment, and may change when it opens again. The menu does not list the buffet dishes.",
   }),
-  "Casey’s Corner": menu("P1MR01_caseys-corner", {
+  "Casey's Corner": menu("P1MR01_caseys-corner", {
     food: "Hot dogs",
     menuDate: "November 2026",
     mains: dishes({
@@ -211,7 +211,7 @@ export const mainStreet: Record<string, Menu> = {
     }),
     drinks: dishes({ ...counterDrinks, ...juice, "Milk, 20 cl": 2.5 }),
   }),
-  "Victoria’s Home-Style Restaurant": menu("P1MR09_victorias-home-style-restaurant", {
+  "Victoria's Home-Style Restaurant": menu("P1MR09_victorias-home-style-restaurant", {
     food: "Waffles, iced coffee and hot drinks",
     menuDate: "November 2026",
     desserts: dishes({

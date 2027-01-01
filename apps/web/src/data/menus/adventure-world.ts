@@ -229,7 +229,7 @@ export const adventureWorld: Record<string, Menu> = {
     }),
     drinks: dishes({ ...counterDrinks, ...juice }),
   }),
-  "Laugh’N' Go!": menu("P2VK00_laugh-n-go", {
+  "Laugh'N' Go!": menu("P2VK00_laugh-n-go", {
     food: "Toasted sandwich, cupcakes and ice cream",
     menuDate: "April 2026",
     mains: dishes({ "Toasted ham and cheese sandwich": 9 }),

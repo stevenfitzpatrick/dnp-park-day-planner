@@ -17,6 +17,8 @@ import {
   restaurants,
   shows,
 } from "../../data/places.ts";
+import { useCurrentTime } from "../../state/clock.ts";
+import { useClosedToday } from "../../state/restaurants-on.ts";
 import { type Booking, bookingPartySize, newBookingDay } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Button, ConfirmButton, SelectField, TextField } from "../../ui/controls.tsx";
@@ -24,7 +26,7 @@ import { NumberField, TimeField } from "../../ui/date-and-number-fields.tsx";
 import { focusFirstError, focusOnMount } from "../../ui/focus.ts";
 import { RoundIcon } from "../../ui/hotel-art.tsx";
 import { Badge } from "../../ui/layout.tsx";
-import { BookingPlaceBadge } from "../../ui/restaurant-art.tsx";
+import { RestaurantBadge } from "../../ui/restaurant-art.tsx";
 import { type BookingDraft, useBookingDraft } from "./booking-draft.tsx";
 
 type Kind = Booking["kind"];
@@ -292,6 +294,17 @@ export function BookingForm({
   };
   const words = kinds[draft.kind];
   const asksDetails = draft.kind !== "meal";
+  const now = useCurrentTime();
+  const today = parisDate(now);
+  const isRestaurantToday = words.forPeople && draft.day === today;
+  const closedToday = useClosedToday(today, now, isRestaurantToday);
+  const saved = trip.plan.bookings.find(({ id }) => id === draft.id);
+  const isSavedToday = saved !== undefined && parisDate(saved.startsAt) === today;
+  const isClosed = ({ id, idOnToday = "" }: Place) =>
+    closedToday.has(idOnToday) && !(isSavedToday && saved.placeId === id);
+  const closedChoice = words.places.find((place) => place.id === draft.choice && isClosed(place));
+  const closedProblem =
+    closedChoice && `${closedChoice.name} is closed today. Choose another restaurant or day.`;
   const { dates } = trip.plan;
   const tripDays = dates ? listDays(dates.first, dates.last) : [];
   const days = tripDays.includes(draft.startedOnDay) ? tripDays : [draft.startedOnDay, ...tripDays];
@@ -302,7 +315,7 @@ export function BookingForm({
     const { day, startedOnDay: _, time, choice, ...booking } = draft;
     const title = booking.title.trim();
     const startsAt = parisTimeToInstantOrNull(day, time);
-    if (title && startsAt && booking.areaId) {
+    if (title && startsAt && booking.areaId && !closedChoice) {
       const id = booking.id ?? crypto.randomUUID();
       onSave({ ...booking, id, title, startsAt, placeId: booking.placeId || booking.areaId });
       return;
@@ -327,17 +340,20 @@ export function BookingForm({
         <SelectField
           labelAbove={words.forPeople}
           label={words.name}
-          value={draft.choice}
-          error={errors.choice}
+          value={closedChoice ? "" : draft.choice}
+          error={closedProblem ?? errors.choice}
           options={[
             {
               id: "",
               name: "Choose one",
               ...(words.forPeople && { icon: <RoundIcon icon={Utensils} /> }),
             },
-            ...listedPlaces(snapshot, words.places).map((place) => ({
+            ...listedPlaces(
+              snapshot,
+              words.places.filter((place) => !isClosed(place)),
+            ).map((place) => ({
               ...place,
-              ...(words.forPeople && { icon: <BookingPlaceBadge place={place} /> }),
+              ...(words.forPeople && { icon: <RestaurantBadge place={place} size={32} /> }),
             })),
             {
               id: ELSEWHERE,
@@ -379,7 +395,10 @@ export function BookingForm({
           />
         </>
       ) : (
-        draft.areaId && <p className="text-muted text-sm">In {placeName(snapshot, draft.areaId)}</p>
+        draft.areaId &&
+        !closedChoice && (
+          <p className="text-muted text-sm">In {placeName(snapshot, draft.areaId)}</p>
+        )
       )}
       {asksDay && days.length > 1 && (
         <SelectField

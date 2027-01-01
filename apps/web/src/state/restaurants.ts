@@ -7,15 +7,13 @@ import {
 } from "@planner/planning-engine";
 import { z } from "zod";
 import { hotelsWithRestaurants } from "../data/hotel-restaurants.ts";
+import { landNames, restaurantFacts, restaurantTypes } from "../data/restaurant-facts.ts";
 import {
   DISNEY_VILLAGE,
-  landNames,
+  type ListedRestaurant,
   type RestaurantType,
-  restaurantFacts,
-  restaurantTypes,
-  type TypedInPlace,
   villageRestaurants,
-} from "../data/restaurant-facts.ts";
+} from "../data/restaurant-list.ts";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "./live-store.ts";
 import { SOON_MINUTES } from "./park-hours.ts";
 import type { ResortLive } from "./resort-live.ts";
@@ -303,7 +301,7 @@ export function restaurantsOnDay(
     .filter(({ types }) => types.length > 0);
 }
 
-const typedInPlace = ({ name }: TypedInPlace) => ({ id: name, name });
+const typedInPlace = ({ name }: ListedRestaurant) => ({ id: name, name });
 
 export function villageOnDay(day: string): LandOnDay {
   const isShut = ({ closedBefore = "" }: { closedBefore?: string }) => day < closedBefore;
@@ -322,6 +320,19 @@ export function villageOnDay(day: string): LandOnDay {
         ];
   });
   return { name: DISNEY_VILLAGE, types, hasHours: false };
+}
+
+export function closedAllDay(lands: LandOnDay[] | null, live: ResortLive, today: string) {
+  const reported = live.status === "known" ? [...live.restaurants] : [];
+  const listed = [...(lands ?? []), villageOnDay(today)].flatMap(({ types }) =>
+    types.flatMap(({ restaurants }) => restaurants),
+  );
+  return new Set([
+    ...reported.flatMap(([id, status]) => (status === "refurbishment" ? [id] : [])),
+    ...listed.flatMap(({ id, state: { kind } }) =>
+      kind === "closed" || kind === "refurbishment" ? [id] : [],
+    ),
+  ]);
 }
 
 export const hotelsByType = hotelsWithRestaurants.map(({ hotel, places }) => ({

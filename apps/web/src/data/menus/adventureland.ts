@@ -123,7 +123,7 @@ export const adventureland: Record<string, Menu> = {
     cost: { adult: price(45), child: price(25), note: "The buffet with one drink each." },
     note: "These prices do not apply on 24 and 31 December. The menu does not list the buffet dishes.",
   }),
-  "Colonel Hathi’s Outpost Restaurant": menu("P1AR03_colonel-hathis-pizza-outpost", {
+  "Colonel Hathi's Outpost Restaurant": menu("P1AR03_colonel-hathis-pizza-outpost", {
     food: "Pizza and Indian-style dishes",
     menuDate: "November 2026",
     adultSets: [

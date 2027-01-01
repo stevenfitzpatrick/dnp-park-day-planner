@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 import { menuFor } from "../data/menus/index.ts";
-import { type RestaurantType, restaurantTypes } from "../data/restaurant-facts.ts";
+import { restaurantTypes } from "../data/restaurant-facts.ts";
+import type { RestaurantType } from "../data/restaurant-list.ts";
 import { shortPrice } from "../state/meal-cost.ts";
 import type { When } from "../state/my-day.ts";
 import {

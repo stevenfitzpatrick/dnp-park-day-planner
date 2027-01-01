@@ -56,17 +56,3 @@ export function RestaurantBadge({
     />
   );
 }
-
-const listedNames = new Map([
-  ["agrabah-cafe", "Agrabah Café Restaurant"],
-  ["royal-banquet", "Royal Banquet"],
-]);
-
-export function BookingPlaceBadge({ place }: { place: NamedPlace }) {
-  return (
-    <RestaurantBadge
-      place={{ ...place, name: listedNames.get(place.id) ?? place.name }}
-      size={32}
-    />
-  );
-}
