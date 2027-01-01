@@ -1,84 +1,82 @@
 import { formatDay, formatParisTime, formatTripLength } from "@planner/planning-engine";
-import { Coffee, type LucideIcon, Sparkles, Ticket } from "lucide-react";
+import { Coffee, type LucideIcon, Pencil, Sparkles, Ticket } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { type Hotel, hotels } from "../../data/places.ts";
-import type { Member, Plan, Stay } from "../../state/trip.ts";
+import { isDayTrip, type Member, type Plan, type Stay } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
-import { Button } from "../../ui/controls.tsx";
+import { IconButton } from "../../ui/controls.tsx";
 import { HotelPicture } from "../../ui/hotel-art.tsx";
-import { DoneButton, EditablePart } from "./editable-part.tsx";
-import { PartyFields } from "./party-fields.tsx";
-import { ExtrasFields, HotelField, NOT_STAYING } from "./stay-fields.tsx";
-import { VisitForm } from "./visit-form.tsx";
+import { isSleepingOver, NOT_STAYING } from "./stay-fields.tsx";
+import { TripEditor, useLinkedPart } from "./trip-editor.tsx";
+import { ChosenPreferences } from "./trip-preferences.tsx";
 
 export function TripSummary({ datesReceived }: { datesReceived: number | undefined }) {
   const { plan } = useTrip().trip;
-  const hotel = hotels.find(({ id }) => id === plan.stay.hotelId);
+  const linkedPart = useLinkedPart();
+  const [isEditing, setEditing] = useState(linkedPart !== undefined);
+  const [hasEdited, setHasEdited] = useState(false);
+  const isDay = isDayTrip(plan);
+  const hotel = isDay ? undefined : hotels.find(({ id }) => id === plan.stay.hotelId);
   return (
     <section className="min-w-0 rounded-3xl border border-line bg-surface">
       {hotel && <HotelPicture hotel={hotel} shape="banner" />}
-      <div className="divide-y divide-line px-card *:py-4 *:last:pb-card">
-        <EditablePart
-          part="hotel"
-          name="Hotel"
-          Heading="h2"
-          title={hotelTitle(hotel, plan.stay)}
-          form={(done) => (
-            <>
-              <HotelField />
-              <DoneButton onPress={done} />
-            </>
-          )}
-        >
-          {plan.dates && (
-            <p className="text-muted">{formatTripLength(plan.dates.first, plan.dates.last)}</p>
-          )}
-        </EditablePart>
-        <EditablePart
-          part="dates"
-          name="Dates"
-          Heading="h3"
-          form={(done) => (
-            <VisitForm key={datesReceived} onSubmitted={done}>
-              <div className="grid pt-2 desk:flex">
-                <Button type="submit" variant="primary">
-                  Done
-                </Button>
-              </div>
-            </VisitForm>
-          )}
-        >
-          <Dates plan={plan} />
-        </EditablePart>
-        <EditablePart
-          part="people"
-          name="Who's going"
-          Heading="h3"
-          form={(done) => (
-            <>
-              <PartyFields />
-              <DoneButton onPress={done} />
-            </>
-          )}
-        >
-          <People party={plan.party} />
-        </EditablePart>
-        <EditablePart
-          part="extras"
-          name="Tickets and extras"
-          Heading="h3"
-          form={(done) => (
-            <>
-              <ExtrasFields />
-              <DoneButton onPress={done} />
-            </>
-          )}
-        >
-          <Extras stay={plan.stay} />
-        </EditablePart>
-      </div>
+      {isEditing ? (
+        <TripEditor
+          datesReceived={datesReceived}
+          startAt={hasEdited ? undefined : linkedPart}
+          onDone={() => {
+            setEditing(false);
+            setHasEdited(true);
+          }}
+        />
+      ) : (
+        <div className="divide-y divide-line px-card *:py-4 *:last:pb-card">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <h2 className="wrap-anywhere font-bold text-title text-xl">
+                {isDay ? "Day trip" : hotelTitle(hotel, plan.stay)}
+              </h2>
+              {plan.dates && !isDay && (
+                <p className="mt-1 text-muted">
+                  {formatTripLength(plan.dates.first, plan.dates.last)}
+                </p>
+              )}
+            </div>
+            <div className="-my-2 -mr-2 shrink-0">
+              <IconButton
+                variant="onCard"
+                label="Edit trip"
+                takesFocus={hasEdited}
+                onPress={() => setEditing(true)}
+              >
+                <Pencil aria-hidden="true" size={20} />
+              </IconButton>
+            </div>
+          </div>
+          <Part name="Dates">
+            <Dates plan={plan} />
+          </Part>
+          <Part name="Who's going">
+            <People party={plan.party} />
+          </Part>
+          <Part name={isDay ? "Tickets" : "Tickets and extras"}>
+            <Extras plan={plan} />
+          </Part>
+          <Part name="Preferences">
+            <ChosenPreferences />
+          </Part>
+        </div>
+      )}
     </section>
   );
 }
+
+const Part = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div>
+    <h3 className="sr-only">{name}</h3>
+    {children}
+  </div>
+);
 
 function hotelTitle(hotel: Hotel | undefined, { hotelId }: Stay): string {
   if (hotel) return hotel.name;
@@ -87,6 +85,22 @@ function hotelTitle(hotel: Hotel | undefined, { hotelId }: Stay): string {
 
 function Dates({ plan: { dates, arrivesAt, leavesAt } }: { plan: Plan }) {
   if (!dates) return <p className="text-muted">Dates not added yet</p>;
+  if (isDayTrip({ dates })) {
+    const times = [
+      arrivesAt && `arrive about ${formatParisTime(arrivesAt)}`,
+      leavesAt && `leave about ${formatParisTime(leavesAt)}`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    return (
+      <>
+        <p>
+          <DayWords day={dates.first} />
+        </p>
+        <p className="text-muted text-sm first-letter:uppercase">{times || "Times not added"}</p>
+      </>
+    );
+  }
   return (
     <div className="@container">
       <dl className="grid gap-3 @min-[13rem]:grid-cols-[repeat(2,auto)]">
@@ -97,14 +111,22 @@ function Dates({ plan: { dates, arrivesAt, leavesAt } }: { plan: Plan }) {
   );
 }
 
-function DateEnd({ label, day, at }: { label: string; day: string; at: string | null }) {
+function DayWords({ day }: { day: string }) {
   const [weekday, ...date] = formatDay(day).split(" ");
+  return (
+    <>
+      <span className="block font-bold text-2xl leading-tight">{date.join(" ")}</span>{" "}
+      <span className="block">{weekday}</span>
+    </>
+  );
+}
+
+function DateEnd({ label, day, at }: { label: string; day: string; at: string | null }) {
   return (
     <div className="border-line @min-[13rem]:not-first:border-l @min-[13rem]:not-first:pl-3">
       <dt className="text-muted text-sm">{label}</dt>
       <dd>
-        <span className="block font-bold text-2xl leading-tight">{date.join(" ")}</span>{" "}
-        <span className="block">{weekday}</span>{" "}
+        <DayWords day={day} />{" "}
         <span className="block text-muted text-sm">
           {at ? `About ${formatParisTime(at)}` : "Time not added"}
         </span>
@@ -141,21 +163,23 @@ function People({ party }: { party: Member[] }) {
 }
 
 const ticketWords = { "one-park": "One park a day", "both-parks": "Both parks, same day" };
+const dayTripTicketWords = { "one-park": "One park", "both-parks": "Both parks" };
 const breakfastWords = {
   hotel: "Breakfast at the hotel",
   parks: "Breakfast in the parks or Village",
   none: "Breakfast not included",
 };
 
-function Extras({ stay: { hotelId, ticket, breakfast, extraMagicTime } }: { stay: Stay }) {
+function Extras({ plan }: { plan: Plan }) {
+  const { ticket, breakfast, extraMagicTime } = plan.stay;
   return (
     <ul className="space-y-2">
       <Extra
         icon={Ticket}
-        answer={ticket && ticketWords[ticket]}
+        answer={ticket && (isDayTrip(plan) ? dayTripTicketWords : ticketWords)[ticket]}
         missing="Park tickets not added"
       />
-      {hotelId !== NOT_STAYING && (
+      {isSleepingOver(plan) && (
         <>
           <Extra
             icon={Coffee}

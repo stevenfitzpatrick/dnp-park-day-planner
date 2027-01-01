@@ -155,16 +155,23 @@ const buttonClass = (variant: keyof typeof buttonStyles) =>
 export function Button({
   variant = "secondary",
   type = "button",
+  form,
   onClick,
   children,
 }: {
   variant?: keyof typeof buttonStyles;
   type?: "button" | "submit";
+  form?: string;
   onClick?: () => void;
   children: ReactNode;
 }) {
   return (
-    <SdkButton type={type} {...(onClick && { onClick })} className={buttonClass(variant)}>
+    <SdkButton
+      type={type}
+      form={form}
+      {...(onClick && { onClick })}
+      className={buttonClass(variant)}
+    >
       {children}
     </SdkButton>
   );

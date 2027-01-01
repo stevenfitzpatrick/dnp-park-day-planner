@@ -1,3 +1,5 @@
+import { isDayTrip, type Plan } from "../state/trip.ts";
+
 export type SetupStep = {
   id: "visit" | "people" | "stay" | "bookings";
   path: string;
@@ -31,3 +33,13 @@ export const setupSteps: SetupStep[] = [
     intro: "We'll keep these safe and plan around them. You can add more later.",
   },
 ];
+
+const ticketStep = {
+  title: "Which tickets?",
+  intro: "These decide which parks you can visit.",
+};
+
+export const stepsFor = (plan: Pick<Plan, "dates">): SetupStep[] =>
+  isDayTrip(plan)
+    ? setupSteps.map((step) => (step.id === "stay" ? { ...step, ...ticketStep } : step))
+    : setupSteps;

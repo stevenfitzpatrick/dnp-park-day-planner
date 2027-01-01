@@ -1,11 +1,14 @@
 import { CircleQuestionMark, House } from "lucide-react";
 import { hotels } from "../../data/places.ts";
-import type { Stay } from "../../state/trip.ts";
+import { isDayTrip, type Plan, type Stay } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { SelectField, ToggleChoice } from "../../ui/controls.tsx";
 import { HotelBadge, HotelPicture, RoundIcon } from "../../ui/hotel-art.tsx";
 
 export const NOT_STAYING = "none";
+
+export const isSleepingOver = (plan: Plan): boolean =>
+  !isDayTrip(plan) && plan.stay.hotelId !== NOT_STAYING;
 
 const stays = [
   { id: "", name: "Not sure yet", icon: <RoundIcon icon={CircleQuestionMark} /> },
@@ -32,6 +35,12 @@ const tickets: { id: NonNullable<Stay["ticket"]> | "unknown"; name: string }[] =
   { id: "both-parks", name: "Both parks, same day" },
 ];
 
+const dayTripTickets: typeof tickets = [
+  { id: "unknown", name: "Not sure" },
+  { id: "one-park", name: "One park" },
+  { id: "both-parks", name: "Both parks" },
+];
+
 function YesNoField({
   label,
   value,
@@ -53,8 +62,9 @@ function YesNoField({
 }
 
 export function StayFields() {
-  const { stay } = useTrip().trip.plan;
-  const chosenHotel = hotels.find((hotel) => hotel.id === stay.hotelId);
+  const { plan } = useTrip().trip;
+  if (isDayTrip(plan)) return <ExtrasFields />;
+  const chosenHotel = hotels.find((hotel) => hotel.id === plan.stay.hotelId);
   return (
     <div className="space-y-4">
       <HotelField />
@@ -67,7 +77,7 @@ export function StayFields() {
 function useStay() {
   const { trip, dispatch } = useTrip();
   const setStay = (change: Partial<Stay>) => dispatch({ type: "set-stay", change });
-  return { stay: trip.plan.stay, setStay };
+  return { plan: trip.plan, stay: trip.plan.stay, setStay };
 }
 
 export function HotelField() {
@@ -91,10 +101,10 @@ export function HotelField() {
 }
 
 export function ExtrasFields() {
-  const { stay, setStay } = useStay();
+  const { plan, stay, setStay } = useStay();
   return (
     <div className="space-y-4">
-      {stay.hotelId !== NOT_STAYING && (
+      {isSleepingOver(plan) && (
         <>
           <YesNoField
             label="Extra Magic Time"
@@ -120,7 +130,7 @@ export function ExtrasFields() {
         showLabel
         label="Park tickets"
         value={stay.ticket ?? "unknown"}
-        options={tickets}
+        options={isDayTrip(plan) ? dayTripTickets : tickets}
         onChange={(ticket) => setStay({ ticket: ticket === "unknown" ? null : ticket })}
       />
     </div>

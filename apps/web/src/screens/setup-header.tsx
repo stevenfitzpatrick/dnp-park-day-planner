@@ -3,14 +3,15 @@ import { useTrip } from "../state/trip-context.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { Button } from "../ui/controls.tsx";
 import { ThemeToggle } from "../ui/theme-toggle.tsx";
-import { setupSteps } from "./setup-steps.ts";
+import { stepsFor } from "./setup-steps.ts";
 
 export function SetupHeader({ still }: { still: boolean }) {
   const { trip, dispatch } = useTrip();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const current = setupSteps.findIndex((step) => step.path === pathname);
-  const step = setupSteps[current];
+  const steps = stepsFor(trip.plan);
+  const current = steps.findIndex((step) => step.path === pathname);
+  const step = steps[current];
   return (
     <header
       className={`gutter header-edge top-0 z-10 bg-night pt-[env(safe-area-inset-top)] text-white ${step ? "setup-bar tall:sticky" : ""}`}
@@ -24,7 +25,7 @@ export function SetupHeader({ still }: { still: boolean }) {
               className="setup-bar-step pointer-events-none min-w-0 py-2 pl-[40px] leading-tight"
             >
               <span className="block text-sm">
-                Step {current + 1} of {setupSteps.length}
+                Step {current + 1} of {steps.length}
               </span>
               <span className="block truncate font-bold text-lg">{step.title}</span>
             </p>
@@ -46,7 +47,7 @@ export function SetupHeader({ still }: { still: boolean }) {
       </div>
       {step && (
         <div aria-hidden="true" className="flex gap-1.5 pb-2">
-          {setupSteps.map(({ id }, i) => (
+          {steps.map(({ id }, i) => (
             <span
               key={id}
               className={`h-[4px] flex-1 rounded-full motion-safe:transition-colors motion-safe:duration-500 ${i <= current ? "bg-sun" : "bg-white/25"}`}

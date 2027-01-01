@@ -115,6 +115,19 @@ export function AddTrip({ onPress }: { onPress?: () => void }) {
   );
 }
 
+export function AddAnotherTrip() {
+  const { state } = useTrips();
+  const { account } = useRememberedAccount();
+  const choose = useTripChoice();
+  if (!account?.canCreateTrips || state.local.stage === "own") return null;
+  return (
+    <Button variant="onNight" onClick={() => choose(null, "/welcome")}>
+      <Plus aria-hidden="true" size={20} />
+      {isBlank(state.local) ? "Add another trip" : "Carry on adding a trip"}
+    </Button>
+  );
+}
+
 export function SaveOffer() {
   const { state, store } = useTrips();
   const { account } = useRememberedAccount();

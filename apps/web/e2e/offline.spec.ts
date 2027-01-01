@@ -24,7 +24,7 @@ test("after one visit, every screen opens without signal and keeps the trip", as
   for (const end of ["Arrive", "Leave"]) await page.getByLabel(end, { exact: true }).fill(tomorrow);
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Skip", exact: true }).click();
-  await page.getByRole("button", { name: "Edit preferences" }).click();
+  await page.getByRole("button", { name: "Edit trip" }).click();
   await page.getByRole("button", { name: "Pirates of the Caribbean" }).click();
   await context.setOffline(true);
   for (const [path, title] of [
