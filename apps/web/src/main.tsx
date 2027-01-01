@@ -1,19 +1,20 @@
 // Must stay first: it has to run before any schema is created.
-import "./zod-config.ts";
+import "@/app/zod-config.ts";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, ScrollRestoration } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { countVisits } from "./analytics.ts";
-import { App, everyScreenReady, screenReady } from "./app.tsx";
-import { welcomeBack } from "./screens/welcome-back.ts";
-import { homeScreen } from "./state/home-screen.ts";
-import { saveAppOnDevice } from "./state/saved-app.ts";
-import { theme } from "./state/theme.ts";
-import { firstFont } from "./ui/first-font.ts";
-import { letTapsThroughTransitions } from "./ui/tap-through.ts";
-import "./styles.css";
+import { countVisits } from "@/app/analytics.ts";
+import { App } from "@/app/app.tsx";
+import { everyScreenReady, screenReady } from "@/app/routes.tsx";
+import { homeScreen } from "@/app/state/home-screen.ts";
+import { saveAppOnDevice } from "@/app/state/saved-app.ts";
+import { welcomeBack } from "@/app/welcome-back.ts";
+import { theme } from "@/services/theme.ts";
+import { firstFont } from "@/shared/utils/first-font.ts";
+import { letTapsThroughTransitions } from "@/shared/utils/tap-through.ts";
+import "@/shared/styles/index.css";
 
 const whenIdle = window.requestIdleCallback ?? setTimeout;
 

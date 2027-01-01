@@ -35,7 +35,7 @@ page is showing and the parks are open. Checked against the feed on 29 December 
 - The refresh icon asks again at once, unless the last answer is under a minute old. The
   [terms](https://www.themeparks.wiki/terms) say asking more than every 5 minutes is pointless,
   because quicker requests get a cached answer, so nothing automatic asks more often than that.
-- `apps/web/src/data/ride-feed.ts` matches our ride ids to the feed's. Favourites are saved under the
+- `apps/web/src/services/themeparks/catalog/ride-feed.ts` matches our ride ids to the feed's. Favourites are saved under the
   feed's ids. One the feed leaves out shows as "Status unknown", never as closed.
 - Ten playgrounds and walk-throughs, and the shooting gallery, are left out by hand. Most report a
   wait of 0 and would fill the top of a shortest-first list.
@@ -69,7 +69,7 @@ standby queues in the shared live feed.
 - Usual waits are the 2026 averages on Queue-Times for
   [Disneyland Park](https://queue-times.com/parks/4/stats/2026) and
   [Disney Adventure World](https://queue-times.com/parks/28/stats/2026), read on 29 December 2026 and
-  typed into `apps/web/src/data/usual-queues.ts`. They cover whole days, so early mornings and late
+  typed into `apps/web/src/features/rides/data/usual-queues.ts`. They cover whole days, so early mornings and late
   evenings will tend to look quieter. Refresh them once a year.
 - The result is rounded to 5%. Up to 80% of usual is "Quiet", 85 to 115% "About usual", 120 to 145%
   "Busy" and 150% or more "Very busy". These limits are our judgement. On the evening of 29 December
@@ -123,7 +123,7 @@ The Trip screen lists every day of the visitor's own trip.
   from the Météo-France sheet for
   [Torcy](https://object.files.data.gouv.fr/meteofrance/data/synchro_ftp/REF_STATION/FICHECLIM_77468001.pdf),
   about 10 km from the resort: average high, average low and days with at least 1 mm of rain, 1993 to
-  2020. Read on 29 December 2026 and typed into `apps/web/src/data/usual-weather.ts`. The monthly
+  2020. Read on 29 December 2026 and typed into `apps/web/src/features/weather/data/usual-weather.ts`. The monthly
   figures agree with the sheet's yearly averages.
 - **Not seen working from our cloud sessions**, for the same daily limit as the header weather.
 
@@ -132,7 +132,7 @@ The Trip screen lists every day of the visitor's own trip.
 While both parks are closed, the Now screen shows the weather for the next day either park opens.
 After midnight in Paris that is today. It uses the same daily forecast as the Trip screen.
 
-- The packing tips are fixed wording in `apps/web/src/state/opening-weather.ts`, not a planner
+- The packing tips are fixed wording in `apps/web/src/features/weather/utils/opening-weather.ts`, not a planner
   suggestion.
 - "Rain is possible" covers a wet sky with under a 40% chance of rain, and a dry sky with 40% or more.
 - Hats and gloves are for a high of 8° or less, a warm layer for a low of 7° or less, and sun cream
@@ -208,7 +208,7 @@ The card groups restaurants by land, for the day shown. Checked against the feed
 - A day past the last published one says "not published yet".
 - The live feed adds two things: `REFURBISHMENT`, and a restaurant that still says closed 15 minutes or
   more after it was due to open, shown as closed with "Due to be open until". The 15 minutes is our own choice.
-- The feed gives a park but no land or type. `apps/web/src/data/restaurant-list.ts` holds both. Lands in
+- The feed gives a park but no land or type. `apps/web/src/services/themeparks/catalog/restaurant-list.ts` holds both. Lands in
   Disneyland Park were checked against [Sortir à Paris](https://www.sortiraparis.com/en/what-to-do-in-paris/disneyland-paris/articles/359382-where-to-eat-at-disneyland-park-discover-the-restaurants-and-snack-stops-area-by-area).
   Plaza Gardens, Victoria's, The Ice Cream Company and Cookie Kitchen were not on that list, so we placed
   them on Main Street from their map positions. A restaurant we have not placed shows under "Elsewhere in
@@ -227,7 +227,7 @@ The card groups restaurants by land, for the day shown. Checked against the feed
 
 ## Links to official show pages
 
-`apps/web/src/data/show-pages.ts` maps a show's `externalId` to its page on disneylandparis.com. We found
+`apps/web/src/features/entertainment/data/show-pages.ts` maps a show's `externalId` to its page on disneylandparis.com. We found
 the addresses through a web search on 29 December 2026, because the site refuses automated readers. **We
 have not opened the pages.** They mix the site's English versions, since we kept each address as found.
 Goofy's Imaginary Orchestra had no page, so it has no link.
@@ -235,7 +235,7 @@ Goofy's Imaginary Orchestra had no page, so it has no link.
 ## Where shows play and what they are
 
 The feed gives a show's park but not its theatre, land or description. We typed both into
-`apps/web/src/data/show-facts.ts`, matched by `externalId`, with the descriptions in our own words. See
+`apps/web/src/features/entertainment/data/show-facts.ts`, matched by `externalId`, with the descriptions in our own words. See
 [the facts file](disneyland-paris-facts.md#where-each-show-plays-and-what-it-is) for sources and the date
 checked. A show that isn't in the file names only its park, with no description.
 
@@ -271,12 +271,12 @@ queues during a real Extra Magic Time.**
 
 ## Places in the booking form
 
-Every restaurant is listed once, in `apps/web/src/data/restaurant-list.ts`. One with a `booking` can be
+Every restaurant is listed once, in `apps/web/src/services/themeparks/catalog/restaurant-list.ts`. One with a `booking` can be
 picked for a table booking, and its `booking.id` is saved in trips, so never change or remove an id.
 A booking for a later day offers all of them, whatever today's status is. A booking for today leaves out
 the ones the live feed says are closed all day or being refurbished. Unknown hours never count as closed.
 
-`apps/web/src/data/places.ts` lists the shows and fireworks. We typed them by hand on 29 December 2026,
+`apps/web/src/services/themeparks/catalog/places.ts` lists the shows and fireworks. We typed them by hand on 29 December 2026,
 and it is not a complete list. Shows change with the season.
 
 - Restaurants: [dein-dlrp.de](https://www.dein-dlrp.de/en/disneyland-paris-holiday/dining/table-service-restaurants.html), a fan guide

@@ -1,0 +1,131 @@
+@layer base {
+  ::view-transition {
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
+    }
+  }
+  [data-turn]::view-transition-old(root),
+  ::view-transition-new(turn) {
+    animation: none;
+  }
+  [data-turn]::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: turn-spread 1000ms 900ms cubic-bezier(0.5, 0, 0.6, 1) both;
+  }
+  [data-turn="light"]::view-transition-new(root) {
+    animation: turn-spread 1100ms 200ms cubic-bezier(0.4, 0, 0.6, 1) both;
+  }
+  /* Keep whatever has keyboard focus clear of the pinned header and tabs. */
+  html {
+    overflow-y: scroll;
+    background: var(--color-night);
+
+    scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+
+    @variant tall {
+      scroll-padding-top: calc(11rem + env(safe-area-inset-top, 0px));
+    }
+    @variant desk {
+      scroll-padding-top: 9rem;
+      scroll-padding-bottom: 1rem;
+    }
+    @variant phone {
+      @variant tall {
+        &:has(.pinned-bar) {
+          scroll-padding-top: calc(var(--header-height, 161px) + var(--pinned-bar-height, 74px));
+        }
+      }
+    }
+
+    /* A dialog hides the scrollbar but keeps its space, so dim that strip like the page. */
+    &:has([data-slot$="dialog-backdrop"]) {
+      background: color-mix(in srgb, #000 60%, var(--color-paper));
+    }
+    @variant desk {
+      &:has([data-slot$="dialog-backdrop"]) {
+        transition: background-color 320ms ease-out;
+      }
+      &:has([data-slot$="dialog-backdrop"]:is([data-starting-style], [data-ending-style])) {
+        background: var(--color-paper);
+      }
+      &:has([data-slot$="dialog-backdrop"][data-starting-style]) {
+        transition: none;
+      }
+      &:has([data-slot$="dialog-backdrop"][data-ending-style]) {
+        transition: background-color 220ms ease-in;
+      }
+    }
+  }
+  /* The header is already in view, so focusing its controls must not scroll the page. */
+  header :is(a, button) {
+    scroll-margin-block: -14rem;
+  }
+  body {
+    font-size-adjust: from-font;
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-3 -outline-offset-3 outline-focus;
+  }
+  :is(h1, h2, h3, p)[tabindex="-1"] {
+    outline: none;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :is(a, button:not(:disabled), [role="option"], [role="gridcell"]) {
+    --fade: 300ms cubic-bezier(0.2, 0, 0.2, 1);
+
+    transition:
+      box-shadow var(--press-fade, 300ms cubic-bezier(0.2, 0, 0.2, 1)),
+      color var(--fade),
+      background-color var(--fade),
+      border-color var(--fade),
+      text-decoration-color var(--fade),
+      --tw-gradient-to var(--fade);
+
+    /* Quick to answer the pointer, slower to let go. */
+    &:hover {
+      --fade: 160ms cubic-bezier(0.2, 0, 0.2, 1);
+    }
+    /* Otherwise a closing dialog stays up until the fades inside it finish. */
+    [data-ending-style] & {
+      transition: none;
+    }
+    &[aria-current],
+    [data-turn] & {
+      --fade: 0s;
+    }
+  }
+  :is(button:not(:disabled), [role="option"], [role="gridcell"]) {
+    --press-tint: 0%;
+    --press: color-mix(
+      in srgb,
+      var(--press-color, var(--color-accent)) var(--press-tint),
+      transparent
+    );
+    box-shadow: inset 0 0 0 100vmax var(--press);
+
+    &:active {
+      --press-tint: 18%;
+      --press-fade: 60ms ease-out;
+
+      @media (forced-colors: active) {
+        opacity: 0.7;
+      }
+    }
+  }
+}
+
+.scene[data-off-screen] {
+  & *,
+  & *::before,
+  & *::after {
+    animation-play-state: paused;
+  }
+}

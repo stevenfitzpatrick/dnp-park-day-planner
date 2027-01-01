@@ -1,17 +1,17 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
-import { resortForecast } from "../state/daily-forecast.ts";
-import { forgetMonthsOfParkHours } from "../state/day-times.ts";
-import { earlyRideHours } from "../state/early-ride-hours.ts";
-import { favourites } from "../state/favourites.ts";
-import { myDay } from "../state/my-day.ts";
-import { parkHours } from "../state/park-hours.ts";
-import { resortLive } from "../state/resort-live.ts";
-import { restaurantHours, restaurantList } from "../state/restaurants.ts";
-import { forgetRideHours } from "../state/ride-hours.ts";
-import { showSchedules } from "../state/show-schedules.ts";
-import { resortWeather } from "../state/weather.ts";
+import { myDay } from "@/features/day-plan/state/my-day.ts";
+import { showSchedules } from "@/features/entertainment/hooks/show-schedules.ts";
+import { favourites } from "@/features/rides/state/favourites.ts";
+import { resortForecast } from "@/features/weather/state/daily-forecast.ts";
+import { resortWeather } from "@/features/weather/state/weather.ts";
+import { forgetMonthsOfParkHours } from "@/services/themeparks/day-times.ts";
+import { earlyRideHours } from "@/services/themeparks/early-ride-hours.ts";
+import { parkHours } from "@/services/themeparks/park-hours.ts";
+import { resortLive } from "@/services/themeparks/resort-live.ts";
+import { restaurantHours, restaurantList } from "@/services/themeparks/restaurants.ts";
+import { forgetRideHours } from "@/services/themeparks/ride-hours.ts";
 
 class EverythingOnScreen implements IntersectionObserver {
   readonly root = null;

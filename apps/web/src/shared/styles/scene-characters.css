@@ -1,0 +1,380 @@
+@utility duel {
+  --unit: calc(max(55px, var(--castle) * 0.22) / 100);
+  display: none;
+  position: absolute;
+  bottom: calc(var(--base) - var(--unit) * 6);
+  left: 42%;
+  width: calc(var(--unit) * 190);
+  height: calc(var(--unit) * 100);
+
+  @variant desk {
+    left: max(24px, calc(50% - 36rem + var(--landmark) * 2.2));
+  }
+  @variant stars-moving {
+    display: block;
+    animation: duel-visit 90s 14s ease-in-out infinite backwards;
+  }
+}
+
+@utility duellist {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(var(--unit) * 68);
+  background: var(--figure) center / 100% 100% no-repeat;
+  animation: var(--steps) 90s 14s ease-in-out infinite backwards;
+}
+
+@utility duel-arm {
+  position: absolute;
+  top: 51%;
+  left: calc(var(--unit) * 38);
+  width: calc(var(--unit) * 42);
+  height: calc(var(--unit) * 24);
+  background: var(--arm) center / 100% 100% no-repeat;
+  transform-origin: calc(var(--unit) * 5) calc(var(--unit) * 10);
+  animation: var(--swings) 90s 14s ease-in-out infinite backwards;
+
+  &::before {
+    position: absolute;
+    top: calc(var(--unit) * 10.5);
+    left: calc(var(--unit) * 41);
+    width: calc(var(--unit) * 44);
+    height: max(2px, var(--unit) * 4);
+    border-radius: 9px;
+    background: #ffffff;
+    box-shadow:
+      0 0 calc(var(--unit) * 2) calc(var(--unit) * 1.5) var(--blade),
+      0 0 calc(var(--unit) * 14) calc(var(--unit) * 3) var(--blade);
+    content: "";
+    translate: 0 -50%;
+  }
+}
+
+@utility duel-spark {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: calc(var(--unit) * 44);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #fffdf5, rgb(255 236 180 / 0.6) 30%, transparent);
+  translate: -50% 0;
+  animation: duel-clash 90s 14s ease-out infinite backwards;
+}
+
+@keyframes duel-visit {
+  0%,
+  10%,
+  100% {
+    translate: 0 130%;
+    visibility: hidden;
+  }
+  0.9%,
+  9.1% {
+    translate: 0 0;
+    visibility: visible;
+  }
+}
+
+@keyframes duel-green-swings {
+  0%,
+  0.9%,
+  9.2%,
+  100% {
+    rotate: -50deg;
+  }
+  1.5%,
+  2.2% {
+    rotate: -68deg;
+  }
+  2.7% {
+    rotate: -74deg;
+  }
+  3% {
+    rotate: -34deg;
+  }
+  3.4% {
+    rotate: -66deg;
+  }
+  3.8% {
+    rotate: -28deg;
+  }
+  4.3% {
+    rotate: -74deg;
+  }
+  4.7% {
+    rotate: -36deg;
+  }
+  5.3% {
+    rotate: -10deg;
+  }
+  5.7% {
+    rotate: 12deg;
+  }
+  6.3% {
+    rotate: -76deg;
+  }
+  6.7%,
+  7.1% {
+    rotate: -35deg;
+  }
+  7.7%,
+  8.6% {
+    rotate: -68deg;
+  }
+}
+
+@keyframes duel-red-swings {
+  0%,
+  0.9%,
+  9.2%,
+  100% {
+    rotate: -50deg;
+  }
+  1.6%,
+  2.3% {
+    rotate: -68deg;
+  }
+  2.7% {
+    rotate: -58deg;
+  }
+  3% {
+    rotate: -36deg;
+  }
+  3.4% {
+    rotate: -76deg;
+  }
+  3.8% {
+    rotate: -32deg;
+  }
+  4.3% {
+    rotate: -60deg;
+  }
+  4.7% {
+    rotate: -35deg;
+  }
+  5.7% {
+    rotate: -70deg;
+  }
+  6.3% {
+    rotate: -76deg;
+  }
+  6.7%,
+  7.1% {
+    rotate: -35deg;
+  }
+  7.8%,
+  8.6% {
+    rotate: -68deg;
+  }
+}
+
+@keyframes duel-green-steps {
+  0%,
+  2.5%,
+  7.4%,
+  100% {
+    translate: 0 0;
+  }
+  3% {
+    translate: 8% 0;
+  }
+  3.8% {
+    translate: -10% 0;
+  }
+  4.7% {
+    translate: 10% 0;
+  }
+  5.7% {
+    translate: 4% 0;
+  }
+  6.7%,
+  7.1% {
+    translate: 6% 0;
+  }
+}
+
+@keyframes duel-red-steps {
+  0%,
+  2.5%,
+  7.4%,
+  100% {
+    translate: 0 0;
+  }
+  3% {
+    translate: 6% 0;
+  }
+  3.8% {
+    translate: -14% 0;
+  }
+  4.7%,
+  5.3% {
+    translate: 8% 0;
+  }
+  5.7% {
+    translate: 8% -34%;
+  }
+  6.1% {
+    translate: 6% 0;
+  }
+  6.7%,
+  7.1% {
+    translate: -4% 0;
+  }
+}
+
+@keyframes duel-clash {
+  0%,
+  2.9%,
+  3.3%,
+  3.7%,
+  4.1%,
+  4.6%,
+  5%,
+  6.6%,
+  7.1%,
+  100% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  3%,
+  3.8%,
+  4.7%,
+  6.7% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@utility carpet {
+  --unit: calc(max(64px, var(--castle) * 0.27) / 100);
+  --climb: 0px;
+  display: none;
+  position: absolute;
+  bottom: calc(var(--base) + var(--unit) * 6);
+  left: 0;
+  width: calc(var(--unit) * 170);
+  height: calc(var(--unit) * 118);
+
+  @variant desk {
+    --climb: calc(var(--castle) * -0.42);
+  }
+  @variant stars-moving {
+    display: block;
+    animation: carpet-cross 90s 74s linear infinite backwards;
+  }
+}
+
+@utility carpet-swoop {
+  position: absolute;
+  inset: 0;
+  animation: carpet-swoop 90s 74s ease-in-out infinite backwards;
+}
+
+@utility carpet-rug {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--unit) * 60);
+  background: url("../../assets/scene/carpet-rug.svg") 0 0 / 100% 1200%;
+  animation: carpet-ripple 1.3s steps(12, jump-none) infinite;
+}
+
+@utility carpet-boy {
+  position: absolute;
+  bottom: calc(var(--unit) * 21);
+  left: calc(var(--unit) * 48);
+  width: calc(var(--unit) * 70);
+  height: calc(var(--unit) * 84);
+  background: url("../../assets/scene/carpet-boy.svg") center / 100% 100% no-repeat;
+}
+
+@utility carpet-arm {
+  position: absolute;
+  top: calc(var(--unit) * 20);
+  left: calc(var(--unit) * 38);
+  width: calc(var(--unit) * 32);
+  height: calc(var(--unit) * 33);
+  background: url("../../assets/scene/carpet-boy-arm.svg") center / 100% 100% no-repeat;
+  transform-origin: 12% 82%;
+  animation: carpet-wave 700ms ease-in-out infinite alternate;
+}
+
+@utility carpet-dust {
+  position: absolute;
+  width: calc(var(--unit) * var(--size));
+  aspect-ratio: 1;
+  background: url("../../assets/scene/sparkle.svg") center / contain no-repeat;
+  animation: carpet-dust 1.5s var(--delay) ease-out infinite backwards;
+}
+
+@keyframes carpet-cross {
+  0% {
+    content-visibility: hidden;
+    translate: -130% 0;
+    visibility: hidden;
+    animation-timing-function: cubic-bezier(0.25, 0.5, 0.75, 0.5);
+  }
+  7% {
+    content-visibility: visible;
+    visibility: visible;
+  }
+  14%,
+  100% {
+    content-visibility: hidden;
+    translate: calc(100cqw + 30%) 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes carpet-swoop {
+  0% {
+    transform: translateY(-10%) rotate(5deg);
+  }
+  3% {
+    transform: translateY(6%) rotate(-3deg);
+  }
+  5.5% {
+    transform: translateY(-6%) rotate(2deg);
+  }
+  8% {
+    transform: translateY(4%) rotate(-5deg);
+  }
+  12%,
+  100% {
+    transform: translateY(var(--climb)) rotate(-9deg);
+  }
+}
+
+@keyframes carpet-ripple {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 100%;
+  }
+}
+
+@keyframes carpet-wave {
+  from {
+    rotate: -14deg;
+  }
+  to {
+    rotate: 20deg;
+  }
+}
+
+@keyframes carpet-dust {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-260%, 90%) rotate(90deg) scale(0.7);
+  }
+}

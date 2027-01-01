@@ -43,9 +43,14 @@ notice, that a unit or component test can't catch.
   (button, field, picker, dropdown, dialog, popup) from its components. Look through its behaviours and
   utilities (focus, keys, announcements, sheets) before writing your own. Never use a bare `<button>`,
   `<input>`, `<select>` or `<dialog>`. If UI SDK has no part for the job, ask the owner first.
-- Only `controls.tsx`, `date-and-number-fields.tsx` and `search-list.tsx` in `apps/web/src/ui` import
-  UI SDK. The last two keep the calendar, number boxes and search list out of the first download, so
-  only screens loaded later may import them.
+- Only `apps/web/src/shared/components/ui/` imports UI SDK. Keep related primitives together
+  (buttons, fields, dialogs, toggles, selects, disclosures and notices). Import the concrete module,
+  not a barrel. Date, number and search fields stay lazy; don't import them into an initial route.
+- Follow the frontend layout in [docs/frontend-architecture.md](docs/frontend-architecture.md):
+  route composition in `routes/`, domain code in `features/`, shared integrations in `services/`
+  and domain-agnostic primitives in `shared/`. Use kebab-case filenames, PascalCase component
+  exports and `use-*.ts` hooks when there is one primary hook. Colocate tests and helpers, use
+  relative imports inside modules and `@/` for cross-domain imports.
 - This project uses React and UI SDK, which is in beta. Read
   `apps/web/node_modules/@ui-sdk/react/docs/llms.txt` to see what the installed version has, then the
   page for each part you use. For a custom component, read the relevant sections of `core.md` and
@@ -53,7 +58,7 @@ notice, that a unit or component test can't catch.
   with `@ui-sdk/core/testing`. UI SDK's own parts are already tested, so test only how we use them.
 - Give every card and pop-up `p-card`, and a tappable row inside one `card-row`, so all text starts on
   the same line as the card's heading. Leave 16 px (`gap-4`) between a round picture and its text.
-- Use the named colours in `apps/web/src/styles.css`, never raw ones such as `bg-white`, so dark mode
+- Use the named colours in `apps/web/src/shared/styles/tokens.css`, never raw ones such as `bg-white`, so dark mode
   works without extra classes.
 - Treat React's `useEffect` as a last resort, only for syncing with something outside React that
   nothing else can handle. First try working the value out during render, an event handler, or a

@@ -1,0 +1,89 @@
+@utility gutter {
+  padding-inline: max(16px, calc((100% - 34rem) / 2));
+
+  @variant desk {
+    padding-inline: max(24px, calc((100% - 72rem) / 2));
+  }
+}
+
+/* Text lines up with the rest of the card, and the hover and focus shape reaches past it. */
+@utility card-row {
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+
+@utility tab-bar {
+  @variant phone {
+    --edge: max(16px, calc((100% - 34rem) / 2));
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: var(--edge);
+    width: calc(100% - 2 * var(--edge));
+    padding: 5px;
+    border: 1px solid var(--color-glass-edge);
+    border-radius: 33px;
+    background: var(--color-glass);
+    box-shadow: var(--shadow-glass);
+    backdrop-filter: blur(8px) saturate(180%);
+
+    & li {
+      flex: 1;
+      min-width: max-content;
+    }
+    & li.add {
+      display: grid;
+      flex: none;
+      min-width: auto;
+      place-items: center;
+      padding-inline: 4px;
+    }
+    & a {
+      outline-offset: -3px;
+    }
+    & [aria-current="page"] {
+      background: --alpha(var(--color-accent) / 12%);
+    }
+    &[data-shrunk="true"]:has([aria-current="page"]):not(:has(:focus-visible)) {
+      width: calc(2.5rem + 84px);
+
+      & ul {
+        flex-wrap: nowrap;
+        transition-property: none;
+      }
+      & li {
+        transition-property: flex-grow, opacity;
+      }
+      & li:not(:has([aria-current="page"]), .add) {
+        flex-grow: 0.0001;
+        min-width: 0;
+        overflow: clip;
+        opacity: 0;
+      }
+      & [aria-current="page"] {
+        background: transparent;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: width 300ms cubic-bezier(0.3, 0.9, 0.4, 1);
+
+      & ul {
+        transition: flex-wrap 300ms step-end allow-discrete;
+      }
+      & li {
+        transition:
+          flex-grow 300ms cubic-bezier(0.3, 0.9, 0.4, 1),
+          opacity 200ms,
+          min-width 300ms step-end allow-discrete,
+          overflow 300ms step-end allow-discrete;
+      }
+      & a {
+        transition: background-color 300ms;
+      }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      background: var(--color-surface);
+      backdrop-filter: none;
+    }
+  }
+}
