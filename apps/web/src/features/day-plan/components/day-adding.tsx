@@ -127,7 +127,15 @@ export function useAsksFirst(): (thing: Addable) => boolean {
   return (thing) => asksDay || asksTime(thing);
 }
 
-export function InYourDay({ thing, when }: { thing: Addable; when: When }) {
+export function InYourDay({
+  thing,
+  when,
+  children,
+}: {
+  thing: Addable;
+  when: When;
+  children?: (added: boolean, press: () => void) => ReactNode;
+}) {
   const { trip, entries } = useTrip();
   const today = useToday();
   const addToDay = useAddToDay();
@@ -149,7 +157,11 @@ export function InYourDay({ thing, when }: { thing: Addable; when: When }) {
   };
   return (
     <>
-      <AddToggle name={thing.name} pressed={entry !== undefined} onPress={press} />
+      {children ? (
+        children(entry !== undefined, press)
+      ) : (
+        <AddToggle name={thing.name} pressed={entry !== undefined} onPress={press} />
+      )}
       {asksFirst && (
         <Panel title={thing.name} open={isAsking} onOpenChange={setAsking}>
           <BeforeAdding thing={thing} when={when} onAdded={() => setAsking(false)} />

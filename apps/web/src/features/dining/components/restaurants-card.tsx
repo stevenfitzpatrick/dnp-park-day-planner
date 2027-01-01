@@ -8,7 +8,7 @@ import {
   Store,
   Utensils,
 } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { whenToEat } from "@/features/day-plan/components/day-adding.tsx";
 import { useRestaurantsOn } from "@/features/dining/hooks/use-restaurants-on.ts";
 import { useDay } from "@/features/resort/hooks/use-day.tsx";
@@ -23,11 +23,13 @@ import {
   type TypeOnDay,
   villageOnDay,
 } from "@/services/themeparks/restaurants.ts";
+import { Button } from "@/shared/components/ui/button.tsx";
 import { FoldingList } from "@/shared/components/ui/disclosure.tsx";
 import { Section } from "@/shared/components/ui/layout.tsx";
 import { BuffetDish } from "./buffet-icon.ts";
 import { RestaurantRow } from "./restaurant-row.tsx";
 import { type Look, looks, noHoursListed, type Status, statusOf } from "./restaurant-status.tsx";
+import { LookSwitch, useLook } from "./try-look.tsx";
 
 export function Restaurants() {
   const { today, label } = useDay();
@@ -52,6 +54,7 @@ export function RestaurantsOn({ day }: { day: string }) {
   );
   return (
     <div className="arrives">
+      <LookSwitch />
       {!lands && (
         <p className="border-line border-b pb-2.5 text-muted">
           {hours.status === "unknown" || day === today
@@ -207,10 +210,22 @@ function RestaurantsByType({
   saysNoHours?: boolean;
 }) {
   const { now } = useDay();
-  return types.map(({ type, restaurants, withoutHours }) => {
+  const look = useLook();
+  const [isAdding, setAdding] = useState(false);
+  return types.map(({ type, restaurants, withoutHours }, index) => {
     const { icon: Icon } = typeLooks[type];
     return (
       <div key={type} className="pt-3">
+        {look === 4 && index === 0 && (
+          <div className="grid pb-3">
+            <Button
+              variant={isAdding ? "primary" : "secondary"}
+              onClick={() => setAdding(!isAdding)}
+            >
+              {isAdding ? "Done adding" : "Add a meal to your day"}
+            </Button>
+          </div>
+        )}
         <Heading className="flex items-center gap-2 pb-1 font-bold text-accent text-sm">
           <Icon aria-hidden="true" size={18} className="shrink-0" />
           {restaurantTypes.find((known) => known.type === type)?.name}
@@ -222,6 +237,7 @@ function RestaurantsByType({
               place={restaurant}
               status={statusOf(restaurant.state)}
               when={whenToEat(restaurant.state, day, now)}
+              isAdding={isAdding}
             />
           ))}
           {withoutHours.map((place) => (
@@ -230,6 +246,7 @@ function RestaurantsByType({
               place={place}
               status={saysNoHours ? noHoursListed : undefined}
               when={whenToEat(undefined, day, now)}
+              isAdding={isAdding}
             />
           ))}
         </ul>
