@@ -4,7 +4,7 @@ import { isDayTrip } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Button } from "../../ui/controls.tsx";
 import { focusOnMount } from "../../ui/focus.ts";
-import { ParkForEachDay } from "./park-choice.tsx";
+import { DayTripParks, ParkForEachDay } from "./park-choice.tsx";
 import { PartyFields } from "./party-fields.tsx";
 import { ExtrasFields, HotelField } from "./stay-fields.tsx";
 import { PreferenceFields } from "./trip-preferences.tsx";
@@ -65,11 +65,15 @@ export function TripEditor({
       {part("people", "Who's going", <PartyFields />)}
       {part(
         "extras",
-        isDay ? "Tickets" : "Tickets and extras",
-        <>
-          <ExtrasFields />
-          <ParkForEachDay />
-        </>,
+        isDay ? "Your parks" : "Tickets and extras",
+        isDay ? (
+          <DayTripParks />
+        ) : (
+          <>
+            <ExtrasFields />
+            <ParkForEachDay />
+          </>
+        ),
       )}
       {part("preferences", "Preferences", <PreferenceFields />)}
       <div className="grid desk:flex">{done}</div>
