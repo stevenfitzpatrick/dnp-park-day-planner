@@ -1,44 +1,28 @@
 import { formatDay, formatParisTime, listDays, parisDate } from "@planner/planning-engine";
-import { Drama, type LucideIcon, Sparkles, Ticket, Users, UtensilsCrossed } from "lucide-react";
+import { useLocation } from "react-router";
 import { useToday } from "../../state/clock.ts";
 import type { DayItem } from "../../state/day-plan.ts";
-import type { Booking } from "../../state/trip.ts";
-import { bookingPartySize } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
+import { focusOnMount } from "../../ui/focus.ts";
 import { Badge } from "../../ui/layout.tsx";
 import { DoneItems, ItemPicture, ItemRow, useDayPlan } from "../day-items.tsx";
 import { AddToDay } from "./add-to-day.tsx";
-import { BookingsEditor } from "./bookings-editor.tsx";
+import { BookingRow } from "./booking-row.tsx";
 import { DayParkHours, DayShowsAndRestaurants } from "./day-outlook.tsx";
-import { DoneButton, EditablePart } from "./editable-part.tsx";
-import { ParkForEachDay } from "./park-choice.tsx";
-
-const kindIcons: Record<Booking["kind"], LucideIcon> = {
-  meal: UtensilsCrossed,
-  "character-meal": UtensilsCrossed,
-  show: Drama,
-  fireworks: Sparkles,
-  "character-meet": Users,
-  "premier-access": Ticket,
-};
 
 export function YourDays() {
+  const isLinkedTo = useLocation().hash === "#bookings";
   return (
     <section className="min-w-0 rounded-3xl border border-line bg-surface p-card">
-      <EditablePart
-        part="bookings"
-        name="Bookings"
-        Heading="h2"
-        title="Your days"
-        form={(done) => (
-          <BookingsEditor>
-            <ParkForEachDay />
-            <DoneButton onPress={done} />
-          </BookingsEditor>
-        )}
+      <h2
+        ref={isLinkedTo ? focusOnMount : undefined}
+        id="bookings"
+        tabIndex={-1}
+        className="scroll-mt-40 font-bold text-title text-xl"
       >
-        <DayList />
-      </EditablePart>
+        Your days
+      </h2>
+      <DayList />
     </section>
   );
 }
@@ -51,7 +35,7 @@ function DayList() {
     ...new Set([...tripDays, ...bookings.map(({ startsAt }) => parisDate(startsAt))]),
   ].toSorted();
   return (
-    <ol className="-mr-[44px] pt-2">
+    <ol className="pt-3">
       {days.map((day) => (
         <TripDay key={day} day={day} isInTrip={tripDays.includes(day)} />
       ))}
@@ -64,6 +48,8 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
   const { dates, arrivesAt, leavesAt } = trip.plan;
   const { done, ahead, isToday } = useDayPlan(day);
   const today = useToday();
+  const ownDone = done.filter(({ entry }) => entry);
+  const listed = [...done.filter(({ booking }) => booking), ...ahead];
   const [, number] = formatDay(day).split(" ");
   return (
     <li className="relative pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
@@ -98,14 +84,14 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
         </div>
       </div>
       <div className="pl-[60px]">
-        {done.length > 0 && (
+        {ownDone.length > 0 && (
           <div className="pt-2 pb-1">
-            <DoneItems items={done} isToday={isToday} startOpen={isToday} />
+            <DoneItems items={ownDone} isToday={isToday} startOpen={isToday} />
           </div>
         )}
-        {ahead.length > 0 && (
-          <ul>
-            {ahead.map((item) => (
+        {listed.length > 0 && (
+          <ul className="pt-2">
+            {listed.map((item) => (
               <li key={item.id} className="border-line border-t first:border-t-0">
                 {item.booking ? <BookingRow booking={item.booking} /> : <PlannedRow item={item} />}
               </li>
@@ -115,28 +101,6 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
         {isInTrip && <DayShowsAndRestaurants day={day} />}
       </div>
     </li>
-  );
-}
-
-function BookingRow({ booking }: { booking: Booking }) {
-  const { trip, snapshot } = useTrip();
-  const Icon = kindIcons[booking.kind];
-  const area = snapshot.areas.find(({ id }) => id === booking.areaId)?.name;
-  const partySize = bookingPartySize(trip.plan, booking);
-  const people = partySize === null ? null : `for ${partySize}`;
-  return (
-    <div className="flex items-center gap-4 py-2.5">
-      <span className="grid size-[40px] shrink-0 place-items-center rounded-full bg-paper text-accent">
-        <Icon aria-hidden="true" size={20} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
-        <div className="min-w-0 flex-1 basis-24">
-          <p className="wrap-anywhere font-semibold first-letter:uppercase">{booking.title}</p>
-          <p className="text-muted text-sm">{[area, people].filter(Boolean).join(", ")}</p>
-        </div>
-        <strong className="tabular-nums">{formatParisTime(booking.startsAt)}</strong>
-      </div>
-    </div>
   );
 }
 

@@ -5,8 +5,8 @@ Condensed from the original handover, with private trip details removed.
 ## What the family can do
 
 - **Set up:** add a trip from the Trip screen by answering a few skippable questions, then read it
-  there like a booking, with a pencil on each part to change it. Everything else works without a
-  trip.
+  there like a booking, with one pencil to change it. A trip of one date is a day trip, which is
+  never asked about a hotel. Everything else works without a trip.
 - **Decide:** pick an area, tap for an answer, and see the walk, wait, finish time, spare time
   before the next booking, and how old the data is.
 - **See the day:** both parks' hours, closures of rides and restaurants, show times and a countdown

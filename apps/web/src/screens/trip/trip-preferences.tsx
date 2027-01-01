@@ -1,30 +1,8 @@
 import { useTrip } from "../../state/trip-context.tsx";
 import { SwitchField, ToggleList } from "../../ui/controls.tsx";
 import { NumberField } from "../../ui/date-and-number-fields.tsx";
-import { DoneButton, EditablePart } from "./editable-part.tsx";
 
-export function TripPreferences() {
-  return (
-    <section className="min-w-0 rounded-3xl border border-line bg-surface p-card">
-      <EditablePart
-        part="preferences"
-        name="Preferences"
-        Heading="h2"
-        title="Preferences"
-        form={(done) => (
-          <>
-            <PreferenceFields />
-            <DoneButton onPress={done} />
-          </>
-        )}
-      >
-        <Chosen />
-      </EditablePart>
-    </section>
-  );
-}
-
-function Chosen() {
+export function ChosenPreferences() {
   const { trip, snapshot } = useTrip();
   const { maxWaitMinutes, avoidThrills, avoidOutdoors, excludedIds } = trip.plan.preferences;
   const excluded = snapshot.activities
@@ -41,7 +19,7 @@ function Chosen() {
   );
 }
 
-function PreferenceFields() {
+export function PreferenceFields() {
   const { trip, snapshot, dispatch } = useTrip();
   const { preferences } = trip.plan;
   const setPreferences = (change: Partial<typeof preferences>) =>
@@ -69,7 +47,7 @@ function PreferenceFields() {
         checked={preferences.avoidOutdoors}
         onChange={(avoidOutdoors) => setPreferences({ avoidOutdoors })}
       />
-      <h3 className="pt-2 font-bold">Never suggest</h3>
+      <h4 className="pt-2 font-medium">Never suggest</h4>
       <ToggleList
         label="Never suggest"
         options={snapshot.activities}

@@ -121,7 +121,7 @@ const newDraft = (kind: Kind, day: string, partySize: number): BookingDraft => (
   partySize: kind === "character-meal" ? partySize : null,
 });
 
-const toDraft = ({ startsAt, ...booking }: Booking): BookingDraft => ({
+export const toDraft = ({ startsAt, ...booking }: Booking): BookingDraft => ({
   ...booking,
   day: parisDate(startsAt),
   startedOnDay: parisDate(startsAt),
@@ -190,15 +190,9 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
                 <Button variant="quiet" onClick={() => open(toDraft(booking))}>
                   <span>Change {spoken}</span>
                 </Button>
-                <ConfirmButton
-                  label={<span>Remove {spoken}</span>}
-                  title="Remove this booking?"
-                  description={`This takes ${booking.title} out of your plan here. It doesn't cancel the booking itself.`}
-                  confirmLabel="Remove"
-                  onConfirm={() => {
-                    dispatch({ type: "remove-booking", id: booking.id });
-                    setAnnouncement(`Removed ${booking.title}.`);
-                  }}
+                <RemoveBooking
+                  booking={booking}
+                  onRemoved={() => setAnnouncement(`Removed ${booking.title}.`)}
                 />
               </div>
             </li>
@@ -208,6 +202,32 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
       <NewBookingChoice day={newBookingDay(trip)} onChoose={open} />
       {children}
     </>
+  );
+}
+
+export function RemoveBooking({
+  booking: { id, title },
+  onRemoved,
+}: {
+  booking: Booking;
+  onRemoved: () => void;
+}) {
+  const { dispatch } = useTrip();
+  return (
+    <ConfirmButton
+      label={
+        <span>
+          Remove <span className="sr-only">{title}</span>
+        </span>
+      }
+      title="Remove this booking?"
+      description={`This takes ${title} out of your plan here. It doesn't cancel the booking itself.`}
+      confirmLabel="Remove"
+      onConfirm={() => {
+        dispatch({ type: "remove-booking", id });
+        onRemoved();
+      }}
+    />
   );
 }
 

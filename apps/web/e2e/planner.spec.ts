@@ -661,15 +661,22 @@ test("tapping a date on the trip adds a booking to that day", async ({ page }) =
 
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.addInitScript(
+    (trip) => localStorage.setItem("park-day-planner:trip", trip),
+    JSON.stringify({
+      ...ownTrip,
+      plan: { ...ownTrip.plan, dates: { first: TODAY, last: "2030-01-07" } },
+    }),
+  );
   await page.goto("/trip");
-  await page.getByRole("button", { name: "Edit hotel" }).click();
+  await page.getByRole("button", { name: "Edit trip" }).click();
   const hotel = page.getByRole("combobox", { name: "Hotel" });
   await hotel.click();
   await expect(page.getByRole("option").locator("img")).toHaveCount(7);
   await page.getByRole("option", { name: "Newport Bay Club" }).click();
   await expect(hotel).toHaveText("Newport Bay Club");
   await expect(hotel.locator("img")).toBeVisible();
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Done" }).first().click();
   await expect(page.getByRole("heading", { name: "Newport Bay Club" })).toBeVisible();
   const picture = page.getByRole("img", { name: "Drawing of Newport Bay Club" });
   const loaded = () =>
@@ -1076,7 +1083,7 @@ test.describe("first visit", () => {
   test("the browser's back button returns to the previous question", async ({ page }) => {
     await addTrip(page);
     await page.getByLabel("Arrive", { exact: true }).fill(dayFromNow(1));
-    await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(1));
+    await page.getByLabel("Leave", { exact: true }).fill(dayFromNow(2));
     await button(page, "Next").click();
     await expect(step(page, "Who's going?")).toBeVisible();
     await page.goBack();

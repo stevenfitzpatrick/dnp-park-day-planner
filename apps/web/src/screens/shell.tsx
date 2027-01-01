@@ -19,7 +19,7 @@ import { ComingUp } from "./coming-up.tsx";
 import { LiveWeather } from "./live-weather.tsx";
 import { QuickAdd } from "./quick-add.tsx";
 import { SetupHeader } from "./setup-header.tsx";
-import { setupSteps } from "./setup-steps.ts";
+import { stepsFor } from "./setup-steps.ts";
 import type { ShellContext } from "./welcome.tsx";
 
 const tabs = [
@@ -48,7 +48,8 @@ export function Shell() {
   };
   const { trip } = useTrip();
   const settingUp = trip.stage === "setup" && pathname.startsWith("/welcome");
-  const title = pageTitles.get(pathname) ?? setupSteps.find(({ path }) => path === pathname)?.title;
+  const title =
+    pageTitles.get(pathname) ?? stepsFor(trip.plan).find(({ path }) => path === pathname)?.title;
   useEffect(() => {
     document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
   }, [title]);
