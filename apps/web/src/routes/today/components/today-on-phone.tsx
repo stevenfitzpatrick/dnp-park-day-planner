@@ -45,7 +45,7 @@ function JumpBar() {
                 <Icon aria-hidden="true" size={20} className="shrink-0" />
                 <span className="min-w-[6rem] leading-tight">
                   <span className="block font-bold">{name}</span>{" "}
-                  <span className="block text-xs">{summary[part]}</span>
+                  <span className="block text-xs tabular-nums">{summary[part]}</span>
                 </span>
               </PartLink>
             </li>

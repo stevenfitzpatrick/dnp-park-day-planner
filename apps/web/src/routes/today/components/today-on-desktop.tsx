@@ -56,7 +56,7 @@ function SideMenu() {
                 <Icon aria-hidden="true" size={22} className="shrink-0" />
                 <span className="min-w-0">
                   <span className="block font-bold text-lg leading-snug">{name}</span>{" "}
-                  <span className="block text-sm">{summary[part]}</span>
+                  <span className="block text-sm tabular-nums">{summary[part]}</span>
                 </span>
               </PartLink>
             </li>

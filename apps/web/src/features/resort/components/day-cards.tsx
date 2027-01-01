@@ -62,7 +62,7 @@ function TwoLines({ detail, children }: { detail: string; children: ReactNode })
   return (
     <>
       <p className="font-bold tabular-nums">{children}</p>
-      <p className="text-muted text-sm">{detail}</p>
+      <p className="text-muted text-sm tabular-nums">{detail}</p>
     </>
   );
 }
