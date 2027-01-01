@@ -18,8 +18,7 @@ export function DayParkHours({ day }: { day: string }) {
   const feed = useSyncExternalStore(store.subscribe, store.current);
   if (day < today) return null;
 
-  const isOnePark = stay.ticket === "one-park";
-  const chosen = isOnePark ? parks.find(({ id }) => id === parkByDay[day]) : undefined;
+  const chosen = parks.find(({ id }) => id === parkByDay[day]);
   const wantsEarlyAccess = stay.extraMagicTime !== false;
   const line = (words: string, detail: string | null) => (
     <HoursLine words={words} detail={wantsEarlyAccess ? detail : null} />
@@ -43,7 +42,7 @@ export function DayParkHours({ day }: { day: string }) {
   };
   return (
     <>
-      {isOnePark && <p className="text-sm">{chosen?.name ?? "Park not decided"}</p>}
+      {chosen && <p className="text-sm">{chosen.name}</p>}
       {hoursLines()}
     </>
   );

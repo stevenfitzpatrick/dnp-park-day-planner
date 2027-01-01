@@ -668,18 +668,18 @@ export function TicketList({
       aria-describedby={describedBy}
       value={selected}
       onValueChange={(ids) => onChange([...ids])}
-      className="grid gap-3"
+      className="@container grid grid-cols-1 gap-3"
     >
       {options.map(({ id, name, icon: Icon }) => (
         <Toggle
           key={id}
           value={id}
-          className="ticket group data-pressed:ring-on-fill flex min-h-[84px] items-center gap-3 rounded-lg px-5 py-2 text-left font-bold text-lg leading-tight"
+          className="ticket group data-pressed:ring-on-fill flex min-w-0 min-h-[84px] items-center gap-3 rounded-lg px-5 py-2 text-left font-bold text-lg leading-tight"
         >
-          <ToggleIcon className="shrink-0">
+          <ToggleIcon className="@max-[12rem]:hidden shrink-0">
             <Icon size={34} />
           </ToggleIcon>
-          <span className="flex min-w-0 flex-1 items-center self-stretch border-current border-l-2 border-dashed pl-4">
+          <span className="flex min-w-0 flex-1 items-center self-stretch wrap-anywhere border-current border-l-2 border-dashed pl-4 @max-[12rem]:border-l-0 @max-[12rem]:pl-0">
             {name}
           </span>
           <ToggleIcon className="grid size-[28px] shrink-0 place-items-center rounded-full border-2 border-current">

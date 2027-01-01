@@ -4,7 +4,7 @@ import { isDayTrip, type Plan, type Stay } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { SelectField, ToggleChoice } from "../../ui/controls.tsx";
 import { HotelBadge, HotelPicture, RoundIcon } from "../../ui/hotel-art.tsx";
-import { DayTripParks } from "./park-choice.tsx";
+import { ParkTickets } from "./park-choice.tsx";
 
 export const NOT_STAYING = "none";
 
@@ -30,12 +30,6 @@ const breakfasts: { id: NonNullable<Stay["breakfast"]> | "unknown"; name: string
   { id: "none", name: "Not included" },
 ];
 
-const tickets: { id: NonNullable<Stay["ticket"]> | "unknown"; name: string }[] = [
-  { id: "unknown", name: "Not sure" },
-  { id: "one-park", name: "One park a day" },
-  { id: "both-parks", name: "Both parks, same day" },
-];
-
 function YesNoField({
   label,
   value,
@@ -58,7 +52,7 @@ function YesNoField({
 
 export function StayFields() {
   const { plan } = useTrip().trip;
-  if (isDayTrip(plan)) return <DayTripParks />;
+  if (isDayTrip(plan)) return <ParkTickets />;
   const chosenHotel = hotels.find((hotel) => hotel.id === plan.stay.hotelId);
   return (
     <div className="space-y-4">
@@ -121,13 +115,10 @@ export function ExtrasFields() {
           />
         </>
       )}
-      <ToggleChoice
-        showLabel
-        label="Park tickets"
-        value={stay.ticket ?? "unknown"}
-        options={tickets}
-        onChange={(ticket) => setStay({ ticket: ticket === "unknown" ? null : ticket })}
-      />
+      <div className="space-y-2">
+        <h3 className="font-medium">Your parks</h3>
+        <ParkTickets />
+      </div>
     </div>
   );
 }

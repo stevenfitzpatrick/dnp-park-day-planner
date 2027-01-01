@@ -4,7 +4,7 @@ import { isDayTrip } from "../../state/trip.ts";
 import { useTrip } from "../../state/trip-context.tsx";
 import { Button } from "../../ui/controls.tsx";
 import { focusOnMount } from "../../ui/focus.ts";
-import { DayTripParks, ParkForEachDay } from "./park-choice.tsx";
+import { ParkForEachDay, ParkTickets } from "./park-choice.tsx";
 import { PartyFields } from "./party-fields.tsx";
 import { ExtrasFields, HotelField } from "./stay-fields.tsx";
 import { PreferenceFields } from "./trip-preferences.tsx";
@@ -67,7 +67,7 @@ export function TripEditor({
         "extras",
         isDay ? "Your parks" : "Tickets and extras",
         isDay ? (
-          <DayTripParks />
+          <ParkTickets />
         ) : (
           <>
             <ExtrasFields />
