@@ -1,4 +1,4 @@
-import { parisDate, toMs } from "@planner/planning-engine";
+import { minutesBetween, parisDate, toMs } from "@planner/planning-engine";
 import { type DayEntry, dayEntrySchema } from "@planner/trip";
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
@@ -50,15 +50,22 @@ export function useMyDay() {
 export type Addable = Pick<DayEntry, "kind" | "placeId" | "name">;
 
 /** What one tap adds: a plan at a known time, a plan with no time yet, or something just done. */
-export type When = { startsAt: string } | { someTimeOn: string } | "now";
+export type When = { startsAt: string } | { someTimeOn: string; opensAt?: string } | "now";
+
+export type Source = NonNullable<DayEntry["source"]>;
 
 export function dayOf(when: When, today: string): string {
   if (when === "now") return today;
   return "startsAt" in when ? parisDate(when.startsAt) : when.someTimeOn;
 }
 
-export function newEntry(thing: Addable, when: When, now: string): DayEntry {
-  const base = { ...thing, id: crypto.randomUUID() };
+export function newEntry(
+  thing: Addable,
+  when: When,
+  now: string,
+  source: Source = "manual",
+): DayEntry {
+  const base = { ...thing, id: crypto.randomUUID(), source };
   if (when === "now") return { ...base, day: parisDate(now), at: now, status: "done" };
   if ("someTimeOn" in when) {
     const { someTimeOn: day } = when;
@@ -69,6 +76,12 @@ export function newEntry(thing: Addable, when: When, now: string): DayEntry {
   return { ...base, day: parisDate(startsAt), at: startsAt, status };
 }
 
+const SAME_SHOWING_MINUTES = 30;
+
+/** Someone can set their own time for a show, such as when to get there. */
+const isForShowing = ({ at }: DayEntry, startsAt: string) =>
+  at !== null && Math.abs(minutesBetween(startsAt, at)) < SAME_SHOWING_MINUTES;
+
 export function entryMadeBy(
   entries: DayEntry[],
   { kind, placeId }: Addable,
@@ -77,7 +90,7 @@ export function entryMadeBy(
 ): DayEntry | undefined {
   return entries.findLast((entry) => {
     if (entry.kind !== kind || entry.placeId !== placeId) return false;
-    if (when !== "now" && "startsAt" in when) return entry.at === when.startsAt;
+    if (when !== "now" && "startsAt" in when) return isForShowing(entry, when.startsAt);
     return entry.day === (when === "now" ? today : when.someTimeOn);
   });
 }

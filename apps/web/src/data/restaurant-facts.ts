@@ -149,6 +149,7 @@ export const parkRestaurants = [...nameByFeedId].map(([id, name]) => ({
   type: factsByFeedId.get(id)?.type ?? "other",
 }));
 export const parkRestaurantNames = parkRestaurants.map(({ name }) => name);
+export const landOfRestaurant = (id: string) => factsByFeedId.get(id)?.land;
 export const restaurantNameFor = (id: string) => nameByFeedId.get(id);
 
 const parkNames = new Set([...parkByFeedId.values()].map(({ name }) => name));

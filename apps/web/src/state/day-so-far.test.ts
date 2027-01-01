@@ -14,6 +14,7 @@ const entry = (id: string, change: Partial<DayEntry>): DayEntry => ({
   status: "done",
   placeId: id,
   name: id,
+  source: "manual",
   ...change,
 });
 

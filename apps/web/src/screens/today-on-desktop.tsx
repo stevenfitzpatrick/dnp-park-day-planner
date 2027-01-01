@@ -20,9 +20,7 @@ export function TodayOnDesktop() {
   return (
     <Stack>
       <ParkTimesStrip />
-      <div id="your-day" className="scroll-mt-[96px]">
-        <YourDay wide />
-      </div>
+      <YourDay wide />
       <div className="grid grid-cols-[minmax(13rem,1fr)_minmax(0,4fr)] items-start gap-6">
         <SideMenu />
         <Stack>

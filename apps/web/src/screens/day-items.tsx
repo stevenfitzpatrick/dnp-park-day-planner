@@ -15,16 +15,18 @@ import {
   Ticket,
   Utensils,
 } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
 import { useCurrentTime } from "../state/clock.ts";
 import { type DayItem, type DayPlan, dayPlan } from "../state/day-plan.ts";
 import { howSoon } from "../state/day-times.ts";
+import { itemFacts } from "../state/item-facts.ts";
 import { askNothing } from "../state/live-store.ts";
-import { type DayEntry, useMyDay } from "../state/my-day.ts";
+import type { DayEntry } from "../state/my-day.ts";
 import { useNextStop } from "../state/next-stop.ts";
 import { resortLive } from "../state/resort-live.ts";
 import { nextBookingToday } from "../state/trip.ts";
-import { useTrip } from "../state/trip-context.tsx";
+import { useTrip, useTrips } from "../state/trip-context.tsx";
+import { tripCovering } from "../state/trip-store.ts";
 import { DoneFold, Panel, RowButton } from "../ui/controls.tsx";
 import { formatDuration } from "../ui/format.ts";
 import { DidNotLoadHere } from "./later.tsx";
@@ -44,8 +46,8 @@ const RestaurantBadge = lazy(() =>
 );
 
 export function useDayPlan(day: string): DayPlan & { isToday: boolean } {
-  const { trip, snapshot } = useTrip();
-  const { entries } = useMyDay();
+  const { trip, snapshot, entries } = useTrip();
+  const { state } = useTrips();
   const now = useCurrentTime();
   const { finishedBookingIds } = useNextStop(day);
   const isToday = day === parisDate(now);
@@ -54,7 +56,8 @@ export function useDayPlan(day: string): DayPlan & { isToday: boolean } {
     resortLive.current,
   );
   const performances = live.status === "known" ? (live.performances ?? []) : [];
-  const bookings = trip.stage === "own" ? trip.plan.bookings : [];
+  const source = tripCovering(state, day)?.trip ?? trip;
+  const bookings = source.stage === "own" ? source.plan.bookings : [];
   const attended = [...snapshot.completedCommitmentIds, ...finishedBookingIds];
   return {
     ...dayPlan(entries, bookings, attended, day, now, performances),
@@ -125,7 +128,10 @@ export function DoneItems({
           <li key={item.id}>
             <ItemRow item={item} className="flex items-center gap-4 px-4 py-1.5">
               <ItemTime at={item.at} className="w-[3.25rem] font-semibold" />
-              <span className="wrap-anywhere min-w-0 flex-1">{item.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="wrap-anywhere block leading-snug">{item.name}</span>{" "}
+                <Facts item={item} />
+              </span>
             </ItemRow>
           </li>
         ))}
@@ -209,12 +215,23 @@ export function ComingUpItems({ items }: { items: DayItem[] }) {
   );
 }
 
-export function ItemDetail({ item: { at, booking } }: { item: DayItem }) {
-  const { trip, snapshot } = useTrip();
+const Facts = ({ item }: { item: DayItem }) => (
+  <span className="block text-muted text-sm">
+    {itemFacts(item).map((fact, index) => (
+      <Fragment key={fact}>
+        {index > 0 && " · "}
+        <span className="whitespace-nowrap">{fact}</span>
+      </Fragment>
+    ))}
+  </span>
+);
+
+export function ItemDetail({ item }: { item: DayItem }) {
+  const { at, booking } = item;
+  const { trip } = useTrip();
   const now = useCurrentTime();
   const next = booking && nextBookingToday(trip, now);
   const leaveBy = next?.commitment.id === booking?.id ? next?.leaveBy : null;
-  const area = booking && snapshot.areas.find(({ id }) => id === booking.areaId)?.name;
   const hasStarted = at !== null && toMs(at) <= toMs(now);
   const soon =
     at === null
@@ -223,18 +240,20 @@ export function ItemDetail({ item: { at, booking } }: { item: DayItem }) {
         ? `Started ${formatDuration(minutesBetween(at, now))} ago`
         : howSoon(at, now);
   return (
-    <span className="block text-muted text-sm">
-      {soon}
-      {leaveBy && !hasStarted && (
-        <>
-          {", "}
-          <strong className="whitespace-nowrap font-semibold text-ink">
-            {toMs(leaveBy) <= toMs(now) ? "leave now" : `leave by ${formatParisTime(leaveBy)}`}
-          </strong>
-        </>
-      )}
-      {area && <span className="block">{area}</span>}
-    </span>
+    <>
+      <span className="block text-muted text-sm">
+        {soon}
+        {leaveBy && !hasStarted && (
+          <>
+            {", "}
+            <strong className="whitespace-nowrap font-semibold text-ink">
+              {toMs(leaveBy) <= toMs(now) ? "leave now" : `leave by ${formatParisTime(leaveBy)}`}
+            </strong>
+          </>
+        )}
+      </span>{" "}
+      <Facts item={item} />
+    </>
   );
 }
 
