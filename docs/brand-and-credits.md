@@ -26,7 +26,7 @@ promoted widely. Draw them ourselves, from looking at the building. Never trace 
 image generator, and leave out characters, logos, signs and lettering, such as the Mickey clock on
 the Disneyland Hotel. Use them only to show which hotel we mean, never as the app's icon or in its
 promotion. This does not extend to the castle or to anything inside the parks, apart from the
-restaurants, the home page scenes and the rides below.
+restaurants and the home page scenes below.
 
 **Drawings of the restaurants.** The owner decided on 30 December 2026 that the restaurants in the
 parks, Disney Village and the hotels should have small round badges drawn from their real buildings, beside their
@@ -41,13 +41,6 @@ places, about halfway between those and an invention, so this carries more risk 
 artwork. The same limits apply: drawn by us, never traced or generated, with no film characters, logos,
 signs or lettering. The pirates are children we made up. Never use the scenes as the app's icon or in its
 promotion, and revisit them with the hotels before the site is promoted widely.
-
-**Drawings of the rides.** The owner decided on 1 January 2027 that every ride should have a small round
-picture beside its name, drawn close to the real ride. This is the closest our artwork comes to the
-parks, so revisit it before the site is promoted widely. Draw them ourselves, from looking at photos of
-the ride. Never trace or keep a photo or use an image generator, and leave out characters, faces, logos,
-signs and lettering, so a ride whose cars are characters shows the ride without them. Use them only to
-show which ride we mean, never as the app's icon or in its promotion.
 
 **Menus.** The owner decided on 30 December 2026 to show what each restaurant serves and costs. Type
 in the dish and the price only, naming the dish in our own plain words. Never copy the menu's
