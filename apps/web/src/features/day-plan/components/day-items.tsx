@@ -203,13 +203,15 @@ export function ComingUpItems({ items }: { items: DayItem[] }) {
         <li key={item.id} className="border-line border-t">
           <ItemRow item={item} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
             <ItemTime at={item.at} className="w-[3.75rem] font-bold text-xl" />
-            <span className="min-w-0 flex-1 basis-[7rem]">
-              <span className="wrap-anywhere block font-semibold leading-snug first-letter:uppercase">
-                {item.name}
-              </span>{" "}
-              <ItemDetail item={item} />
+            <span className="flex min-w-0 flex-1 basis-[10rem] flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="min-w-0 flex-1 basis-[7rem]">
+                <span className="wrap-anywhere block font-semibold leading-snug first-letter:uppercase">
+                  {item.name}
+                </span>{" "}
+                <ItemDetail item={item} />
+              </span>
+              <StateTag state={item.state} />
             </span>
-            <StateTag state={item.state} />
           </ItemRow>
         </li>
       ))}
