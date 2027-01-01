@@ -103,7 +103,7 @@ export function Notices() {
   return (
     <ToastRegion toaster={toaster} className="notices">
       {({ type, action, cancel }) => (
-        <Toast className="notice flex flex-wrap items-center gap-x-3 rounded-3xl border border-line bg-surface py-2 pr-2 pl-4 text-ink shadow-lg">
+        <Toast className="notice flex flex-wrap items-center gap-x-3 rounded-[31px] border border-line bg-surface py-2 pr-2 pl-4 text-ink shadow-lg">
           {type === "success" ? (
             <Check aria-hidden="true" size={22} className="shrink-0 text-accent" />
           ) : (
@@ -1114,7 +1114,7 @@ function SelectOption({ id, name, icon }: Option<string>) {
   return (
     <SelectItem
       value={id}
-      className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl px-3 outline-none data-highlighted:bg-paper data-selected:font-bold data-highlighted:outline-2 data-highlighted:outline-focus data-highlighted:-outline-offset-2"
+      className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-[15px] px-3 outline-none data-highlighted:bg-paper data-selected:font-bold data-highlighted:outline-2 data-highlighted:outline-focus data-highlighted:-outline-offset-2"
     >
       {icon && <SelectItemIcon className="shrink-0">{icon}</SelectItemIcon>}
       <span className="flex-1">{name}</span>

@@ -51,7 +51,7 @@ function SideMenu() {
               <PartLink
                 part={part}
                 isCurrent={current === part}
-                className="min-h-[56px] min-w-0 gap-3 rounded-[18px] px-4 py-2 hover:bg-paper"
+                className="min-h-[56px] min-w-0 gap-3 rounded-[17px] px-4 py-2 hover:bg-paper"
               >
                 <Icon aria-hidden="true" size={22} className="shrink-0" />
                 <span className="min-w-0">

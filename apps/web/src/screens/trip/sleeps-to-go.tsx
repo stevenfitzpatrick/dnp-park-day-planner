@@ -25,7 +25,7 @@ export function SleepsToGo() {
         {digits.map((digit, i) => (
           <span
             key={places[digits.length - 1 - i]}
-            className="grid h-[3.6rem] w-[2.5rem] place-items-center rounded-lg bg-paper font-bold text-[2.4rem] text-accent leading-none tabular-nums desk:h-[5.25rem] desk:w-[3.75rem] desk:text-[3.6rem]"
+            className="grid h-[3.6rem] w-[2.5rem] place-items-center rounded-[11px] bg-paper font-bold text-[2.4rem] text-accent leading-none tabular-nums desk:h-[5.25rem] desk:rounded-[7px] desk:w-[3.75rem] desk:text-[3.6rem]"
           >
             {digit}
           </span>
