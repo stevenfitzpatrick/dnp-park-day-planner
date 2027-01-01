@@ -1,4 +1,5 @@
 import { PLAN_VERSION, type Plan, planSchema } from "@planner/trip";
+import { planToSaveSchema } from "@planner/trip/plan-to-save";
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -18,7 +19,7 @@ const withoutAdultHeights = (plan: Plan): Plan => ({
 });
 
 const planFields = {
-  plan: planSchema.transform(withoutAdultHeights),
+  plan: planToSaveSchema.transform(withoutAdultHeights),
   planVersion: z.literal(PLAN_VERSION),
 };
 const newTripSchema = z.object({ id: z.uuid(), ...planFields });

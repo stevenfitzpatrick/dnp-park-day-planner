@@ -291,6 +291,58 @@ describe("saving a trip", () => {
 
   test("refuses a very large request", async () => {
     const owner = await server.signIn(OWNER);
+    const [adult] = plan.party;
+    const booking = {
+      id: "lunch",
+      title: "Lunch",
+      kind: "meal",
+      placeId: "cafe",
+      areaId: "fantasyland",
+      startsAt: "2030-06-03T11:00:00.000Z",
+      durationMinutes: 60,
+      arrivalBufferMinutes: 10,
+      partySize: null,
+    };
+
+    test.each([
+      ["dates 31 days long", { dates: { first: "2030-06-01", last: "2030-07-01" } }],
+      ["dates that end before they start", { dates: { first: "2030-06-03", last: "2030-06-02" } }],
+      ["21 people", { party: Array.from({ length: 21 }, (_, i) => ({ ...adult, id: `${i}` })) }],
+      [
+        "201 bookings",
+        { bookings: Array.from({ length: 201 }, (_, i) => ({ ...booking, id: `${i}` })) },
+      ],
+      ["a booking longer than a day", { bookings: [{ ...booking, durationMinutes: 1441 }] }],
+      ["a very long title", { bookings: [{ ...booking, title: "x".repeat(201) }] }],
+    ])("refuses a plan with %s, new or changed", async (_, change) => {
+      const owner = await ownerWithTrip();
+      const body = { plan: { ...plan, ...change }, planVersion: PLAN_VERSION };
+      const created = owner("POST", "/api/trips", { id: OTHER_TRIP, ...body });
+      expect(await statusOf(created)).toBe(400);
+      const changed = owner("PUT", `/api/trips/${TRIP}`, { ...body, baseRevision: 1 });
+      expect(await statusOf(changed)).toBe(400);
+    });
+
+    test("accepts the biggest trip the app can make", async () => {
+      const owner = await server.signIn(OWNER);
+      const biggest = {
+        ...plan,
+        dates: { first: "2030-06-01", last: "2030-06-30" },
+        party: Array.from({ length: 20 }, (_, i) => ({ ...adult, id: `${i}` })),
+        bookings: [{ ...booking, title: "x".repeat(60), durationMinutes: 300, partySize: 20 }],
+      };
+      const body = { ...newTrip(), plan: biggest };
+      expect(await statusOf(owner("POST", "/api/trips", body))).toBe(201);
+    });
+
+    test("still opens a trip saved before there were limits", async () => {
+      const owner = await ownerWithTrip();
+      const long = { ...plan, dates: { first: "2030-06-01", last: "2030-08-01" } };
+      await server.db.update(trip).set({ plan: long });
+      const { trips } = await (await owner("GET", "/api/trips")).json();
+      expect(trips).toMatchObject([{ plan: { dates: long.dates } }]);
+    });
+
     const body = { ...newTrip(), padding: "x".repeat(200_000) };
     expect(await statusOf(owner("POST", "/api/trips", body))).toBe(413);
   });
