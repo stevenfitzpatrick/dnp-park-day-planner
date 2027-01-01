@@ -1,9 +1,9 @@
-import { asc, eq, isNull } from "drizzle-orm";
+import { asc, eq, inArray, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { emailSchema } from "../config.ts";
 import type { Database } from "../db/database.ts";
-import { appInvite, tripShare, user } from "../db/schema.ts";
+import { appInvite, trip, tripShare, user } from "../db/schema.ts";
 import { type AppEnv, readBody, readId, refuse } from "../http.ts";
 
 const inviteSchema = z.object({ email: emailSchema });
@@ -44,6 +44,12 @@ export const inviteRoutes = (db: Database) =>
         .set({ removedAt: new Date() })
         .where(eq(appInvite.id, id))
         .returning({ email: appInvite.email });
-      if (removed) await db.delete(tripShare).where(eq(tripShare.email, removed.email));
+      if (!removed) return c.body(null, 204);
+      const removedPerson = db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.email, removed.email));
+      await db.delete(trip).where(inArray(trip.ownerId, removedPerson));
+      await db.delete(tripShare).where(eq(tripShare.email, removed.email));
       return c.body(null, 204);
     });

@@ -486,7 +486,7 @@ describe("other families", () => {
     expect(await statusOf(friend("POST", "/api/invites", { email: RELATIVE }))).toBe(403);
   });
 
-  test("lose all access when removed, but their trip stays for the people on it", async () => {
+  test("lose all access when removed, and the trips they created are deleted", async () => {
     const { owner, friend } = await invitedFriend();
     await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
     await friend("POST", "/api/trips", newTrip(OTHER_TRIP));
@@ -499,9 +499,8 @@ describe("other families", () => {
     expect(await refused.json()).toEqual({ error: "access-removed" });
     const again = await server.returnFromGoogle({ email: FRIEND });
     expect(again.headers.get("location")).toContain("error=not_invited");
-    const relative = await server.signIn(RELATIVE);
-    await acceptAll(relative);
-    expect((await (await relative("GET", "/api/trips")).json()).trips).toHaveLength(1);
+    expect((await server.db.select().from(trip)).map(({ id }) => id)).toEqual([TRIP]);
+    expect(await server.db.select().from(tripShare)).toEqual([]);
   });
 });
 
