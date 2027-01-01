@@ -36,10 +36,11 @@ export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }
   const today = useToday();
   const { done, ahead } = useDayPlan(today);
   if (!useTripFor(today)) return null;
-  const others = ahead.filter(({ id }) => id !== shownAboveId);
+  const nextStop = ahead.find(({ id }) => id === shownAboveId);
+  const others = ahead.filter((item) => item !== nextStop);
   const chosen = others.findLast(({ at }) => at === null);
   const timed = others.find(({ at }) => at !== null);
-  const upNext = [chosen, timed].flatMap((item) => item ?? []);
+  const upNext = [nextStop, chosen, timed].flatMap((item) => item ?? []);
   return (
     <Section
       title="Your day"
@@ -71,7 +72,7 @@ export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }
                     {formatParisTime(item.at)}
                   </time>
                 )}
-                {item.at === null && item.entry && (
+                {item.at === null && item.entry && item !== nextStop && (
                   <Button onClick={() => markDone(item.entry)}>
                     <Check aria-hidden="true" size={20} />
                     <span>

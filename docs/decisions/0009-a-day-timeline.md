@@ -25,6 +25,8 @@ like [favourites](0007-personal-favourites.md), but always show inside a trip.
 - **The planner reads it.** Rides done today are only suggested again once nothing else is left, a meal eaten counts as lunch or
   dinner, and a plan with a time is something to be on time for. "Let's go" on the
   What's next card adds the suggestion as a plan, and it isn't suggested again while it is planned.
+- **Now lists the next stop twice,** in the top card and first in Your day, so Your day never looks
+  empty while something is planned.
 - **"Going again"** ticks the ride off and makes the same ride the next stop.
 - **"Other ideas" keeps the plan.** It only stops being the next stop. Which entry is the next stop, and
   which bookings were ticked off early, are kept for that day on the device, not in the account.
