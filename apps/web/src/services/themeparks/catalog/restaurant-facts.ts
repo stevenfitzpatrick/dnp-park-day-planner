@@ -1,8 +1,8 @@
+import { PARKS } from "@planner/planning-engine";
 import { type RestaurantType, restaurantsByLand } from "./restaurant-list.ts";
 import { parkByFeedId } from "./ride-feed.ts";
 
-const ELSEWHERE = "Elsewhere in Disneyland Park";
-const DISNEYLAND_PARK = "disneyland-park";
+const ELSEWHERE = `Elsewhere in ${PARKS.disneyland.name}`;
 const DUPLICATE_OF_PLAZA_GARDENS = "e7e211f7-c1c5-466b-934a-d9891ba6547e";
 
 export const restaurantTypes: { type: RestaurantType; name: string }[] = [
@@ -40,5 +40,5 @@ export function restaurantFacts(
   const listed = byFeedId.get(id);
   return listed
     ? { land: listed.land, type: listed.type }
-    : { land: park.id === DISNEYLAND_PARK ? ELSEWHERE : park.name, type: "other" };
+    : { land: park.id === PARKS.disneyland.id ? ELSEWHERE : park.name, type: "other" };
 }

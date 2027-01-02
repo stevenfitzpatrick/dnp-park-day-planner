@@ -1,3 +1,4 @@
+import { PARKS } from "@planner/planning-engine";
 import { showFacts } from "@/features/entertainment/data/show-facts.ts";
 import {
   areaName,
@@ -59,7 +60,11 @@ const outsideTheParks = (name: string) =>
 
 /** The live feed's codes start with the park's number. */
 const parkOfShow = (code: string) =>
-  code.startsWith("P1") ? "disneyland-park" : code.startsWith("P2") ? "adventure-world" : undefined;
+  code.startsWith("P1")
+    ? PARKS.disneyland.id
+    : code.startsWith("P2")
+      ? PARKS.adventureWorld.id
+      : undefined;
 
 function whereIsEntry({ kind, placeId }: DayEntry): (string | null | undefined)[] {
   if (!placeId) return [];

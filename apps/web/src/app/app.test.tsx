@@ -274,7 +274,7 @@ describe("The rest of the day", () => {
     open("/today");
     expect(await within(card("Park times")).findByText("09:30 to 22:00")).toBeVisible();
     expect(card("Park times")).toHaveTextContent("Closes in 6 h");
-    expect(card("Park times")).toHaveTextContent("Disney Adventure WorldHours unknown");
+    expect(card("Park times")).toHaveTextContent("Adventure WorldHours unknown");
     expect(card("Show times")).toHaveTextContent("Later today 1 show");
     expect(card("Show times")).toHaveTextContent("Disneyland · Frontierland Theater");
     expect(card("Show times")).toHaveTextContent("Also at 18:30");
@@ -372,7 +372,7 @@ describe("The rest of the day", () => {
     const days = card("Your days");
     const showsButton = await within(days).findByRole("button", { name: "1 show on Mon 8 July" });
     expect(await within(days).findByText("Disneyland Park open 09:30 to 22:00")).toBeVisible();
-    expect(days).toHaveTextContent("Disney Adventure World hours not published yet");
+    expect(days).toHaveTextContent("Adventure World hours not published yet");
     expect(within(days).getAllByRole("button", { name: / on .* July$/ })).toEqual([showsButton]);
     await user.click(showsButton);
     const popUp = await screen.findByRole("dialog", { hidden: true });
@@ -410,11 +410,9 @@ describe("The rest of the day", () => {
     expect(asked.some((url) => url.endsWith("/children"))).toBe(false);
 
     await editTrip(user);
-    await choose(user, "Tue 6 August", "Disney Adventure World");
+    await choose(user, "Tue 6 August", "Adventure World");
     await pressDone(user);
-    expect(card("Your days")).toHaveTextContent(
-      "Disney Adventure WorldPark hours not published yet",
-    );
+    expect(card("Your days")).toHaveTextContent("Adventure WorldPark hours not published yet");
     vi.useRealTimers();
   });
 
@@ -916,13 +914,13 @@ describe("Adding a trip", { timeout: 15_000 }, () => {
     await step("Anything booked?");
     await press(user, "Table");
     await choose(user, "Restaurant", "Bistrot Chez Rémy");
-    expect(screen.getByText("In Worlds of Pixar, Disney Adventure World")).toBeVisible();
+    expect(screen.getByText("In Worlds of Pixar, Adventure World")).toBeVisible();
     for (const name of ["People", "Lasts about (min)", "Arrive early by (min)"])
       expect(screen.queryByRole("textbox", { name })).not.toBeInTheDocument();
     await pickTime(user, "Starts at", "18:30");
     await press(user, "Save booking");
     expect(await screen.findByText("Saved Bistrot Chez Rémy.")).toHaveFocus();
-    expect(screen.getByText(/18:30, Worlds of Pixar, Disney Adventure World, for 3/)).toBeVisible();
+    expect(screen.getByText(/18:30, Worlds of Pixar, Adventure World, for 3/)).toBeVisible();
     expect(loadTrip().plan.bookings).toMatchObject([
       {
         kind: "meal",
@@ -982,8 +980,8 @@ describe("Adding a trip", { timeout: 15_000 }, () => {
     expect(screen.queryByText(/breakfast|extra magic/i)).not.toBeInTheDocument();
     const main = within(screen.getByRole("main"));
     expect(main.getByText("Not decided yet")).toBeVisible();
-    await press(user, "Disney Adventure World");
-    expect(main.getByText("Disney Adventure World only")).toBeVisible();
+    await press(user, "Adventure World");
+    expect(main.getByText("Adventure World only")).toBeVisible();
     expect(loadTrip().plan).toMatchObject({
       dates: { first: day(3), last: day(3) },
       stay: { hotelId: "none", extraMagicTime: false, ticket: "one-park" },
@@ -1303,10 +1301,10 @@ describe("Rides", () => {
       "Slow RideDisneyland Park70 minHeight limit unknownClosing time unknown",
     ]);
     expect(rows(await cardNamed("Temporarily down"))).toEqual([
-      "Broken RideDisney Adventure WorldHeight limit unknownClosing time unknown",
+      "Broken RideAdventure WorldHeight limit unknownClosing time unknown",
     ]);
     expect(rows(await cardNamed("Closed"))).toEqual([
-      "Shut RideDisney Adventure WorldHeight limit unknownClosing time unknown",
+      "Shut RideAdventure WorldHeight limit unknownClosing time unknown",
     ]);
     await user.click(screen.getByRole("button", { name: "Adventure World" }));
     expect(card.queryByRole("listitem")).toBeNull();
@@ -1329,7 +1327,7 @@ describe("Rides", () => {
     ]);
     expect(await star("Dumbo")).toHaveAttribute("aria-pressed", "true");
     expect(rows(await cardNamed("Status unknown"))).toEqual([
-      "Crush's CoasterDisney Adventure WorldSingle riderPremier Access107 cm or tallerThrill rideParent swapClosing time unknown",
+      "Crush's CoasterAdventure WorldSingle riderPremier Access107 cm or tallerThrill rideParent swapClosing time unknown",
     ]);
   });
 
@@ -1347,7 +1345,7 @@ describe("Rides", () => {
     await user.click(card.getByRole("switch", { name: "Single rider (1)" }));
     expect(card.getByText("1 open ride matches.")).toBeVisible();
     expect(rows(card)).toEqual([
-      "RC RacerDisney Adventure World30 minSingle rider 10 min120 cm or tallerThrill rideParent swapClosing time unknown",
+      "RC RacerAdventure World30 minSingle rider 10 min120 cm or tallerThrill rideParent swapClosing time unknown",
     ]);
     expect(screen.queryByRole("heading", { name: "Closed" })).toBeNull();
     await user.click(card.getByRole("switch", { name: "No height limit (1)" }));
@@ -1510,7 +1508,7 @@ describe("Today", () => {
   it("lists both parks and says when restaurant hours cannot be read", async () => {
     open("/today");
     expect(screen.getByText("Disneyland Park")).toBeVisible();
-    expect(screen.getByText("Disney Adventure World")).toBeVisible();
+    expect(screen.getByText("Adventure World")).toBeVisible();
     const card = await restaurantsCard();
     expect(await card.findByText(/opening hours in the parks are not available/)).toBeVisible();
   });

@@ -50,7 +50,7 @@ const hours: ParkHours = {
   measuredAt: Date.parse(NOW),
   parks: [
     park("disneyland-park", "Disneyland Park"),
-    park("adventure-world", "Disney Adventure World", "14:00"),
+    park("adventure-world", "Adventure World", "14:00"),
   ],
 };
 const sky = (now: "rain" | "clear"): Weather => ({

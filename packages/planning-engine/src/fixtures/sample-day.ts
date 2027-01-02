@@ -1,4 +1,5 @@
 import type { Activity, Condition, Preferences, Snapshot, TravelLeg } from "../model.ts";
+import { PARKS } from "../parks.ts";
 import { walkMinutes } from "../travel.ts";
 import { at, referencePreferences, referenceSnapshot } from "./reference.ts";
 
@@ -50,28 +51,28 @@ const addedAreas = [
   {
     id: "world-premiere",
     name: "World Premiere",
-    parkId: "adventure-world",
+    parkId: PARKS.adventureWorld.id,
     near: "worlds-of-pixar",
     extra: 4,
   },
   {
     id: "avengers-campus",
     name: "Marvel Avengers Campus",
-    parkId: "adventure-world",
+    parkId: PARKS.adventureWorld.id,
     near: "worlds-of-pixar",
     extra: 5,
   },
   {
     id: "adventure-way",
     name: "Adventure Way",
-    parkId: "adventure-world",
+    parkId: PARKS.adventureWorld.id,
     near: "worlds-of-pixar",
     extra: 5,
   },
   {
     id: "world-of-frozen",
     name: "World of Frozen",
-    parkId: "adventure-world",
+    parkId: PARKS.adventureWorld.id,
     near: "worlds-of-pixar",
     extra: 9,
   },
@@ -86,10 +87,10 @@ const addedAreas = [
 
 const coreAreas = [
   ...referenceSnapshot.areas,
-  { id: "frontierland", name: "Frontierland", parkId: "disneyland-park" },
-  { id: "adventureland", name: "Adventureland", parkId: "disneyland-park" },
-  { id: "discoveryland", name: "Discoveryland", parkId: "disneyland-park" },
-  { id: "worlds-of-pixar", name: "Worlds of Pixar", parkId: "adventure-world" },
+  { id: "frontierland", name: "Frontierland", parkId: PARKS.disneyland.id },
+  { id: "adventureland", name: "Adventureland", parkId: PARKS.disneyland.id },
+  { id: "discoveryland", name: "Discoveryland", parkId: PARKS.disneyland.id },
+  { id: "worlds-of-pixar", name: "Worlds of Pixar", parkId: PARKS.adventureWorld.id },
 ];
 
 const coreTravel: TravelLeg[] = [
@@ -140,13 +141,13 @@ export const sampleSnapshot: Snapshot = {
   parks: [
     ...referenceSnapshot.parks,
     {
-      id: "adventure-world",
-      name: "Disney Adventure World",
+      id: PARKS.adventureWorld.id,
+      name: PARKS.adventureWorld.name,
       hours: { opensAt: at("09:30"), closesAt: at("21:00") },
       earlyAccessFrom: at("08:30"),
     },
   ],
-  ticketedParkIds: ["disneyland-park", "adventure-world"],
+  ticketedParkIds: [PARKS.disneyland.id, PARKS.adventureWorld.id],
   areas: [...coreAreas, ...addedAreas.map(({ id, name, parkId }) => ({ id, name, parkId }))],
   activities: [...referenceSnapshot.activities, ...extraActivities],
   conditions: { ...referenceSnapshot.conditions, ...extraConditions },
