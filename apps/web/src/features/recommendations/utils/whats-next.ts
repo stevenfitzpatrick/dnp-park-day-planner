@@ -4,6 +4,7 @@ import {
   type Commitment,
   explain,
   type Instant,
+  type noOwnPicks,
   type Preferences,
   parisDate,
   type Recommendation,
@@ -48,6 +49,8 @@ export type WhatsNextInput = {
   trip: Trip | null;
   /** The live feed's ride ids. */
   favouriteIds: string[];
+  /** What could be ridden today from the trip's wish list, under the live feed's ids. */
+  wishes: { rideId: string; isForToday: boolean }[];
   day: DaySoFar;
   passedOver: string[];
   showingId: string | null;
@@ -74,7 +77,7 @@ const wetSkies: ReadonlySet<Sky> = new Set([
   "thunder",
 ] satisfies Sky[]);
 
-const anyone: Omit<Preferences, "favouriteIds"> = {
+const anyone: Omit<Preferences, keyof typeof noOwnPicks> = {
   dislikedIds: [],
   excludedIds: [],
   maxWaitMinutes: 60,
@@ -250,11 +253,13 @@ function toSnapshot(input: WhatsNextInput, repeats: Repeats): Snapshot {
   };
 }
 
-function preferencesOf({ trip, favouriteIds }: WhatsNextInput): Preferences {
+function preferencesOf({ trip, favouriteIds, wishes }: WhatsNextInput): Preferences {
   const { excludedIds, dislikedIds, ...others } = trip?.plan.preferences ?? anyone;
   return {
     ...others,
     favouriteIds,
+    wishedIds: wishes.map(({ rideId }) => rideId),
+    wishedTodayIds: wishes.filter(({ isForToday }) => isForToday).map(({ rideId }) => rideId),
     excludedIds: toFeedIds(excludedIds),
     dislikedIds: toFeedIds(dislikedIds),
   };

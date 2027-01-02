@@ -4,12 +4,14 @@ import { useState } from "react";
 import { Button } from "@/shared/components/ui/button.tsx";
 import { TimeField } from "@/shared/components/ui/time-field.tsx";
 import { type DayEntry, myDay } from "../state/my-day.ts";
-import { markDone, removeFromDay } from "./day-adding.tsx";
+import { removeFromDay, useTickingOff } from "./day-adding.tsx";
 
 export function EntryEditor({ entry, onDone }: { entry: DayEntry; onDone: () => void }) {
   const savedTime = entry.at ? formatParisTime(entry.at) : "";
   const [time, setTime] = useState(savedTime);
   const [error, setError] = useState<string>();
+  const { markDone } = useTickingOff();
+  const needsTime = entry.kind === "ride" && entry.status === "planned";
   const finish = (change: Partial<DayEntry>) => {
     myDay.save({ ...entry, ...change });
     onDone();
@@ -17,6 +19,7 @@ export function EntryEditor({ entry, onDone }: { entry: DayEntry; onDone: () => 
   const saveTime = () => {
     const at = time ? parisTimeToInstantOrNull(entry.day, time) : null;
     if (time && !at) setError("The clocks change then. Pick another time.");
+    else if (!at && needsTime) setError("Pick a time, or remove it.");
     else finish({ at });
   };
   const finishIt = () => {

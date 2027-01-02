@@ -39,11 +39,20 @@ type Choice = {
   when: When;
 };
 
-export function QuickAddList({ day, onAdded }: { day: string; onAdded: () => void }) {
+export function QuickAddList({
+  day,
+  isIdea = false,
+  onAdded,
+}: {
+  day: string;
+  /** Rides are hoped for, even today, rather than just done. */
+  isIdea?: boolean;
+  onAdded: () => void;
+}) {
   const [query, setQuery] = useState("");
   const isToday = day === parisDate(useCurrentTime());
   const whenDone: When = isToday ? "now" : { someTimeOn: day };
-  const rides = useRideChoices(whenDone);
+  const rides = useRideChoices(isIdea ? { someTimeOn: day } : whenDone);
   const food = useFoodChoices(day);
   const shows = useShowChoices(day, isToday);
   const asksFirst = useAsksFirst();

@@ -7,6 +7,7 @@ import {
   type Instant,
   listDays,
   minutesBetween,
+  noOwnPicks,
   parisDate,
   parisTimeToInstant,
   parisTimeToInstantOrNull,
@@ -61,7 +62,12 @@ export const tripSchema = z.object({
 });
 export type Trip = z.infer<typeof tripSchema>;
 
-const { favouriteIds: _, ...planPreferences } = samplePreferences;
+const {
+  favouriteIds: _favourites,
+  wishedIds: _wished,
+  wishedTodayIds: _wishedToday,
+  ...planPreferences
+} = samplePreferences;
 
 export const sampleTrip: Trip = {
   version: 2,
@@ -217,7 +223,7 @@ export function toSnapshot(trip: Trip): Snapshot {
 export function nextBookingToday(trip: Trip, now: Instant): Recommendation["nextBooking"] {
   if (trip.stage !== "own") return null;
   const today = toSnapshot({ ...trip, day: parisDate(now), now });
-  return recommend(today, { ...trip.plan.preferences, favouriteIds: [] }).nextBooking;
+  return recommend(today, { ...trip.plan.preferences, ...noOwnPicks }).nextBooking;
 }
 
 export type TripAction =

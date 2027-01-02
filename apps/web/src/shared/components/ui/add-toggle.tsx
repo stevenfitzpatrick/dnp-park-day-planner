@@ -1,22 +1,25 @@
 import { Toggle, ToggleIcon } from "@ui-sdk/react/toggle";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, WandSparkles } from "lucide-react";
 
 export function AddToggle({
-  name,
+  label,
   pressed,
+  isWished = false,
   onPress,
   corner = false,
 }: {
   /** A small one that sits on the corner of a row's picture. */
   corner?: boolean;
-  name: string;
+  label: string;
   pressed: boolean;
+  /** Shows a wand until it is pressed. */
+  isWished?: boolean;
   /** False when the press only opened a question. */
   onPress: () => boolean;
 }) {
   return (
     <Toggle
-      aria-label={`Add ${name} to your day`}
+      aria-label={label}
       pressed={pressed}
       onPressedChange={(_, details) => {
         if (!onPress()) details.cancel();
@@ -26,7 +29,11 @@ export function AddToggle({
       <ToggleIcon
         className={`grid place-items-center rounded-full group-data-pressed:border-good group-data-pressed:bg-good group-data-pressed:text-surface ${corner ? "size-[24px] border border-field bg-surface group-hover:bg-paper" : "size-[32px] border-2 border-current"}`}
       >
-        <Plus size={corner ? 16 : 20} strokeWidth={2.4} className="group-data-pressed:hidden" />
+        {isWished ? (
+          <WandSparkles size={corner ? 14 : 18} className="text-accent group-data-pressed:hidden" />
+        ) : (
+          <Plus size={corner ? 16 : 20} strokeWidth={2.4} className="group-data-pressed:hidden" />
+        )}
         <Check
           size={corner ? 16 : 20}
           strokeWidth={3}

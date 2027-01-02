@@ -11,8 +11,7 @@ import {
   AddSuggested,
   type Asked,
   finishBooking,
-  goAgain,
-  markDone,
+  useTickingOff,
 } from "@/features/day-plan/components/day-adding.tsx";
 import { useDayPlan } from "@/features/day-plan/components/day-items.tsx";
 import { formatPrice } from "@/features/day-plan/utils/meal-cost.ts";
@@ -99,6 +98,7 @@ function InPlanTag({ stage }: { stage: keyof typeof tags }) {
 }
 
 function DoneButtons({ itemId, onDone }: { itemId: string; onDone: () => void }) {
+  const { markDone, goAgain } = useTickingOff();
   const item = useDayPlan(useToday()).ahead.find(({ id }) => id === itemId);
   if (!item) return null;
   const { entry, booking } = item;

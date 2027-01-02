@@ -9,6 +9,8 @@ import {
   send,
 } from "@/features/auth/state/account.ts";
 import { myDay } from "@/features/day-plan/state/my-day.ts";
+import { wishes } from "@/features/day-plan/state/wishes.ts";
+import { isOldRidePlan } from "@/features/day-plan/utils/old-ride-plans.ts";
 import { loadTrip, saveTrip } from "@/features/trips/utils/trip-storage.ts";
 import { TRIP_KEY } from "@/services/storage.ts";
 import { isSame } from "@/shared/utils/same.ts";
@@ -389,10 +391,14 @@ export function createTripStore() {
   };
 
   /** What someone saved for a day goes with the last trip that day belonged to. */
-  const forgetDaysOf = ({ plan: { dates } }: Trip) => {
+  const forgetSavesOf = (id: string, { plan: { dates } }: Trip) => {
+    wishes.forgetTrip(id);
     if (!dates) return;
-    for (const { id, day } of myDay.current().items)
-      if (day >= dates.first && day <= dates.last && !tripCovering(state, day)) myDay.remove(id);
+    for (const entry of myDay.current().items) {
+      const { day } = entry;
+      if (day >= dates.first && day <= dates.last && !tripCovering(state, day))
+        myDay.remove(entry.id);
+    }
   };
 
   const clearLocal = () => set({ local: newTrip, localId: crypto.randomUUID() });
@@ -478,11 +484,11 @@ export function createTripStore() {
     },
 
     /** Opens the trip a day belongs to, or a new one of just that day with the same people. */
-    openTripFor(day: string): { undoStart: (() => void) | null } {
+    openTripFor(day: string): { tripId: string; undoStart: (() => void) | null } {
       const covering = tripCovering(state, day);
       if (covering) {
         if (covering.id !== openTripId(state)) store.open(covering.id);
-        return { undoStart: null };
+        return { tripId: covering.id, undoStart: null };
       }
       const before = openTripId(state);
       const { party, preferences } = openTripIn(state).plan;
@@ -492,9 +498,12 @@ export function createTripStore() {
       if (canSaveToAccount()) addToLibrary([{ id, trip }], id);
       else openOnDevice(trip, id);
       return {
+        tripId: id,
         undoStart: () => {
           const started = everyTrip(state).find((listed) => listed.id === id);
-          const isInUse = myDay.current().items.some((entry) => entry.day === day);
+          const isInUse =
+            myDay.current().items.some((entry) => entry.day === day) ||
+            wishes.current().items.some(({ tripId }) => tripId === id);
           if (!started || isInUse || !isSame(started.trip.plan, plan)) return;
           if (started.role === "device") {
             store.open(id);
@@ -558,16 +567,16 @@ export function createTripStore() {
       const left = libraryIn(state)?.trips.find((saved) => saved.id === id);
       deleted.add(id);
       drop([id]);
-      if (left) forgetDaysOf(left.trip);
+      if (left) forgetSavesOf(id, left.trip);
       return true;
     },
 
     async deleteOpen(): Promise<boolean> {
       const open = openSaved(state);
       if (!open) {
-        const { local } = state;
+        const { local, localId } = state;
         clearLocal();
-        forgetDaysOf(local);
+        forgetSavesOf(localId, local);
         return true;
       }
       try {
@@ -578,10 +587,18 @@ export function createTripStore() {
       }
       deleted.add(open.id);
       drop([open.id]);
-      forgetDaysOf(open.trip);
+      forgetSavesOf(open.id, open.trip);
       return true;
     },
   };
-  store.openForToday(parisDate(new Date().toISOString()));
+  const today = parisDate(new Date().toISOString());
+  store.openForToday(today);
+  for (const entry of myDay.current().items) {
+    const tripId = tripCovering(state, entry.day)?.id;
+    if (!tripId || !isOldRidePlan(entry, today)) continue;
+    const { placeId: rideId, name, day } = entry;
+    if (!wishes.find(tripId, rideId)) wishes.save({ tripId, rideId, name, day });
+    myDay.remove(entry.id);
+  }
   return store;
 }

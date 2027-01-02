@@ -5,8 +5,11 @@ import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { useAddFromStardust } from "@/features/day-plan/components/day-adding.tsx";
+import { useWishList } from "@/features/day-plan/hooks/use-wish-list.ts";
 import { entryMadeBy, myDay, type When } from "@/features/day-plan/state/my-day.ts";
-import { useTrip } from "@/features/trips/state/trip-context.tsx";
+import { wishes } from "@/features/day-plan/state/wishes.ts";
+import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
+import { tripCovering } from "@/features/trips/state/trip-store.ts";
 import { CardButton } from "@/shared/components/ui/chat-controls.tsx";
 import { RoundIcon } from "@/shared/components/ui/round-icon.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
@@ -27,17 +30,21 @@ export function IdeaCard({ idea }: { idea: Idea }) {
   const thing = { kind, placeId, name };
   const when: When = startsAt ? { startsAt } : { someTimeOn: today };
   const entry = entryMadeBy(entries, thing, when, today);
-  const isPlanned = entry?.status === "planned";
+  const { state } = useTrips();
+  const hope = useWishList(tripCovering(state, today)).find(({ wish }) => wish.rideId === placeId);
+  const wish = kind === "ride" && hope?.day === today ? hope.wish : undefined;
+  const isPlanned = entry?.status === "planned" || wish !== undefined;
   const add = () => {
     flushSync(() => {
       undoAdding.current = addToDay(thing, when);
     });
     undoButton.current?.focus();
   };
-  const takeBack = (id: string) => {
+  const takeBack = () => {
     flushSync(() => {
       if (undoAdding.current) undoAdding.current();
-      else myDay.remove(id);
+      else if (wish) wishes.remove(wish);
+      else if (entry) myDay.remove(entry.id);
       undoAdding.current = null;
     });
     addButton.current?.focus();
@@ -57,7 +64,7 @@ export function IdeaCard({ idea }: { idea: Idea }) {
         <div className="flex items-center gap-1 rounded-full bg-good-soft py-1 pr-1 pl-3 text-good">
           <Check aria-hidden="true" size={20} className="shrink-0" />
           <p role="status" className="min-w-0 flex-1 pl-1 font-semibold leading-tight">
-            Added{entry.at && <span className="tabular-nums"> {formatParisTime(entry.at)}</span>}
+            Added{entry?.at && <span className="tabular-nums"> {formatParisTime(entry.at)}</span>}
           </p>
           <Link
             viewTransition
@@ -69,7 +76,7 @@ export function IdeaCard({ idea }: { idea: Idea }) {
           >
             See it
           </Link>
-          <CardButton ref={undoButton} look="outline" onPress={() => takeBack(entry.id)}>
+          <CardButton ref={undoButton} look="outline" onPress={takeBack}>
             Undo
           </CardButton>
         </div>

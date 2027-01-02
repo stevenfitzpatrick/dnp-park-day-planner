@@ -45,7 +45,7 @@ export function AddToDay({ day }: { day: string }) {
         ) : isPlanning ? (
           <div className="-mx-card flex h-[min(34rem,70dvh)] flex-col">
             <Suspense>
-              <QuickAddList day={day} onAdded={() => setOpen(false)} />
+              <QuickAddList isIdea day={day} onAdded={() => setOpen(false)} />
             </Suspense>
           </div>
         ) : (

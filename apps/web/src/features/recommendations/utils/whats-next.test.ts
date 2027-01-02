@@ -85,6 +85,7 @@ const ask = (change: Partial<WhatsNextInput> = {}) =>
     adultPriceOf: () => null,
     trip: null,
     favouriteIds: [],
+    wishes: [],
     day: { doneRideIds: [], plannedIds: [], ateAt: [], plans: [], lastRideId: null, chosen: null },
     passedOver: [],
     showingId: null,
@@ -114,6 +115,16 @@ describe("what's next from the live feeds", () => {
       headline: "Try Peter Pan's Flight",
       body: "The queue is usually about 55 minutes.",
     });
+  });
+
+  it("puts the wish list first, until its queue is much longer than usual", () => {
+    const wishes = [{ rideId: DUMBO, isForToday: false }];
+    expect(ask({ wishes })).toMatchObject({
+      headline: "Try Dumbo the Flying Elephant",
+      body: expect.stringContaining("It's on your wish list"),
+    });
+    const queues = known(ride(PETER_PAN, 20), ride(DUMBO, 60));
+    expect(headline({ wishes, queues })).toBe("Try Peter Pan's Flight");
   });
 
   it("leaves out closed parks, broken rides and the railway", () => {
