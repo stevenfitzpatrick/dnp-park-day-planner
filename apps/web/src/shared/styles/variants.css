@@ -3,15 +3,21 @@
 @custom-variant desk (@media (min-width: 48em) and (min-height: 30em));
 @custom-variant phone (@media not ((min-width: 48em) and (min-height: 30em)));
 
-/* Wide enough for the whole header to share one row, and for that row beside an open side panel. */
-@custom-variant one-row {
-  @media (min-width: 75em) and (min-height: 30em) {
-    :root:not(:has([data-side-panel])) & {
+/* Wide enough for the whole header to share one row, which a docked side panel shortens to fit. */
+@custom-variant one-row (@media (min-width: 75em) and (min-height: 30em));
+@custom-variant beside-panel {
+  @media (min-width: 75em) and (max-width: 99.9375em) and (min-height: 30em) {
+    :root:has([data-side-panel="column"]) & {
       @slot;
     }
   }
-  @media (min-width: 100em) and (min-height: 30em) {
-    @slot;
+}
+
+@custom-variant beside-panel-tight {
+  @media (min-width: 75em) and (max-width: 89.9375em) and (min-height: 30em) {
+    :root:has([data-side-panel="column"]) & {
+      @slot;
+    }
   }
 }
 
