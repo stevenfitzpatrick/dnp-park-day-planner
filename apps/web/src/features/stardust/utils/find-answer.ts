@@ -1,4 +1,5 @@
 import {
+  type Appetite,
   compareEvaluations,
   type Evaluation,
   formatParisTime,
@@ -179,6 +180,11 @@ const ideasFrom = (
   notes: [...(ideas.length === 0 ? [ifNone] : []), ...notesOn(result)],
 });
 
+const appetiteNotes: Record<Appetite, string> = {
+  hungry: "They said they are hungry",
+  "not-hungry": "They said they are not hungry right now",
+};
+
 function bestNow(input: WhatsNextInput): Answers["whatsNext"] {
   const next = whatsNext(input);
   const now = formatParisTime(input.now);
@@ -200,7 +206,10 @@ function bestNow(input: WhatsNextInput): Answers["whatsNext"] {
         ? "A child's height is missing. They can add it on the Trip page."
         : body,
     ideas: idea ? [idea] : [],
-    notes: notesOn(result),
+    notes: [
+      ...(input.appetite === null ? [] : [appetiteNotes[input.appetite]]),
+      ...notesOn(result),
+    ],
   };
 }
 

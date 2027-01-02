@@ -27,6 +27,15 @@ test("staying dry leaves only indoor rides", () => {
   );
 });
 
+test("what next says whether they are hungry, as they told the app", () => {
+  const question = { type: "tool-whatsNext", input: {} } as const;
+  const said = "They said they are not hungry right now";
+  expect(look(question, { appetite: "not-hungry" }).output).toMatchObject({
+    notes: expect.arrayContaining([said]),
+  });
+  expect(JSON.stringify(look(question).output)).not.toContain("hungry");
+});
+
 test("a gentler or shorter wish is the planner's to apply", () => {
   const gentle = { ...anyRide, gentleOnly: true, maxWaitMinutes: 15 };
   expect(names(look({ type: "tool-findRides", input: gentle }))).toEqual([

@@ -32,6 +32,7 @@ const suggesting = (decision: Decision) => {
     id: "suggested",
     dayItemId: null,
     passOverNext: [],
+    instead: null,
     headline: "",
     body: "",
     result: { ...recommend(referenceSnapshot, referencePreferences), decision },
