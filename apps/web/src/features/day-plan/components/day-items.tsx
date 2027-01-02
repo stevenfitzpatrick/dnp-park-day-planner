@@ -14,7 +14,7 @@ import {
   Ticket,
   Utensils,
 } from "lucide-react";
-import { Fragment, lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
+import { lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
 import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
 import { tripCovering } from "@/features/trips/state/trip-store.ts";
@@ -29,8 +29,8 @@ import { DoneFold } from "@/shared/components/ui/disclosure.tsx";
 import { useCurrentTime } from "@/shared/hooks/clock.ts";
 import { formatDuration } from "@/shared/utils/format.ts";
 import { type DayItem, type DayPlan, dayPlan } from "../utils/day-plan.ts";
-import { itemFacts } from "../utils/item-facts.ts";
 import { useNextStop } from "../utils/next-stop.ts";
+import { ItemFactsLines } from "./item-facts-lines.tsx";
 
 const EntryEditor = lazy(() =>
   import("./entry-editor.tsx").then(
@@ -131,7 +131,7 @@ export function DoneItems({
               <ItemTime at={item.at} className="w-[3.25rem] font-semibold" />
               <span className="min-w-0 flex-1">
                 <span className="wrap-anywhere block leading-snug">{item.name}</span>{" "}
-                <Facts item={item} />
+                <ItemFactsLines item={item} />
               </span>
             </ItemRow>
           </li>
@@ -204,17 +204,6 @@ export function ComingUpItems({ items }: { items: DayItem[] }) {
   );
 }
 
-const Facts = ({ item }: { item: DayItem }) => (
-  <span className="block text-muted text-sm">
-    {itemFacts(item).map((fact, index) => (
-      <Fragment key={fact}>
-        {index > 0 && " · "}
-        <span className="whitespace-nowrap">{fact}</span>
-      </Fragment>
-    ))}
-  </span>
-);
-
 export function ItemDetail({ item }: { item: DayItem }) {
   const { at, booking } = item;
   const { trip } = useTrip();
@@ -241,7 +230,7 @@ export function ItemDetail({ item }: { item: DayItem }) {
           </>
         )}
       </span>{" "}
-      <Facts item={item} />
+      <ItemFactsLines item={item} />
     </>
   );
 }

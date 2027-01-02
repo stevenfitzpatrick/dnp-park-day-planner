@@ -1,4 +1,4 @@
-import { formatParisTime, PARKS } from "@planner/planning-engine";
+import { formatParisTime } from "@planner/planning-engine";
 import type { ReactNode } from "react";
 import { InYourDay } from "@/features/day-plan/components/day-adding.tsx";
 import { parks } from "@/features/resort/components/day-cards.tsx";
@@ -80,18 +80,13 @@ function Name({ show }: { show: DayShow }) {
   );
 }
 
-const parkColours: ReadonlyMap<string, string> = new Map([
-  [PARKS.disneyland.id, "text-title"],
-  [PARKS.adventureWorld.id, "text-accent"],
-]);
-
 function Place({ show }: { show: DayShow }) {
   const id = parks.find(({ name }) => name === show.park)?.id ?? "";
   const ticket = parkTickets.get(id);
   const venue = showFacts(show.code)?.venue;
   return (
     <p className="text-muted text-sm">
-      <span className={`whitespace-nowrap font-bold ${parkColours.get(id) ?? ""}`}>
+      <span className={`whitespace-nowrap font-bold ${ticket?.colour ?? ""}`}>
         {ticket && (
           <ticket.icon
             aria-hidden="true"

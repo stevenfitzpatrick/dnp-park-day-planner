@@ -18,33 +18,54 @@ import { kindOf } from "@/services/themeparks/performances.ts";
 import type { DayEntry, Source } from "../state/my-day.ts";
 import type { DayItem } from "./day-plan.ts";
 
-const bookingTypes: Record<Booking["kind"], string> = {
+const bookingTypes = {
   meal: "Meal",
   "character-meal": "Character meal",
   show: "Show",
   fireworks: "Fireworks",
   "character-meet": "Meet a character",
   "premier-access": "Premier Access",
-};
+} as const satisfies Record<Booking["kind"], string>;
 
-const showTypes = { show: "Show", parade: "Parade", fireworks: "Fireworks" };
+const showTypes = { show: "Show", parade: "Parade", fireworks: "Fireworks" } as const;
 
-const sources: Record<Source, string> = {
+const sources = {
   suggestion: "Suggested",
   stardust: "Suggested by Stardust",
   manual: "Added by you",
+} as const satisfies Record<Source, string>;
+
+export type ItemType =
+  | (typeof bookingTypes)[Booking["kind"]]
+  | (typeof showTypes)[keyof typeof showTypes]
+  | "Ride"
+  | "Food";
+
+export type ItemSource = (typeof sources)[Source] | "Booked";
+
+export type ItemFacts = {
+  type: ItemType | null;
+  parkId: string | null;
+  place: string | null;
+  source: ItemSource | null;
 };
 
-function typeOf({ kind, placeId, name }: DayEntry): string | null {
+type Where = Pick<ItemFacts, "parkId" | "place">;
+
+const nowhere: Where = { parkId: null, place: null };
+
+function typeOf({ kind, placeId, name }: DayEntry): ItemType | null {
   if (kind === "show") return showTypes[kindOf(placeId ?? "", name)];
-  return { ride: "Ride", meal: "Food", other: null }[kind];
+  if (kind === "other") return null;
+  return kind === "ride" ? "Ride" : "Food";
 }
 
-const parkName = (id: string | undefined) => parkTickets.get(id ?? "")?.name;
-
-const inPark = (parkId: string | undefined, spot: string | null | undefined) => {
+const inPark = (parkId: string | undefined, spot: string | null | undefined): Where => {
   const isWholePark = spot === areaName(parkId ?? null);
-  return [parkName(parkId), isWholePark ? null : spot];
+  return {
+    parkId: parkId && parkTickets.has(parkId) ? parkId : null,
+    place: isWholePark ? null : (spot ?? null),
+  };
 };
 
 const inArea = (areaId: string, spot = areaName(areaId)) => inPark(parkIdOfArea(areaId), spot);
@@ -66,26 +87,34 @@ const parkOfShow = (code: string) =>
       ? PARKS.adventureWorld.id
       : undefined;
 
-function whereIsEntry({ kind, placeId }: DayEntry): (string | null | undefined)[] {
-  if (!placeId) return [];
+function whereIsEntry({ kind, placeId }: DayEntry): Where {
+  if (!placeId) return nowhere;
   if (kind === "ride") return inArea(ridePlaces.get(placeId)?.areaId ?? "");
   if (kind === "show") return inPark(parkOfShow(placeId), showFacts(placeId)?.venue);
   const land = landOfRestaurant(placeId);
-  return land ? inPark(parkIdOfLand(land), land) : [outsideTheParks(placeId)];
+  if (land) return inPark(parkIdOfLand(land), land);
+  return { parkId: null, place: outsideTheParks(placeId) ?? null };
 }
 
-const whereIsBooking = ({ title, placeId, areaId }: Booking) => {
+const whereIsBooking = ({ title, placeId, areaId }: Booking): Where => {
   const outside = outsideTheParks(title);
-  return outside ? [outside] : inArea(areaId, showFacts(placeId)?.venue);
+  return outside ? { parkId: null, place: outside } : inArea(areaId, showFacts(placeId)?.venue);
 };
 
 /**
- * What it is, where it is and how it got into the day. Anything unknown is left out, and a booking still to
+ * What it is, where it is and how it got into the day. Anything unknown is null, and a booking still to
  * come already has a "Booked" tag.
  */
-export function itemFacts({ entry, booking, state }: DayItem): string[] {
-  const facts = entry
-    ? [typeOf(entry), ...whereIsEntry(entry), entry.source && sources[entry.source]]
-    : [bookingTypes[booking.kind], ...whereIsBooking(booking), state === "done" && "Booked"];
-  return [...new Set(facts.filter((fact) => typeof fact === "string"))];
+export function itemFacts({ entry, booking, state }: DayItem): ItemFacts {
+  if (entry)
+    return {
+      type: typeOf(entry),
+      ...whereIsEntry(entry),
+      source: entry.source && sources[entry.source],
+    };
+  return {
+    type: bookingTypes[booking.kind],
+    ...whereIsBooking(booking),
+    source: state === "done" ? "Booked" : null,
+  };
 }
