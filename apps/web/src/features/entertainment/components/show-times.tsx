@@ -101,7 +101,7 @@ function Timetable({
   const open = wide || park || !first ? parts : [first];
   return (
     <div className="@container space-y-3">
-      <ParkFilter parks={parks} value={parkId} onChange={setParkId} stacks />
+      <ParkFilter parks={parks} value={parkId} onChange={setParkId} namesOnlyWhenNarrow />
       {first ? (
         <FoldingParts
           key={`${parkId} ${first.id}`}

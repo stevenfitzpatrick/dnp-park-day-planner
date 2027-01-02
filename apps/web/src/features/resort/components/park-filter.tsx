@@ -8,12 +8,12 @@ export function ParkFilter({
   parks,
   value,
   onChange,
-  stacks,
+  namesOnlyWhenNarrow,
 }: {
   parks: readonly { id: string; name: string }[];
   value: string;
   onChange: (id: string) => void;
-  stacks?: boolean;
+  namesOnlyWhenNarrow?: boolean;
 }) {
   return (
     <TicketChoice
@@ -27,7 +27,7 @@ export function ParkFilter({
       ]}
       value={value}
       onChange={onChange}
-      {...(stacks && { stacks })}
+      {...(namesOnlyWhenNarrow && { namesOnlyWhenNarrow })}
     />
   );
 }
