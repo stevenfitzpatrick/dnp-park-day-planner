@@ -5,15 +5,7 @@ import {
   parisDate,
   toMs,
 } from "@planner/planning-engine";
-import {
-  CalendarCheck,
-  Clock,
-  FerrisWheel,
-  type LucideIcon,
-  MapPin,
-  Ticket,
-  Utensils,
-} from "lucide-react";
+import { FerrisWheel, type LucideIcon, MapPin, Ticket, Utensils } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
 import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
@@ -195,7 +187,7 @@ export function ComingUpItems({ items }: { items: DayItem[] }) {
                 </span>{" "}
                 <ItemDetail item={item} />
               </span>
-              <StateTag state={item.state} />
+              {item.state === "booked" && <BookedTag />}
             </span>
           </ItemRow>
         </li>
@@ -235,24 +227,11 @@ export function ItemDetail({ item }: { item: DayItem }) {
   );
 }
 
-const stateTags = {
-  booked: { words: "Booked", icon: Ticket, colours: "border-transparent bg-sun text-on-sun" },
-  planned: { words: "Planned", icon: Clock, colours: "border-field text-accent" },
-  done: {
-    words: "Done",
-    icon: CalendarCheck,
-    colours: "border-transparent bg-good-soft text-good",
-  },
-};
-
-export function StateTag({ state }: { state: DayItem["state"] }) {
-  const { words, icon: Icon, colours } = stateTags[state];
+function BookedTag() {
   return (
-    <span
-      className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-semibold text-xs ${colours}`}
-    >
-      <Icon aria-hidden="true" size={13} />
-      {words}
+    <span className="flex shrink-0 items-center gap-1 rounded-full bg-sun px-2 py-0.5 font-semibold text-on-sun text-xs">
+      <Ticket aria-hidden="true" size={13} />
+      Booked
     </span>
   );
 }

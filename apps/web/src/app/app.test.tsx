@@ -538,7 +538,7 @@ describe("Your day", { timeout: 15_000 }, () => {
     tripOn("2030-07-05", "2030-07-06");
     save(DUMBO, { startsAt: "2030-07-06T10:00:00.000Z" });
     const user = open("/trip");
-    await user.click(await screen.findByRole("button", { name: /Dumbo .*Planned/ }));
+    await user.click(await screen.findByRole("button", { name: /Dumbo Ride/ }));
     expect(await screen.findByRole("button", { name: "Remove", hidden: true })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Done it", hidden: true })).toBeNull();
   });
@@ -573,7 +573,7 @@ describe("Your day", { timeout: 15_000 }, () => {
     expect(await screen.findByText("Added to Tue 9 July")).toBeVisible();
     expect((await card()).getByText("Nothing here yet")).toBeVisible();
     await user.click(screen.getByRole("link", { name: "Trip" }));
-    expect(await screen.findByRole("button", { name: /Annette's Diner .*Planned/ })).toBeVisible();
+    expect(await screen.findByRole("button", { name: /Annette's Diner Food/ })).toBeVisible();
   });
 
   it("hopes for a ride on a day of the trip, then ticks it off, and Undo brings it back", async () => {

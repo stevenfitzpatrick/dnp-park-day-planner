@@ -5,7 +5,6 @@ import {
   DoneItems,
   ItemRow,
   ItemTime,
-  StateTag,
   useDayPlan,
 } from "@/features/day-plan/components/day-items.tsx";
 import { HopingToRide } from "@/features/day-plan/components/hoping-to-ride.tsx";
@@ -150,13 +149,12 @@ function TripDay({ day, isInTrip, hopes }: { day: string; isInTrip: boolean; hop
 
 function PlannedRow({ item }: { item: DayItem }) {
   return (
-    <ItemRow item={item} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+    <ItemRow item={item} className="flex items-center gap-3 py-2.5">
       <ItemTime at={item.at} className="font-bold" />
-      <span className="min-w-0 flex-1 basis-[7rem]">
+      <span className="min-w-0 flex-1">
         <span className="wrap-anywhere block font-semibold leading-snug">{item.name}</span>{" "}
         <ItemFactsLines item={item} />
       </span>
-      <StateTag state={item.state} />
     </ItemRow>
   );
 }
