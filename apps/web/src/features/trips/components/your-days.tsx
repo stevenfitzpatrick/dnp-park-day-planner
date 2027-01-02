@@ -3,11 +3,13 @@ import { WandSparkles } from "lucide-react";
 import { useLocation } from "react-router";
 import {
   DoneItems,
-  ItemPicture,
   ItemRow,
+  ItemTime,
+  StateTag,
   useDayPlan,
 } from "@/features/day-plan/components/day-items.tsx";
 import { HopingToRide } from "@/features/day-plan/components/hoping-to-ride.tsx";
+import { ItemFactsLines } from "@/features/day-plan/components/item-facts-lines.tsx";
 import { useWishList } from "@/features/day-plan/hooks/use-wish-list.ts";
 import type { DayItem } from "@/features/day-plan/utils/day-plan.ts";
 import type { Hope } from "@/features/day-plan/utils/wish-list.ts";
@@ -65,17 +67,15 @@ function DayList() {
   );
 }
 
-const dayRow =
-  "relative pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden";
+const dayRow = "border-line border-t py-4 first:border-t-0 first:pt-0 last:pb-0";
+const dayMark =
+  "flex size-[52px] shrink-0 flex-col items-center justify-center rounded-full bg-accent text-on-accent leading-none";
 
 function AnyDay({ hopes }: { hopes: Hope[] }) {
   return (
     <li className={dayRow}>
-      <div className="relative flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="relative grid size-[44px] shrink-0 place-items-center rounded-full bg-accent text-on-accent"
-        >
+      <div className="flex items-center gap-4">
+        <span aria-hidden="true" className={dayMark}>
           <WandSparkles size={22} />
         </span>
         <div className="min-w-0 flex-1">
@@ -83,9 +83,7 @@ function AnyDay({ hopes }: { hopes: Hope[] }) {
           <p className="text-muted text-sm">Whenever the queue is short</p>
         </div>
       </div>
-      <div className="pl-[60px]">
-        <HopingToRide hopes={hopes} />
-      </div>
+      <HopingToRide hopes={hopes} />
     </li>
   );
 }
@@ -98,25 +96,16 @@ function TripDay({ day, isInTrip, hopes }: { day: string; isInTrip: boolean; hop
   const today = useToday();
   const ownDone = done.filter(({ entry }) => entry);
   const listed = [...done.filter(({ booking }) => booking), ...ahead];
-  const [, number] = formatDay(day).split(" ");
+  const [, number, month] = formatDay(day).split(" ");
   return (
     <li className={dayRow}>
-      <div className="relative flex gap-4">
-        <span
-          aria-hidden="true"
-          className="relative grid size-[44px] shrink-0 place-items-center rounded-full bg-accent font-bold text-lg text-on-accent"
-        >
-          {number}
+      <div className="relative flex items-center gap-4">
+        <span aria-hidden="true" className={dayMark}>
+          <span className="font-semibold text-xs">{month?.slice(0, 3)}</span>
+          <span className="font-bold text-xl">{number}</span>
         </span>
-        <div className="min-w-0 flex-1 pt-2">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold">{formatDay(day)}</h3>
-            {isInTrip && day >= today && (
-              <div className="-my-[10px] -mr-2 flex">
-                <AddToDay day={day} />
-              </div>
-            )}
-          </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="sr-only">{formatDay(day)}</h3>
           {isInTrip ? (
             <DayParkHours day={day} />
           ) : (
@@ -132,17 +121,22 @@ function TripDay({ day, isInTrip, hopes }: { day: string; isInTrip: boolean; hop
             <p className="text-muted text-sm">Nothing booked</p>
           )}
         </div>
+        {isInTrip && day >= today && (
+          <div className="-mr-2 flex">
+            <AddToDay day={day} />
+          </div>
+        )}
       </div>
-      <div className="pl-[60px]">
+      <div>
         {ownDone.length > 0 && (
-          <div className="pt-2 pb-1">
+          <div className="pt-3 pb-1">
             <DoneItems items={ownDone} isToday={isToday} startOpen={isToday} />
           </div>
         )}
         {listed.length > 0 && (
-          <ul className="pt-2">
+          <ul className="mt-2">
             {listed.map((item) => (
-              <li key={item.id} className="border-line border-t first:border-t-0">
+              <li key={item.id} className="border-line border-t">
                 {item.booking ? <BookingRow booking={item.booking} /> : <PlannedRow item={item} />}
               </li>
             ))}
@@ -156,13 +150,13 @@ function TripDay({ day, isInTrip, hopes }: { day: string; isInTrip: boolean; hop
 
 function PlannedRow({ item }: { item: DayItem }) {
   return (
-    <ItemRow item={item} className="flex items-center gap-4 py-2.5">
-      <ItemPicture item={item} size={40} />
-      <span className="min-w-0 flex-1">
-        <span className="wrap-anywhere block font-semibold">{item.name}</span>{" "}
-        <span className="block text-muted text-sm">Planned</span>
+    <ItemRow item={item} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
+      <ItemTime at={item.at} className="w-[3.25rem] font-bold" />
+      <span className="min-w-0 flex-1 basis-[7rem]">
+        <span className="wrap-anywhere block font-semibold leading-snug">{item.name}</span>{" "}
+        <ItemFactsLines item={item} />
       </span>
-      {item.at && <strong className="tabular-nums">{formatParisTime(item.at)}</strong>}
+      <StateTag state={item.state} />
     </ItemRow>
   );
 }

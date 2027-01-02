@@ -60,9 +60,12 @@ export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }
     >
       <div className="grid items-center gap-x-12 gap-y-3 desk:grid-cols-2">
         {upNext.length > 0 ? (
-          <ul className="space-y-2">
+          <ul>
             {upNext.map((item) => (
-              <li key={item.id} className="flex items-center gap-4 py-1">
+              <li
+                key={item.id}
+                className="flex items-center gap-4 border-line border-t py-2.5 first:border-t-0"
+              >
                 <ItemPicture item={item} size={40} />
                 <div className="min-w-0 flex-1">
                   <p className="wrap-anywhere font-semibold text-lg leading-snug first-letter:uppercase">
