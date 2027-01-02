@@ -4,11 +4,13 @@ import { useFavourites } from "../state/favourites.ts";
 import { ROOM_FOR_CLOSING_TIME } from "./ride-details.tsx";
 
 export const rideRow = {
-  row: "relative flex flex-wrap items-start justify-end gap-x-2 border-line border-t py-3.5 first:border-t-0",
-  name: "min-w-0 flex-1 basis-[6rem]",
+  row: "@container relative grid grid-cols-[52px_minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-start gap-x-4 border-line border-t py-3.5 first:border-t-0",
+  picture: "row-span-2",
+  name: "col-start-2 min-w-0",
   aside:
-    "flex max-w-full items-center justify-end gap-1 max-[379px]:max-w-[6.5rem] max-[379px]:flex-wrap",
-  details: "basis-full pt-1.5",
+    "col-start-3 row-span-2 row-start-1 max-[379px]:row-span-1 -ml-2 flex min-w-[76px] max-w-[6.5rem] flex-col items-center gap-1 text-center desk:max-w-none",
+  details: "col-start-2 min-w-0 pt-1.5 max-[379px]:col-span-3 max-[379px]:col-start-1",
+  add: "absolute top-[36px] left-[22px]",
 };
 
 const nameWidths = ["w-[9rem]", "w-[11rem]", "w-[7rem]", "w-[10rem]"];
@@ -59,6 +61,7 @@ function LoadingRows({ count }: { count: number }) {
         nameWidth: nameWidths[row % nameWidths.length] ?? "w-[9rem]",
       })).map(({ id, nameWidth }) => (
         <div key={id} className={rideRow.row}>
+          <span className={`skeleton-block size-[52px] rounded-full ${rideRow.picture}`} />
           <div className={rideRow.name}>
             <p>
               <Bar width={nameWidth} />
@@ -71,9 +74,6 @@ function LoadingRows({ count }: { count: number }) {
             <span className="skeleton-block h-[40px] w-[76px] rounded-xl" />
             <span className="grid size-[44px] place-items-center">
               <span className="skeleton-block size-[24px] rounded-full" />
-            </span>
-            <span className="grid size-[44px] place-items-center">
-              <span className="skeleton-block size-[32px] rounded-full" />
             </span>
           </div>
           <div className={`${rideRow.details} flex flex-wrap gap-x-4 gap-y-1 text-sm`}>

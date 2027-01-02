@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { InYourDay } from "@/features/day-plan/components/day-adding.tsx";
+import { RidePicture } from "@/features/rides/components/ride-art.tsx";
 import { RideDetails } from "@/features/rides/components/ride-details.tsx";
 import { rideRow } from "@/features/rides/components/ride-list-parts.tsx";
 import { SingleRiderWait } from "@/features/rides/components/wait.tsx";
@@ -31,8 +32,11 @@ export function RideRows({
             data-glide={ride.id}
             className={`${rideRow.row} ${ride.isFavourite ? "favourite-row" : ""}`}
           >
+            <span className={rideRow.picture}>
+              <RidePicture id={ride.id} />
+            </span>
             <div className={rideRow.name}>
-              <p className="font-semibold">{ride.name}</p>
+              <p className="font-semibold leading-snug">{ride.name}</p>
               <p className="text-muted text-sm">{parkName(ride.parkId)}</p>
             </div>
             <div className={rideRow.aside}>
@@ -45,13 +49,19 @@ export function RideRows({
                 onCelebrated={starring.onCelebrated}
                 onChange={(isFavourite) => starring.choose(ride.id, isFavourite)}
               />
-              {ride.status !== "refurbishment" && (
-                <InYourDay thing={{ kind: "ride", placeId: ride.id, name: ride.name }} when="now" />
-              )}
             </div>
             <div className={rideRow.details}>
               <RideDetails ride={ride} singleRiderBesideWait={singleRiderWait !== null} />
             </div>
+            {ride.status !== "refurbishment" && (
+              <span className={rideRow.add}>
+                <InYourDay
+                  thing={{ kind: "ride", placeId: ride.id, name: ride.name }}
+                  when="now"
+                  corner
+                />
+              </span>
+            )}
           </li>
         );
       })}
