@@ -324,6 +324,13 @@ describe("saving a trip", () => {
     expect(await statusOf(changed)).toBe(400);
   });
 
+  test("keeps one trip when the same new one arrives twice at once", async () => {
+    const owner = await server.signIn(OWNER);
+    const send = () => statusOf(owner("POST", "/api/trips", newTrip()));
+    const statuses = await Promise.all([send(), send()]);
+    expect(statuses.toSorted()).toEqual([200, 201]);
+  });
+
   test("accepts the biggest trip the app can make", async () => {
     const owner = await server.signIn(OWNER);
     const biggest = {
