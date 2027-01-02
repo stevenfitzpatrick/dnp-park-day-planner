@@ -22,21 +22,22 @@ export function ShowRow({
 }) {
   const about = showFacts(show.code)?.about;
   return (
-    <li className="grid grid-cols-[4.25rem_1fr_auto] items-start gap-x-2 gap-y-1.5 border-line border-t py-3 first:border-t-0 @min-[38rem]:grid-cols-[5.5rem_1.2fr_1fr_auto] @min-[38rem]:gap-x-3 @min-[38rem]:items-center">
-      <div className="tabular-nums">
+    <li className="grid grid-cols-[4.25rem_1fr] grid-rows-[auto_1fr] items-start gap-x-2 gap-y-1.5 border-line border-t py-3 first:border-t-0 @min-[38rem]:grid-cols-[5.5rem_1.2fr_1fr] @min-[38rem]:grid-rows-none @min-[38rem]:items-center @min-[38rem]:gap-x-3">
+      <div className="row-span-2 tabular-nums @min-[38rem]:row-span-1">
         <p className="font-bold text-xl leading-tight">{formatParisTime(show.next)}</p>
         {countdown}
+        <div className="-ml-2.5">
+          <InYourDay
+            thing={{ kind: "show", placeId: show.code, name: shortName(show.name) }}
+            when={{ startsAt: show.next }}
+            corner
+          />
+        </div>
       </div>
       <div className="min-w-0 space-y-0.5">
         <Name show={show} />
         {about && <p className="text-sm">{about}</p>}
         <Place show={show} />
-      </div>
-      <div className="@min-[38rem]:order-last">
-        <InYourDay
-          thing={{ kind: "show", placeId: show.code, name: shortName(show.name) }}
-          when={{ startsAt: show.next }}
-        />
       </div>
       <div className="@max-[38rem]:col-start-2">
         <LaterTimes show={show} onceWords={onceWords} />
