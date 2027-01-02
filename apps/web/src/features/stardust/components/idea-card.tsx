@@ -1,12 +1,13 @@
 import { formatParisTime } from "@planner/planning-engine";
 import type { Idea } from "@planner/stardust";
-import { Check, Drama, FerrisWheel, Plus, Utensils } from "lucide-react";
+import { Drama, FerrisWheel, Plus, Utensils } from "lucide-react";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { useAddFromStardust } from "@/features/day-plan/components/day-adding.tsx";
 import { entryMadeBy, myDay, type When } from "@/features/day-plan/state/my-day.ts";
 import { useTrip } from "@/features/trips/state/trip-context.tsx";
+import { AddedMark } from "@/shared/components/ui/added-mark.tsx";
 import { CardButton } from "@/shared/components/ui/chat-controls.tsx";
 import { RoundIcon } from "@/shared/components/ui/round-icon.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
@@ -55,7 +56,7 @@ export function IdeaCard({ idea }: { idea: Idea }) {
       </div>
       {isPlanned ? (
         <div className="flex items-center gap-1 rounded-full bg-good-soft py-1 pr-1 pl-3 text-good">
-          <Check aria-hidden="true" size={20} className="shrink-0" />
+          <AddedMark size={26} />
           <p role="status" className="min-w-0 flex-1 pl-1 font-semibold leading-tight">
             Added{entry.at && <span className="tabular-nums"> {formatParisTime(entry.at)}</span>}
           </p>

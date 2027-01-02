@@ -55,11 +55,7 @@ export function RideRows({
             </div>
             {ride.status !== "refurbishment" && (
               <span className={rideRow.add}>
-                <InYourDay
-                  thing={{ kind: "ride", placeId: ride.id, name: ride.name }}
-                  when="now"
-                  corner
-                />
+                <InYourDay thing={{ kind: "ride", placeId: ride.id, name: ride.name }} when="now" />
               </span>
             )}
           </li>

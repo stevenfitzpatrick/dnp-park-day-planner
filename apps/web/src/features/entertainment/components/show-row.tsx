@@ -30,7 +30,6 @@ export function ShowRow({
           <InYourDay
             thing={{ kind: "show", placeId: show.code, name: shortName(show.name) }}
             when={{ startsAt: show.next }}
-            corner
           />
         </div>
       </div>
