@@ -10,29 +10,33 @@ import { notify } from "@/shared/components/ui/notices.tsx";
 import type { BookingDraft } from "../state/booking-draft.tsx";
 import { useTrip } from "../state/trip-context.tsx";
 
+type Step = { name: "choosing" } | { name: "booking"; draft: BookingDraft } | { name: "idea" };
+
+const CHOOSING: Step = { name: "choosing" };
+
 export function AddToDay({ day }: { day: string }) {
   const { dispatch } = useTrip();
   const [isOpen, setOpen] = useState(false);
-  const [draft, setDraft] = useState<BookingDraft | null>(null);
-  const [isPlanning, setPlanning] = useState(false);
+  const [step, setStep] = useState(CHOOSING);
+  const book = (draft: BookingDraft | null) =>
+    setStep(draft ? { name: "booking", draft } : CHOOSING);
   const title = `Add to ${formatDay(day)}`;
   return (
     <>
       <WholeRowButton
         label={title}
         onPress={() => {
-          setDraft(null);
-          setPlanning(false);
+          setStep(CHOOSING);
           setOpen(true);
         }}
       >
         <Plus aria-hidden="true" size={22} />
       </WholeRowButton>
       <Panel title={title} open={isOpen} onOpenChange={setOpen}>
-        {draft ? (
+        {step.name === "booking" && (
           <BookingForm
-            draft={draft}
-            setDraft={setDraft}
+            draft={step.draft}
+            setDraft={book}
             takesFocus
             asksDay={false}
             onCancel={() => setOpen(false)}
@@ -42,18 +46,20 @@ export function AddToDay({ day }: { day: string }) {
               setOpen(false);
             }}
           />
-        ) : isPlanning ? (
+        )}
+        {step.name === "idea" && (
           <div className="-mx-card flex h-[min(34rem,70dvh)] flex-col">
             <Suspense>
-              <QuickAddList isIdea day={day} onAdded={() => setOpen(false)} />
+              <QuickAddList day={day} onAdded={() => setOpen(false)} />
             </Suspense>
           </div>
-        ) : (
+        )}
+        {step.name === "choosing" && (
           <div className="space-y-4">
-            <NewBookingChoice day={day} onChoose={setDraft} />
+            <NewBookingChoice day={day} onChoose={book} />
             <div>
               <p className="mb-2 font-medium">Not booked, just an idea</p>
-              <Button onClick={() => setPlanning(true)}>
+              <Button onClick={() => setStep({ name: "idea" })}>
                 <Plus aria-hidden="true" size={18} /> Ride, show or restaurant
               </Button>
             </div>

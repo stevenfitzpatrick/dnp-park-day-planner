@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vite
 import {
   account,
   dayEntry,
+  dayMark,
   favouriteRide,
   rateLimit,
   requestCount,
@@ -730,6 +731,35 @@ describe("a person's day", () => {
     expect(await statusOf(owner("PUT", `/api/day-entries/${id}`, ride))).toBe(204);
     await owner("DELETE", "/api/me");
     expect(await server.db.select().from(dayEntry)).toEqual([]);
+  });
+});
+
+describe("what someone said about their day", () => {
+  const day = "2030-01-05";
+  const path = `/api/day-marks/${day}`;
+  const mark = { day, kind: "next-stop", ref: "an-entry" };
+  const marksOf = async (person: Visitor) =>
+    (await (await person("GET", "/api/day-marks")).json()).marks;
+
+  test("is saved, changed and removed, and nobody else sees it", async () => {
+    const { owner, guest } = await tripSharedWith(RELATIVE);
+    expect(await statusOf(owner("PUT", path, mark))).toBe(204);
+    expect(await statusOf(owner("PUT", path, { ...mark, ref: "another" }))).toBe(204);
+    expect(await marksOf(owner)).toEqual([{ id: day, ...mark, ref: "another" }]);
+    expect(await marksOf(guest)).toEqual([]);
+    expect(await statusOf(guest("DELETE", path))).toBe(204);
+    expect(await marksOf(owner)).toHaveLength(1);
+    expect(await statusOf(owner("DELETE", path))).toBe(204);
+    expect(await marksOf(owner)).toEqual([]);
+  });
+
+  test("needs someone signed in and a well-formed mark, and goes with the account", async () => {
+    expect(await statusOf(server.visitor("GET", "/api/day-marks"))).toBe(401);
+    const owner = await server.signIn(OWNER);
+    expect(await statusOf(owner("PUT", path, { ...mark, kind: "maybe" }))).toBe(400);
+    expect(await statusOf(owner("PUT", path, mark))).toBe(204);
+    await owner("DELETE", "/api/me");
+    expect(await server.db.select().from(dayMark)).toEqual([]);
   });
 });
 

@@ -21,3 +21,22 @@ desktop, the whole screen on a phone. It answers by asking the same planner as "
 - **Langfuse records how, never what.** Without the words we can't read back a bad answer, so those have to
   be turned into a test question by hand.
 - **The chat is not saved.** It survives moving between pages, not a reload.
+
+## The states of an answer
+
+`apps/web/src/features/stardust/state/answer.ts` is the one place that decides which state an answer is
+in. The chat library already holds the facts, so the state is worked out from them and never stored a
+second time, where it could disagree.
+
+```mermaid
+stateDiagram-v2
+  [*] --> thinking: question sent
+  thinking --> writing: words arrive
+  writing --> answered: finished
+  thinking --> stopped: Stop
+  writing --> stopped: Stop
+  thinking --> failed: error
+  writing --> failed: error, cut off, or a number or ride the planner didn't give
+  stopped --> thinking: Try again
+  failed --> thinking: Try again
+```

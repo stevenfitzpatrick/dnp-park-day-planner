@@ -1,10 +1,11 @@
 import type { StardustMessage } from "@planner/stardust";
 import { MessageScroller } from "@shadcn/react/message-scroller";
 import { ArrowDown, Check, LoaderCircle, RotateCw, WifiOff } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { CardButton, QuickReply } from "@/shared/components/ui/chat-controls.tsx";
+import { type Answer, answerFrom, spokenStatus } from "../state/answer.ts";
 import type { Problem } from "../state/chat.ts";
-import { type Reply, readReply } from "../utils/read-reply.ts";
+import { readReply } from "../utils/read-reply.ts";
 import { IdeaCard } from "./idea-card.tsx";
 import { PlannerAnswer } from "./planner-answer.tsx";
 
@@ -23,10 +24,18 @@ export function Conversation({
   hasSignal: boolean;
 }) {
   const last = messages.at(-1);
-  const isWaitingForAnswer = last?.role === "user";
-  const read = (message: StardustMessage, index: number) =>
-    readReply(message, messages.slice(0, index));
-  const lastReply = last?.role === "assistant" ? read(last, messages.length - 1) : null;
+  const answerAt = (index: number): Answer => {
+    const message = messages[index];
+    const isLast = index === messages.length - 1;
+    const isReply = message?.role === "assistant";
+    return answerFrom({
+      reply: isReply ? readReply(message, messages.slice(0, index)) : null,
+      endedBy: message?.metadata?.endedBy,
+      isBusy: isBusy && isLast,
+      problem: isLast ? problem : null,
+    });
+  };
+  const latest = last ? answerAt(messages.length - 1) : null;
   return (
     <MessageScroller.Provider scrollPreviousItemPeek={0} scrollMargin={8}>
       <MessageScroller.Root className="relative flex min-h-0 flex-1 flex-col">
@@ -47,12 +56,9 @@ export function Conversation({
                   {message.role === "user" ? (
                     <Question message={message} />
                   ) : (
-                    <Answer
-                      reply={read(message, index)}
-                      endedBy={message.metadata?.endedBy}
-                      isBusy={isBusy && isLast}
+                    <AnswerView
+                      answer={answerAt(index)}
                       isLast={isLast}
-                      problem={isLast ? problem : null}
                       hasSignal={hasSignal}
                       {...actions}
                     />
@@ -60,9 +66,9 @@ export function Conversation({
                 </MessageScroller.Item>
               );
             })}
-            {isWaitingForAnswer && (isBusy || problem) && (
+            {last?.role === "user" && latest && (
               <MessageScroller.Item messageId="waiting" className="shrink-0">
-                {problem ? <WentWrong problem={problem} {...actions} /> : <Looking />}
+                <AnswerView answer={latest} isLast hasSignal={hasSignal} {...actions} />
               </MessageScroller.Item>
             )}
           </MessageScroller.Content>
@@ -75,11 +81,7 @@ export function Conversation({
         </MessageScroller.Button>
       </MessageScroller.Root>
       <p role="status" className="sr-only">
-        {isBusy
-          ? "Stardust is thinking"
-          : lastReply?.isSupported && !problem
-            ? `Stardust: ${lastReply.text}`
-            : ""}
+        {spokenStatus(latest, isBusy)}
       </p>
     </MessageScroller.Provider>
   );
@@ -99,29 +101,37 @@ const Looking = () => (
   </p>
 );
 
-const finished = new Set(["stop", "length"]);
+type Shown = Actions & { isLast: boolean; hasSignal: boolean };
 
-function Answer({
-  reply: { text, ideas, choices, lookedAt, isSupported },
-  endedBy,
-  isBusy,
+function AnswerView({ answer, ...shown }: Shown & { answer: Answer }): ReactElement {
+  const { isLast, onRetry } = shown;
+  switch (answer.state) {
+    case "thinking":
+    case "writing":
+    case "answered":
+      return <Said answer={answer} {...shown} />;
+    case "stopped":
+      return (
+        <div className="space-y-3">
+          {answer.reply && <Said answer={answer} {...shown} />}
+          <p className="text-muted text-sm">Stopped.</p>
+          {isLast && <TryAgain onPress={onRetry} />}
+        </div>
+      );
+    case "failed":
+      return <WentWrong problem={answer.problem} {...shown} canRetry={isLast} />;
+  }
+}
+
+function Said({
+  answer: { state, reply },
   isLast,
-  problem,
   hasSignal,
-  ...actions
-}: Actions & {
-  reply: Reply;
-  endedBy: string | undefined;
-  isBusy: boolean;
-  isLast: boolean;
-  problem: Problem | null;
-  hasSignal: boolean;
-}) {
-  const isStopped = !isBusy && !problem && endedBy === "started";
-  const isUnusable =
-    !isSupported || (!isBusy && !isStopped && (!text || !finished.has(endedBy ?? "")));
-  if (problem || isUnusable)
-    return <WentWrong problem={problem ?? "failed"} {...actions} canRetry={isLast} />;
+  onAsk,
+}: Shown & { answer: Exclude<Answer, { state: "failed" }> }) {
+  const isGoing = state === "thinking" || state === "writing";
+  if (!reply) return <Looking />;
+  const { text, ideas, choices, lookedAt } = reply;
   return (
     <div className="space-y-3">
       {text && lookedAt.length > 0 ? (
@@ -130,31 +140,25 @@ function Answer({
           {lookedAt.join(" · ")}
         </p>
       ) : (
-        isBusy && !text && <Looking />
+        state === "thinking" && <Looking />
       )}
       {text && (
         <p className="wrap-anywhere whitespace-pre-line text-pretty leading-relaxed">{text}</p>
       )}
-      {!isBusy && ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} />)}
-      {!isBusy && isLast && choices.length > 0 && (
+      {!isGoing && ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} />)}
+      {!isGoing && isLast && choices.length > 0 && (
         <div className="message-in flex flex-wrap gap-2">
           {choices.map((choice) => (
             <QuickReply
               key={choice}
               look="pill"
               disabled={!hasSignal}
-              onPress={() => actions.onAsk(choice)}
+              onPress={() => onAsk(choice)}
             >
               {choice}
             </QuickReply>
           ))}
         </div>
-      )}
-      {isStopped && (
-        <>
-          <p className="text-muted text-sm">Stopped.</p>
-          {isLast && <TryAgain onPress={actions.onRetry} />}
-        </>
       )}
     </div>
   );

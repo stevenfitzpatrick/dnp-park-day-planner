@@ -31,7 +31,9 @@ like [favourites](0007-personal-favourites.md), but always show inside a trip.
 - **"Going again"** ticks the ride off and makes the same ride the next stop.
 - **"Other ideas" keeps the plan.** It only stops being the next stop, except that a ride with no time goes
   back on the wish list. Which entry is the next stop, and
-  which bookings were ticked off early, are kept for that day on the device, not in the account.
+  which bookings were ticked off early, are kept for that day.
+  Since 2 January 2027 they are kept in the account too, so they follow someone who is signed in to
+  their other devices. Like the day itself, they are theirs alone, not shared with others on the trip.
 
 **Saving.** Signed out, entries stay in the browser. Signing in adds them to the account, one row
 each, and signing out takes them off the device. Changes made without signal are sent later.
