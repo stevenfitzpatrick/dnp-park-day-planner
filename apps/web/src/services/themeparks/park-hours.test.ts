@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { describeOpening, parseParkHours, resortState } from "./park-hours.ts";
+import {
+  describeOpening,
+  isBeforeTodaysOpening,
+  parseParkHours,
+  resortState,
+} from "./park-hours.ts";
 import { parseResort } from "./resort-live.ts";
 
 const DISNEYLAND = "dae968d5-630d-4719-8b06-3d107e944401";
@@ -140,5 +145,31 @@ describe("the next opening in words", () => {
     [null, "Next opening time unknown"],
   ])("%s is %s", (opensAt, words) => {
     expect(describeOpening(opensAt, night)).toBe(words);
+  });
+});
+
+describe("whether today's opening is still ahead", () => {
+  const hours = parseParkHours(
+    {
+      parks: [
+        { id: DISNEYLAND, schedule: day("2030-01-05") },
+        { id: ADVENTURE, schedule: day("2030-01-05", "10:00") },
+      ],
+    },
+    0,
+  );
+
+  it.each([
+    [at("00:10"), true],
+    [at("09:00"), true],
+    [at("09:30"), false],
+    [at("22:00"), false],
+    [at("08:00", "2030-01-06"), false],
+  ])("at %s is %s", (now, ahead) => {
+    expect(isBeforeTodaysOpening(hours, now)).toBe(ahead);
+  });
+
+  it("is not claimed when the hours are unknown", () => {
+    expect(isBeforeTodaysOpening({ status: "unknown" }, at("07:00"))).toBe(false);
   });
 });

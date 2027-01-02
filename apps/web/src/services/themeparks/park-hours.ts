@@ -119,6 +119,14 @@ export function resortState(hours: ParkHours, live: ResortLive, now: Instant): R
   return { status: "closed", mood, parks };
 }
 
+export function isBeforeTodaysOpening(hours: ParkHours, now: Instant): boolean {
+  if (hours.status !== "known") return false;
+  const openings = hours.parks
+    .flatMap(({ days }) => days)
+    .filter(({ opensAt }) => parisDate(opensAt) === parisDate(now));
+  return openings.length > 0 && openings.every(({ opensAt }) => toMs(now) < toMs(opensAt));
+}
+
 export function describeOpening(opensAt: Instant | null, now: Instant): string {
   if (opensAt === null) return "Next opening time unknown";
   const day = parisDate(opensAt);
