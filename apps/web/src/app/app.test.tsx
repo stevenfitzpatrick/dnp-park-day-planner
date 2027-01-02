@@ -356,13 +356,15 @@ describe("The rest of the day", () => {
       expect(card(name)).not.toHaveTextContent("Mon 8 July");
     await user.click(screen.getByRole("link", { name: "Trip" }));
     const days = card("Your day");
-    const showsButton = await within(days).findByRole("button", { name: "1 show on Mon 8 July" });
     expect(await within(days).findByText("Disneyland Park open 09:30 to 22:00")).toBeVisible();
     expect(days).toHaveTextContent("Adventure World hours not published yet");
-    expect(within(days).getAllByRole("button", { name: / on .* July$/ })).toEqual([showsButton]);
-    await user.click(showsButton);
+    await user.click(within(days).getByRole("button", { name: "Add to Mon 8 July" }));
     const popUp = await screen.findByRole("dialog", { hidden: true });
-    expect(popUp).toHaveTextContent("17:30Example Show");
+    await user.click(
+      within(popUp).getByRole("button", { name: "Ride, show or restaurant", hidden: true }),
+    );
+    await waitFor(() => expect(popUp).toHaveTextContent("Example Show"));
+    expect(popUp).toHaveTextContent("17:30");
     expect(popUp).not.toHaveTextContent("18:30");
     vi.useRealTimers();
   });

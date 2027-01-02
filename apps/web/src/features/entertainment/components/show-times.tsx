@@ -1,6 +1,6 @@
 import { formatParisTime, type Instant } from "@planner/planning-engine";
 import { Flag } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { parks } from "@/features/resort/components/day-cards.tsx";
 import { BOTH_PARKS, ParkFilter } from "@/features/resort/components/park-filter.tsx";
 import { useDay, useTodaysShows } from "@/features/resort/hooks/use-day.tsx";
@@ -8,7 +8,6 @@ import { type PartOfDay, partsOfDay, showsOnDay } from "@/services/themeparks/da
 import type { Performance } from "@/services/themeparks/performances.ts";
 import { FoldingParts } from "@/shared/components/ui/disclosure.tsx";
 import { Section } from "@/shared/components/ui/layout.tsx";
-import { showSchedules } from "../hooks/show-schedules.ts";
 import { shortName } from "../utils/short-name.ts";
 import { ShowRow } from "./show-row.tsx";
 import { Countdown } from "./show-time-labels.tsx";
@@ -20,11 +19,6 @@ export function ShowTimes({ wide = false }: { wide?: boolean }) {
       <TodaysShows wide={wide} />
     </Section>
   );
-}
-
-export function ShowTimesOn({ day }: { day: string }) {
-  const { now, today } = useDay();
-  return day === today ? <TodaysShows wide={false} /> : <FutureShows day={day} now={now} />;
 }
 
 function TodaysShows({ wide }: { wide: boolean }) {
@@ -40,28 +34,6 @@ function TodaysShows({ wide }: { wide: boolean }) {
   );
 }
 
-function FutureShows({ day, now }: { day: string; now: Instant }) {
-  const schedules = useSyncExternalStore(showSchedules.subscribe, showSchedules.current);
-  if (schedules.status === "checking") return <CheckingShows />;
-  if (schedules.status === "unknown")
-    return <p className="text-muted">Show times are not available right now.</p>;
-  const { performances, missingNames } = schedules;
-  return (
-    <>
-      <Timetable
-        performances={performances}
-        day={day}
-        now={now}
-        none="No show times published for this day yet. Look again nearer the day."
-        note="Planned times. More shows may be added, and times can change."
-      />
-      {missingNames.length > 0 && (
-        <p className="mt-2 text-muted text-sm">Could not check: {missingNames.join(", ")}.</p>
-      )}
-    </>
-  );
-}
-
 function CheckingShows({ wide = false }: { wide?: boolean }) {
   return (
     <p className={`${wide ? "min-h-[60rem]" : "min-h-[48rem]"} text-muted`}>Checking show times</p>
@@ -73,7 +45,6 @@ function Timetable({
   day,
   now,
   none,
-  note,
   isToday = false,
   wide = false,
 }: {
@@ -81,7 +52,6 @@ function Timetable({
   day: string;
   now: Instant;
   none: string;
-  note?: string;
   isToday?: boolean;
   wide?: boolean;
 }) {
@@ -136,7 +106,6 @@ function Timetable({
           {finished} finished earlier today.
         </p>
       )}
-      {note && <p className="text-muted text-sm">{note}</p>}
     </div>
   );
 }

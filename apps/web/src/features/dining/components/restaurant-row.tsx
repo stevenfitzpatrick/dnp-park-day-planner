@@ -49,11 +49,7 @@ export function RestaurantRow({
       </div>
       {when && (
         <span className="absolute top-1/2 left-[22px]">
-          <InYourDay
-            thing={{ kind: "meal", placeId: place.id, name: place.name }}
-            when={when}
-            corner
-          />
+          <InYourDay thing={{ kind: "meal", placeId: place.id, name: place.name }} when={when} />
         </span>
       )}
     </li>

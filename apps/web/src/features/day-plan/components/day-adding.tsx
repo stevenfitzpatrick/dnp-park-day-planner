@@ -239,14 +239,14 @@ export function useAsksFirst(): (thing: Addable) => boolean {
   return (thing) => asksDay || asksTime(thing);
 }
 
-type InYourDayProps = { thing: Addable; when: When; corner?: boolean };
+type InYourDayProps = { thing: Addable; when: When };
 
 export function InYourDay(props: InYourDayProps) {
   return props.thing.kind === "ride" ? <RideInYourDay {...props} /> : <ThingInYourDay {...props} />;
 }
 
 /** A ride could be one they just did or one they hope for, so a press asks which. */
-function RideInYourDay({ thing, when, corner = false }: InYourDayProps) {
+function RideInYourDay({ thing, when }: InYourDayProps) {
   const { entries } = useTrip();
   const today = useToday();
   const { state } = useTrips();
@@ -266,7 +266,6 @@ function RideInYourDay({ thing, when, corner = false }: InYourDayProps) {
         pressed={entry !== undefined}
         isWished={isWished}
         onPress={press}
-        corner={corner}
       />
       <RidePanel thing={thing} when={when} open={isAsking} onOpenChange={setAsking} />
     </>
@@ -293,7 +292,7 @@ export function RidePanel({
   );
 }
 
-function ThingInYourDay({ thing, when, corner = false }: InYourDayProps) {
+function ThingInYourDay({ thing, when }: InYourDayProps) {
   const { trip, entries } = useTrip();
   const today = useToday();
   const addToDay = useAddToDay();
@@ -319,7 +318,6 @@ function ThingInYourDay({ thing, when, corner = false }: InYourDayProps) {
         label={`Add ${thing.name} to your day`}
         pressed={entry !== undefined}
         onPress={press}
-        corner={corner}
       />
       {asksFirst && (
         <Panel title={thing.name} open={isAsking} onOpenChange={setAsking}>

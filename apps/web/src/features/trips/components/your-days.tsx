@@ -19,7 +19,7 @@ import { everyTrip, openTripId } from "../state/trip-store.ts";
 import { isDayTrip, noTimes, outsideTripWords } from "../utils/trip.ts";
 import { AddToDay } from "./add-to-day.tsx";
 import { BookingRow } from "./booking-row.tsx";
-import { DayParkHours, DayShowsAndRestaurants } from "./day-outlook.tsx";
+import { DayParkHours } from "./day-outlook.tsx";
 
 export function YourDays() {
   const isLinkedTo = useLocation().hash === "#bookings";
@@ -149,7 +149,6 @@ function TripDay({ day, isInTrip, hopes }: { day: string; isInTrip: boolean; hop
           </ul>
         )}
         {hopes.length > 0 && <HopingToRide hopes={hopes} />}
-        {isInTrip && <DayShowsAndRestaurants day={day} />}
       </div>
     </li>
   );
