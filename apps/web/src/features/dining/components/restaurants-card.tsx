@@ -18,7 +18,6 @@ import type { RestaurantType } from "@/services/themeparks/catalog/restaurant-li
 import {
   hotelsByType,
   type LandOnDay,
-  type RestaurantOnDay,
   type RestaurantState,
   type TypeOnDay,
   villageOnDay,
@@ -38,7 +37,7 @@ export function Restaurants() {
   );
 }
 
-export function RestaurantsOn({ day }: { day: string }) {
+function RestaurantsOn({ day }: { day: string }) {
   const { today } = useDay();
   const { hours, lands } = useRestaurantsOn(day);
   if (hours.status === "checking")
@@ -91,12 +90,6 @@ export function RestaurantsOn({ day }: { day: string }) {
     </div>
   );
 }
-
-const isDueToOpen = ({ state }: RestaurantOnDay) => "opensAt" in state || state.kind === "open";
-
-export const countWithHours = (lands: LandOnDay[]) =>
-  lands.flatMap(({ types }) => types.flatMap(({ restaurants }) => restaurants)).filter(isDueToOpen)
-    .length;
 
 const hotelPlaces = hotelsByType.reduce((total, { count }) => total + count, 0);
 const hotelSections = (day: string) =>

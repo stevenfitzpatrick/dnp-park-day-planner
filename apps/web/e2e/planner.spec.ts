@@ -607,9 +607,7 @@ test("each trip day gets its weather without moving the page", async ({ page }) 
   expect(await overflow(page)).toBe(0);
 });
 
-test("each trip day gets its park hours, then its shows and restaurants, without moving the page", async ({
-  page,
-}) => {
+test("each trip day gets its park hours without moving the page", async ({ page }) => {
   const { promise: mayAnswer, resolve: answerFeeds } = Promise.withResolvers<void>();
   await page.addInitScript(
     (trip) => localStorage.setItem("park-day-planner:trip", trip),
@@ -661,18 +659,18 @@ test("each trip day gets its park hours, then its shows and restaurants, without
   const before = await height();
   answerFeeds();
   await expect(days.getByText("Parks open 12:00 to 21:00")).toHaveCount(2);
-  await expect(days.getByRole("button", { name: "1 show on Sun 6 January" })).toBeVisible();
-  const restaurants = days.getByRole("button", { name: "1 restaurant on Mon 7 January" });
-  await expect(restaurants).toBeVisible();
+  const add = days.getByRole("button", { name: "Add to Mon 7 January" });
   expect(await height()).toBe(before);
 
-  await restaurants.click();
-  const popUp = page.getByRole("dialog", { name: "Restaurants" });
+  await add.click();
+  const popUp = page.getByRole("dialog", { name: "Add to Mon 7 January" });
+  await popUp.getByRole("button", { name: "Ride, show or restaurant" }).click();
+  await popUp.getByRole("combobox").fill("grill");
   await expect(popUp.getByText("Example Grill")).toBeVisible();
   await expectNoAccessibilityProblems(page);
-  await page.keyboard.press("Escape");
+  await popUp.getByRole("button", { name: "Close" }).click();
   await expect(popUp).toBeHidden();
-  await expect(restaurants).toBeFocused();
+  await expect(add).toBeFocused();
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
 });
