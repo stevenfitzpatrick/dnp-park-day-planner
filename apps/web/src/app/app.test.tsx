@@ -370,10 +370,14 @@ describe("The rest of the day", () => {
       expect(card(name)).not.toHaveTextContent("Mon 8 July");
     await user.click(screen.getByRole("link", { name: "Trip" }));
     const days = card("Your day");
-    const showsButton = await within(days).findByRole("button", { name: "1 show on Mon 8 July" });
+    const showsButton = await within(days).findByRole("button", {
+      name: "Add a show on Mon 8 July",
+    });
     expect(await within(days).findByText("Disneyland Park open 09:30 to 22:00")).toBeVisible();
     expect(days).toHaveTextContent("Disney Adventure World hours not published yet");
-    expect(within(days).getAllByRole("button", { name: / on .* July$/ })).toEqual([showsButton]);
+    expect(within(days).getAllByRole("button", { name: /^Add a (show|restaurant) on/ })).toEqual([
+      showsButton,
+    ]);
     await user.click(showsButton);
     const popUp = await screen.findByRole("dialog", { hidden: true });
     expect(popUp).toHaveTextContent("17:30Example Show");
@@ -751,8 +755,10 @@ describe("A saved trip", { timeout: 15_000 }, () => {
     expect(main.getByText("Example lunch")).toBeVisible();
     expect(main.getByText("Outside your trip dates")).toBeVisible();
     expect(
-      main.getAllByRole("button", { name: /^Add to/ }).map((button) => button.ariaLabel),
-    ).toEqual(["Add to Sat 9 March", "Add to Sun 10 March"]);
+      main
+        .getAllByRole("button", { name: /^Add a booking or ride/ })
+        .map((button) => button.textContent),
+    ).toEqual(["Add a booking or ride on Sat 9 March", "Add a booking or ride on Sun 10 March"]);
     expect(main.queryAllByRole("textbox")).toHaveLength(0);
     expect(main.queryAllByRole("switch")).toHaveLength(0);
 
@@ -776,8 +782,10 @@ describe("A saved trip", { timeout: 15_000 }, () => {
     saveTrip({ ...ownTrip, plan: { ...ownTrip.plan, dates } });
     open("/trip");
     expect(screen.getByRole("heading", { name: "Sat 9 March" })).toBeVisible();
-    const adds = screen.queryAllByRole("button", { name: /^Add to \w{3} \d/ });
-    expect(adds.map((button) => button.ariaLabel)).toEqual(days.map((day) => `Add to ${day}`));
+    const adds = screen.queryAllByRole("button", { name: /^Add a booking or ride/ });
+    expect(adds.map((button) => button.textContent)).toEqual(
+      days.map((day) => `Add a booking or ride on ${day}`),
+    );
   });
 
   it("keeps the dates open while they make no sense", async () => {
@@ -945,7 +953,9 @@ describe("Adding a trip", { timeout: 15_000 }, () => {
     await user.click(screen.getByRole("button", { name: /^Bistrot Chez Rémy .*Change$/ }));
     await press(user, "Remove Bistrot Chez Rémy");
     await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));
-    await user.click(screen.getAllByRole("button", { name: /^Add to \w{3} \d/ })[0] as HTMLElement);
+    await user.click(
+      screen.getAllByRole("button", { name: /^Add a booking or ride/ })[0] as HTMLElement,
+    );
     await press(user, "Character meet");
     await user.type(screen.getByLabelText("Character"), "Example character");
     await choose(user, "Where", "Fantasyland");
@@ -1774,7 +1784,9 @@ describe("Booking a table on the day", () => {
   };
   const offeredOn = async (day: string) => {
     const user = openTrip();
-    await user.click(await screen.findByRole("button", { name: `Add to ${formatDay(day)}` }));
+    await user.click(
+      await screen.findByRole("button", { name: `Add a booking or ride on ${formatDay(day)}` }),
+    );
     await user.click(await screen.findByRole("button", { name: "Table", hidden: true }));
     const names = await restaurantsOffered(user);
     cleanup();

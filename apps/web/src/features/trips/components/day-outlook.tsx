@@ -1,5 +1,5 @@
 import { daysBetween, formatDay, formatParisTime } from "@planner/planning-engine";
-import { Drama, type LucideIcon, UtensilsCrossed } from "lucide-react";
+import { Drama, type LucideIcon, Plus, UtensilsCrossed } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { countWithHours, RestaurantsOn } from "@/features/dining/components/restaurants-card.tsx";
 import { useRestaurantsOn } from "@/features/dining/hooks/use-restaurants-on.ts";
@@ -7,6 +7,7 @@ import { ShowTimesOn } from "@/features/entertainment/components/show-times.tsx"
 import { useShowsOn } from "@/features/entertainment/hooks/use-shows-on.ts";
 import { parks } from "@/features/resort/components/day-cards.tsx";
 import { hoursByPark, parkHoursFor } from "@/services/themeparks/day-times.ts";
+import { addButtonClass } from "@/shared/components/ui/button.tsx";
 import { PagedPanelLink } from "@/shared/components/ui/dialog.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { useTrip } from "../state/trip-context.tsx";
@@ -59,55 +60,47 @@ function HoursLine({ words, detail }: { words: string; detail: string | null }) 
   );
 }
 
-export function DayShowsAndRestaurants({ day }: { day: string }) {
+export function DayAddButtons({ day, children }: { day: string; children: ReactNode }) {
   const ahead = daysBetween(useToday(), day);
-  if (ahead < 0 || ahead > DAYS_AHEAD_IN_THE_FEED) return null;
-  return <PublishedTimes day={day} />;
+  return (
+    <div className="mt-2 -ml-2 flex flex-wrap items-center gap-x-2">
+      {ahead <= DAYS_AHEAD_IN_THE_FEED && <PublishedTimes day={day} />}
+      {children}
+    </div>
+  );
 }
 
 function PublishedTimes({ day }: { day: string }) {
   const shows = useShowsOn(day);
   const { hours, lands } = useRestaurantsOn(day);
-  const showCount = shows.upcoming.length;
-  const restaurantCount = countWithHours(lands ?? []);
-  const isChecking = shows.status === "checking" || hours.status === "checking";
+  const hasShows = shows.status === "checking" || shows.upcoming.length > 0;
+  const hasRestaurants = hours.status === "checking" || countWithHours(lands ?? []) > 0;
   const problems = [
     shows.status === "unknown" && "Show times unavailable",
     hours.status === "unknown" && "Restaurant hours unavailable",
   ].filter((problem) => problem !== false);
-  if (!isChecking && showCount + restaurantCount + problems.length === 0) return null;
   return (
-    <div className="mt-2 flex min-h-[44px] flex-wrap items-center gap-2">
-      {showCount > 0 && (
-        <TimesButton
-          day={day}
-          title="Show times"
-          icon={Drama}
-          words={`${showCount} ${showCount === 1 ? "show" : "shows"}`}
-        >
+    <>
+      {hasShows && (
+        <AddFromTimes day={day} title="Show times" icon={Drama} words="Add a show">
           <ShowTimesOn day={day} />
-        </TimesButton>
+        </AddFromTimes>
       )}
-      {restaurantCount > 0 && (
-        <TimesButton
-          day={day}
-          title="Restaurants"
-          icon={UtensilsCrossed}
-          words={`${restaurantCount} ${restaurantCount === 1 ? "restaurant" : "restaurants"}`}
-        >
+      {hasRestaurants && (
+        <AddFromTimes day={day} title="Restaurants" icon={UtensilsCrossed} words="Add a restaurant">
           <RestaurantsOn day={day} />
-        </TimesButton>
+        </AddFromTimes>
       )}
       {problems.map((problem) => (
-        <p key={problem} className="text-muted text-sm">
+        <p key={problem} className="px-2 text-muted text-sm">
           {problem}
         </p>
       ))}
-    </div>
+    </>
   );
 }
 
-function TimesButton({
+function AddFromTimes({
   day,
   title,
   icon: Icon,
@@ -131,13 +124,13 @@ function TimesButton({
       }
       trigger={
         <>
-          <Icon aria-hidden="true" size={18} className="shrink-0 max-[24rem]:hidden" />
+          <Plus aria-hidden="true" size={18} className="shrink-0" />
           <span>
             {words} <span className="sr-only">on {formatDay(day)}</span>
           </span>
         </>
       }
-      triggerClass="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-field px-3 font-semibold text-accent text-sm hover:bg-paper"
+      triggerClass={addButtonClass}
       pages={[{ id: "times", name: title, icon: Icon, content: children }]}
       keepsHeight
     />

@@ -631,8 +631,8 @@ test("each trip day gets its park hours, then its shows and restaurants, without
   const before = await height();
   answerFeeds();
   await expect(days.getByText("Parks open 12:00 to 21:00")).toHaveCount(2);
-  await expect(days.getByRole("button", { name: "1 show on Sun 6 January" })).toBeVisible();
-  const restaurants = days.getByRole("button", { name: "1 restaurant on Mon 7 January" });
+  await expect(days.getByRole("button", { name: "Add a show on Sun 6 January" })).toBeVisible();
+  const restaurants = days.getByRole("button", { name: "Add a restaurant on Mon 7 January" });
   await expect(restaurants).toBeVisible();
   expect(await height()).toBe(before);
 
@@ -676,7 +676,9 @@ test("tapping a date on the trip adds a booking to that day", async ({ page }) =
   await expect(popUp).toBeHidden();
   await expect(day.getByText("Bistrot Chez Rémy")).toHaveCount(1);
   await expect(day.getByText("18:30")).toBeVisible();
-  await expect(day.getByRole("button", { name: "Add to Mon 7 January" })).toBeFocused();
+  await expect(
+    day.getByRole("button", { name: "Add a booking or ride on Mon 7 January" }),
+  ).toBeFocused();
 });
 
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {

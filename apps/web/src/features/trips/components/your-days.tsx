@@ -1,4 +1,5 @@
 import { formatDay, formatParisTime, listDays, parisDate } from "@planner/planning-engine";
+import { useRef } from "react";
 import { useLocation } from "react-router";
 import {
   DoneItems,
@@ -7,14 +8,15 @@ import {
   useDayPlan,
 } from "@/features/day-plan/components/day-items.tsx";
 import type { DayItem } from "@/features/day-plan/utils/day-plan.ts";
+import { AddButton, TapArea } from "@/shared/components/ui/button.tsx";
 import { Badge } from "@/shared/components/ui/layout.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { focusOnMount } from "@/shared/utils/focus.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { isDayTrip, noTimes, outsideTripWords } from "../utils/trip.ts";
-import { AddToDay } from "./add-to-day.tsx";
+import { useAddToDaySheet } from "./add-to-day.tsx";
 import { BookingRow } from "./booking-row.tsx";
-import { DayParkHours, DayShowsAndRestaurants } from "./day-outlook.tsx";
+import { DayAddButtons, DayParkHours } from "./day-outlook.tsx";
 
 export function YourDays() {
   const isLinkedTo = useLocation().hash === "#bookings";
@@ -56,6 +58,9 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
   const { arrivesAt, leavesAt } = isDayTrip(trip.plan) ? noTimes : trip.plan;
   const { done, ahead, isToday } = useDayPlan(day);
   const today = useToday();
+  const adding = useAddToDaySheet(day);
+  const canAdd = isInTrip && day >= today;
+  const addButton = useRef<HTMLButtonElement>(null);
   const ownDone = done.filter(({ entry }) => entry);
   const listed = [...done.filter(({ booking }) => booking), ...ahead];
   const [, number] = formatDay(day).split(" ");
@@ -69,14 +74,7 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
           {number}
         </span>
         <div className="min-w-0 flex-1 pt-2">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold">{formatDay(day)}</h3>
-            {isInTrip && day >= today && (
-              <div className="-my-[10px] -mr-2 flex">
-                <AddToDay day={day} />
-              </div>
-            )}
-          </div>
+          <h3 className="font-bold">{formatDay(day)}</h3>
           {isInTrip ? (
             <DayParkHours day={day} />
           ) : (
@@ -90,6 +88,14 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
           )}
           {done.length + ahead.length === 0 && <p className="text-muted text-sm">Nothing booked</p>}
         </div>
+        {canAdd && (
+          <TapArea
+            onPress={() => {
+              addButton.current?.focus({ preventScroll: true });
+              adding.open();
+            }}
+          />
+        )}
       </div>
       <div className="pl-[60px]">
         {ownDone.length > 0 && (
@@ -106,8 +112,15 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
             ))}
           </ul>
         )}
-        {isInTrip && <DayShowsAndRestaurants day={day} />}
+        {canAdd && (
+          <DayAddButtons day={day}>
+            <AddButton ref={addButton} onPress={adding.open}>
+              Add a booking or ride <span className="sr-only">on {formatDay(day)}</span>
+            </AddButton>
+          </DayAddButtons>
+        )}
       </div>
+      {adding.sheet}
     </li>
   );
 }
