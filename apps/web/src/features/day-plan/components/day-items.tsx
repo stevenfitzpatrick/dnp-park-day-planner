@@ -8,7 +8,6 @@ import {
 import {
   CalendarCheck,
   Clock,
-  Drama,
   FerrisWheel,
   type LucideIcon,
   MapPin,
@@ -16,6 +15,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { Fragment, lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
+import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
 import { tripCovering } from "@/features/trips/state/trip-store.ts";
 import { nextBookingToday } from "@/features/trips/utils/trip.ts";
@@ -69,7 +69,7 @@ export function useDayPlan(day: string): DayPlan & { isToday: boolean } {
 const kindIcons: Record<DayItem["kind"], LucideIcon> = {
   ride: FerrisWheel,
   meal: Utensils,
-  show: Drama,
+  show: ShowIcon,
   other: MapPin,
 };
 
