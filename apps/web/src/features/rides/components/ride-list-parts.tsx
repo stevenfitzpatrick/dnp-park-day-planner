@@ -4,7 +4,7 @@ import { useFavourites } from "../state/favourites.ts";
 import { ROOM_FOR_CLOSING_TIME } from "./ride-details.tsx";
 
 export const rideRow = {
-  row: "relative grid grid-cols-[52px_minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-start gap-x-4 border-line border-t py-3.5 first:border-t-0",
+  row: "@container relative grid grid-cols-[52px_minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-start gap-x-4 border-line border-t py-3.5 first:border-t-0",
   picture: "row-span-2",
   name: "col-start-2 min-w-0",
   aside:

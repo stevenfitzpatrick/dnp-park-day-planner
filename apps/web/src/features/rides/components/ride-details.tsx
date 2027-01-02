@@ -28,7 +28,7 @@ import { hasParentSwap, hasPremierAccess, hasSingleRider } from "../utils/ride-f
 
 const kindLabels = { family: "Family friendly", thrill: "Thrill ride" };
 
-export const ROOM_FOR_CLOSING_TIME = "min-w-[min(13rem,100%)]";
+export const ROOM_FOR_CLOSING_TIME = "min-w-[min(13rem,100%)] @min-[18rem]:whitespace-nowrap";
 
 export function RideDetails({
   ride,
