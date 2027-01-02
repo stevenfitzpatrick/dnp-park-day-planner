@@ -25,9 +25,9 @@ export function Header({ still }: { still: boolean }) {
           <Brand compact />
         </div>
         <MainNav />
-        <div className="contents desk:flex desk:basis-full desk:flex-wrap desk:items-center desk:justify-end desk:gap-x-3 one-row:ml-auto one-row:basis-auto one-row:gap-x-2">
+        <div className="contents desk:flex desk:basis-full desk:flex-wrap desk:items-center desk:justify-end desk:gap-x-3 one-row:ml-auto one-row:basis-auto one-row:gap-x-2 beside-panel:gap-x-1">
           <ComingUp />
-          <div className="folding-row order-3 flex min-h-[44px] w-full items-center justify-between gap-3 desk:order-none desk:w-auto">
+          <div className="folding-row order-3 flex min-h-[44px] w-full items-center justify-between gap-3 desk:order-none desk:w-auto beside-panel:gap-2">
             <ParisTime />
             <LiveWeather />
           </div>
@@ -53,7 +53,7 @@ function ParisTime() {
         className="rounded-[3px] border border-white/80"
       />
       <span>
-        Paris time{" "}
+        <span className="beside-panel:sr-only">Paris time </span>
         <time dateTime={now} className="clock-face font-bold">
           {formatParisTime(now)}
         </time>

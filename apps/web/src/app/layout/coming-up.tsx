@@ -41,7 +41,7 @@ const rowOf = ({ kind, code, name, park, startsAt }: Performance, label: string,
 });
 
 const tagShape =
-  "inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-[11px]";
+  "inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-[11px] beside-panel:px-2";
 
 const emptyWords = {
   unknown: "Show times unknown",
@@ -78,7 +78,7 @@ export function ComingUp() {
             .join(". ");
 
   return (
-    <div className="order-4 flex w-full flex-wrap items-center gap-1.5 pt-1 text-sm desk:order-none desk:w-auto desk:gap-1 desk:pt-0">
+    <div className="order-4 flex w-full flex-wrap items-center gap-1.5 pt-1 text-sm desk:order-none desk:w-auto desk:gap-1 desk:pt-0 beside-panel-tight:hidden">
       {tags.map(({ kind, label, icon, startsAt }) => (
         <Tag
           key={kind}

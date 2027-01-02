@@ -11,11 +11,11 @@ export function LiveWeather() {
     <div className="grid min-w-0 justify-items-end text-sm *:[grid-area:1/1]">
       <span
         aria-hidden="true"
-        className="invisible hidden pl-[38px] whitespace-nowrap font-bold desk:block"
+        className="invisible hidden pl-[38px] whitespace-nowrap font-bold desk:block beside-panel:hidden"
       >
         {describeSky("partly-cloudy", true)}
       </span>
-      <div className="flex justify-end desk:w-0 desk:min-w-full">
+      <div className="flex justify-end desk:w-0 desk:min-w-full beside-panel:w-auto beside-panel:min-w-0">
         <Reading weather={weather} />
       </div>
     </div>
@@ -50,7 +50,7 @@ function Reading({ weather }: { weather: Weather }) {
           <span>
             <span className="sr-only">Live resort weather: </span>
             <strong className="block text-balance leading-tight">
-              {Math.round(temperatureC)}°C {words}
+              {Math.round(temperatureC)}°C <span className="beside-panel:sr-only">{words}</span>
             </strong>
           </span>
         </>

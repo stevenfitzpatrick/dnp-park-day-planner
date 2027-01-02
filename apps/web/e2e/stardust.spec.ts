@@ -54,10 +54,13 @@ test("a question is answered from the planner, and its card joins the day", {
   tag: "@both-sizes",
 }, async ({ page, browser }) => {
   await visit(page, browser);
+  const menuHeight = async () => (await page.getByRole("banner").boundingBox())?.height;
+  const before = await menuHeight();
   await openStardust(page);
   const panel = stardust(page);
   await expect(panel.getByRole("heading", { name: "Where shall the day go?" })).toBeVisible();
   await expectAccessible(page);
+  expect(await menuHeight()).toBe(before);
   await panel.getByRole("button", { name: "What if it rains?" }).click();
   await expect(panel.getByText(/^Peter Pan's Flight is your best bet/)).toBeVisible();
   await panel.getByRole("button", { name: "Add to day" }).click();
