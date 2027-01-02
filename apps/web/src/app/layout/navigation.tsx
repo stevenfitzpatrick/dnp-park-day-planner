@@ -1,7 +1,11 @@
-import { CalendarDays, Compass, FerrisWheel, Users } from "lucide-react";
-import { Fragment } from "react";
+import { CalendarDays, Compass, FerrisWheel, Plus, Users } from "lucide-react";
+import { Fragment, useState } from "react";
 import { NavLink, useLocation } from "react-router";
+import { useRememberedAccount } from "@/features/auth/state/account.ts";
+import { QuickAdd } from "@/features/day-plan/components/quick-add.tsx";
 import { OpenStardust } from "@/features/stardust/components/open-stardust.tsx";
+import { BrightButton } from "@/shared/components/ui/button.tsx";
+import { useToday } from "@/shared/hooks/clock.ts";
 import { openTabBar, useTabBarShrunk } from "../state/tab-bar.ts";
 
 export const tabs = [
@@ -11,11 +15,12 @@ export const tabs = [
   { to: "/trip", label: "Trip", icon: Users },
 ];
 
-const STARDUST_AFTER = "/today";
+const MAIN_BUTTON_AFTER = "/today";
 
 export function MainNav() {
   const shrunk = useTabBarShrunk();
   const { pathname } = useLocation();
+  const { account } = useRememberedAccount();
   return (
     <nav aria-label="Main" data-shrunk={shrunk} className="tab-bar">
       <ul className="flex flex-wrap">
@@ -41,14 +46,28 @@ export function MainNav() {
                 </span>
               </NavLink>
             </li>
-            {to === STARDUST_AFTER && (
-              <li className="stardust desk:hidden">
-                <OpenStardust place="tabBar" />
+            {to === MAIN_BUTTON_AFTER && (
+              <li className="main-button desk:hidden">
+                {account ? <OpenStardust place="tabBar" /> : <AddToDay />}
               </li>
             )}
           </Fragment>
         ))}
       </ul>
     </nav>
+  );
+}
+
+/** Stardust's place while nobody is signed in. */
+function AddToDay() {
+  const today = useToday();
+  const [isAdding, setAdding] = useState(false);
+  return (
+    <>
+      <BrightButton label="Add to your day" place="tabBar" onPress={() => setAdding(true)}>
+        <Plus aria-hidden="true" size={26} strokeWidth={2.4} />
+      </BrightButton>
+      <QuickAdd day={today} open={isAdding} onOpenChange={setAdding} />
+    </>
   );
 }

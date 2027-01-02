@@ -85,14 +85,15 @@ matters too.
 
 ## Stardust, the AI planner
 
-- Only people signed in can ask. Each has a limit of answers a day (`ANSWERS_PER_DAY`), and the
-  gateway key carries a monthly budget for everyone together.
+- Only people signed in see Stardust or can ask it. Each has a limit of answers a day
+  (`ANSWERS_PER_DAY`), and the gateway key carries a monthly budget for everyone together.
 - The model gets the chat and what its tools return, and nothing else. Tools run in the browser over the
   planner and never return names people typed, labels, ages, heights or trip dates. A booking is "your
   table", with its time. Keep it that way when adding a tool, and test it in `find-answer.test.ts`.
 - The server accepts only text questions and our own tools' results, and always uses its own instructions.
   Someone could forge a tool result, but only to mislead themselves.
-- What someone types goes to the model as they typed it. The About page says so.
+- What someone types goes to the model as they typed it. The owner chose, on 1 January
+  2027, not to have a privacy note while nobody else uses it. Add one before inviting other families.
 - No tool can change, share or delete anything. A card is added to the day only when someone taps it.
 - An answer with a number or a ride that the planner didn't give is replaced by the planner's own.
 - The chat is kept in memory only. Reloading or signing out forgets it, and we never store it.

@@ -11,10 +11,8 @@ Checked against Vercel's and Langfuse's own pages on 1 January 2027.
 1. In the Vercel dashboard open **AI Gateway** and add credits. Turn automatic top-up off, so the credits
    are a limit of their own.
 2. Open [**Virtual Models**](https://vercel.com/docs/ai-gateway/models-and-providers/virtual-models) and
-   choose **Create Virtual Model**. The slug must be `stardust`. Pick the model. Under **Provider
-   Only** choose Anthropic for a Claude model, because the About page names it. Change that page before
-   using another company's model. Under **Compliance**, restrict it to providers that don't train on what
-   is sent.
+   choose **Create Virtual Model**. The slug must be `stardust`. Pick the model. Under **Compliance**,
+   restrict it to providers that don't train on what is sent.
 3. Open [**API Keys**](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys) and choose
    **Create key**. Give it a monthly budget. Copy the key now, because it is shown only once.
 

@@ -3,6 +3,7 @@
 **Decision.** Stardust is a chat that opens from a button on every page: a column beside the page on a
 desktop, the whole screen on a phone. It answers by asking the same planner as "What's next".
 
+- **Only people signed in see it.** Anyone else has the + in its place on a phone.
 - **The tools run in the browser.** The live feeds, the trip and the day are already there, so the
   answer matches the screen behind it and trip details never need to travel. The cost is one more round
   trip for each lookup.

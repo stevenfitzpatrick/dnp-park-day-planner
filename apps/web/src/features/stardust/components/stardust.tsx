@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import { useRememberedAccount } from "@/features/auth/state/account.ts";
 import { DidNotLoadHere } from "@/shared/components/did-not-load-here.tsx";
 import { SidePanel } from "@/shared/components/ui/side-panel.tsx";
 import { useWideScreen } from "@/shared/hooks/use-wide-screen.ts";
@@ -30,8 +31,13 @@ function PanelDidNotLoad() {
   );
 }
 
-/** Nothing of the chat is downloaded until someone opens it for the first time. */
+/** Only for people signed in, and nothing of the chat is downloaded until they first open it. */
 export function Stardust() {
+  const { account } = useRememberedAccount();
+  return account && <StardustOf key={account.email} />;
+}
+
+function StardustOf() {
   const isOpen = useStardustOpen();
   const [wasOpened, setOpened] = useState(isOpen);
   if (isOpen && !wasOpened) setOpened(true);

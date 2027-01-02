@@ -115,7 +115,7 @@ export function BrightButton({
   onPress,
   children,
 }: {
-  id: string;
+  id?: string;
   label: string;
   place: keyof typeof brightButtonStyles;
   isHidden?: boolean;

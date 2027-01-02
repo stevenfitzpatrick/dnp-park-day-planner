@@ -2,8 +2,6 @@ import { useChat } from "@ai-sdk/react";
 import { LONGEST_QUESTION } from "@planner/stardust";
 import { Plus, SquarePen, WifiOff } from "lucide-react";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
-import { SignInWithGoogle } from "@/features/auth/components/account.tsx";
-import { useRememberedAccount } from "@/features/auth/state/account.ts";
 import { QuickAdd } from "@/features/day-plan/components/quick-add.tsx";
 import { IconButton } from "@/shared/components/ui/button.tsx";
 import { MessageBox, QuickReply } from "@/shared/components/ui/chat-controls.tsx";
@@ -29,11 +27,6 @@ const subscribeToSignal = (listener: () => void) => {
 };
 const useHasSignal = () => useSyncExternalStore(subscribeToSignal, () => navigator.onLine);
 
-export function StardustPanel() {
-  const { account } = useRememberedAccount();
-  return account ? <Chatting key={account.email} /> : <SignedOut />;
-}
-
 function Frame({ actions = null, children }: { actions?: ReactNode; children: ReactNode }) {
   const isWide = useWideScreen();
   return (
@@ -56,25 +49,6 @@ const Greeting = () => (
   </h3>
 );
 
-function SignedOut() {
-  return (
-    <Frame>
-      <div className="min-h-0 flex-1 overflow-y-auto px-card">
-        <div className="flex min-h-full flex-col justify-center gap-5 py-4">
-          <Greeting />
-          <p>Sign in to ask Stardust about your day. It’s only for people who have been invited.</p>
-          <SignInWithGoogle />
-        </div>
-      </div>
-      <Bottom>
-        <div className="flex items-center gap-1 text-muted">
-          <AddToDay /> Add to your day without signing in
-        </div>
-      </Bottom>
-    </Frame>
-  );
-}
-
 const Bottom = ({ children }: { children: ReactNode }) => (
   <div className="space-y-2 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
     {children}
@@ -95,7 +69,7 @@ function AddToDay() {
 }
 
 /** The chat lives as long as this does: from page to page, until a reload or signing out. */
-function Chatting() {
+export function StardustPanel() {
   const [ownChat] = useState(() => startChat());
   const chat = useChat({ chat: ownChat, throttle: 50 });
   const { messages, status, error, sendMessage, setMessages, addToolOutput, clearError } = chat;

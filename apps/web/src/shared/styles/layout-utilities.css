@@ -31,7 +31,7 @@
       flex: 1;
       min-width: max-content;
     }
-    & li.stardust {
+    & li.main-button {
       display: grid;
       flex: none;
       min-width: auto;
@@ -54,7 +54,7 @@
       & li {
         transition-property: flex-grow, opacity;
       }
-      & li:not(:has([aria-current="page"]), .stardust) {
+      & li:not(:has([aria-current="page"]), .main-button) {
         flex-grow: 0.0001;
         min-width: 0;
         overflow: clip;

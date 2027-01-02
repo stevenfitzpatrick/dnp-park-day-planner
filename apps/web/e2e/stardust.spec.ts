@@ -104,18 +104,12 @@ test("it asks back, and never shows a number the planner didn't give, or hides a
 
   await panel.getByRole("button", { name: "New chat" }).click();
   await expect(panel.getByRole("heading", { name: "Where shall the day go?" })).toBeVisible();
+  await panel.getByRole("button", { name: "Add to your day" }).click();
+  const adding = page.getByRole("dialog", { name: "What have you just done?" });
+  await expect(adding).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(adding).toBeHidden();
   await context.setOffline(true);
   await expect(panel.getByText(/No signal/)).toBeVisible();
   await expect(panel.getByRole("button", { name: "What if it rains?" })).toBeDisabled();
-});
-
-test("someone signed out can still add to their day", async ({ page }) => {
-  await page.route(/^https:/, (route) => route.abort());
-  await page.goto("/app");
-  await openStardust(page);
-  const panel = stardust(page);
-  await expect(panel.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
-  await expectAccessible(page);
-  await panel.getByRole("button", { name: "Add to your day" }).click();
-  await expect(page.getByRole("dialog", { name: "What have you just done?" })).toBeVisible();
 });
