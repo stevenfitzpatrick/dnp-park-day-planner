@@ -1,4 +1,10 @@
-import type { Activity, Condition, Preferences, Snapshot } from "../model.ts";
+import {
+  type Activity,
+  type Condition,
+  noOwnPicks,
+  type Preferences,
+  type Snapshot,
+} from "../model.ts";
 import { parisTimeToInstant } from "../time.ts";
 
 /** SYNTHETIC. The worked example from docs/product-brief.md. Not real waits, times or bookings. */
@@ -100,7 +106,7 @@ export const referenceSnapshot: Snapshot = {
 };
 
 export const referencePreferences: Preferences = {
-  favouriteIds: [],
+  ...noOwnPicks,
   dislikedIds: [],
   excludedIds: [],
   maxWaitMinutes: 30,
