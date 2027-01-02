@@ -5,7 +5,7 @@ import { type ListedTrip, tripCovering } from "@/features/trips/state/trip-store
 import { type Booking, daysStillAhead } from "@/features/trips/utils/trip.ts";
 import type { RestaurantState } from "@/services/themeparks/restaurants.ts";
 import { DidNotLoadHere } from "@/shared/components/did-not-load-here.tsx";
-import { AddToggle } from "@/shared/components/ui/add-toggle.tsx";
+import { AddChoices, AddToggle } from "@/shared/components/ui/add-toggle.tsx";
 import { Button } from "@/shared/components/ui/button.tsx";
 import { Panel } from "@/shared/components/ui/dialog.tsx";
 import { notifyWithUndo } from "@/shared/components/ui/notices.tsx";
@@ -245,27 +245,19 @@ export function InYourDay(props: InYourDayProps) {
   return props.thing.kind === "ride" ? <RideInYourDay {...props} /> : <ThingInYourDay {...props} />;
 }
 
-/** A ride could be one they just did or one they hope for, so a press asks which. */
+/** A ride can be ridden again and again, so its button never shows as added. */
 function RideInYourDay({ thing, when }: InYourDayProps) {
-  const { entries } = useTrip();
   const today = useToday();
   const { state } = useTrips();
   const hopes = useWishList(tripForWishes(state, today));
   const [isAsking, setAsking] = useState(false);
-  const entry = entryMadeBy(entries, thing, "now", today);
   const isWished = hopes.some(({ wish }) => wish.rideId === thing.placeId);
-  const press = () => {
-    if (entry) removeFromDay(entry);
-    else setAsking(true);
-    return entry !== undefined;
-  };
   return (
     <>
-      <AddToggle
+      <AddChoices
         label={isWished ? `Change ${thing.name} on your wish list` : `Add ${thing.name}`}
-        pressed={entry !== undefined}
         isWished={isWished}
-        onPress={press}
+        onPress={() => setAsking(true)}
       />
       <RidePanel thing={thing} when={when} open={isAsking} onOpenChange={setAsking} />
     </>
