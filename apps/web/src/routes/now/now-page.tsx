@@ -1,6 +1,6 @@
-import type { Stage } from "@planner/planning-engine";
+import type { Instant, Stage } from "@planner/planning-engine";
 import { Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactElement, useEffect, useRef, useState } from "react";
 import { Hero, PageBody } from "@/app/layout/hero.tsx";
 import { useTickingOff } from "@/features/day-plan/components/day-adding.tsx";
 import { YourDayInShort } from "@/features/day-plan/components/your-day.tsx";
@@ -16,6 +16,7 @@ import { useLiveQueues } from "@/features/rides/hooks/use-live-queues.ts";
 import { useTrip } from "@/features/trips/state/trip-context.tsx";
 import { openingDay } from "@/features/weather/utils/opening-weather.ts";
 import { UNKNOWN } from "@/services/live-store.ts";
+import type { ParkState } from "@/services/themeparks/park-hours.ts";
 import { Stack } from "@/shared/components/ui/layout.tsx";
 import { Countdown } from "./components/countdown.tsx";
 import { ExtraMagicCard, extraMagicWords } from "./components/extra-magic-card.tsx";
@@ -27,6 +28,7 @@ import {
   useResortState,
 } from "./components/park-mood.tsx";
 import { ParkVibes } from "./components/park-vibes.tsx";
+import { type NowCard, nowCard } from "./now-card.ts";
 
 const answerCard =
   "-mt-[52px] desk:-mt-[88px] relative grid gap-4 rounded-[28px] border border-transparent bg-surface p-card shadow-scene desk:gap-x-12 desk:lg:grid-cols-[1fr_25rem]";
@@ -37,27 +39,30 @@ const stageLabels: Record<Stage, string> = {
   "under-way": "Happening now",
 };
 
-const CLOSING_SOON = "closing-soon";
-
 export function NowScreen() {
   const { trip } = useTrip();
   const hasTrip = trip.stage === "own";
   const { state: resort, earlyEntry, now } = useResortState();
   const closed = resort.status === "closed" ? resort : null;
-  const asleep = closed?.mood === CLOSING_SOON ? null : closed;
-  const magicTime = asleep && trip.plan.stay.extraMagicTime !== false ? earlyEntry : null;
+  const { next, isChecking } = useWhatsNext(now);
+  const card = nowCard({
+    resort,
+    earlyEntry: trip.plan.stay.extraMagicTime !== false ? earlyEntry : null,
+    isChecking,
+    next,
+  });
+  const isAsleep = card.state === "asleep" || card.state === "early-entry";
+  const isFinding = card.state === "finding";
+  const magicTime = card.state === "early-entry" ? card.magicTime : null;
   const words = magicTime ? extraMagicWords(magicTime, now) : closed && moodWords[closed.mood];
   const MoodIcon = words?.icon;
-  const nextOpeningDay = asleep?.mood === "sleeping" ? openingDay(asleep.parks) : null;
   const notices = closed ? closed.parks : resort.status === "normal" ? resort.notices : [];
 
-  const { next, isChecking } = useWhatsNext(now);
-  const isFinding = !asleep && (resort.status === "checking" || isChecking);
   const { queues } = useLiveQueues();
-  const closures = useClosures(asleep ? UNKNOWN : queues, now);
+  const closures = useClosures(isAsleep ? UNKNOWN : queues, now);
   const [closuresSettled, setClosuresSettled] = useState(false);
   if (!closuresSettled && !closures.isChecking) setClosuresSettled(true);
-  const settling = resort.status === "checking" || isFinding ? "settling" : "";
+  const settling = isFinding ? "settling" : "";
 
   const { letGo } = useTickingOff();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -90,66 +95,18 @@ export function NowScreen() {
             tabIndex={-1}
             className="text-balance font-bold text-4xl leading-tight tracking-tight desk:text-6xl desk:leading-none"
           >
-            {asleep ? words?.headline : headline}
+            {isAsleep ? words?.headline : headline}
           </h2>
         </div>
       </Hero>
       <div className={settling}>
         <PageBody>
           <section aria-labelledby="answer" className={answerCard}>
-            {magicTime ? (
-              <div className="min-w-0 desk:lg:col-span-2">
-                <ExtraMagicCard magicTime={magicTime} now={now} />
-              </div>
-            ) : asleep ? (
-              <>
-                <div className="min-w-0 space-y-3">
-                  <FirstRide next={next} />
-                  <ParkMoodList parks={asleep.parks} now={now} />
-                </div>
-                <div className="grid content-center gap-4">
-                  {nextOpeningDay && <OpeningWeather day={nextOpeningDay} now={now} />}
-                  {asleep.mood === "opening-soon" && <QueueTimesLink />}
-                </div>
-              </>
-            ) : (
-              <>
-                {notices.length > 0 && (
-                  <div className="border-line border-b pb-2 desk:lg:col-span-2">
-                    <ParkMoodList parks={notices} now={now} />
-                  </div>
-                )}
-                {isFinding ? (
-                  <p className="min-h-[9.5rem] text-muted desk:min-h-[4rem]">
-                    Checking the queues, shows and restaurants.
-                  </p>
-                ) : next ? (
-                  <>
-                    <Suggestion next={next} onSkip={skip} onMoved={focusAnswer} />
-                    {next.instead && (
-                      <div className="min-w-0 desk:lg:col-span-2">
-                        <EatOrRide
-                          instead={next.instead}
-                          onSay={(appetite) => {
-                            sayAppetite(appetite, now);
-                            focusAnswer();
-                          }}
-                        />
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <p>
-                    We can’t reach the live park times right now, so there is no suggestion. It will
-                    come back by itself.
-                  </p>
-                )}
-              </>
-            )}
+            <CardBody card={card} notices={notices} now={now} onSkip={skip} onMoved={focusAnswer} />
           </section>
 
-          <YourDayInShort shownAboveId={asleep || isFinding ? null : (next?.dayItemId ?? null)} />
-          {!asleep && <ParkVibes queues={queues} closures={closures.byPark} now={now} />}
+          <YourDayInShort shownAboveId={isAsleep || isFinding ? null : (next?.dayItemId ?? null)} />
+          {!isAsleep && <ParkVibes queues={queues} closures={closures.byPark} now={now} />}
           <div className={closuresSettled ? "" : "settling [--settle-after:4s]"}>
             <Stack>
               <SparkleHeading>
@@ -165,6 +122,89 @@ export function NowScreen() {
       </div>
     </>
   );
+}
+
+function CardBody({
+  card,
+  notices,
+  now,
+  onSkip,
+  onMoved,
+}: {
+  card: NowCard;
+  notices: ParkState[];
+  now: Instant;
+  onSkip: () => void;
+  onMoved: () => void;
+}): ReactElement {
+  const parkNotices = notices.length > 0 && (
+    <div className="border-line border-b pb-2 desk:lg:col-span-2">
+      <ParkMoodList parks={notices} now={now} />
+    </div>
+  );
+  switch (card.state) {
+    case "early-entry":
+      return (
+        <div className="min-w-0 desk:lg:col-span-2">
+          <ExtraMagicCard magicTime={card.magicTime} now={now} />
+        </div>
+      );
+    case "asleep": {
+      const { mood, parks } = card.resort;
+      const nextOpeningDay = mood === "sleeping" ? openingDay(parks) : null;
+      return (
+        <>
+          <div className="min-w-0 space-y-3">
+            <FirstRide next={card.next} />
+            <ParkMoodList parks={parks} now={now} />
+          </div>
+          <div className="grid content-center gap-4">
+            {nextOpeningDay && <OpeningWeather day={nextOpeningDay} now={now} />}
+            {mood === "opening-soon" && <QueueTimesLink />}
+          </div>
+        </>
+      );
+    }
+    case "finding":
+      return (
+        <>
+          {parkNotices}
+          <p className="min-h-[9.5rem] text-muted desk:min-h-[4rem]">
+            Checking the queues, shows and restaurants.
+          </p>
+        </>
+      );
+    case "suggesting": {
+      const { next } = card;
+      return (
+        <>
+          {parkNotices}
+          <Suggestion next={next} onSkip={onSkip} onMoved={onMoved} />
+          {next.instead && (
+            <div className="min-w-0 desk:lg:col-span-2">
+              <EatOrRide
+                instead={next.instead}
+                onSay={(appetite) => {
+                  sayAppetite(appetite, now);
+                  onMoved();
+                }}
+              />
+            </div>
+          )}
+        </>
+      );
+    }
+    case "no-suggestion":
+      return (
+        <>
+          {parkNotices}
+          <p>
+            We can’t reach the live park times right now, so there is no suggestion. It will come
+            back by itself.
+          </p>
+        </>
+      );
+  }
 }
 
 function SparkleHeading({ children }: { children: string }) {
