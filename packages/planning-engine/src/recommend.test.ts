@@ -665,6 +665,8 @@ describe("what's next in the live parks", () => {
       "Start with Peter Pan's Flight: Its queue is usually about 55 minutes, so go first thing tomorrow.",
     );
     expect(next(closed(park.hours))).toMatch("The parks are closed");
+    const unridable = { ...closed(tomorrow), activities: [] };
+    expect(next(unridable)).toBe("The parks are closed: They next open at 09:30.");
     expect(recommend(closed(null), anyone).decision.kind).not.toBe("parks-closed");
   });
 });

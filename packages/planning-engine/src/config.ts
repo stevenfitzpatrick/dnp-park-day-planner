@@ -1,5 +1,5 @@
 /** Bump when a rule changes, so a stored recommendation can be traced to the rules behind it. */
-export const RULE_VERSION = "2027-01-02.2";
+export const RULE_VERSION = "2027-01-02.3";
 
 /**
  * The planner's opinions. Scores are in "minute equivalents": a favourite worth 30 is
