@@ -6,6 +6,8 @@
   --font-stardust: "Hanken Grotesk Variable", system-ui, sans-serif;
   --spacing-card: 20px;
   --color-night: light-dark(#3a349e, #0a0d2c);
+  --color-orb-light: light-dark(#8a4bd6, #a678ff);
+  --color-orb-deep: light-dark(#2a1a78, #4a2fc0);
   --color-sun: #ffd36e;
   --color-on-sun: #231b52;
   --color-star: light-dark(#a86c00, #ffd36e);
