@@ -8,6 +8,7 @@ import {
   favouriteRide,
   rateLimit,
   requestCount,
+  rideWish,
   session,
   trip,
   tripShare,
@@ -725,5 +726,47 @@ describe("a person's day", () => {
     expect(await statusOf(owner("PUT", `/api/day-entries/${id}`, ride))).toBe(204);
     await owner("DELETE", "/api/me");
     expect(await server.db.select().from(dayEntry)).toEqual([]);
+  });
+});
+
+describe("the ride wish list", () => {
+  const trip = randomUUID();
+  const ride = "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9";
+  const path = `/api/wishes/${trip}/${ride}`;
+  const wish = { name: "Dumbo", day: "2030-01-05" };
+  const wishesOf = async (person: Visitor) =>
+    (await (await person("GET", "/api/wishes")).json()).wishes;
+
+  test("is saved, moved to another day and removed, and nobody else sees it", async () => {
+    const { owner, guest } = await tripSharedWith(RELATIVE);
+    expect(await statusOf(owner("PUT", path, wish))).toBe(204);
+    expect(await statusOf(owner("PUT", path, { ...wish, day: null }))).toBe(204);
+    expect(await statusOf(guest("DELETE", path))).toBe(204);
+    expect(await wishesOf(owner)).toEqual([{ tripId: trip, rideId: ride, ...wish, day: null }]);
+    expect(await wishesOf(guest)).toEqual([]);
+    expect(await statusOf(owner("DELETE", path))).toBe(204);
+    expect(await wishesOf(owner)).toEqual([]);
+  });
+
+  test("needs someone signed in and a well-formed wish", async () => {
+    expect(await statusOf(server.visitor("GET", "/api/wishes"))).toBe(401);
+    expect(await statusOf(server.visitor("PUT", path, wish))).toBe(401);
+    const owner = await server.signIn(OWNER);
+    expect(await statusOf(owner("PUT", `/api/wishes/${trip}/dumbo`, wish))).toBe(404);
+    expect(await statusOf(owner("PUT", path, { ...wish, day: "soon" }))).toBe(400);
+  });
+
+  test("stops at 1,000 wishes, still takes changes, and goes when the account does", async () => {
+    const owner = await server.signIn(OWNER);
+    const [person] = await server.db.select().from(user);
+    if (!person) throw new Error("The owner should be saved");
+    const rideIds = [ride, ...Array.from({ length: 999 }, () => randomUUID())];
+    await server.db
+      .insert(rideWish)
+      .values(rideIds.map((rideId) => ({ ...wish, rideId, tripId: trip, userId: person.id })));
+    expect(await statusOf(owner("PUT", `/api/wishes/${trip}/${randomUUID()}`, wish))).toBe(409);
+    expect(await statusOf(owner("PUT", path, wish))).toBe(204);
+    await owner("DELETE", "/api/me");
+    expect(await server.db.select().from(rideWish)).toEqual([]);
   });
 });

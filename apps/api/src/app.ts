@@ -15,6 +15,7 @@ import { deleteAccount, meRoutes } from "./routes/me.ts";
 import { peopleRoutes } from "./routes/people.ts";
 import { stardustRoutes } from "./routes/stardust.ts";
 import { tripRoutes } from "./routes/trips.ts";
+import { wishRoutes } from "./routes/wishes.ts";
 import type { Stardust } from "./stardust/stardust.ts";
 
 const LARGEST_BODY = 64 * 1024;
@@ -54,6 +55,7 @@ export function createApp(db: Database, config: Config, stardust: Stardust | nul
     .route("/me", meRoutes())
     .route("/favourites", favouriteRoutes(db))
     .route("/day-entries", dayEntryRoutes(db))
+    .route("/wishes", wishRoutes(db))
     .route("/trips", tripRoutes(db))
     .route("/trips", peopleRoutes(db))
     .route("/invitations", invitationRoutes(db))
