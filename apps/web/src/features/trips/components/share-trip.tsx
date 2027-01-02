@@ -1,6 +1,6 @@
 import { formatDay, parisDate } from "@planner/planning-engine";
 import { Check, Clock3, Send, Share2, UserPlus, Users, X } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useRememberedAccount } from "@/features/auth/state/account.ts";
 import { Button, IconButton } from "@/shared/components/ui/button.tsx";
 import { ConfirmButton } from "@/shared/components/ui/confirm-button.tsx";
@@ -21,7 +21,7 @@ import {
   type TripPerson,
 } from "../state/trip-people.ts";
 import { openSaved } from "../state/trip-store.ts";
-import { SaveOffer } from "./trips.tsx";
+import { SaveOffer, useSaveNotice } from "./trips.tsx";
 
 const refusals: Record<Refusal, string> = {
   "already-yours": "That's your own address. Add the address of the person you're sharing with.",
@@ -35,23 +35,12 @@ export function ShareTrip() {
   const { state } = useTrips();
   const { account } = useRememberedAccount();
   const [isOpen, setOpen] = useState(false);
-  const [people, setPeople] = useState<TripPeople | Refusal | null>(null);
   const saved = openSaved(state);
   if (!account || trip.stage !== "own" || !(saved || account.canCreateTrips)) return null;
   const isGuest = saved?.role === "editor";
-  const load = async () => {
-    setPeople(null);
-    if (saved) setPeople(await loadPeople(saved.id));
-  };
   return (
     <>
-      <Button
-        variant="onNight"
-        onClick={() => {
-          setOpen(true);
-          void load();
-        }}
-      >
+      <Button variant="onNight" onClick={() => setOpen(true)}>
         {isGuest ? <Users aria-hidden="true" size={20} /> : <Share2 aria-hidden="true" size={20} />}
         {isGuest ? "Who's on this trip" : "Share trip"}
       </Button>
@@ -61,13 +50,7 @@ export function ShareTrip() {
         onOpenChange={setOpen}
       >
         {saved ? (
-          <Sharing
-            saved={saved}
-            people={people}
-            onPeople={setPeople}
-            onRetry={load}
-            onLeave={() => setOpen(false)}
-          />
+          <Sharing key={saved.id} saved={saved} onLeave={() => setOpen(false)} />
         ) : (
           <SaveOffer />
         )}
@@ -76,29 +59,40 @@ export function ShareTrip() {
   );
 }
 
-function Sharing({
-  saved,
-  people,
-  onPeople,
-  onRetry,
-  onLeave,
-}: {
-  saved: SavedTrip;
-  people: TripPeople | Refusal | null;
-  onPeople: (people: TripPeople) => void;
-  onRetry: () => void;
-  onLeave: () => void;
-}) {
+function Sharing({ saved, onLeave }: { saved: SavedTrip; onLeave: () => void }) {
+  const [people, setPeople] = useState<TripPeople | Refusal | null>(null);
+  const hasArrived = saved.revision > 0;
+  const [openedWhileSaving] = useState(!hasArrived);
+  const saveNotice = useSaveNotice();
+  useEffect(() => {
+    if (hasArrived) void loadPeople(saved.id).then(setPeople);
+  }, [saved.id, hasArrived]);
+  const retry = async () => {
+    setPeople(null);
+    setPeople(await loadPeople(saved.id));
+  };
+
+  if (!hasArrived)
+    return (
+      <p ref={focusOnMount} tabIndex={-1} role="status" className="outline-none">
+        {saveNotice ?? "Saving this trip to your account…"}
+      </p>
+    );
   if (people === null) return <p role="status">Finding who's on this trip…</p>;
   if (typeof people === "string")
     return (
       <div className="space-y-3">
         <p role="alert">{refusals[people]}</p>
-        <Button onClick={onRetry}>Try again</Button>
+        <Button onClick={retry}>Try again</Button>
       </div>
     );
   return saved.role === "owner" ? (
-    <OwnerSharing tripId={saved.id} people={people} onPeople={onPeople} />
+    <OwnerSharing
+      tripId={saved.id}
+      people={people}
+      onPeople={setPeople}
+      takesFocus={openedWhileSaving}
+    />
   ) : (
     <GuestSharing tripId={saved.id} people={people} onLeave={onLeave} />
   );
@@ -108,10 +102,12 @@ function OwnerSharing({
   tripId,
   people,
   onPeople,
+  takesFocus,
 }: {
   tripId: string;
   people: TripPeople;
   onPeople: (people: TripPeople) => void;
+  takesFocus: boolean;
 }) {
   const { account } = useRememberedAccount();
   const [typed, setTyped] = useState("");
@@ -167,7 +163,11 @@ function OwnerSharing({
 
   return (
     <div className="space-y-4">
-      <p className="text-muted">
+      <p
+        ref={takesFocus ? focusOnMount : undefined}
+        tabIndex={-1}
+        className="text-muted outline-none"
+      >
         They sign in with Google and see this trip only. Everyone on it can change it, and changes
         reach you all.
       </p>
