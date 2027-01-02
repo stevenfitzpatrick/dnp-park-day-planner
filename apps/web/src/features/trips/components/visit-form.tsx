@@ -13,7 +13,7 @@ import { TimeField } from "@/shared/components/ui/time-field.tsx";
 import { ToggleChoice } from "@/shared/components/ui/toggle.tsx";
 import { focusFirstError } from "@/shared/utils/focus.ts";
 import { useTrip } from "../state/trip-context.tsx";
-import { isDayTrip, type Plan, type Stay, type TripDates } from "../utils/trip.ts";
+import { isDayTrip, noTimes, type Plan, type Stay, type TripDates } from "../utils/trip.ts";
 import { NOT_STAYING } from "./stay-fields.tsx";
 
 const saveMessages = { unchanged: "", saved: "Saved", unsaved: "Not saved yet." };
@@ -101,8 +101,12 @@ export function VisitForm({
     dispatch({
       type: "set-visit",
       dates,
-      arrivesAt: parisTimeToInstantOrNull(dates.first, next.arrivalTime),
-      leavesAt: parisTimeToInstantOrNull(dates.last, next.departureTime),
+      ...(next.length === "day"
+        ? noTimes
+        : {
+            arrivesAt: parisTimeToInstantOrNull(dates.first, next.arrivalTime),
+            leavesAt: parisTimeToInstantOrNull(dates.last, next.departureTime),
+          }),
     });
   };
 
@@ -172,18 +176,22 @@ export function VisitForm({
           onChange={(dates) => change({ dates })}
         />
       )}
-      <TimeField
-        optional
-        label="Arrival time (optional)"
-        value={draft.arrivalTime}
-        onChange={(arrivalTime) => change({ arrivalTime })}
-      />
-      <TimeField
-        optional
-        label="Leaving time (optional)"
-        value={draft.departureTime}
-        onChange={(departureTime) => change({ departureTime })}
-      />
+      {draft.length === "days" && (
+        <>
+          <TimeField
+            optional
+            label="Arrival time (optional)"
+            value={draft.arrivalTime}
+            onChange={(arrivalTime) => change({ arrivalTime })}
+          />
+          <TimeField
+            optional
+            label="Leaving time (optional)"
+            value={draft.departureTime}
+            onChange={(departureTime) => change({ departureTime })}
+          />
+        </>
+      )}
       {!isSetup && (
         <p role="status" className={`min-h-6 ${saveState === "saved" ? "text-good" : "text-warn"}`}>
           {saveMessages[saveState]}

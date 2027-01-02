@@ -6,7 +6,7 @@ import { focusOnMount } from "@/shared/utils/focus.ts";
 import { type BookingDraft, useBookingDraft } from "../state/booking-draft.tsx";
 import { useTrip } from "../state/trip-context.tsx";
 import { toDraft } from "../utils/booking-draft.ts";
-import { bookingPartySize, newBookingDay } from "../utils/trip.ts";
+import { bookingPartySize, newBookingDay, outsideTripWords } from "../utils/trip.ts";
 import { BookingForm, placeName } from "./booking-form.tsx";
 import { NewBookingChoice } from "./new-booking-choice.tsx";
 import { RemoveBooking } from "./remove-booking.tsx";
@@ -67,7 +67,7 @@ export function BookingsEditor({ children }: { children?: ReactNode }) {
                 {placeName(snapshot, booking.areaId)}
                 {partySize !== null && `, for ${partySize}`}
               </p>
-              {outsideDates(day) && <Badge tone="warn">Outside your trip dates</Badge>}
+              {outsideDates(day) && <Badge tone="warn">{outsideTripWords(trip.plan)}</Badge>}
               <div className="-mx-3 flex flex-wrap">
                 <Button variant="quiet" onClick={() => open(toDraft(booking))}>
                   <span>Change {spoken}</span>

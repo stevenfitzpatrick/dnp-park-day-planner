@@ -97,6 +97,11 @@ const member = (kind: Member["kind"], number: number): Member => ({
 export const isDayTrip = ({ dates }: Pick<Plan, "dates">): boolean =>
   dates !== null && dates.first === dates.last;
 
+export const noTimes = { arrivesAt: null, leavesAt: null };
+
+export const outsideTripWords = (plan: Pick<Plan, "dates">): string =>
+  isDayTrip(plan) ? "Not your trip date" : "Outside your trip dates";
+
 export const newTrip: Trip = {
   ...sampleTrip,
   stage: "setup",
@@ -387,7 +392,7 @@ function startDay(trip: Trip, day: string): Trip {
   const opensAt = parksOn(day).find((park) => isOurs(park.id))?.hours?.opensAt;
   const area = sampleSnapshot.areas.find((a) => isOurs(a.parkId));
   const { conditions, waits, weather } = sampleTrip;
-  const { arrivesAt } = trip.plan;
+  const { arrivesAt } = isDayTrip(trip.plan) ? noTimes : trip.plan;
   const opening = opensAt ?? sameTimeOn(day, sampleTrip.now);
   const arrivesLater =
     arrivesAt !== null && parisDate(arrivesAt) === day && minutesBetween(opening, arrivesAt) > 0;

@@ -11,12 +11,14 @@ import { Badge } from "@/shared/components/ui/layout.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { focusOnMount } from "@/shared/utils/focus.ts";
 import { useTrip } from "../state/trip-context.tsx";
+import { isDayTrip, noTimes, outsideTripWords } from "../utils/trip.ts";
 import { AddToDay } from "./add-to-day.tsx";
 import { BookingRow } from "./booking-row.tsx";
 import { DayParkHours, DayShowsAndRestaurants } from "./day-outlook.tsx";
 
 export function YourDays() {
   const isLinkedTo = useLocation().hash === "#bookings";
+  const isDay = isDayTrip(useTrip().trip.plan);
   return (
     <section className="min-w-0 rounded-3xl border border-line bg-surface p-card">
       <h2
@@ -25,7 +27,7 @@ export function YourDays() {
         tabIndex={-1}
         className="scroll-mt-40 font-bold text-title text-xl"
       >
-        Your days
+        {isDay ? "Your day" : "Your days"}
       </h2>
       <DayList />
     </section>
@@ -50,7 +52,8 @@ function DayList() {
 
 function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
   const { trip } = useTrip();
-  const { dates, arrivesAt, leavesAt } = trip.plan;
+  const { dates } = trip.plan;
+  const { arrivesAt, leavesAt } = isDayTrip(trip.plan) ? noTimes : trip.plan;
   const { done, ahead, isToday } = useDayPlan(day);
   const today = useToday();
   const ownDone = done.filter(({ entry }) => entry);
@@ -77,7 +80,7 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
           {isInTrip ? (
             <DayParkHours day={day} />
           ) : (
-            <Badge tone="warn">Outside your trip dates</Badge>
+            <Badge tone="warn">{outsideTripWords(trip.plan)}</Badge>
           )}
           {day === dates?.first && arrivesAt && (
             <p className="text-muted text-sm">Arrive about {formatParisTime(arrivesAt)}</p>

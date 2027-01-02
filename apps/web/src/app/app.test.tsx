@@ -369,7 +369,7 @@ describe("The rest of the day", () => {
     for (const name of ["Park times", "Show times", "Your day", "Restaurants"])
       expect(card(name)).not.toHaveTextContent("Mon 8 July");
     await user.click(screen.getByRole("link", { name: "Trip" }));
-    const days = card("Your days");
+    const days = card("Your day");
     const showsButton = await within(days).findByRole("button", { name: "1 show on Mon 8 July" });
     expect(await within(days).findByText("Disneyland Park open 09:30 to 22:00")).toBeVisible();
     expect(days).toHaveTextContent("Disney Adventure World hours not published yet");
@@ -811,7 +811,10 @@ describe("A saved trip", { timeout: 15_000 }, () => {
     await editTrip(user);
     await user.click(main.getByRole("button", { name: "Day trip" }));
     expect(screen.queryByRole("combobox", { name: "Hotel" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /time \(optional\)/ })).not.toBeInTheDocument();
     expect(loadTrip().plan).toMatchObject({
+      arrivesAt: null,
+      leavesAt: null,
       dates: { first: "2030-03-09", last: "2030-03-09" },
       stay: { hotelId: "none", extraMagicTime: false, breakfast: "none", ticket: null },
     });
@@ -828,6 +831,8 @@ describe("A saved trip", { timeout: 15_000 }, () => {
     expect(main.getByRole("heading", { name: "Day trip" })).toBeVisible();
     expect(main.getAllByText("12 March")).toHaveLength(1);
     expect(main.queryByText("Leave")).not.toBeInTheDocument();
+    expect(main.queryByText(/times not added/i)).not.toBeInTheDocument();
+    expect(main.getByRole("heading", { name: "Your day" })).toBeVisible();
     expect(main.queryByText(/hotel|breakfast|extra magic/i)).not.toBeInTheDocument();
   });
 
@@ -1111,7 +1116,7 @@ describe("Adding a trip", { timeout: 15_000 }, () => {
     const user = await addTrip();
     enterDates(day(5), day(5));
     await press(user, "Skip");
-    await screen.findByRole("heading", { name: "Dates" });
+    await screen.findByRole("heading", { name: "Date" });
     const trip = loadTrip();
     const dinner = {
       id: "dinner",

@@ -23,6 +23,7 @@ import { YourDays } from "@/features/trips/components/your-days.tsx";
 import { useBookingDraft } from "@/features/trips/state/booking-draft.tsx";
 import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
 import { everyTrip, openSaved, openTripId } from "@/features/trips/state/trip-store.ts";
+import { isDayTrip } from "@/features/trips/utils/trip.ts";
 import { tripCheer } from "@/features/trips/utils/trip-cheer.ts";
 import { Button } from "@/shared/components/ui/button.tsx";
 import { ConfirmButton } from "@/shared/components/ui/confirm-button.tsx";
@@ -148,6 +149,7 @@ function NoTrip() {
 
 function OwnTrip() {
   const { dates } = useTrip().trip.plan;
+  const isDay = isDayTrip({ dates });
   const [, setBookingDraft] = useBookingDraft();
   const { state, store } = useTrips();
   const open = openSaved(state);
@@ -170,7 +172,7 @@ function OwnTrip() {
           <ConfirmButton
             label="Delete this trip"
             title="Delete this trip?"
-            description={`Your dates, party, bookings, preferences and what you saved on those days are removed from ${open ? "your account and all your devices" : "this device"}. This can't be undone.`}
+            description={`Your ${isDay ? "date" : "dates"}, group, bookings, preferences and what you saved on ${isDay ? "that day" : "those days"} are removed from ${open ? "your account and all your devices" : "this device"}. This can't be undone.`}
             confirmLabel="Delete"
             workingLabel="Deleting…"
             problem="We couldn't delete it. Check your signal and try again."
