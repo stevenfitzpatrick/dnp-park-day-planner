@@ -211,7 +211,7 @@ test("things join the day from any tab", async ({ page }) => {
   await expectAccessible(page);
   await page.getByRole("button", { name: "Just been on it" }).click();
   await expect(ride).not.toHaveAttribute("aria-pressed");
-  await expect(page.getByText("Been on it", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 go", { exact: true })).toBeVisible();
   await expect(
     page.getByText("Added to your day at 12:00. Started a trip for today.", { exact: true }),
   ).toBeInViewport();

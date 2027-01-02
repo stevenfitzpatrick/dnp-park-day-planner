@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkAccount, forgetAccount, signOut } from "@/features/auth/state/account.ts";
-import { type DayEntry, doneRideIds, entryMadeBy, myDay, newEntry } from "./my-day.ts";
+import { type DayEntry, doneRideIds, entryMadeBy, myDay, newEntry, rideGoes } from "./my-day.ts";
 
 const NOW = "2030-07-05T14:00:00.000Z";
 const TODAY = "2030-07-05";
@@ -102,4 +102,16 @@ it("finds what a button added, without mixing up showings", () => {
   const tomorrow = { someTimeOn: "2030-07-06" };
   expect(entryMadeBy([newEntry(ride, tomorrow, NOW)], ride, "now", TODAY)).toBeUndefined();
   expect(doneRideIds(entries, TODAY)).toEqual(["example"]);
+});
+
+it("counts each go at a ride between two days, and nothing only planned", () => {
+  const yesterday = newEntry(ride, { someTimeOn: "2030-07-04" }, NOW);
+  const entries = [
+    yesterday,
+    newEntry(ride, "now", NOW),
+    newEntry(ride, "now", NOW),
+    newEntry(ride, { startsAt: "2030-07-05T15:00:00.000Z" }, NOW),
+  ];
+  expect(rideGoes(entries, { first: "2030-07-04", last: TODAY }).get("example")).toBe(3);
+  expect(rideGoes(entries, { first: TODAY, last: TODAY }).get("example")).toBe(2);
 });
