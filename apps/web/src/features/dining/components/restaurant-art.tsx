@@ -23,7 +23,7 @@ type NamedPlace = { id: string; name: string };
 
 const badgeOf = ({ id, name }: NamedPlace) => restaurantBadge(restaurantNameFor(id) ?? name);
 
-const badgeSizes = { 32: "size-[32px]", 36: "size-[36px]", 52: "size-[52px]" };
+const badgeSizes = { 32: "size-[32px]", 52: "size-[52px]" };
 
 export function MenuCrest({ place }: { place: NamedPlace }) {
   const badge = badgeOf(place);
@@ -33,10 +33,10 @@ export function MenuCrest({ place }: { place: NamedPlace }) {
 
 export function RestaurantBadge({
   place,
-  size = 36,
+  size,
 }: {
   place: NamedPlace;
-  size?: keyof typeof badgeSizes;
+  size: keyof typeof badgeSizes;
 }) {
   const badge = badgeOf(place);
   if (!badge)

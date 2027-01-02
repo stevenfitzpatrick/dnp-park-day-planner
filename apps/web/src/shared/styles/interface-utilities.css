@@ -38,10 +38,6 @@
   }
 }
 
-@utility scrollbar-gutter-stable {
-  scrollbar-gutter: stable;
-}
-
 @utility ring-on-fill {
   --press-color: currentcolor;
 
@@ -210,7 +206,7 @@
       animation-range: exit 35% exit 100%;
     }
     & .brand-name {
-      animation: setup-bar-out linear both;
+      animation: setup-bar-in linear reverse both;
       animation-timeline: --setup-title;
       animation-range: exit 0% exit 50%;
     }
@@ -233,16 +229,5 @@
   to {
     opacity: 1;
     translate: 0 0;
-  }
-}
-
-@keyframes setup-bar-out {
-  from {
-    opacity: 1;
-    translate: 0 0;
-  }
-  to {
-    opacity: 0;
-    translate: 0 var(--slide, 0);
   }
 }

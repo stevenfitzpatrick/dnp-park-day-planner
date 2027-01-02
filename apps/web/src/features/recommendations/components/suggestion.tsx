@@ -15,7 +15,6 @@ import {
 } from "@/features/day-plan/components/day-adding.tsx";
 import { useDayPlan } from "@/features/day-plan/components/day-items.tsx";
 import { formatPrice } from "@/features/day-plan/utils/meal-cost.ts";
-import { useMenus } from "@/features/dining/hooks/use-menus.ts";
 import { showFacts } from "@/features/entertainment/data/show-facts.ts";
 import { waitColours } from "@/features/rides/components/wait.tsx";
 import { rideFacts } from "@/services/themeparks/catalog/ride-facts.ts";
@@ -225,12 +224,11 @@ function MealPlace({
 }: {
   restaurant: Extract<Decision, { kind: "meal" }>["restaurant"];
 }) {
-  const { menus } = useMenus();
   const { loaded } = useLaterModule(mealMenu);
   return (
     <div className="flex flex-wrap items-center gap-x-4">
       <Place>{areaName(areaId ?? parkId)}</Place>
-      {menus && loaded && <loaded.MealMenu id={id} name={name} />}
+      {loaded && <loaded.MealMenu id={id} name={name} />}
     </div>
   );
 }

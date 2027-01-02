@@ -1,4 +1,4 @@
-import { dishes, type Menu, menu, oldCopy, setMenu } from "./menu.ts";
+import { buffet, dishes, type Menu, menu, oldCopy, setMenu } from "./menu.ts";
 
 export const disneyVillage: Record<string, Menu> = {
   "Brasserie Rosalie": menu("D01R20_brasserie-rosalie", {
@@ -387,43 +387,15 @@ export const disneyVillage: Record<string, Menu> = {
     note: "The official copy is blurred, so check a price before you rely on it.",
   }),
   "Billy Bob's Buffet": menu("D01R19_billy-bobs-buffet", {
+    ...buffet(40, 22, undefined, "A soft drink or water"),
     food: "All-you-can-eat Tex-Mex buffet",
     menuDate: "December 2026",
-    adultSets: [
-      setMenu("Adult buffet", 40, {
-        Includes: ["All you can eat", "A soft drink or water"],
-      }),
-    ],
-    childSets: [
-      setMenu("Children's buffet, 3 to 11", 22, {
-        Includes: ["All you can eat", "Water, orange or apple juice, or milk"],
-      }),
-    ],
-    cost: {
-      adult: { from: 40, to: 40 },
-      child: { from: 22, to: 22 },
-      note: "The buffet with one drink each.",
-    },
     note: "These prices do not apply on 24 and 31 December.",
   }),
   "La Grange at Billy Bob's": menu("D01R02_la-grange-at-billy-bobs-country-western-saloon", {
+    ...buffet(40, 22, undefined, "A soft drink, juice or water"),
     food: "All-you-can-eat Tex-Mex buffet",
     menuDate: "October 2025",
-    adultSets: [
-      setMenu("Adult buffet", 40, {
-        Includes: ["All you can eat", "A soft drink, juice or water"],
-      }),
-    ],
-    childSets: [
-      setMenu("Children's buffet, 3 to 11", 22, {
-        Includes: ["All you can eat", "Water, orange or apple juice, or milk"],
-      }),
-    ],
-    cost: {
-      adult: { from: 40, to: 40 },
-      child: { from: 22, to: 22 },
-      note: "The buffet with one drink each.",
-    },
     note: "These prices do not apply on 24 and 31 December.",
   }),
   "Earl of Sandwich": menu("D01R13_earl-of-sandwich", {

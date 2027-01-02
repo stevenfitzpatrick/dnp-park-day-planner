@@ -19,38 +19,12 @@ const stays = [
   { id: NOT_STAYING, name: "Not staying over", icon: <RoundIcon icon={House} /> },
 ];
 
-const answers = [
-  { id: "unknown", name: "Not sure" },
-  { id: "yes", name: "Yes" },
-  { id: "no", name: "No" },
-] as const;
-
 const breakfasts: { id: NonNullable<Stay["breakfast"]> | "unknown"; name: string }[] = [
   { id: "unknown", name: "Not sure" },
   { id: "hotel", name: "At the hotel" },
   { id: "parks", name: "Parks or Village" },
   { id: "none", name: "Not included" },
 ];
-
-function YesNoField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: boolean | null;
-  onChange: (value: boolean | null) => void;
-}) {
-  return (
-    <ToggleChoice
-      showLabel
-      label={label}
-      value={value === null ? "unknown" : value ? "yes" : "no"}
-      options={answers}
-      onChange={(answer) => onChange(answer === "unknown" ? null : answer === "yes")}
-    />
-  );
-}
 
 export function StayFields() {
   const { plan } = useTrip().trip;
@@ -97,10 +71,18 @@ export function ExtrasFields() {
     <div className="space-y-4">
       {isSleepingOver(plan) && (
         <>
-          <YesNoField
+          <ToggleChoice
+            showLabel
             label="Extra Magic Time"
-            value={stay.extraMagicTime}
-            onChange={(extraMagicTime) => setStay({ extraMagicTime })}
+            value={stay.extraMagicTime === null ? "unknown" : stay.extraMagicTime ? "yes" : "no"}
+            options={[
+              { id: "unknown", name: "Not sure" },
+              { id: "yes", name: "Yes" },
+              { id: "no", name: "No" },
+            ]}
+            onChange={(answer) =>
+              setStay({ extraMagicTime: answer === "unknown" ? null : answer === "yes" })
+            }
           />
           <p className="text-muted text-sm">
             Early entry to the parks. We fill this in from your hotel, so check it against your

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readStored } from "@/services/storage.ts";
 import { tripSchema } from "../utils/trip.ts";
 
 export const DEVICE_TRIPS_KEY = "park-day-planner:device-trips";
@@ -11,18 +12,9 @@ const deviceTripsSchema = z.object({
 export type DeviceTrips = z.infer<typeof deviceTripsSchema>;
 export type DeviceTrip = DeviceTrips["others"][number];
 
-function readDeviceTrips(): DeviceTrips | undefined {
-  try {
-    return deviceTripsSchema.safeParse(JSON.parse(localStorage.getItem(DEVICE_TRIPS_KEY) ?? "null"))
-      .data;
-  } catch {
-    return undefined;
-  }
-}
-
 /** Links hold these ids, so a new one is saved at once. */
 export function loadDeviceTrips(): DeviceTrips {
-  const saved = readDeviceTrips();
+  const saved = readStored(DEVICE_TRIPS_KEY, deviceTripsSchema);
   if (saved) return saved;
   const none = { localId: crypto.randomUUID(), others: [] };
   saveDeviceTrips(none);

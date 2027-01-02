@@ -1,4 +1,5 @@
 import {
+  buffet,
   counterCost,
   counterDrinks,
   counterMenu,
@@ -17,16 +18,8 @@ import {
 
 export const adventureWorld: Record<string, Menu> = {
   "PYM Kitchen": menu("P2AR02_pym", {
-    food: "All-you-can-eat buffet",
+    ...buffet(45, 25),
     menuDate: "March 2026",
-    adultSets: [
-      setMenu("Adult buffet", 45, { Includes: ["All you can eat", "A cold drink or water"] }),
-    ],
-    childSets: [
-      setMenu("Children's buffet, 3 to 11", 25, {
-        Includes: ["All you can eat", "Water, orange or apple juice, or milk"],
-      }),
-    ],
     drinks: dishes({
       "Soft drinks, 33 cl": 5.5,
       "Orange or apple juice": 5,
@@ -36,12 +29,6 @@ export const adventureWorld: Record<string, Menu> = {
       "House cocktail": 15.5,
       "Alcohol-free cocktail": 10.5,
     }),
-    cost: {
-      adult: { from: 45, to: 45 },
-      child: { from: 25, to: 25 },
-      note: "The buffet with one drink each.",
-    },
-    note: "The menu does not list the buffet dishes.",
   }),
   "The Regal View Restaurant": menu("P2DR00_the-regal-view-restaurant-and-lounge", {
     food: "French fine dining, and breakfast",

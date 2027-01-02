@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { formatPrice, mealCost } from "@/features/day-plan/utils/meal-cost.ts";
 import { useTrip } from "@/features/trips/state/trip-context.tsx";
 import { PagedPanelLink } from "@/shared/components/ui/dialog.tsx";
+import { countOf } from "@/shared/utils/format.ts";
 import { MENUS_CHECKED_ON } from "../data/menus/index.ts";
 import type { Dish, Menu, SetMenu } from "../data/menus/menu.ts";
 import { MenuCrest } from "./restaurant-art.tsx";
-
 export function OpenMenu({
   place: { id, name },
   menu,
@@ -42,36 +42,23 @@ function pagesOf(menu: Menu) {
     { title: "Desserts and sweet things", dishes: menu.desserts },
   ];
   const drinks = { title: "Drinks", dishes: menu.drinks };
-  if (menu.childSets.length + menu.childDishes.length === 0)
-    return [
-      {
-        id: "menu",
-        name: "Menu",
-        icon: Utensils,
-        content: (
-          <Page>
-            {cost}
-            <SetMenus sets={menu.adultSets} />
-            <ALaCarte groups={[...food, drinks]} />
-            {tripHint}
-          </Page>
-        ),
-      },
-    ];
+  const alone = menu.childSets.length + menu.childDishes.length === 0;
+  const adults = {
+    id: "adults",
+    name: "Adults",
+    icon: Utensils,
+    content: (
+      <Page>
+        {cost}
+        <SetMenus sets={menu.adultSets} />
+        <ALaCarte groups={alone ? [...food, drinks] : food} />
+        {tripHint}
+      </Page>
+    ),
+  };
+  if (alone) return [{ ...adults, id: "menu", name: "Menu" }];
   return [
-    {
-      id: "adults",
-      name: "Adults",
-      icon: Utensils,
-      content: (
-        <Page>
-          {cost}
-          <SetMenus sets={menu.adultSets} />
-          <ALaCarte groups={food} />
-          {tripHint}
-        </Page>
-      ),
-    },
+    adults,
     {
       id: "children",
       name: "Children",
@@ -235,9 +222,6 @@ function Source({ menu: { note, menuDate, officialMenu } }: { menu: Menu }) {
     </div>
   );
 }
-
-const countOf = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 function TripHint() {
   const { trip } = useTrip();

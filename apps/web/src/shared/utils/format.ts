@@ -6,6 +6,9 @@ export function formatDuration(minutes: number): string {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
+export const countOf = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
 export const euros = (amount: number) =>
   new Intl.NumberFormat("en-GB", {
     style: "currency",

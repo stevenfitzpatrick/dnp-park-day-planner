@@ -1,5 +1,4 @@
 import { Clock } from "lucide-react";
-import type { ReactNode } from "react";
 import { YourDay } from "@/features/day-plan/components/your-day.tsx";
 import { Restaurants } from "@/features/dining/components/restaurants-card.tsx";
 import { ShowTimes } from "@/features/entertainment/components/show-times.tsx";
@@ -7,14 +6,7 @@ import { EarlyAccess, ParkHoursToday, parks } from "@/features/resort/components
 import { Stack } from "@/shared/components/ui/layout.tsx";
 import { useSectionInView } from "@/shared/hooks/section-in-view.ts";
 import { useTodaySummary } from "../utils/today-summary.ts";
-import { type Part, PartLink, partLooks } from "./today-parts.tsx";
-
-const parts: Part[] = ["shows", "restaurants"];
-
-const content: Record<Part, ReactNode> = {
-  shows: <ShowTimes wide />,
-  restaurants: <Restaurants />,
-};
+import { PartLink, partLooks, parts } from "./today-parts.tsx";
 
 export function TodayOnDesktop() {
   return (
@@ -24,11 +16,12 @@ export function TodayOnDesktop() {
       <div className="grid grid-cols-[minmax(13rem,1fr)_minmax(0,4fr)] items-start gap-6">
         <SideMenu />
         <Stack>
-          {parts.map((part) => (
-            <div key={part} id={part} className="scroll-mt-[96px]">
-              {content[part]}
-            </div>
-          ))}
+          <div id="shows" className="scroll-mt-[96px]">
+            <ShowTimes wide />
+          </div>
+          <div id="restaurants" className="scroll-mt-[96px]">
+            <Restaurants />
+          </div>
         </Stack>
       </div>
     </Stack>

@@ -10,7 +10,7 @@ import {
 import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from "@ui-sdk/react/tabs";
 import { type LucideIcon, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { buttonClass } from "./button.tsx";
+import { buttonClass, iconButtonClass } from "./button.tsx";
 
 const popUpShape =
   "bg-surface text-left text-ink outline-none data-[presentation=dialog]:fixed data-[presentation=dialog]:inset-0 data-[presentation=dialog]:m-auto data-[presentation=dialog]:rounded-3xl data-[presentation=dialog]:border data-[presentation=dialog]:border-line data-[presentation=dialog]:dialog-motion data-[presentation=sheet]:rounded-t-[28px]";
@@ -22,6 +22,12 @@ const SheetHandle = () => (
     aria-hidden="true"
     className="mx-auto mt-2 mb-3 block h-[4px] w-[36px] shrink-0 rounded-full bg-line group-data-[presentation=dialog]/sheet:hidden"
   />
+);
+
+const CloseButton = ({ margins }: { margins: string }) => (
+  <DialogClose aria-label="Close" className={`${iconButtonClass("onCard")} ${margins}`}>
+    <X aria-hidden="true" size={22} />
+  </DialogClose>
 );
 
 export function GuideDialog({
@@ -84,12 +90,7 @@ export function Panel({
         <SheetHandle />
         <div className="mb-2 flex items-start justify-between gap-3">
           <DialogTitle className="pt-2 font-bold text-title text-xl">{title}</DialogTitle>
-          <DialogClose
-            aria-label="Close"
-            className="-mr-2 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
-          >
-            <X aria-hidden="true" size={22} />
-          </DialogClose>
+          <CloseButton margins="-mr-2" />
         </div>
         {children}
       </DialogContent>
@@ -126,12 +127,7 @@ export function SheetOrDialog({
             </DialogTitle>
             <DialogDescription className="text-muted">{intro}</DialogDescription>
           </div>
-          <DialogClose
-            aria-label="Close"
-            className="-mt-1.5 -mr-1.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
-          >
-            <X aria-hidden="true" size={22} />
-          </DialogClose>
+          <CloseButton margins="-mt-1.5 -mr-1.5" />
         </div>
         {children}
       </DialogContent>
@@ -188,12 +184,7 @@ export function PagedPanelLink({
                 </DialogTitle>
                 <p className="text-muted">{intro}</p>
               </div>
-              <DialogClose
-                aria-label="Close"
-                className="-mt-1.5 -mr-1.5 desk:-mr-2.5 grid size-[44px] shrink-0 place-items-center rounded-full text-accent hover:bg-paper"
-              >
-                <X aria-hidden="true" size={22} />
-              </DialogClose>
+              <CloseButton margins="-mt-1.5 -mr-1.5 desk:-mr-2.5" />
             </div>
             {hasTabs && (
               <TabsList

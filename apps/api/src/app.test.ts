@@ -390,7 +390,6 @@ describe("sharing a trip", () => {
 
   test("shows who has joined", async () => {
     const { owner, guest } = await tripSharedWith(RELATIVE);
-    await guest("GET", "/api/trips");
     const response = await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
     expect(await response.json()).toMatchObject({
       owner: { email: OWNER },
@@ -418,7 +417,6 @@ describe("sharing a trip", () => {
   test("hides people who haven't joined from everyone but the trip's owner", async () => {
     const { owner, guest } = await tripSharedWith(RELATIVE);
     await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
-    await guest("GET", "/api/trips");
     const { people } = await (await guest("GET", `/api/trips/${TRIP}/people`)).json();
     expect(people).toMatchObject([{ email: RELATIVE }]);
   });
@@ -638,7 +636,6 @@ test("a database failure tells the visitor and the logs nothing about the trip",
   expect(await response.json()).toEqual({ error: "server-error" });
   expect(logged.mock.calls).toHaveLength(1);
   expect(logged.mock.calls.flat().join()).not.toContain("77");
-  logged.mockRestore();
 });
 
 describe("favourite rides", () => {
