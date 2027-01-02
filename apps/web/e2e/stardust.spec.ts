@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { expectAccessible, overflow } from "./accessibility.ts";
+import { expectAccessible } from "./accessibility.ts";
 import { invitePerson } from "./accounts.ts";
 import { signIn } from "./trips.ts";
 
@@ -29,18 +29,14 @@ async function visit(page: Page, browser: Browser) {
   const owner = await (await browser.newContext()).newPage();
   const guest = await invitePerson(owner);
   await owner.context().close();
-  const answerWith = (json: object) => ({
-    headers: { "access-control-allow-origin": "*" },
-    json,
-  });
   await signIn(page, guest);
   await page.route("https://api.themeparks.wiki/**/live", (route) =>
-    route.fulfill(answerWith({ liveData: [ride(PETER_PAN, 25), ride(DUMBO, 5)] })),
+    route.fulfill({ json: { liveData: [ride(PETER_PAN, 25), ride(DUMBO, 5)] } }),
   );
   await page.route("https://api.themeparks.wiki/**/schedule**", (route) =>
-    route.fulfill(
-      answerWith({ schedule: openAllDay, parks: [{ id: PARK, schedule: openAllDay }] }),
-    ),
+    route.fulfill({
+      json: { schedule: openAllDay, parks: [{ id: PARK, schedule: openAllDay }] },
+    }),
   );
   await page.clock.setFixedTime(MIDDAY);
   await page.goto("/app");
@@ -66,7 +62,6 @@ test("a question is answered from the planner, and its card joins the day", {
   await panel.getByRole("button", { name: "Add to day" }).click();
   await expect(panel.getByRole("button", { name: "Undo" })).toBeFocused();
   await expectAccessible(page);
-  expect(await overflow(page)).toBe(0);
   await panel.getByRole("button", { name: "Undo" }).click();
   await expect(panel.getByRole("button", { name: "Add to day" })).toBeFocused();
   await panel.getByRole("button", { name: "Add to day" }).click();

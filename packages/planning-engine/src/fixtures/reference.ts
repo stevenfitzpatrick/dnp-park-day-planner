@@ -58,7 +58,6 @@ export const referenceSnapshot: Snapshot = {
       id: PARKS.disneyland.id,
       name: PARKS.disneyland.name,
       hours: { opensAt: at("09:30"), closesAt: at("22:00") },
-      earlyAccessFrom: at("08:30"),
     },
   ],
   ticketedParkIds: [PARKS.disneyland.id],
@@ -102,7 +101,6 @@ export const referenceSnapshot: Snapshot = {
   weather: {
     status: "known",
     rain: { from: at("11:35"), until: at("13:00") },
-    observedAt: at("11:10"),
   },
 };
 

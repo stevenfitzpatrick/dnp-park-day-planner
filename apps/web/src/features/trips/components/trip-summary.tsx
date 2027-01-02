@@ -3,6 +3,7 @@ import { Coffee, type LucideIcon, Pencil, Sparkles, Ticket } from "lucide-react"
 import { type ReactNode, useState } from "react";
 import { type Hotel, hotels } from "@/services/themeparks/catalog/places.ts";
 import { IconButton } from "@/shared/components/ui/button.tsx";
+import { countOf } from "@/shared/utils/format.ts";
 import { useTrip } from "../state/trip-context.tsx";
 import { isDayTrip, type Member, type Plan, type Stay } from "../utils/trip.ts";
 import { HotelPicture } from "./hotel-art.tsx";
@@ -10,7 +11,6 @@ import { parkWords } from "./park-choice.tsx";
 import { isSleepingOver, NOT_STAYING } from "./stay-fields.tsx";
 import { TripEditor, useLinkedPart } from "./trip-editor.tsx";
 import { ChosenPreferences } from "./trip-preferences.tsx";
-
 export function TripSummary({ datesReceived }: { datesReceived: number | undefined }) {
   const { plan } = useTrip().trip;
   const linkedPart = useLinkedPart();
@@ -125,9 +125,6 @@ function DateEnd({ label, day, at }: { label: string; day: string; at: string | 
     </div>
   );
 }
-
-const countOf = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 function People({ party }: { party: Member[] }) {
   const children = party.filter(({ kind }) => kind === "child");

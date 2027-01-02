@@ -15,12 +15,11 @@ import {
   type RestaurantType,
   villageRestaurants,
 } from "./catalog/restaurant-list.ts";
+import { childrenSchema, ENTITY_URL, RESORT_URL } from "./feed.ts";
 import { SOON_MINUTES } from "./park-hours.ts";
 import type { ResortLive } from "./resort-live.ts";
 import { type OpenPeriod, parseRideHours, readOpenPeriods } from "./ride-hours.ts";
 
-const API = "https://api.themeparks.wiki/v1/entity";
-const RESORT = `${API}/e8d0207f-da8a-4048-bec8-117aa946b2c2`;
 const MINUTES_FOR_THE_FEED_TO_SAY_OPEN = 15;
 
 type RestaurantPlace = { id: string; name: string; land: string; type: RestaurantType };
@@ -107,16 +106,6 @@ export function readRestaurantPeriods(liveData: unknown[]): RestaurantPeriods {
   );
 }
 
-const childrenSchema = z.object({
-  children: z.array(
-    z.looseObject({
-      id: z.string(),
-      name: z.string().min(1),
-      entityType: z.string(),
-      parentId: z.string().nullish(),
-    }),
-  ),
-});
 const answersSchema = z.array(
   z.object({
     id: z.string(),
@@ -146,11 +135,13 @@ export function parseRestaurantList(body: unknown, now: number): KnownList | Unk
 }
 
 export async function askForRestaurantHours(ask: (url: string) => Promise<unknown>) {
-  const restaurants = readRestaurantList(await ask(`${RESORT}/children`)) ?? [];
+  const restaurants = readRestaurantList(await ask(`${RESORT_URL}/children`)) ?? [];
   return Promise.all(
     restaurants.map(async (restaurant) => ({
       ...restaurant,
-      schedule: await ask(`${API}/${encodeURIComponent(restaurant.id)}/schedule`).catch(() => null),
+      schedule: await ask(`${ENTITY_URL}/${encodeURIComponent(restaurant.id)}/schedule`).catch(
+        () => null,
+      ),
     })),
   );
 }
@@ -177,7 +168,7 @@ export function parseRestaurantHours(body: unknown, now: number): KnownRestauran
 }
 
 export const restaurantList = createLiveStore({
-  url: `${RESORT}/children`,
+  url: `${RESORT_URL}/children`,
   refreshEveryMinutes: 60,
   keepForMinutes: 12 * 60,
   parse: parseRestaurantList,

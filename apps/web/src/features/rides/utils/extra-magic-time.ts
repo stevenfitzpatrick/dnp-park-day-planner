@@ -5,7 +5,7 @@ import {
   isEarlyRide,
 } from "@/services/themeparks/early-ride-hours.ts";
 import { type ParkHours, SOON_MINUTES } from "@/services/themeparks/park-hours.ts";
-import { type Queue, type QueuesNow, shortestFirst } from "@/services/themeparks/queues.ts";
+import { byName, type Queue, type QueuesNow, shortestFirst } from "@/services/themeparks/queues.ts";
 
 type Session = {
   park: { id: string; name: string };
@@ -48,8 +48,6 @@ export function extraMagicTime(hours: ParkHours, now: Instant): ExtraMagicTime |
     sessions,
   };
 }
-
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en");
 
 export function plannedRides(
   { park, startsAt, endsAt }: Session,

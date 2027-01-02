@@ -1,10 +1,4 @@
-import {
-  daysBetween,
-  formatDay,
-  type Instant,
-  minutesBetween,
-  parisDate,
-} from "@planner/planning-engine";
+import { daysBetween, formatDay, type Instant, parisDate } from "@planner/planning-engine";
 import type { ParkState } from "@/services/themeparks/park-hours.ts";
 import type { TripDayWeather } from "../state/daily-forecast.ts";
 import type { Sky } from "../state/weather.ts";
@@ -51,9 +45,7 @@ export function openingDay(parks: ParkState[]): string | null {
   const openings = parks.flatMap((park) =>
     park.mood === "sleeping" && park.opensAt ? [park.opensAt] : [],
   );
-  const [first, ...rest] = openings;
-  if (!first) return null;
-  return parisDate(rest.reduce((a, b) => (minutesBetween(a, b) < 0 ? b : a), first));
+  return openings.map(parisDate).sort()[0] ?? null;
 }
 
 function nameDay(day: string, now: Instant): string {

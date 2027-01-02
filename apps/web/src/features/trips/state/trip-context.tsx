@@ -1,10 +1,4 @@
-import {
-  noOwnPicks,
-  type Preferences,
-  type Recommendation,
-  recommend,
-  type Snapshot,
-} from "@planner/planning-engine";
+import type { Snapshot } from "@planner/planning-engine";
 import {
   createContext,
   type Dispatch,
@@ -16,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { type DayEntry, doneRideIds, useMyDay } from "@/features/day-plan/state/my-day.ts";
-import { toPlannerIds, useFavourites } from "@/features/rides/state/favourites.ts";
+import { toPlannerIds, useFavouritesSync } from "@/features/rides/state/favourites.ts";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { onToday, type Trip, type TripAction, toSnapshot } from "../utils/trip.ts";
 import {
@@ -30,10 +24,6 @@ import {
 type TripContextValue = {
   trip: Trip;
   snapshot: Snapshot;
-  /** The trip's preferences with this person's own favourites. */
-  preferences: Preferences;
-  /** The answer for the sample day in the Playground. Now asks `whatsNext` instead. */
-  recommendation: Recommendation;
   dispatch: Dispatch<TripAction>;
   /** What this person saved, for the days that belong to a trip. */
   entries: DayEntry[];
@@ -47,8 +37,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const [store] = useState(createTripStore);
   const state = useSyncExternalStore(store.subscribe, store.current);
   const open = openTripIn(state);
-  const { rideIds } = useFavourites();
   const { entries: saved } = useMyDay();
+  useFavouritesSync();
   const entries = useMemo(
     () => saved.filter(({ day }) => tripCovering(state, day)),
     [saved, state],
@@ -61,22 +51,9 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => {
     const planned = toSnapshot(trip);
     const ridden = toPlannerIds(doneRideIds(entries, trip.day));
-    const completedActivityIds = [...new Set([...planned.completedActivityIds, ...ridden])];
-    const snapshot = { ...planned, completedActivityIds };
-    const preferences = {
-      ...trip.plan.preferences,
-      ...noOwnPicks,
-      favouriteIds: toPlannerIds(rideIds),
-    };
-    return {
-      trip,
-      snapshot,
-      preferences,
-      recommendation: recommend(snapshot, preferences),
-      dispatch,
-      entries,
-    };
-  }, [trip, rideIds, entries, dispatch]);
+    const snapshot = { ...planned, completedActivityIds: [...new Set(ridden)] };
+    return { trip, snapshot, dispatch, entries };
+  }, [trip, entries, dispatch]);
   const trips = useMemo(() => ({ state, store }), [state, store]);
   return (
     <TripsContext value={trips}>

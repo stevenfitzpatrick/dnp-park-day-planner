@@ -7,7 +7,7 @@ import { useShowsOn } from "@/features/entertainment/hooks/use-shows-on.ts";
 import { shortName } from "@/features/entertainment/utils/short-name.ts";
 import { parks } from "@/features/resort/components/day-cards.tsx";
 import { useTodaysShows } from "@/features/resort/hooks/use-day.tsx";
-import { usualQueueMinutes } from "@/features/rides/data/usual-queues.ts";
+import { usualMinutes } from "@/features/rides/data/usual-queues.ts";
 import { useLiveQueues } from "@/features/rides/hooks/use-live-queues.ts";
 import { useFavourites } from "@/features/rides/state/favourites.ts";
 import { rideNames } from "@/services/themeparks/catalog/ride-facts.ts";
@@ -183,11 +183,10 @@ function useRideChoices(when: When) {
       },
     ];
   });
-  const usualWait = ({ id }: Choice) => usualQueueMinutes.get(id) ?? 0;
   return {
     all,
     starred: all.filter(({ id }) => rideIds.includes(id)),
-    big: all.toSorted((a, b) => usualWait(b) - usualWait(a)).slice(0, LISTED),
+    big: all.toSorted((a, b) => usualMinutes(b.id) - usualMinutes(a.id)).slice(0, LISTED),
   };
 }
 

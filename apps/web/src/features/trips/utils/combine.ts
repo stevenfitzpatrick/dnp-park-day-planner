@@ -39,17 +39,16 @@ function combinePieces<T>(base: Pieces<T>, mine: Pieces<T>, theirs: Pieces<T>): 
 const byId = <T extends { id: string }>(items: T[]): Pieces<T> =>
   Object.fromEntries(items.map((item) => [item.id, item]));
 
-const visitOf = ({ dates, arrivesAt, leavesAt }: Plan) => ({ dates, arrivesAt, leavesAt });
+export const visitOf = ({ dates, arrivesAt, leavesAt }: Plan) => ({ dates, arrivesAt, leavesAt });
 
 export function combine(base: Plan, mine: Plan, theirs: Plan): { plan: Plan; clashes: Clash[] } {
   const clashes: Clash[] = [];
-  const visits = [base, mine, theirs].map(visitOf);
-  const datesClash = isClash(...three(visits));
+  const datesClash = isClash(visitOf(base), visitOf(mine), visitOf(theirs));
   if (datesClash) clashes.push({ about: "dates", mine: visitOf(mine) });
 
-  const [baseBookings, myBookings, theirBookings] = three(
-    [base, mine, theirs].map(({ bookings }) => byId(bookings)),
-  );
+  const baseBookings = byId(base.bookings);
+  const myBookings = byId(mine.bookings);
+  const theirBookings = byId(theirs.bookings);
   const bookings = combinePieces(baseBookings, myBookings, theirBookings);
   for (const id of new Set([...Object.keys(myBookings), ...Object.keys(theirBookings)])) {
     const theirsNow = theirBookings[id];
@@ -63,7 +62,9 @@ export function combine(base: Plan, mine: Plan, theirs: Plan): { plan: Plan; cla
     combinePieces(byId(base.party), byId(mine.party), byId(theirs.party)),
   );
   const plan = planSchema.parse({
-    ...(datesClash ? visitOf(theirs) : mineIfChanged(...three(visits))),
+    ...(datesClash
+      ? visitOf(theirs)
+      : mineIfChanged(visitOf(base), visitOf(mine), visitOf(theirs))),
     stay: combinePieces<unknown>(base.stay, mine.stay, theirs.stay),
     parkByDay: combinePieces(base.parkByDay, mine.parkByDay, theirs.parkByDay),
     party: ["adult", "child"].flatMap((kind) => party.filter((person) => person.kind === kind)),
@@ -73,9 +74,4 @@ export function combine(base: Plan, mine: Plan, theirs: Plan): { plan: Plan; cla
     preferences: combinePieces<unknown>(base.preferences, mine.preferences, theirs.preferences),
   });
   return { plan, clashes };
-}
-
-function three<T>([a, b, c]: T[]): [T, T, T] {
-  if (a === undefined || b === undefined || c === undefined) throw new Error("Expected three");
-  return [a, b, c];
 }

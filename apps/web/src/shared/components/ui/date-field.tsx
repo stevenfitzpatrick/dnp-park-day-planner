@@ -57,13 +57,16 @@ function RangeDays({
   hint,
   endHint,
   summarise,
+  start,
+  onStartChange: setStart,
 }: {
   value: DateRange | null;
   hint: string;
   endHint: string;
   summarise: (range: DateRange) => string;
+  start: string | undefined;
+  onStartChange: (start: string | undefined) => void;
 }) {
-  const [start, setStart] = useState<string>();
   const [focused, setFocused] = useState<string>();
   const [hovered, setHovered] = useState<string>();
   const end = hovered ?? focused;
@@ -219,6 +222,7 @@ export function DateRangeField({
 }) {
   const [open, setOpen] = useState(false);
   const [box, setBox] = useState<HTMLElement | null>(null);
+  const [start, setStart] = useState<string>();
   const { first = null, last = null } = value ?? {};
   const range = useMemo(
     (): [string, string] | null => (first && last ? [first, last] : null),
@@ -245,6 +249,7 @@ export function DateRangeField({
         onOpenChange={setOpen}
         onValueChange={(next) => {
           const [first, last] = Array.isArray(next) ? next : [];
+          if (first && last) setStart(undefined);
           onChange(first && last ? { first, last } : null);
         }}
       >
@@ -270,7 +275,14 @@ export function DateRangeField({
           <CalendarOpener label={label} />
         </div>
         <CalendarPopup anchor={box}>
-          <RangeDays value={value} hint={hint} endHint={endHint} summarise={summarise} />
+          <RangeDays
+            value={value}
+            hint={hint}
+            endHint={endHint}
+            summarise={summarise}
+            start={start}
+            onStartChange={setStart}
+          />
         </CalendarPopup>
       </DatePicker>
     </LabelledField>

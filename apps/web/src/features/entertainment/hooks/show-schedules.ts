@@ -1,14 +1,12 @@
-import { type Instant, toMs } from "@planner/planning-engine";
+import { toMs } from "@planner/planning-engine";
 import { z } from "zod";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "@/services/live-store.ts";
+import { childrenSchema, ENTITY_URL, feedInstant, RESORT_URL } from "@/services/themeparks/feed.ts";
 import {
   MEET_OR_VIEWING_AREA_CODE,
   type Performance,
   performanceOf,
 } from "@/services/themeparks/performances.ts";
-
-const API = "https://api.themeparks.wiki/v1/entity";
-const RESORT = `${API}/e8d0207f-da8a-4048-bec8-117aa946b2c2`;
 
 type KnownSchedules = {
   status: "known";
@@ -18,26 +16,12 @@ type KnownSchedules = {
 };
 export type ShowSchedules = Live<KnownSchedules>;
 
-const childrenSchema = z.object({
-  children: z.array(
-    z.looseObject({
-      id: z.string(),
-      name: z.string().min(1),
-      entityType: z.string(),
-      externalId: z.string().nullish(),
-      parentId: z.string().nullish(),
-    }),
-  ),
-});
-const instant = z.iso
-  .datetime({ offset: true })
-  .transform((value): Instant => new Date(value).toISOString());
 const scheduleSchema = z.object({
   schedule: z.array(
     z.object({
       description: z.string().nullish(),
-      openingTime: instant.nullish(),
-      closingTime: instant.nullish().catch(null),
+      openingTime: feedInstant.nullish(),
+      closingTime: feedInstant.nullish().catch(null),
     }),
   ),
 });
@@ -51,7 +35,7 @@ const answersSchema = z.array(
 );
 
 export async function askForShowSchedules(ask: (url: string) => Promise<unknown>) {
-  const { children } = childrenSchema.parse(await ask(`${RESORT}/children`));
+  const { children } = childrenSchema.parse(await ask(`${RESORT_URL}/children`));
   const shows = children.filter(
     ({ entityType, externalId }) =>
       entityType === "SHOW" && !MEET_OR_VIEWING_AREA_CODE.test(externalId ?? ""),
@@ -61,7 +45,7 @@ export async function askForShowSchedules(ask: (url: string) => Promise<unknown>
       code: externalId ?? "",
       name,
       parentId,
-      schedule: await ask(`${API}/${encodeURIComponent(id)}/schedule`).catch(() => null),
+      schedule: await ask(`${ENTITY_URL}/${encodeURIComponent(id)}/schedule`).catch(() => null),
     })),
   );
 }

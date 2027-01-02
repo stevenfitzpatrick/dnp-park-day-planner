@@ -3,9 +3,12 @@ import {
   type Evaluation,
   explain,
   formatParisTime,
+  noOwnPicks,
+  recommend,
 } from "@planner/planning-engine";
 import { Fragment, useState } from "react";
 import { PageBody, PageTitle } from "@/app/layout/hero.tsx";
+import { toPlannerIds, useFavourites } from "@/features/rides/state/favourites.ts";
 import { useTrip } from "@/features/trips/state/trip-context.tsx";
 import type { Trip } from "@/features/trips/utils/trip.ts";
 import { Button } from "@/shared/components/ui/button.tsx";
@@ -23,7 +26,13 @@ const statusOptions = [
 ] as const;
 
 export function PlaygroundScreen() {
-  const { trip, snapshot, recommendation, dispatch } = useTrip();
+  const { trip, snapshot, dispatch } = useTrip();
+  const { rideIds } = useFavourites();
+  const recommendation = recommend(snapshot, {
+    ...trip.plan.preferences,
+    ...noOwnPicks,
+    favouriteIds: toPlannerIds(rideIds),
+  });
   // Changing the key gives every field a fresh start, including any showing an error.
   const [resets, setResets] = useState(0);
   const answer = explain(recommendation, snapshot);
@@ -123,7 +132,7 @@ export function PlaygroundScreen() {
             </Section>
           </div>
         </div>
-      </PageBody>{" "}
+      </PageBody>
     </>
   );
 }

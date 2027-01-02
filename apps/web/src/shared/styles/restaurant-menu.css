@@ -73,7 +73,6 @@
   align-items: center;
   gap: 0.75rem;
   color: var(--color-star);
-  font-family: var(--font-menu);
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.14em;

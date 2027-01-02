@@ -41,7 +41,7 @@ const answerAsGoogle = (profile: GoogleProfile) =>
     googleAnswering(() => profile),
   );
 
-const cookiesFrom = (response: Response) =>
+export const cookiesFrom = (response: Response) =>
   response.headers.getSetCookie().map((cookie) => cookie.split(";")[0] ?? "");
 
 export async function startServer(stardust: Stardust | null = null) {

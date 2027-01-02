@@ -14,6 +14,7 @@ import {
   toMs,
 } from "@planner/planning-engine";
 import { sampleSnapshot } from "@planner/planning-engine/fixtures";
+import { shortName } from "@/features/entertainment/utils/short-name.ts";
 import { usualQueueMinutes } from "@/features/rides/data/usual-queues.ts";
 import { isLongClosed } from "@/features/rides/hooks/use-closures.ts";
 import { parkIdsOn, type Trip } from "@/features/trips/utils/trip.ts";
@@ -121,14 +122,12 @@ function parksToday(hours: ParkHours, trip: Trip | null, now: Instant) {
         ? (hours.parks.find((schedule) => schedule.park.id === park.id)?.days ?? [])
         : [];
     if (days.length === 0)
-      return isCovered(park.id, parisDate(now))
-        ? [{ ...park, hours: null, earlyAccessFrom: null }]
-        : [];
+      return isCovered(park.id, parisDate(now)) ? [{ ...park, hours: null }] : [];
     const current = days.find(
       ({ opensAt, closesAt }) =>
         toMs(closesAt) > toMs(now) && isCovered(park.id, parisDate(opensAt)),
     );
-    return current ? [{ ...park, hours: current, earlyAccessFrom: null }] : [];
+    return current ? [{ ...park, hours: current }] : [];
   });
   const running = parks.filter((park) => isRunning(park, now));
   return { parks: running.length > 0 ? running : parks, isOpen: running.length > 0 };
@@ -200,7 +199,7 @@ const performancesToday = (all: Performance[], now: Instant): Snapshot["performa
   const today = all.filter(({ startsAt }) => parisDate(startsAt) === parisDate(now));
   return today.map(({ code, kind, name, park, startsAt }) => ({
     id: `${code} ${startsAt}`,
-    name: name.replace(/ presented by .*$/, ""),
+    name: shortName(name),
     kind,
     parkId: parkIdByName.get(park ?? "") ?? null,
     startsAt,
@@ -254,7 +253,6 @@ function toSnapshot(input: WhatsNextInput, repeats: Repeats): Snapshot {
             rain: wetSkies.has(weather.sky)
               ? { from: now, until: addMinutes(now, RAIN_LASTS_AT_LEAST) }
               : null,
-            observedAt: new Date(Math.min(weather.measuredAt, toMs(now))).toISOString(),
           }
         : { status: "unknown" },
   };

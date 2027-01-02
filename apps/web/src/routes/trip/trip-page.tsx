@@ -53,7 +53,7 @@ export function TripScreen() {
         title="Trip"
         action={
           <div className="flex flex-wrap gap-2">
-            <ShareTrip key={open?.id} />
+            <ShareTrip key={openTripId(state)} />
             {hasTrip && <AddAnotherTrip />}
           </div>
         }

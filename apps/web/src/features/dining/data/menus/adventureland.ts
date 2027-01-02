@@ -1,4 +1,5 @@
 import {
+  buffet,
   counterCost,
   counterDrinks,
   counterMenu,
@@ -101,16 +102,8 @@ export const adventureland: Record<string, Menu> = {
     },
   }),
   "Agrabah Café Restaurant": menu("P1AR06_agrabah-cafe", {
-    food: "All-you-can-eat buffet",
+    ...buffet(45, 25),
     menuDate: "March 2026",
-    adultSets: [
-      setMenu("Adult buffet", 45, { Includes: ["All you can eat", "A cold drink or water"] }),
-    ],
-    childSets: [
-      setMenu("Children's buffet, 3 to 11", 25, {
-        Includes: ["All you can eat", "Water, orange or apple juice, or milk"],
-      }),
-    ],
     drinks: dishes({
       "Soft drinks, 33 cl": 5.5,
       "Orange or apple juice": 5,
@@ -120,7 +113,6 @@ export const adventureland: Record<string, Menu> = {
       "Draught beer, 25 or 50 cl": [6, 8.8],
       "Glass of wine, 15 cl": 7,
     }),
-    cost: { adult: price(45), child: price(25), note: "The buffet with one drink each." },
     note: "These prices do not apply on 24 and 31 December. The menu does not list the buffet dishes.",
   }),
   "Colonel Hathi's Outpost Restaurant": menu("P1AR03_colonel-hathis-pizza-outpost", {

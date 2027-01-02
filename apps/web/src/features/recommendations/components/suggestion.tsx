@@ -1,4 +1,5 @@
 import {
+  addMinutes,
   type Commitment,
   formatParisTime,
   minutesBetween,
@@ -15,7 +16,6 @@ import {
 } from "@/features/day-plan/components/day-adding.tsx";
 import { useDayPlan } from "@/features/day-plan/components/day-items.tsx";
 import { formatPrice } from "@/features/day-plan/utils/meal-cost.ts";
-import { useMenus } from "@/features/dining/hooks/use-menus.ts";
 import { showFacts } from "@/features/entertainment/data/show-facts.ts";
 import { waitColours } from "@/features/rides/components/wait.tsx";
 import { rideFacts } from "@/services/themeparks/catalog/ride-facts.ts";
@@ -24,7 +24,7 @@ import { waitLength } from "@/services/themeparks/queues.ts";
 import { Button } from "@/shared/components/ui/button.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { laterModule, useLaterModule } from "@/shared/hooks/use-later-module.ts";
-import { areaName, type WhatsNext } from "../utils/whats-next.ts";
+import { areaName, type Decision, type WhatsNext } from "../utils/whats-next.ts";
 
 export function Suggestion({
   next: { result, body, id, dayItemId },
@@ -142,8 +142,6 @@ export function FirstRide({ next }: { next: WhatsNext | null }) {
   );
 }
 
-type Decision = WhatsNext["result"]["decision"];
-
 function planFor({
   decision,
   evaluatedAt,
@@ -225,12 +223,11 @@ function MealPlace({
 }: {
   restaurant: Extract<Decision, { kind: "meal" }>["restaurant"];
 }) {
-  const { menus } = useMenus();
   const { loaded } = useLaterModule(mealMenu);
   return (
     <div className="flex flex-wrap items-center gap-x-4">
       <Place>{areaName(areaId ?? parkId)}</Place>
-      {menus && loaded && <loaded.MealMenu id={id} name={name} />}
+      {loaded && <loaded.MealMenu id={id} name={name} />}
     </div>
   );
 }
@@ -243,7 +240,7 @@ function Figure({ result: { decision, evaluatedAt, freshness } }: Pick<WhatsNext
       const { waitMinutes } = decision.ranked[0];
       if (waitMinutes === null) return null;
       const isStale = freshness.waits === "stale";
-      const checkedAt = minutesBefore(evaluatedAt, freshness.waitsAgeMinutes ?? 0);
+      const checkedAt = formatParisTime(addMinutes(evaluatedAt, -(freshness.waitsAgeMinutes ?? 0)));
       return (
         <FigureBox
           colours={waitColours[waitLength(waitMinutes)]}
@@ -298,9 +295,6 @@ function Figure({ result: { decision, evaluatedAt, freshness } }: Pick<WhatsNext
       return null;
   }
 }
-
-const minutesBefore = (instant: string, minutes: number) =>
-  formatParisTime(new Date(Date.parse(instant) - minutes * 60_000).toISOString());
 
 function FigureBox({
   colours,

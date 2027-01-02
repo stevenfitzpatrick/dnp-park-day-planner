@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingsOn, sampleTrip } from "@/features/trips/utils/trip.ts";
+import { sampleTrip } from "@/features/trips/utils/trip.ts";
 import {
   bookingProgress,
   describeHours,
@@ -25,13 +25,6 @@ const performance = (name: string, startsAt: string) => ({
 });
 const [booking] = sampleTrip.plan.bookings;
 if (!booking) throw new Error("The sample trip needs a booking");
-
-describe("bookings on a day", () => {
-  it("leaves out bookings for other days", () => {
-    expect(bookingsOn(sampleTrip, sampleTrip.day)).toEqual(sampleTrip.plan.bookings);
-    expect(bookingsOn(sampleTrip, "2030-01-05")).toEqual([]);
-  });
-});
 
 describe("the parks' hours together", () => {
   const schedule = (name: string, closes: string) => ({

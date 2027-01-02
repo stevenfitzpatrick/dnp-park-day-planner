@@ -81,7 +81,11 @@ export const tripRoutes = (db: Database) =>
         .values({ id, plan, planVersion, ownerId: access.userId, updatedBy: access.userId })
         .onConflictDoNothing()
         .returning({ id: trip.id });
-      if (!created) throw refuse(409, "id-taken");
+      if (!created) {
+        const [savedMeanwhile] = await findTrips(db, access, id);
+        if (savedMeanwhile) return c.json(savedMeanwhile);
+        throw refuse(409, "id-taken");
+      }
       return c.json(await openTrip(db, access, id), 201);
     })
     .put("/:id", async (c) => {

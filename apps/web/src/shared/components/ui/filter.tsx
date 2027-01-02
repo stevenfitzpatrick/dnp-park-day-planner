@@ -20,5 +20,3 @@ export const FilterPanel = ({ children }: { children: ReactNode }) => (
     {children}
   </CollapsiblePanel>
 );
-
-/** Long labels wrap beside their control, until large text leaves no room and it drops below. */

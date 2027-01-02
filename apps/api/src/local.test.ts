@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { startLocalApi } from "./local.ts";
 import { googleAnswering } from "./test/google.ts";
+import { cookiesFrom } from "./test/server.ts";
 
 const appUrl = "http://localhost:5173";
 const settings = {
@@ -33,12 +34,6 @@ const start = () =>
     migrationsFolder: new URL("../migrations", import.meta.url).pathname,
   });
 
-const cookiesFrom = (response: Response) =>
-  response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0])
-    .join("; ");
-
 test("stays signed in after a restart, using only the database in the folder", {
   timeout: 30_000,
 }, async () => {
@@ -59,10 +54,10 @@ test("stays signed in after a restart, using only the database in the folder", {
   const returned = await first.answer(
     new Request(
       `${appUrl}/api/auth/callback/google?code=code&state=${google.searchParams.get("state")}`,
-      { headers: { cookie: cookiesFrom(started) } },
+      { headers: { cookie: cookiesFrom(started).join("; ") } },
     ),
   );
-  const cookie = cookiesFrom(returned);
+  const cookie = cookiesFrom(returned).join("; ");
   await first.close();
 
   const second = await start();

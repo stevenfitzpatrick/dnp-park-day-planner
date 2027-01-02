@@ -1,10 +1,11 @@
-import { type Plan, planSchema } from "@planner/trip";
+import { planSchema } from "@planner/trip";
 import { z } from "zod";
+import { readStored } from "@/services/storage.ts";
 import { isSame } from "@/shared/utils/same.ts";
-import { type Clash, clashSchema, combine } from "../utils/combine.ts";
+import { type Clash, clashSchema, combine, visitOf } from "../utils/combine.ts";
 import { newTrip, tripSchema } from "../utils/trip.ts";
 
-const KEY = "park-day-planner:saved-trips";
+export const LIBRARIES_KEY = "park-day-planner:saved-trips";
 
 const savedTripSchema = z.object({
   id: z.uuid(),
@@ -28,23 +29,13 @@ const librarySchema = z.object({
 });
 export type Library = z.infer<typeof librarySchema>;
 
-export const LIBRARIES_KEY = KEY;
-
-export function loadLibraries(): Library[] {
-  try {
-    const parsed = z
-      .array(librarySchema)
-      .safeParse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
-    return parsed.success ? parsed.data : [];
-  } catch {
-    return [];
-  }
-}
+export const loadLibraries = (): Library[] =>
+  readStored(LIBRARIES_KEY, z.array(librarySchema)) ?? [];
 
 export function saveLibraries(libraries: Library[]): void {
   try {
-    if (libraries.length > 0) localStorage.setItem(KEY, JSON.stringify(libraries));
-    else localStorage.removeItem(KEY);
+    if (libraries.length > 0) localStorage.setItem(LIBRARIES_KEY, JSON.stringify(libraries));
+    else localStorage.removeItem(LIBRARIES_KEY);
   } catch {
     return;
   }
@@ -69,8 +60,6 @@ export const isUnsent = ({ base, trip }: SavedTrip): boolean => !isSame(base, tr
 
 export const subjectOf = (clash: Clash) => (clash.about === "dates" ? "dates" : clash.id);
 
-const visit = ({ dates, arrivesAt, leavesAt }: Plan) => ({ dates, arrivesAt, leavesAt });
-
 export const firstCopy = ({ id, role, plan, revision }: ServerTrip): SavedTrip => ({
   id,
   role,
@@ -94,7 +83,7 @@ export function receive(saved: SavedTrip, server: ServerTrip): SavedTrip {
     base: server.plan,
     revision: server.revision,
     clashes: [...waiting, ...clashes],
-    datesReceived: saved.datesReceived + (isSame(visit(plan), visit(mine)) ? 0 : 1),
+    datesReceived: saved.datesReceived + (isSame(visitOf(plan), visitOf(mine)) ? 0 : 1),
   };
 }
 

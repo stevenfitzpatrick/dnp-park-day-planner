@@ -1,26 +1,4 @@
-import { dishes, type Menu, menu, oneMainEach, price, setMenu } from "./menu.ts";
-
-const buffet = (adult: number, child: number, note: string) => ({
-  food: "All-you-can-eat buffet",
-  adultSets: [
-    setMenu(
-      "Adult buffet",
-      adult,
-      { Includes: ["All you can eat", "A cold drink or water"] },
-      { note },
-    ),
-  ],
-  childSets: [
-    setMenu(
-      "Children's buffet, 3 to 11",
-      child,
-      { Includes: ["All you can eat", "Water, orange or apple juice, or milk"] },
-      { note },
-    ),
-  ],
-  cost: { adult: price(adult), child: price(child), note: "The buffet with one drink each." },
-  note: "The menu does not list the buffet dishes.",
-});
+import { buffet, dishes, type Menu, menu, oneMainEach, price, setMenu } from "./menu.ts";
 
 const withBreakfast = (
   meal: ReturnType<typeof buffet>,

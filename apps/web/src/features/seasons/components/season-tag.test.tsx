@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { SeasonTag } from "./season-tag.tsx";
 
@@ -15,5 +15,4 @@ it.each([
   vi.useFakeTimers({ now: Date.parse(now) });
   const { container } = render(<SeasonTag />);
   expect(container.textContent).toBe(words);
-  cleanup();
 });

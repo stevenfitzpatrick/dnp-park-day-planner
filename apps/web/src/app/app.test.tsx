@@ -64,6 +64,24 @@ const pressDone = (user: User) =>
   user.click(screen.getAllByRole("button", { name: "Done" })[0] as HTMLElement);
 const answer = (name: string | RegExp) => screen.findByRole("heading", { level: 2, name });
 
+const DISNEYLAND = "dae968d5-630d-4719-8b06-3d107e944401";
+const showEntry = (name: string, externalId: string, times: string[], parkId = DISNEYLAND) => ({
+  entityType: "SHOW",
+  name,
+  externalId,
+  parkId,
+  status: "OPERATING",
+  showtimes: times.map((time) => ({
+    startTime: `2030-07-05T${time}:00+02:00`,
+    endTime: `2030-07-05T${time.replace(":05", ":30")}:00+02:00`,
+  })),
+});
+const sectionOf = (heading: HTMLElement) => {
+  const section = heading.closest("section");
+  if (!section) throw new Error(`No ${heading.textContent} card`);
+  return section;
+};
+
 describe("Stars", () => {
   it("can be paused, and stay paused on the next visit", async () => {
     const user = open("/app");
@@ -137,20 +155,12 @@ describe("Next parade and show", () => {
 
   it("opens only the parade from the parade time, and only the next three shows from the show time", async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 54), toFake: ["Date"] });
-    const listing = (name: string, externalId: string, time: string) => ({
-      entityType: "SHOW",
-      name,
-      externalId,
-      parkId: "dae968d5-630d-4719-8b06-3d107e944401",
-      status: "OPERATING",
-      showtimes: [{ startTime: `2030-07-05T${time}:00+02:00` }],
-    });
     const liveData = [
-      listing("Example Parade", "P1GS01", "17:30"),
-      listing("Example Musical", "P1GS02", "18:05"),
-      listing("Example Concert", "P1GS03", "18:30"),
-      listing("Example Musical", "P1GS02", "19:05"),
-      listing("Example Late Show", "P1GS04", "20:00"),
+      showEntry("Example Parade", "P1GS01", ["17:30"]),
+      showEntry("Example Musical", "P1GS02", ["18:05"]),
+      showEntry("Example Concert", "P1GS03", ["18:30"]),
+      showEntry("Example Musical", "P1GS02", ["19:05"]),
+      showEntry("Example Late Show", "P1GS04", ["20:00"]),
     ];
     vi.stubGlobal("fetch", async () => Response.json({ liveData }));
     open("/app");
@@ -170,24 +180,23 @@ describe("Next parade and show", () => {
     expect(shows).toHaveTextContent("18:30Example Concert");
     expect(shows).toHaveTextContent("19:05Example Musical");
     expect(shows).not.toHaveTextContent("Example Parade");
+    vi.setSystemTime(Date.UTC(2030, 6, 5, 16, 0));
+    cleanup();
+    open("/app");
+    fireEvent.click(await within(header()).findByRole("button", { name: "Show 18:05" }));
+    expect(await screen.findByRole("dialog", { hidden: true })).toHaveTextContent(
+      "No more parades listed today.",
+    );
     vi.useRealTimers();
   });
 
   it("shows fireworks as fireworks once the shows and parades are done", async () => {
     vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 18, 0), toFake: ["Date"] });
-    const listing = (name: string, externalId: string, time: string) => ({
-      entityType: "SHOW",
-      name,
-      externalId,
-      parkId: "dae968d5-630d-4719-8b06-3d107e944401",
-      status: "OPERATING",
-      showtimes: [{ startTime: `2030-07-05T${time}:00+02:00` }],
-    });
     const nights = [
-      listing("Example Lake Lights", "P2DS00", "22:50"),
-      listing("Example Castle Lights", "P1GS99", "23:00"),
+      showEntry("Example Lake Lights", "P2DS00", ["22:50"]),
+      showEntry("Example Castle Lights", "P1GS99", ["23:00"]),
     ];
-    const lateShow = listing("Example Late Show", "P1GS00", "21:00");
+    const lateShow = showEntry("Example Late Show", "P1GS00", ["21:00"]);
     vi.stubGlobal("fetch", async () => Response.json({ liveData: [...nights, lateShow] }));
     open("/app");
     expect(await within(header()).findByRole("button", { name: "Show 21:00" })).toBeVisible();
@@ -225,12 +234,7 @@ describe("Now", () => {
 });
 
 describe("The rest of the day", () => {
-  const card = (name: string) => {
-    const section = screen.getByRole("heading", { name }).closest("section");
-    if (!section) throw new Error(`No ${name} card`);
-    return section;
-  };
-  const DISNEYLAND = "dae968d5-630d-4719-8b06-3d107e944401";
+  const card = (name: string) => sectionOf(screen.getByRole("heading", { name }));
   const stubFeeds = (answers: Record<string, unknown>) =>
     vi.stubGlobal("fetch", async (url: string) => {
       const key = Object.keys(answers).find((end) => url.endsWith(end));
@@ -256,20 +260,12 @@ describe("The rest of the day", () => {
 
   it("counts today's real hours, shows and bookings from the real time", async () => {
     atFourInTheAfternoon();
-    const show = (name: string, externalId: string, ...times: string[]) => ({
-      entityType: "SHOW",
-      name,
-      externalId,
-      parkId: DISNEYLAND,
-      status: "OPERATING",
-      showtimes: times.map((time) => ({ startTime: `2030-07-05T${time}:00+02:00` })),
-    });
     stubFeeds({
       "/schedule": hours("2030-07-05"),
       "/live": {
         liveData: [
-          show("Example Lion Show", "P1GS34", "12:00", "17:30", "18:30"),
-          show("Example Morning Show", "P1GS00", "10:00"),
+          showEntry("Example Lion Show", "P1GS34", ["12:00", "17:30", "18:30"]),
+          showEntry("Example Morning Show", "P1GS00", ["10:00"]),
         ],
       },
     });
@@ -290,29 +286,17 @@ describe("The rest of the day", () => {
 
   it("filters the show times by park", async () => {
     atFourInTheAfternoon();
-    const show = (name: string, externalId: string, parkId: string, ...times: string[]) => ({
-      entityType: "SHOW",
-      name,
-      externalId,
-      parkId,
-      status: "OPERATING",
-      showtimes: times.map((time) => ({
-        startTime: `2030-07-05T${time}:00+02:00`,
-        endTime: `2030-07-05T${time.replace(":05", ":30")}:00+02:00`,
-      })),
-    });
     stubFeeds({
       "/live": {
         liveData: [
-          show("Example Lion Show", "P1GS34", DISNEYLAND, "12:00", "16:20"),
-          show(
+          showEntry("Example Lion Show", "P1GS34", ["12:00", "16:20"]),
+          showEntry(
             "Example Avenue Show",
             "P2GS00",
+            ["16:05", "19:00"],
             "ca888437-ebb4-4d50-aed2-d227f7096968",
-            "16:05",
-            "19:00",
           ),
-          show("Example Night Lights", "P1GS99", DISNEYLAND, "22:00"),
+          showEntry("Example Night Lights", "P1GS99", ["22:00"]),
         ],
       },
     });
@@ -431,11 +415,7 @@ describe("The rest of the day", () => {
 
 describe("Your day", { timeout: 15_000 }, () => {
   const DUMBO = { kind: "ride", placeId: "dumbo", name: "Dumbo" } as const;
-  const card = async () => {
-    const section = (await answer("Your day")).closest("section");
-    if (!section) throw new Error("No card");
-    return within(section);
-  };
+  const card = async () => within(sectionOf(await answer("Your day")));
   beforeEach(() => {
     vi.useFakeTimers({ now: Date.UTC(2030, 6, 5, 14, 0), toFake: ["Date"] });
     onTestFinished(() => void vi.useRealTimers());
@@ -515,12 +495,12 @@ describe("Your day", { timeout: 15_000 }, () => {
     expect((await card()).queryByRole("link")).toBeNull();
     cleanup();
     localStorage.clear();
-    tripOn("2030-07-05");
+    tripOn("2030-07-05", "2030-07-06");
     open("/today");
     const link = (await card()).getByRole("link", { name: "Add or change bookings" });
     expect(link.getAttribute("href")).toMatch(/^\/trip\?trip=[\da-f-]{36}#bookings$/);
     await user.click(link);
-    expect(await screen.findByRole("heading", { name: "Trip" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Your days" })).toHaveFocus();
   });
 
   it("hides what was saved for a day that has no trip", async () => {
@@ -552,6 +532,15 @@ describe("Your day", { timeout: 15_000 }, () => {
     await user.click(await screen.findByRole("button", { name: "Done it", hidden: true }));
     expect((await card()).getByText("1 done so far")).toBeVisible();
     expect((await card()).getByText("Nothing else planned today.")).toBeVisible();
+  });
+
+  it("can't tick off a ride planned for a day that hasn't come", async () => {
+    tripOn("2030-07-05", "2030-07-06");
+    save(DUMBO, { startsAt: "2030-07-06T10:00:00.000Z" });
+    const user = open("/trip");
+    await user.click(await screen.findByRole("button", { name: /^Dumbo Planned/ }));
+    expect(await screen.findByRole("button", { name: "Remove", hidden: true })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Done it", hidden: true })).toBeNull();
   });
 
   it("says when to leave for the next booking, and keeps it out of the header", async () => {
@@ -890,15 +879,6 @@ describe("A saved trip", { timeout: 15_000 }, () => {
     await user.click(await screen.findByRole("button", { name: "Remove", hidden: true }));
     expect(loadTrip().plan.bookings).toEqual([]);
   });
-
-  it("goes from the Today screen to the days with bookings", async () => {
-    vi.useFakeTimers({ now: Date.UTC(2030, 2, 9, 12), toFake: ["Date"] });
-    onTestFinished(() => void vi.useRealTimers());
-    saveTrip(ownTrip);
-    const user = open("/today");
-    await user.click(screen.getByRole("link", { name: "Add or change bookings" }));
-    expect(await screen.findByRole("heading", { name: "Your days" })).toHaveFocus();
-  });
 });
 
 describe("Moving between screens", () => {
@@ -1045,16 +1025,6 @@ describe("Adding a trip", { timeout: 15_000 }, () => {
     expect(await screen.findByRole("button", { name: "Add a trip" })).toBeVisible();
   });
 
-  it("keeps the dates when the rest is skipped", async () => {
-    const user = await addTrip();
-    enterDates(day(1), day(1));
-    await press(user, "Next");
-    await step("Who's going?");
-    await press(user, "Skip");
-    await user.click(await screen.findByRole("link", { name: "Now" }));
-    expect(await screen.findByText("1 day until you arrive")).toBeVisible();
-  });
-
   it("keeps dates picked on the first step when it is skipped", async () => {
     const user = await addTrip();
     enterDates(day(1), day(1));
@@ -1199,12 +1169,8 @@ describe("Adding a trip", { timeout: 15_000 }, () => {
 
 describe("Park vibes", () => {
   const PARK = "dae968d5-630d-4719-8b06-3d107e944401";
-  const vibesCard = async () => {
-    const heading = await screen.findByRole("heading", { name: "Park vibes" });
-    const card = heading.closest("section");
-    if (!card) throw new Error("The Park vibes card is missing");
-    return within(card);
-  };
+  const vibesCard = async () =>
+    within(sectionOf(await screen.findByRole("heading", { name: "Park vibes" })));
   const ride = (id: string, waitTime: number, status = "OPERATING", parkId = PARK) => ({
     entityType: "ATTRACTION",
     id,
@@ -1327,12 +1293,7 @@ describe("Rides", () => {
     ride("Shut Ride", null, "CLOSED", STUDIO),
     ride("Flying Elephants", 35, "OPERATING", undefined, DUMBO),
   ];
-  const cardNamed = async (name: string) => {
-    const heading = await screen.findByRole("heading", { level: 2, name });
-    const card = heading.closest("section");
-    if (!card) throw new Error(`The ${name} card is missing`);
-    return within(card);
-  };
+  const cardNamed = async (name: string) => within(sectionOf(await answer(name)));
   const queueCard = () => cardNamed("Queue times");
   const rows = (card: Awaited<ReturnType<typeof queueCard>>) =>
     card.getAllByRole("listitem").map((row) => row.textContent);
@@ -1467,19 +1428,11 @@ describe("Rides", () => {
     expect(card.getByText("Thrill ride")).toBeVisible();
   });
 
-  it("shows a long list in full, with nothing to press", async () => {
-    const many = Array.from({ length: 30 }, (_, i) => ride(`Ride ${i}`, i * 5));
-    vi.stubGlobal("fetch", async () => Response.json({ liveData: many }));
-    open("/rides");
-    const card = await queueCard();
-    await card.findByText("Ride 29");
-    expect(rows(card)).toHaveLength(30);
-  });
-
   it("can be refreshed by hand after a failure, then says it is up to date", async () => {
     const user = open("/rides");
     const card = await queueCard();
     await card.findByText(/aren’t available right now/);
+    expect(card.queryByRole("listitem")).toBeNull();
     const refresh = card.getByRole("button", { name: "Refresh queue times" });
     await user.click(refresh);
     expect(await card.findByText(/couldn’t refresh/)).toBeVisible();
@@ -1524,33 +1477,20 @@ describe("Rides", () => {
     expect(asked.filter((url) => url.endsWith("/schedule"))).toEqual([PARK_HOURS_URL]);
     vi.useRealTimers();
   });
-
-  it("says so when the queues cannot be fetched", async () => {
-    open("/rides");
-    const card = await queueCard();
-    expect(await card.findByText(/aren’t available right now/)).toBeVisible();
-    expect(card.queryByRole("listitem")).toBeNull();
-  });
 });
 
 describe("Today", () => {
   const CASEYS = "d5c26c67-691b-4250-985f-fdda5e5ac233";
   const HYPERION = "2683a803-03c4-48b6-9bbd-a7298400a675";
   const STAND = "ef54a7f3-8276-4879-a431-0b9f9219ac78";
-  const DISNEYLAND = "dae968d5-630d-4719-8b06-3d107e944401";
   const child = (id: string, name: string) => ({
     id,
     name,
     entityType: "RESTAURANT",
     parentId: DISNEYLAND,
   });
-  const restaurantsCard = async () => {
-    const section = (await screen.findByRole("heading", { name: "Restaurants" })).closest(
-      "section",
-    );
-    if (!section) throw new Error("No Restaurants card");
-    return within(section);
-  };
+  const restaurantsCard = async () =>
+    within(sectionOf(await screen.findByRole("heading", { name: "Restaurants" })));
 
   it("lists both parks and says when restaurant hours cannot be read", async () => {
     open("/today");

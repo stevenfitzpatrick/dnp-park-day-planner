@@ -85,7 +85,7 @@ export function ComingUp() {
           rows={performancesLeftToday(live, kind, now)
             .slice(0, LISTED_IN_POP_UP)
             .map((performance) => rowOf(performance, label, now))}
-          missing={kind === "fireworks" ? missing : ""}
+          missing={missing}
           icon={icon}
         >
           <span>

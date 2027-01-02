@@ -1,7 +1,9 @@
 import { ExternalLink } from "lucide-react";
 import { officialShowPage } from "../data/show-pages.ts";
+import { shortName } from "../utils/short-name.ts";
 
-export function ShowName({ code, name }: { code: string; name: string }) {
+export function ShowName({ code, name: fullName }: { code: string; name: string }) {
+  const name = shortName(fullName);
   const page = officialShowPage(code);
   if (!page) return <span className="font-semibold">{name}</span>;
   const lastWordAt = name.lastIndexOf(" ") + 1;

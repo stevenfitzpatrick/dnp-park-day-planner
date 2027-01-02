@@ -2,6 +2,7 @@ import type { Condition, Instant } from "@planner/planning-engine";
 import { z } from "zod";
 import { rideNames } from "./catalog/ride-facts.ts";
 import { feedIdByRide, notRideIds, parkByFeedId } from "./catalog/ride-feed.ts";
+import { feedInstant } from "./feed.ts";
 import type { ResortLive } from "./resort-live.ts";
 
 export type QueueStatus = Condition["status"] | "refurbishment";
@@ -42,17 +43,14 @@ const premierAccessSales = new Map<string, PremierAccess["sale"]>([
 
 const waitSchema = z.object({ waitTime: z.number().int().nonnegative().nullish().catch(null) });
 
-const instant = z.iso
-  .datetime({ offset: true })
-  .transform((value): Instant => new Date(value).toISOString());
 const premierAccessSchema = z.object({
   state: z.string(),
   price: z
     .object({ amount: z.number().positive(), currency: z.literal("EUR") })
     .nullish()
     .catch(null),
-  returnStart: instant.nullish().catch(null),
-  returnEnd: instant.nullish().catch(null),
+  returnStart: feedInstant.nullish().catch(null),
+  returnEnd: feedInstant.nullish().catch(null),
 });
 
 const attractionSchema = z.object({
@@ -166,7 +164,8 @@ export function waitLength(minutes: number): "short" | "medium" | "long" {
 export type ArrangedRide = Queue & { isFavourite: boolean };
 type ArrangedRides = Record<"open" | "down" | "closed" | "unknown", ArrangedRide[]>;
 
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en");
+export const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, "en");
 
 type Waiting = Pick<Queue, "name" | "waitMinutes">;
 

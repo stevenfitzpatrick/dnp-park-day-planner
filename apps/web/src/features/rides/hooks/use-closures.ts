@@ -2,8 +2,8 @@ import { type Instant, parisDate, toMs } from "@planner/planning-engine";
 import { useCallback, useSyncExternalStore } from "react";
 import { parkByFeedId } from "@/services/themeparks/catalog/ride-feed.ts";
 import type { Queue, QueuesNow } from "@/services/themeparks/queues.ts";
-import { type RideHours, rideHours } from "@/services/themeparks/ride-hours.ts";
-import { usualQueueMinutes } from "../data/usual-queues.ts";
+import { isWithin, type RideHours, rideHours } from "@/services/themeparks/ride-hours.ts";
+import { usualMinutes } from "../data/usual-queues.ts";
 import { isBigRide, parkBusyness } from "../utils/busyness.ts";
 
 export type ClosureReason =
@@ -35,8 +35,6 @@ const isLasting = ({ kind }: ClosureReason) => kind === "long-term" || kind === 
 const mayBePlanned = ({ kind }: ClosureReason) =>
   kind === "closed-today" || kind === "not-opened-today";
 
-const usualMinutes = (id: string) => usualQueueMinutes.get(id) ?? 0;
-
 export function closuresWorthKnowing(queues: QueuesNow, parkId: string, now: Instant): Closure[] {
   if (queues.status !== "known") return [];
   return queues.rides
@@ -56,9 +54,7 @@ export function closuresWorthKnowing(queues: QueuesNow, parkId: string, now: Ins
 
 export function isOutsidePlannedHours(hours: RideHours, now: Instant): boolean {
   if (hours.status !== "known") return hours.status === "checking";
-  const isRunning = hours.periods.some(
-    ({ opensAt, closesAt }) => toMs(opensAt) <= toMs(now) && toMs(now) < toMs(closesAt),
-  );
+  const isRunning = hours.periods.some((period) => isWithin(period, now));
   return !isRunning && hours.periods.some(({ opensAt }) => parisDate(opensAt) === parisDate(now));
 }
 

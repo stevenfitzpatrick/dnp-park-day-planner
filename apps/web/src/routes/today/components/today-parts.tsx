@@ -4,6 +4,8 @@ import { jumpToSection } from "@/shared/hooks/section-in-view.ts";
 
 export type Part = "shows" | "restaurants";
 
+export const parts: Part[] = ["shows", "restaurants"];
+
 export const partLooks = {
   shows: { name: "Shows", icon: Flag },
   restaurants: { name: "Restaurants", icon: Utensils },

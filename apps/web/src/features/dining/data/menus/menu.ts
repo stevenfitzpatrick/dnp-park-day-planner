@@ -93,3 +93,26 @@ export const counterCost = (from: number, to: number, child: number): Menu["cost
   child: price(child),
   note: "One set menu each, with a drink.",
 });
+
+export const buffet = (
+  adult: number,
+  child: number,
+  note?: string,
+  drink = "A cold drink or water",
+) => {
+  const extra = note ? { note } : {};
+  return {
+    food: "All-you-can-eat buffet",
+    adultSets: [setMenu("Adult buffet", adult, { Includes: ["All you can eat", drink] }, extra)],
+    childSets: [
+      setMenu(
+        "Children's buffet, 3 to 11",
+        child,
+        { Includes: ["All you can eat", "Water, orange or apple juice, or milk"] },
+        extra,
+      ),
+    ],
+    cost: { adult: price(adult), child: price(child), note: "The buffet with one drink each." },
+    note: "The menu does not list the buffet dishes.",
+  };
+};

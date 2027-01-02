@@ -69,16 +69,12 @@ export type Recommendation = {
   freshness: {
     waits: "fresh" | "stale" | "unavailable";
     waitsAgeMinutes: number | null;
-    weather: "fresh" | "stale" | "unavailable";
   };
 };
 
 export type Appetite = "hungry" | "not-hungry";
 
 export type RecommendOptions = {
-  config?: PlannerConfig;
-  /** The family asked to rest rather than ride. */
-  wantsBreak?: boolean;
   /** What they are reading now. It stays unless it stops being possible or something is due. */
   showingId?: string | null;
   /** The ride, restaurant or commitment they said yes to. It stays until something is due. */
@@ -91,14 +87,9 @@ export type RecommendOptions = {
 export function recommend(
   snapshot: Snapshot,
   preferences: Preferences,
-  {
-    config = defaultConfig,
-    wantsBreak = false,
-    showingId = null,
-    chosenId = null,
-    appetite = null,
-  }: RecommendOptions = {},
+  { showingId = null, chosenId = null, appetite = null }: RecommendOptions = {},
 ): Recommendation {
+  const config = defaultConfig;
   const commitment = findNextCommitment(snapshot, config);
   const nextBooking = commitment && directRoute(snapshot, commitment);
   const evaluations = snapshot.activities.map((activity) =>
@@ -111,7 +102,7 @@ export function recommend(
           chosenId,
           appetite,
         })
-      : decide(snapshot, config, evaluations, nextBooking, wantsBreak);
+      : decide(snapshot, config, evaluations, nextBooking);
   return {
     ruleVersion: RULE_VERSION,
     evaluatedAt: snapshot.now,
@@ -145,23 +136,19 @@ function decide(
   config: PlannerConfig,
   evaluations: Evaluation[],
   nextBooking: DirectRoute | null,
-  wantsBreak: boolean,
 ): Decision {
   const spare = nextBooking?.spareMinutes ?? null;
   // No time left at all: nothing else matters.
   if (nextBooking && spare !== null && spare <= 0)
     return { kind: "head-to-booking", route: nextBooking };
 
-  if (!wantsBreak) {
-    const [best, ...rest] = evaluations.filter((e) => e.feasible).sort(compareEvaluations);
-    if (best) return { kind: "activity", ranked: [best, ...rest] };
+  const [best, ...rest] = evaluations.filter((e) => e.feasible).sort(compareEvaluations);
+  if (best) return { kind: "activity", ranked: [best, ...rest] };
 
-    const missing = missingFact(snapshot, evaluations);
-    if (missing) return missing;
-  }
+  const missing = missingFact(snapshot, evaluations);
+  if (missing) return missing;
 
-  const headWithin = wantsBreak ? 0 : config.headToCommitmentWithinMinutes;
-  if (nextBooking && (spare === null || spare <= headWithin))
+  if (nextBooking && (spare === null || spare <= config.headToCommitmentWithinMinutes))
     return { kind: "head-to-booking", route: nextBooking };
   const breakMinutes = Math.min(config.breakMinutes, spare ?? config.breakMinutes);
   return { kind: "take-a-break", until: addMinutes(snapshot.now, breakMinutes) };
@@ -353,19 +340,12 @@ function directRoute(snapshot: Snapshot, commitment: Commitment): DirectRoute {
 function freshness(snapshot: Snapshot, config: PlannerConfig): Recommendation["freshness"] {
   const waitsAge =
     snapshot.waitsObservedAt && minutesBetween(snapshot.waitsObservedAt, snapshot.now);
-  const weather = snapshot.weather;
   return {
     waitsAgeMinutes: waitsAge === null ? null : Number(waitsAge),
     waits:
       waitsAge === null
         ? "unavailable"
         : Number(waitsAge) > config.waitsStaleAfterMinutes
-          ? "stale"
-          : "fresh",
-    weather:
-      weather.status === "unknown"
-        ? "unavailable"
-        : minutesBetween(weather.observedAt, snapshot.now) > config.weatherStaleAfterMinutes
           ? "stale"
           : "fresh",
   };

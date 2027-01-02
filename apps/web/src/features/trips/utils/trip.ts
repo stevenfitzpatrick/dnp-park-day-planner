@@ -1,6 +1,5 @@
 import {
   addMinutes,
-  type Commitment,
   type Condition,
   conditionSchema,
   formatParisTime,
@@ -33,17 +32,6 @@ import { z } from "zod";
 
 export type { Booking, Member, Plan, Stay, TripDates };
 
-const activityEventSchema = z.object({
-  type: z.enum(["done", "skipped", "booking-done", "break"]),
-  /** Activity or commitment ID. Empty for a break. */
-  subjectId: z.string(),
-  label: z.string(),
-  at: z.iso.datetime(),
-  /** Where and when the family was before, so the event can be undone. */
-  before: z.object({ now: z.iso.datetime(), currentAreaId: z.string() }),
-});
-export type ActivityEvent = z.infer<typeof activityEventSchema>;
-
 /**
  * Everything the user can change. This can hold a real trip, so a new `version` needs a
  * migration from the old one.
@@ -58,7 +46,6 @@ export const tripSchema = z.object({
   conditions: z.record(z.string(), conditionSchema),
   waits: z.object({ available: z.boolean(), ageMinutes: z.number().int().nonnegative() }),
   weather: z.object({ available: z.boolean(), rainFrom: z.iso.datetime().nullable() }),
-  events: z.array(activityEventSchema),
 });
 export type Trip = z.infer<typeof tripSchema>;
 
@@ -88,8 +75,16 @@ export const sampleTrip: Trip = {
   conditions: sampleSnapshot.conditions,
   waits: { available: true, ageMinutes: 1 },
   weather: { available: true, rainFrom: at("11:35") },
-  events: [],
 };
+
+function resize(group: Member[], kind: Member["kind"], count: number): Member[] {
+  const resized = group.slice(0, count);
+  for (let number = 1; resized.length < count; number++) {
+    const added = member(kind, number);
+    if (!group.some(({ id }) => id === added.id)) resized.push(added);
+  }
+  return resized.toSorted((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+}
 
 const member = (kind: Member["kind"], number: number): Member => ({
   id: `${kind}-${number}`,
@@ -127,9 +122,6 @@ const RAIN_DURATION_MINUTES = 85;
 
 const sameTimeOn = (day: string, instant: string) =>
   parisTimeToInstant(day, formatParisTime(instant));
-
-export const bookingsOn = (trip: Trip, day: string): Booking[] =>
-  trip.plan.bookings.filter(({ startsAt }) => parisDate(startsAt) === day);
 
 /** Everyone on the trip goes to a table booking. Other bookings hold their own number. */
 export const bookingPartySize = (plan: Plan, booking: Booking): number | null =>
@@ -187,20 +179,15 @@ const parksOn = (day: string): Snapshot["parks"] =>
       opensAt: sameTimeOn(day, park.hours.opensAt),
       closesAt: sameTimeOn(day, park.hours.closesAt),
     },
-    earlyAccessFrom: park.earlyAccessFrom && sameTimeOn(day, park.earlyAccessFrom),
   }));
 
 /** The only place a trip becomes planner input. For live data, see `whats-next.ts`. */
 export function toSnapshot(trip: Trip): Snapshot {
-  const subjects = (type: ActivityEvent["type"]) =>
-    trip.events.filter((e) => e.type === type).map((e) => e.subjectId);
   return {
     ...sampleSnapshot,
     now: trip.now,
     currentAreaId: trip.currentAreaId,
-    parks: parksOn(trip.day).map((park) =>
-      trip.plan.stay.extraMagicTime === false ? { ...park, earlyAccessFrom: null } : park,
-    ),
+    parks: parksOn(trip.day),
     ticketedParkIds: parkIdsOn(trip.plan, trip.day),
     party: trip.plan.party,
     commitments: trip.plan.bookings.filter((b) => parisDate(b.startsAt) === trip.day),
@@ -215,12 +202,11 @@ export function toSnapshot(trip: Trip): Snapshot {
                 until: addMinutes(trip.weather.rainFrom, RAIN_DURATION_MINUTES),
               }
             : null,
-          observedAt: addMinutes(trip.now, -5),
         }
       : { status: "unknown" },
-    completedActivityIds: subjects("done"),
-    skippedActivityIds: subjects("skipped"),
-    completedCommitmentIds: subjects("booking-done"),
+    completedActivityIds: [],
+    skippedActivityIds: [],
+    completedCommitmentIds: [],
   };
 }
 
@@ -245,36 +231,16 @@ export type TripAction =
   | { type: "save-booking"; booking: Booking }
   | { type: "remove-booking"; id: string }
   | { type: "set-time"; time: string }
-  | { type: "set-area"; areaId: string }
   | { type: "set-height"; memberId: string; heightCm: number | null }
   | { type: "set-preferences"; change: Partial<Plan["preferences"]> }
   | { type: "set-condition"; id: string; change: Partial<Condition> }
   | { type: "set-waits"; change: Partial<Trip["waits"]> }
   | { type: "set-weather"; available: boolean }
-  | { type: "set-rain"; time: string | null }
-  | { type: "complete-activity"; id: string; label: string; areaId: string; finishAt: string }
-  | { type: "skip-activity"; id: string; label: string }
-  | { type: "complete-booking"; booking: Commitment; arriveAt: string }
-  | { type: "finish-break"; until: string }
-  | { type: "undo" };
+  | { type: "set-rain"; time: string | null };
 
 export function tripReducer(trip: Trip, action: TripAction): Trip {
   const { plan } = trip;
   const withPlan = (change: Partial<Plan>): Trip => ({ ...trip, plan: { ...plan, ...change } });
-  const record = (
-    type: ActivityEvent["type"],
-    subjectId: string,
-    label: string,
-  ): ActivityEvent[] => [
-    ...trip.events,
-    {
-      type,
-      subjectId,
-      label,
-      at: trip.now,
-      before: { now: trip.now, currentAreaId: trip.currentAreaId },
-    },
-  ];
   switch (action.type) {
     case "reset":
       return startDay(trip, trip.day);
@@ -313,10 +279,7 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
     case "set-party-size": {
       const group = plan.party.filter((m) => m.kind === action.kind);
       const others = plan.party.filter((m) => m.kind !== action.kind);
-      const resized = Array.from(
-        { length: action.count },
-        (_, i) => group[i] ?? member(action.kind, i + 1),
-      );
+      const resized = resize(group, action.kind, action.count);
       return withPlan({
         party: action.kind === "adult" ? [...resized, ...others] : [...others, ...resized],
       });
@@ -332,8 +295,6 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
       return withPlan({ bookings: plan.bookings.filter((b) => b.id !== action.id) });
     case "set-time":
       return withTime(action.time, trip, (now) => ({ ...trip, now }));
-    case "set-area":
-      return { ...trip, currentAreaId: action.areaId };
     case "set-height":
       return withPlan({
         party: plan.party.map((m) =>
@@ -360,33 +321,6 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
             ...trip,
             weather: { ...trip.weather, rainFrom },
           }));
-    case "complete-activity":
-      return {
-        ...trip,
-        events: record("done", action.id, action.label),
-        now: action.finishAt,
-        currentAreaId: action.areaId,
-      };
-    case "skip-activity":
-      return { ...trip, events: record("skipped", action.id, action.label) };
-    case "complete-booking": {
-      const { booking } = action;
-      // Being late does not shorten the meal; being early does not start it sooner.
-      const begins =
-        minutesBetween(booking.startsAt, action.arriveAt) > 0 ? action.arriveAt : booking.startsAt;
-      return {
-        ...trip,
-        events: record("booking-done", booking.id, booking.title),
-        now: addMinutes(begins, booking.durationMinutes),
-        currentAreaId: booking.areaId,
-      };
-    }
-    case "finish-break":
-      return { ...trip, events: record("break", "", "Break"), now: action.until };
-    case "undo": {
-      const last = trip.events.at(-1);
-      return last ? { ...trip, ...last.before, events: trip.events.slice(0, -1) } : trip;
-    }
   }
 }
 
@@ -410,7 +344,6 @@ function startDay(trip: Trip, day: string): Trip {
     conditions,
     waits,
     weather: { ...weather, rainFrom: weather.rainFrom && sameTimeOn(day, weather.rainFrom) },
-    events: [],
   };
 }
 
