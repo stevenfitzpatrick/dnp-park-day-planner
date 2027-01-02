@@ -1,6 +1,16 @@
+import type { z } from "zod";
+
 export const TRIP_KEY = "park-day-planner:trip";
 export const THEME_KEY = "park-day-planner:theme";
 const STARS_KEY = "park-day-planner:stars";
+
+export function readStored<T>(key: string, schema: z.ZodType<T>): T | undefined {
+  try {
+    return schema.safeParse(JSON.parse(localStorage.getItem(key) ?? "null")).data;
+  } catch {
+    return undefined;
+  }
+}
 
 export type Theme = "light" | "dark";
 

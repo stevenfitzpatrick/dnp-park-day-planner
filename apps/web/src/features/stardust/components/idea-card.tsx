@@ -1,6 +1,6 @@
 import { formatParisTime } from "@planner/planning-engine";
 import type { Idea } from "@planner/stardust";
-import { Drama, FerrisWheel, Plus, Utensils } from "lucide-react";
+import { FerrisWheel, Plus, Utensils } from "lucide-react";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
@@ -8,6 +8,7 @@ import { useAddFromStardust } from "@/features/day-plan/components/day-adding.ts
 import { useWishList } from "@/features/day-plan/hooks/use-wish-list.ts";
 import { entryMadeBy, myDay, type When } from "@/features/day-plan/state/my-day.ts";
 import { wishes } from "@/features/day-plan/state/wishes.ts";
+import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
 import { tripCovering } from "@/features/trips/state/trip-store.ts";
 import { AddedMark } from "@/shared/components/ui/added-mark.tsx";
@@ -17,7 +18,7 @@ import { useToday } from "@/shared/hooks/clock.ts";
 import { useWideScreen } from "@/shared/hooks/use-wide-screen.ts";
 import { stardustPanel } from "../state/panel.ts";
 
-const icons = { ride: FerrisWheel, meal: Utensils, show: Drama };
+const icons = { ride: FerrisWheel, meal: Utensils, show: ShowIcon };
 
 export function IdeaCard({ idea }: { idea: Idea }) {
   const { kind, placeId, name, where, facts, startsAt } = idea;

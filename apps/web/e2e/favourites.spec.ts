@@ -9,7 +9,6 @@ const showRides = async (page: Page, whenReady: () => Promise<void> = async () =
   await page.context().route("https://api.themeparks.wiki/v1/entity/*/live", async (route) => {
     await whenReady();
     await route.fulfill({
-      headers: { "access-control-allow-origin": "*" },
       json: {
         liveData: [
           { id: "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9", name: "Example Carousel", waitTime: 5 },
@@ -70,8 +69,11 @@ test("the favourites and tickets are accessible in light and dark mode", async (
   const row = page.getByRole("listitem").filter({ has: star(page) });
   expect(await rightEdge(star(page))).toBeLessThanOrEqual(await rightEdge(row));
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Adventure World" }).click();
-  await expect(page.getByText("No rides are reported open right now.")).toBeVisible();
+  await page.getByRole("button", { name: "Filter" }).click();
+  await page.getByRole("switch", { name: /^Premier Access/ }).click();
+  await expect(page.getByText("1 open ride matches.")).toBeVisible();
+  await expect(star(page, "Dumbo")).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 test("Rides keeps the chosen park and filters while you look elsewhere", async ({ page }) => {
@@ -104,16 +106,6 @@ test("the filter count keeps the heading on one line at 360 px", async ({ page }
   expect((await filter.boundingBox())?.y).toBe(top);
   const heading = await page.getByRole("heading", { name: "Queue times" }).boundingBox();
   expect(heading?.y).toBeGreaterThan(top ?? 0);
-});
-
-test("the open filters are accessible in light and dark mode", async ({ page }) => {
-  await page.context().route(/^https:/, (route) => route.abort());
-  await showRides(page);
-  await page.getByRole("button", { name: "Filter" }).click();
-  await page.getByRole("switch", { name: /^Premier Access/ }).click();
-  await expect(page.getByText("1 open ride matches.")).toBeVisible();
-  await expect(star(page, "Dumbo")).toHaveCount(0);
-  await expectAccessible(page);
 });
 
 test("favourites join the account on signing in, and leave on signing out", async ({

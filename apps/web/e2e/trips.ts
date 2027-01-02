@@ -42,7 +42,7 @@ export const reachesAccount = async (page: Page, change: () => Promise<void>) =>
   await sent;
 };
 
-export const saveFirstTrip = async (page: Page, email: string) => {
+export const keepTripOnDevice = async (page: Page, email: string) => {
   await openSignIn(page, [email]);
   await page.evaluate(
     (trip) => localStorage.setItem("park-day-planner:trip", JSON.stringify(trip)),
@@ -50,6 +50,10 @@ export const saveFirstTrip = async (page: Page, email: string) => {
   );
   await signIn(page, email);
   await page.goto("/trip");
+};
+
+export const saveFirstTrip = async (page: Page, email: string) => {
+  await keepTripOnDevice(page, email);
   await reachesAccount(page, () =>
     page.getByRole("button", { name: "Save to my account" }).click(),
   );

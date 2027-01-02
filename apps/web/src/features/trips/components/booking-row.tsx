@@ -1,6 +1,7 @@
 import { formatParisTime } from "@planner/planning-engine";
-import { Drama, type LucideIcon, Sparkles, Ticket, Users, UtensilsCrossed } from "lucide-react";
+import { type LucideIcon, Sparkles, Ticket, Users, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
+import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { BookingForm } from "@/features/trips/components/booking-form.tsx";
 import { RemoveBooking } from "@/features/trips/components/remove-booking.tsx";
 import { toDraft } from "@/features/trips/utils/booking-draft.ts";
@@ -13,7 +14,7 @@ import { type Booking, bookingPartySize } from "../utils/trip.ts";
 const kindIcons: Record<Booking["kind"], LucideIcon> = {
   meal: UtensilsCrossed,
   "character-meal": UtensilsCrossed,
-  show: Drama,
+  show: ShowIcon,
   fireworks: Sparkles,
   "character-meet": Users,
   "premier-access": Ticket,

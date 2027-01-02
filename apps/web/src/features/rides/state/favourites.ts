@@ -49,6 +49,10 @@ const store = createPersonalStore<string[], boolean>({
 
 export const favourites = { ...store, choose: store.change };
 
+export const useFavouritesSync = () => {
+  useSyncExternalStore(store.subscribe, () => null);
+};
+
 export function useFavourites() {
   const { items: rideIds, unsent } = useSyncExternalStore(store.subscribe, store.current);
   return { rideIds, hasUnsent: Object.keys(unsent).length > 0 };

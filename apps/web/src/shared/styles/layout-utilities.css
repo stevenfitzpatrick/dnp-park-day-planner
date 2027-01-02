@@ -27,14 +27,8 @@
     box-shadow: var(--shadow-glass);
     backdrop-filter: blur(8px) saturate(180%);
 
-    & li {
-      flex: 1;
-      min-width: max-content;
-    }
     & li.main-button {
       display: grid;
-      flex: none;
-      min-width: auto;
       place-items: center;
       padding-inline: 4px;
     }

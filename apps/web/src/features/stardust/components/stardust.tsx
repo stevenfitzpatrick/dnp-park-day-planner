@@ -1,10 +1,9 @@
 import { lazy, Suspense, useState } from "react";
 import { useRememberedAccount } from "@/features/auth/state/account.ts";
 import { DidNotLoadHere } from "@/shared/components/did-not-load-here.tsx";
-import { SidePanel } from "@/shared/components/ui/side-panel.tsx";
-import { useWideScreen } from "@/shared/hooks/use-wide-screen.ts";
-import { stardustPanel, useStardustOpen } from "../state/panel.ts";
-import { OpenStardust, openStardustId } from "./open-stardust.tsx";
+import { useStardustOpen } from "../state/panel.ts";
+import { Frame } from "./frame.tsx";
+import { OpenStardust } from "./open-stardust.tsx";
 
 const StardustPanel = lazy(() =>
   import("./stardust-panel.tsx").then(
@@ -14,20 +13,12 @@ const StardustPanel = lazy(() =>
 );
 
 function PanelDidNotLoad() {
-  const isWide = useWideScreen();
   return (
-    <SidePanel
-      title="Stardust"
-      isWide={isWide}
-      openedBy={openStardustId(isWide)}
-      open={useStardustOpen()}
-      onOpenChange={stardustPanel.show}
-      actions={null}
-    >
+    <Frame>
       <div className="px-card">
         <DidNotLoadHere />
       </div>
-    </SidePanel>
+    </Frame>
   );
 }
 

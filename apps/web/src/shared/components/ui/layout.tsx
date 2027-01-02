@@ -42,20 +42,11 @@ export function SplitList({ children }: { children: ReactNode }) {
   );
 }
 
-export function SplitRow({
-  aside,
-  below,
-  children,
-}: {
-  aside: ReactNode;
-  below?: ReactNode;
-  children: ReactNode;
-}) {
+export function SplitRow({ aside, children }: { aside: ReactNode; children: ReactNode }) {
   return (
     <li className="col-span-full grid grid-cols-subgrid items-start border-line border-t py-2.5 first:border-t-0">
       <div>{children}</div>
       <div className="@min-[15rem]:text-right">{aside}</div>
-      {below && <div className="col-span-full pt-1.5">{below}</div>}
     </li>
   );
 }

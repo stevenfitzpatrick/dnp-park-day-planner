@@ -13,8 +13,6 @@ export const parkSchema = z.object({
   name: z.string(),
   /** Null when the park has not published hours. */
   hours: z.object({ opensAt: instant, closesAt: instant }).nullable(),
-  /** Start of early access for hotel guests, if any. */
-  earlyAccessFrom: instant.nullable(),
 });
 export type Park = z.infer<typeof parkSchema>;
 
@@ -97,7 +95,6 @@ export const weatherSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("known"),
     rain: z.object({ from: instant, until: instant }).nullable(),
-    observedAt: instant,
   }),
   z.object({ status: z.literal("unknown") }),
 ]);

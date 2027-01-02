@@ -1,10 +1,14 @@
-@utility dim-motion {
+@utility fade-ends {
   &:is([data-starting-style], [data-ending-style]) {
     opacity: 0;
   }
   @media (prefers-reduced-motion: reduce) {
     transition: opacity 100ms;
   }
+}
+
+@utility dim-motion {
+  @apply fade-ends;
   @media (prefers-reduced-motion: no-preference) {
     transition: opacity 320ms ease-out;
 
@@ -15,12 +19,7 @@
 }
 
 @utility dialog-motion {
-  &:is([data-starting-style], [data-ending-style]) {
-    opacity: 0;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    transition: opacity 100ms;
-  }
+  @apply fade-ends;
   @media (prefers-reduced-motion: no-preference) {
     transition:
       opacity 240ms ease-out,
@@ -41,12 +40,7 @@
 @utility popover-motion {
   transform-origin: var(--transform-origin);
 
-  &:is([data-starting-style], [data-ending-style]) {
-    opacity: 0;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    transition: opacity 100ms;
-  }
+  @apply fade-ends;
   @media (prefers-reduced-motion: no-preference) {
     transition:
       opacity 180ms ease-out,

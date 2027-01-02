@@ -1,7 +1,14 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { expectAccessible } from "./accessibility.ts";
 import { invitePerson } from "./accounts.ts";
-import { editTrip, newDevice, openTrip, reachesAccount, saveFirstTrip } from "./trips.ts";
+import {
+  editTrip,
+  keepTripOnDevice,
+  newDevice,
+  openTrip,
+  reachesAccount,
+  saveFirstTrip,
+} from "./trips.ts";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -24,6 +31,19 @@ async function ownerSharingWith(browser: Browser, page: Page) {
   await expect(panel.getByText(/Hasn't joined yet. Invite ends/)).toBeVisible();
   return { guest, panel };
 }
+
+test("saving a trip from the share panel leaves it open, ready to share", async ({
+  browser,
+  page,
+}) => {
+  const owner = await invitePerson(await (await browser.newContext()).newPage());
+  await keepTripOnDevice(page, owner);
+  await shareButton(page).click();
+  const panel = sharePanel(page);
+  await panel.getByRole("button", { name: "Save to my account" }).click();
+  await expect(panel.getByLabel("Their Google email address")).toBeVisible();
+  await expect(panel.getByText(/They sign in with Google/)).toBeFocused();
+});
 
 test("a shared trip is accepted, changed by its guest, then taken back", async ({
   browser,

@@ -6,9 +6,8 @@ import { Stack } from "@/shared/components/ui/layout.tsx";
 import { useSectionInView } from "@/shared/hooks/section-in-view.ts";
 import { publishHeight } from "@/shared/utils/publish-height.ts";
 import { useTodaySummary } from "../utils/today-summary.ts";
-import { type Part, PartLink, partLooks } from "./today-parts.tsx";
+import { PartLink, partLooks, parts } from "./today-parts.tsx";
 
-const parts: Part[] = ["shows", "restaurants"];
 const publishBarHeight = publishHeight("--pinned-bar-height");
 
 export function TodayOnPhone() {

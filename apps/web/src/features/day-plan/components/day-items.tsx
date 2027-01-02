@@ -8,7 +8,6 @@ import {
 import {
   CalendarCheck,
   Clock,
-  Drama,
   FerrisWheel,
   type LucideIcon,
   MapPin,
@@ -16,6 +15,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { Fragment, lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from "react";
+import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { useTrip, useTrips } from "@/features/trips/state/trip-context.tsx";
 import { tripCovering } from "@/features/trips/state/trip-store.ts";
 import { nextBookingToday } from "@/features/trips/utils/trip.ts";
@@ -28,7 +28,6 @@ import { Panel } from "@/shared/components/ui/dialog.tsx";
 import { DoneFold } from "@/shared/components/ui/disclosure.tsx";
 import { useCurrentTime } from "@/shared/hooks/clock.ts";
 import { formatDuration } from "@/shared/utils/format.ts";
-import type { DayEntry } from "../state/my-day.ts";
 import { type DayItem, type DayPlan, dayPlan } from "../utils/day-plan.ts";
 import { itemFacts } from "../utils/item-facts.ts";
 import { useNextStop } from "../utils/next-stop.ts";
@@ -70,7 +69,7 @@ export function useDayPlan(day: string): DayPlan & { isToday: boolean } {
 const kindIcons: Record<DayItem["kind"], LucideIcon> = {
   ride: FerrisWheel,
   meal: Utensils,
-  show: Drama,
+  show: ShowIcon,
   other: MapPin,
 };
 
@@ -160,26 +159,12 @@ export function ItemRow({
         {children}
         <span className="sr-only">Change</span>
       </RowButton>
-      <EntryPanel entry={entry} open={isOpen} onOpenChange={setOpen} />
+      <Panel title={entry.name} open={isOpen} onOpenChange={setOpen}>
+        <Suspense fallback={<p className="min-h-[9rem] text-muted">One moment</p>}>
+          <EntryEditor entry={entry} onDone={() => setOpen(false)} />
+        </Suspense>
+      </Panel>
     </>
-  );
-}
-
-function EntryPanel({
-  entry,
-  open,
-  onOpenChange,
-}: {
-  entry: DayEntry;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  return (
-    <Panel title={entry.name} open={open} onOpenChange={onOpenChange}>
-      <Suspense fallback={<p className="min-h-[9rem] text-muted">One moment</p>}>
-        <EntryEditor entry={entry} onDone={() => onOpenChange(false)} />
-      </Suspense>
-    </Panel>
   );
 }
 

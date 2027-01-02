@@ -7,20 +7,23 @@ import {
 } from "@planner/planning-engine";
 import { z } from "zod";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "@/services/live-store.ts";
+import { ENTITY_URL, feedInstant } from "./feed.ts";
 import type { QueueStatus } from "./queues.ts";
 
 export type OpenPeriod = { opensAt: Instant; closesAt: Instant };
 type KnownHours = { status: "known"; periods: OpenPeriod[]; measuredAt: number };
 export type RideHours = Live<KnownHours>;
 
-const time = z.iso.datetime({ offset: true }).transform((value) => new Date(value).toISOString());
 const scheduleSchema = z.object({
   schedule: z.array(z.looseObject({ type: z.string() })),
 });
-const openPeriodSchema = z
-  .object({ openingTime: time, closingTime: time })
+export const openPeriodSchema = z
+  .object({ openingTime: feedInstant, closingTime: feedInstant })
   .refine(({ openingTime, closingTime }) => toMs(openingTime) < toMs(closingTime))
   .transform(({ openingTime, closingTime }) => ({ opensAt: openingTime, closesAt: closingTime }));
+
+export const isWithin = ({ opensAt, closesAt }: OpenPeriod, now: Instant) =>
+  toMs(opensAt) <= toMs(now) && toMs(now) < toMs(closesAt);
 
 export const readOpenPeriods = (listed: { type: string }[]): OpenPeriod[] | undefined =>
   z.array(openPeriodSchema).safeParse(listed.filter(({ type }) => type === "OPERATING")).data;
@@ -36,9 +39,7 @@ export const CHECKING_CLOSING_TIME = "Checking closing time";
 export function describeClosing(hours: RideHours, status: QueueStatus, now: Instant): string {
   if (hours.status === "checking") return CHECKING_CLOSING_TIME;
   if (hours.status === "unknown") return "Closing time unknown";
-  const running = hours.periods.find(
-    ({ opensAt, closesAt }) => toMs(opensAt) <= toMs(now) && toMs(now) < toMs(closesAt),
-  );
+  const running = hours.periods.find((period) => isWithin(period, now));
   const today = hours.periods
     .filter(({ opensAt }) => parisDate(opensAt) === parisDate(now))
     .toSorted((a, b) => minutesBetween(b.opensAt, a.opensAt));
@@ -54,7 +55,7 @@ export function describeClosing(hours: RideHours, status: QueueStatus, now: Inst
 
 const createRideHoursStore = (id: string) =>
   createLiveStore({
-    url: `https://api.themeparks.wiki/v1/entity/${encodeURIComponent(id)}/schedule`,
+    url: `${ENTITY_URL}/${encodeURIComponent(id)}/schedule`,
     refreshEveryMinutes: 30,
     parse: parseRideHours,
   });

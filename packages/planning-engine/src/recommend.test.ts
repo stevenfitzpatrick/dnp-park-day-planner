@@ -244,13 +244,15 @@ describe("bookings and breaks", () => {
     expect(explain(result, snapshot).body).toContain("15 minutes late");
   });
 
-  it("allows a break when asked, but not past the time to leave", () => {
-    const relaxed = recommend(reference, preferences, { wantsBreak: true });
-    expect(relaxed.decision).toEqual({ kind: "take-a-break", until: at("11:30") });
-    const tight = recommend({ ...reference, now: at("11:50") }, preferences, { wantsBreak: true });
-    expect(tight.decision).toEqual({ kind: "take-a-break", until: at("11:55") });
-    const none = recommend({ ...reference, now: at("11:55") }, preferences, { wantsBreak: true });
-    expect(none.decision.kind).toBe("head-to-booking");
+  it("suggests a break when nothing can be ridden and no booking is due", () => {
+    const shut = { ...reference, activities: [] };
+    expect(recommend(shut, preferences).decision).toEqual({
+      kind: "take-a-break",
+      until: at("11:30"),
+    });
+    expect(recommend({ ...shut, now: at("11:55") }, preferences).decision.kind).toBe(
+      "head-to-booking",
+    );
   });
 
   it("suggests rides freely once the booking is completed", () => {
@@ -408,7 +410,7 @@ describe("what's next in the live parks", () => {
     party: [],
     commitments: [],
     waitsObservedAt: at("15:00"),
-    weather: { status: "known", rain: null, observedAt: at("15:00") },
+    weather: { status: "known", rain: null },
     activities: reference.activities.map((activity) => ({
       ...activity,
       durationMinutes: null,
@@ -419,7 +421,6 @@ describe("what's next in the live parks", () => {
   const rain: Snapshot["weather"] = {
     status: "known",
     rain: { from: at("15:00"), until: at("16:00") },
-    observedAt: at("15:00"),
   };
   const [lunch] = reference.commitments;
   if (!lunch) throw new Error("fixture has no lunch");
@@ -665,6 +666,8 @@ describe("what's next in the live parks", () => {
       "Start with Peter Pan's Flight: Its queue is usually about 55 minutes, so go first thing tomorrow.",
     );
     expect(next(closed(park.hours))).toMatch("The parks are closed");
+    const unridable = { ...closed(tomorrow), activities: [] };
+    expect(next(unridable)).toBe("The parks are closed: They next open at 09:30.");
     expect(recommend(closed(null), anyone).decision.kind).not.toBe("parks-closed");
   });
 });

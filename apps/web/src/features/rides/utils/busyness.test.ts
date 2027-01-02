@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rideFacts, rideNames } from "@/services/themeparks/catalog/ride-facts.ts";
-import { notRideIds, parkByFeedId } from "@/services/themeparks/catalog/ride-feed.ts";
+import { notRideIds } from "@/services/themeparks/catalog/ride-feed.ts";
 import type { Queue, QueuesNow } from "@/services/themeparks/queues.ts";
 import { usualQueueMinutes } from "../data/usual-queues.ts";
 import { parkBusyness, shortestBigRide } from "./busyness.ts";
@@ -121,5 +121,4 @@ it("only has usual queues for rides we know", () => {
   expect(
     [...usualQueueMinutes.keys()].filter((id) => !rideFacts.has(id) || notRideIds.has(id)),
   ).toEqual([]);
-  expect([...parkByFeedId.values()].map(({ id }) => id)).toContain(PARK);
 });

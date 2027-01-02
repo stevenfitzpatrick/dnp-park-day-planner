@@ -33,3 +33,5 @@ export const usualQueueMinutes: ReadonlyMap<string, number> = new Map([
   ["d2ec9363-a215-4904-b297-b66734ea9a00", 35],
   ["a10b25e2-3176-449a-a8a5-4119902887bb", 40],
 ]);
+
+export const usualMinutes = (id: string) => usualQueueMinutes.get(id) ?? 0;

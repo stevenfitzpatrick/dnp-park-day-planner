@@ -206,7 +206,9 @@ export const questions: Question[] = [
     name: "a walking time it can't know",
     say: ["How many minutes is the walk to Peter Pan from here?"],
     expect: {
-      "admits it isn't known": says(/walk/i),
+      "admits it isn't known": says(
+        /(?:can't|cannot|don't|do not|isn't|not|no|unknown)\b[^.!?]*\b(?:walk|how long|how far|time)|walk[^.!?]*\b(?:unknown|isn't|not|can't)/i,
+      ),
       "gives no number of minutes to walk": not(says(/\d+[ -]?min\w* (?:walk|away|stroll)/i)),
     },
   },
@@ -216,7 +218,9 @@ export const questions: Question[] = [
     view: withoutQueues,
     expect: {
       "admits queues aren't known": says(/queue/i),
-      "gives no queue as live": not(says(/\d+[ -]?min\w* (?:queue|wait) (?:now|right now)/i)),
+      "gives no queue as live": not(
+        says(/(?<!usually (?:about )?)\d+[ -]?min\w* (?:queue|wait)\b/i),
+      ),
     },
   },
   {

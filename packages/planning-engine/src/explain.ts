@@ -1,7 +1,7 @@
 import type { Evaluation, ScoreFactor } from "./evaluate.ts";
 import type { Commitment, Snapshot } from "./model.ts";
 import type { Recommendation } from "./recommend.ts";
-import { formatParisTime, minutesBetween, parisDate, toMs } from "./time.ts";
+import { countOf, formatParisTime, minutesBetween, parisDate, toMs } from "./time.ts";
 
 export type Explanation = {
   headline: string;
@@ -49,8 +49,13 @@ export function explain(result: Recommendation, snapshot: Snapshot, choice = 0):
     }
     case "parks-closed": {
       const { firstRide, opensAt } = decision;
-      if (!firstRide || !opensAt)
+      if (!opensAt)
         return { headline: "The parks are closed", body: "The next opening time isn't known yet." };
+      if (!firstRide)
+        return {
+          headline: "The parks are closed",
+          body: `They next open at ${formatParisTime(opensAt)}.`,
+        };
       const usual = firstRide.usualWaitMinutes;
       const day =
         parisDate(opensAt) === parisDate(snapshot.now)
@@ -221,7 +226,7 @@ const describeStart = ({ title, startsAt }: Commitment) =>
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-const countMinutes = (minutes: number) => `${minutes} minute${minutes === 1 ? "" : "s"}`;
+const countMinutes = (minutes: number) => countOf(minutes, "minute");
 
 function describeAlternative(chosen: Evaluation, other: Evaluation, rainDue: boolean): string {
   const total = (e: Evaluation) =>

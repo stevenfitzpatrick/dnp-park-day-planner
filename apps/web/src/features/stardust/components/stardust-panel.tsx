@@ -5,14 +5,11 @@ import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { QuickAdd } from "@/features/day-plan/components/quick-add.tsx";
 import { IconButton } from "@/shared/components/ui/button.tsx";
 import { MessageBox, QuickReply } from "@/shared/components/ui/chat-controls.tsx";
-import { SidePanel } from "@/shared/components/ui/side-panel.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
-import { useWideScreen } from "@/shared/hooks/use-wide-screen.ts";
 import { lookupsIn, problemIn, startChat, withoutLookups } from "../state/chat.ts";
-import { stardustPanel, useStardustOpen } from "../state/panel.ts";
 import { Conversation } from "./conversation.tsx";
+import { Frame } from "./frame.tsx";
 import { Lookups } from "./lookups.tsx";
-import { openStardustId } from "./open-stardust.tsx";
 import { StardustIcon } from "./stardust-icon.tsx";
 
 const starters = ["What should we do next?", "Where shall we eat?", "What if it rains?"];
@@ -26,22 +23,6 @@ const subscribeToSignal = (listener: () => void) => {
   };
 };
 const useHasSignal = () => useSyncExternalStore(subscribeToSignal, () => navigator.onLine);
-
-function Frame({ actions = null, children }: { actions?: ReactNode; children: ReactNode }) {
-  const isWide = useWideScreen();
-  return (
-    <SidePanel
-      title="Stardust"
-      isWide={isWide}
-      openedBy={openStardustId(isWide)}
-      open={useStardustOpen()}
-      onOpenChange={stardustPanel.show}
-      actions={actions}
-    >
-      {children}
-    </SidePanel>
-  );
-}
 
 const Greeting = () => (
   <h3 className="text-balance font-stardust text-[29px] leading-tight tracking-[-0.03em]">

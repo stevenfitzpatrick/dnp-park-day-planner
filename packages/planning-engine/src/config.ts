@@ -1,5 +1,5 @@
 /** Bump when a rule changes, so a stored recommendation can be traced to the rules behind it. */
-export const RULE_VERSION = "2027-01-02.2";
+export const RULE_VERSION = "2027-01-02.3";
 
 /**
  * The planner's opinions. Scores are in "minute equivalents": a favourite worth 30 is
@@ -35,7 +35,6 @@ export const defaultConfig = {
   /** Outdoor activities finishing this close to forecast rain count as exposed: forecasts drift. */
   rainMarginMinutes: 15,
   waitsStaleAfterMinutes: 5,
-  weatherStaleAfterMinutes: 30,
   /** With nothing suitable, head to the booking if spare time is at or below this; else rest. */
   headToCommitmentWithinMinutes: 30,
   /** A booking stays "next" this long after its start, so running late does not hide it. */

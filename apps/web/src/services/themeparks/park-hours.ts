@@ -9,17 +9,17 @@ import {
 import { z } from "zod";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "@/services/live-store.ts";
 import { parkByFeedId } from "./catalog/ride-feed.ts";
+import { RESORT_URL } from "./feed.ts";
 import type { ResortLive } from "./resort-live.ts";
+import { isWithin, type OpenPeriod, openPeriodSchema } from "./ride-hours.ts";
 
 export const SOON_MINUTES = 60;
 const LAST_NIGHT_MAY_RUN_UNTIL = "04:00";
 const CLOSED_RIDES_STAY_CLOSED_FOR = 4 * 60 * 60_000;
-export const PARK_HOURS_URL =
-  "https://api.themeparks.wiki/v1/entity/e8d0207f-da8a-4048-bec8-117aa946b2c2/schedule";
+export const PARK_HOURS_URL = `${RESORT_URL}/schedule`;
 
-type Period = { opensAt: Instant; closesAt: Instant };
 type Park = { id: string; name: string };
-export type ParkSchedule = { park: Park; days: Period[]; earlyEntry: Period[] };
+export type ParkSchedule = { park: Park; days: OpenPeriod[]; earlyEntry: OpenPeriod[] };
 type KnownHours = { status: "known"; parks: ParkSchedule[]; measuredAt: number };
 export type ParkHours = Live<KnownHours>;
 
@@ -35,9 +35,6 @@ export type ResortState =
   | { status: "normal"; notices: ParkState[] }
   | { status: "closed"; mood: ClosedMood; parks: ParkState[] };
 
-const instant = z.iso
-  .datetime({ offset: true })
-  .transform((value) => new Date(value).toISOString());
 const feedSchema = z.object({
   parks: z.array(
     z.object({
@@ -46,12 +43,6 @@ const feedSchema = z.object({
     }),
   ),
 });
-const periodsSchema = z.array(
-  z
-    .object({ openingTime: instant, closingTime: instant })
-    .refine(({ openingTime, closingTime }) => toMs(openingTime) < toMs(closingTime))
-    .transform(({ openingTime, closingTime }) => ({ opensAt: openingTime, closesAt: closingTime })),
-);
 
 export function parseParkHours(body: unknown, now: number): KnownHours | Unknown {
   const feed = feedSchema.safeParse(body);
@@ -59,9 +50,10 @@ export function parseParkHours(body: unknown, now: number): KnownHours | Unknown
   const parks = [...parkByFeedId].map(([feedId, park]): ParkSchedule => {
     const schedule = feed.data.parks.find(({ id }) => id === feedId)?.schedule ?? [];
     const periods = (type: string) =>
-      (periodsSchema.safeParse(schedule.filter((entry) => entry.type === type)).data ?? []).sort(
-        (a, b) => toMs(a.opensAt) - toMs(b.opensAt),
-      );
+      (
+        z.array(openPeriodSchema).safeParse(schedule.filter((entry) => entry.type === type)).data ??
+        []
+      ).sort((a, b) => toMs(a.opensAt) - toMs(b.opensAt));
     return { park, days: periods("OPERATING"), earlyEntry: periods("EXTRA_HOURS") };
   });
   return { status: "known", parks, measuredAt: now };
@@ -77,22 +69,19 @@ export const createParkHoursStore = (url = PARK_HOURS_URL) =>
 
 export const parkHours = createParkHoursStore();
 
-const includes = ({ opensAt, closesAt }: Period, now: Instant) =>
-  toMs(opensAt) <= toMs(now) && toMs(now) < toMs(closesAt);
-
 function parkState(
   { park, days, earlyEntry }: ParkSchedule,
   now: Instant,
   ridesOpen: boolean | null,
 ): ParkState {
-  const running = days.find((day) => includes(day, now));
+  const running = days.find((day) => isWithin(day, now));
   if (running) {
     const { closesAt } = running;
     const soon = minutesBetween(now, closesAt) <= SOON_MINUTES;
     return { park, mood: soon ? "closing-soon" : "open", closesAt };
   }
   const opensAt = days.find((day) => toMs(day.opensAt) > toMs(now))?.opensAt ?? null;
-  const earlyEntryNow = earlyEntry.some((period) => includes(period, now));
+  const earlyEntryNow = earlyEntry.some((period) => isWithin(period, now));
   if (opensAt && (earlyEntryNow || minutesBetween(now, opensAt) <= SOON_MINUTES))
     return { park, mood: "opening-soon", opensAt, earlyEntryNow };
 

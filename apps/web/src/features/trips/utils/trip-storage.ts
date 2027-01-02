@@ -1,4 +1,4 @@
-import { TRIP_KEY } from "@/services/storage.ts";
+import { readStored, TRIP_KEY } from "@/services/storage.ts";
 import { newTrip, type Trip, tripSchema } from "./trip.ts";
 
 const withoutAdultHeights = (trip: Trip): Trip => ({
@@ -11,12 +11,8 @@ const withoutAdultHeights = (trip: Trip): Trip => ({
 
 /** Stored data is untrusted: anything missing or unreadable counts as having no trip. */
 export function loadTrip(): Trip {
-  try {
-    const parsed = tripSchema.safeParse(JSON.parse(localStorage.getItem(TRIP_KEY) ?? "null"));
-    return parsed.success ? withoutAdultHeights(parsed.data) : newTrip;
-  } catch {
-    return newTrip;
-  }
+  const saved = readStored(TRIP_KEY, tripSchema);
+  return saved ? withoutAdultHeights(saved) : newTrip;
 }
 
 /** Private browsing or a full disk must not break the app; it just won't remember. */
