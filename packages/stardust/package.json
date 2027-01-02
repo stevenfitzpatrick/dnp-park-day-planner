@@ -1,0 +1,17 @@
+{
+  "name": "@planner/stardust",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./answer": "./src/answer.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ai": "7.1.9",
+    "zod": "4.6.7"
+  }
+}

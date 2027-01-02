@@ -96,6 +96,12 @@ export const requestCount = pgTable("request_count", {
   startedAt: moment("started_at").notNull(),
 });
 
+export const stardustCount = pgTable("stardust_count", {
+  userId: userId().primaryKey(),
+  day: date("day", { mode: "string" }).notNull(),
+  count: integer("count").notNull(),
+});
+
 export const appInvite = pgTable("app_invite", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull().unique(),

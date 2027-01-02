@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
+import { Stardust } from "@/features/stardust/components/stardust.tsx";
 import { useTrip } from "@/features/trips/state/trip-context.tsx";
 import { loadStarsPaused, saveStarsPaused } from "@/services/storage.ts";
 import { Notices } from "@/shared/components/ui/notices.tsx";
@@ -52,6 +53,7 @@ export function Shell() {
       </main>
       <Notices />
       <SiteFooter starsPaused={starsPaused} onToggleStars={toggleStars} />
+      <Stardust />
     </div>
   );
 }

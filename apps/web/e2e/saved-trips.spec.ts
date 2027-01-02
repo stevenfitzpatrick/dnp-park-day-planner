@@ -85,7 +85,7 @@ test("a trip for today starts beside a later one, and the day follows the accoun
   await expect(other.getByText("Picnic")).toBeVisible();
 
   await page.getByRole("button", { name: "Open 1 to 3 February" }).click();
-  await expect(page.getByRole("button", { name: /^Open / })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Open (?!Stardust)/ })).toHaveCount(1);
 });
 
 test("a deleted trip goes from every device", async ({ browser, page }) => {

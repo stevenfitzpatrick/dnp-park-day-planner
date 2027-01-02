@@ -15,7 +15,13 @@ import type {
   Restaurant,
   Snapshot,
 } from "./model.ts";
-import { bestMeal, bestPerformance, mealAround } from "./suggestions.ts";
+import {
+  bestMeal,
+  bestPerformance,
+  mealAround,
+  performancesAhead,
+  rankRestaurants,
+} from "./suggestions.ts";
 import { addMinutes, type Instant, minutesBetween, toMs } from "./time.ts";
 import { placeOfArea, walkMinutes } from "./travel.ts";
 
@@ -56,6 +62,10 @@ export type Recommendation = {
   nextBooking: DirectRoute | null;
   /** Every activity, with every reason it was accepted or ruled out. */
   evaluations: Evaluation[];
+  /** Everywhere they could eat now, best first. */
+  restaurants: Restaurant[];
+  /** Every performance they could still catch today, soonest first. */
+  performances: Performance[];
   freshness: {
     waits: "fresh" | "stale" | "unavailable";
     waitsAgeMinutes: number | null;
@@ -100,6 +110,8 @@ export function recommend(
     stage: stageOf(decision, chosenId),
     nextBooking,
     evaluations,
+    restaurants: rankRestaurants(snapshot, config, commitment),
+    performances: performancesAhead(snapshot, config),
     freshness: freshness(snapshot, config),
   };
 }

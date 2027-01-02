@@ -50,6 +50,6 @@ export const dayEntrySchema = z.object({
   placeId: z.string().min(1).max(120).nullable(),
   name: z.string().min(1).max(120),
   /** How it got there. Null for entries from before this was kept. */
-  source: z.enum(["suggestion", "manual"]).nullable().default(null),
+  source: z.enum(["suggestion", "manual", "stardust"]).nullable().default(null),
 });
 export type DayEntry = z.infer<typeof dayEntrySchema>;

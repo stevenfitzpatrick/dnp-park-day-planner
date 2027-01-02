@@ -1,0 +1,83 @@
+import { formatParisTime } from "@planner/planning-engine";
+import type { Idea } from "@planner/stardust";
+import { Check, Drama, FerrisWheel, Plus, Utensils } from "lucide-react";
+import { useRef } from "react";
+import { flushSync } from "react-dom";
+import { Link } from "react-router";
+import { useAddFromStardust } from "@/features/day-plan/components/day-adding.tsx";
+import { entryMadeBy, myDay, type When } from "@/features/day-plan/state/my-day.ts";
+import { useTrip } from "@/features/trips/state/trip-context.tsx";
+import { CardButton } from "@/shared/components/ui/chat-controls.tsx";
+import { RoundIcon } from "@/shared/components/ui/round-icon.tsx";
+import { useToday } from "@/shared/hooks/clock.ts";
+import { useWideScreen } from "@/shared/hooks/use-wide-screen.ts";
+import { stardustPanel } from "../state/panel.ts";
+
+const icons = { ride: FerrisWheel, meal: Utensils, show: Drama };
+
+export function IdeaCard({ idea }: { idea: Idea }) {
+  const { kind, placeId, name, where, facts, startsAt } = idea;
+  const { entries } = useTrip();
+  const today = useToday();
+  const isWide = useWideScreen();
+  const addToDay = useAddFromStardust();
+  const undoAdding = useRef<(() => void) | null>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const thing = { kind, placeId, name };
+  const when: When = startsAt ? { startsAt } : { someTimeOn: today };
+  const entry = entryMadeBy(entries, thing, when, today);
+  const isPlanned = entry?.status === "planned";
+  const add = () => {
+    flushSync(() => {
+      undoAdding.current = addToDay(thing, when);
+    });
+    undoButton.current?.focus();
+  };
+  const takeBack = (id: string) => {
+    flushSync(() => {
+      if (undoAdding.current) undoAdding.current();
+      else myDay.remove(id);
+      undoAdding.current = null;
+    });
+    addButton.current?.focus();
+  };
+  return (
+    <div className="message-in space-y-3 rounded-[22px] border border-line bg-surface p-4 shadow-sm">
+      <div className="flex items-start gap-4">
+        <RoundIcon icon={icons[kind]} />
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-lg leading-snug">{name}</p>
+          <p className="text-muted text-sm first-letter:uppercase">
+            {[...facts.slice(0, 3), ...(where ? [where] : [])].join(" · ")}
+          </p>
+        </div>
+      </div>
+      {isPlanned ? (
+        <div className="flex items-center gap-1 rounded-full bg-good-soft py-1 pr-1 pl-3 text-good">
+          <Check aria-hidden="true" size={20} className="shrink-0" />
+          <p role="status" className="min-w-0 flex-1 pl-1 font-semibold leading-tight">
+            Added{entry.at && <span className="tabular-nums"> {formatParisTime(entry.at)}</span>}
+          </p>
+          <Link
+            viewTransition
+            to="/today#your-day"
+            onClick={() => {
+              if (!isWide) stardustPanel.show(false);
+            }}
+            className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-3 font-semibold underline underline-offset-4"
+          >
+            See it
+          </Link>
+          <CardButton ref={undoButton} look="outline" onPress={() => takeBack(entry.id)}>
+            Undo
+          </CardButton>
+        </div>
+      ) : (
+        <CardButton ref={addButton} look="fill" onPress={add}>
+          <Plus aria-hidden="true" size={20} /> Add to day
+        </CardButton>
+      )}
+    </div>
+  );
+}

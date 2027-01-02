@@ -45,3 +45,13 @@ test("tells a visitor they are signed out without needing the database", async (
   const answer = await serve(settings)(new Request("https://planner.example/api/me"));
   expect(answer.status).toBe(401);
 });
+
+test("switches Stardust on with a gateway key, and treats an empty setting as missing", () => {
+  const empty = { AI_GATEWAY_API_KEY: "", STARDUST_MODEL: "", LANGFUSE_PUBLIC_KEY: "" };
+  expect(readConfig({ ...settings, ...empty }).stardust).toBeNull();
+  expect(readConfig({ ...settings, ...empty, AI_GATEWAY_API_KEY: "key" }).stardust).toEqual({
+    gatewayKey: "key",
+    model: "vmc/stardust",
+    langfuse: null,
+  });
+});

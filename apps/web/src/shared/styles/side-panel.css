@@ -1,0 +1,87 @@
+@font-face {
+  font-family: "Hanken Grotesk Variable";
+  font-weight: 100 900;
+  font-display: block;
+  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+@utility side-panel {
+  position: fixed;
+  z-index: 30;
+  height: 100dvh;
+  max-height: none;
+
+  &[data-side-panel="screen"] {
+    --slide-from: 0 100%;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    padding-bottom: var(--keyboard-inset, 0px);
+  }
+  &[data-side-panel="column"] {
+    --slide-from: 100% 0;
+    inset: 0 0 0 auto;
+    width: var(--side-panel-width);
+    border-left: 1px solid var(--color-line);
+    box-shadow: var(--shadow-scene);
+
+    @media (min-width: 73em) {
+      box-shadow: none;
+    }
+  }
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 100ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 260ms cubic-bezier(0.23, 1, 0.32, 1),
+      translate 260ms cubic-bezier(0.32, 0.72, 0, 1);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      translate: var(--slide-from);
+    }
+    &[data-ending-style] {
+      transition-duration: 180ms;
+    }
+  }
+}
+
+@utility message-in {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 200ms ease-out,
+      translate 200ms cubic-bezier(0.23, 1, 0.32, 1);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    --side-panel-width: 400px;
+  }
+  /* The page makes room for the column, unless that would leave it narrower than a tablet. */
+  @media (min-width: 73em) and (min-height: 30em) {
+    body {
+      padding-right: 0;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: padding-right 260ms cubic-bezier(0.32, 0.72, 0, 1);
+      }
+    }
+    :root:has([data-side-panel="column"]:not([data-ending-style])) body {
+      padding-right: var(--side-panel-width);
+
+      & .notices {
+        right: calc(var(--side-panel-width) + 16px);
+      }
+    }
+  }
+}

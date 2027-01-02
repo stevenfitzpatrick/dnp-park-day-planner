@@ -33,7 +33,7 @@ matters too.
 ## In the browser
 
 - Everything in `apps/web` is visible to anyone, including any variable starting with `VITE_`.
-  Keys live only on the server, once there is one.
+  Keys live only on the server.
 - Production builds carry a content security policy: our own scripts only, our own origin,
   `api.open-meteo.com` and `api.themeparks.wiki` only.
 - The browser asks Open-Meteo for the weather at one fixed point by the resort. Open-Meteo sees the
@@ -82,6 +82,23 @@ matters too.
 - Deleting an account removes the person, their trips, favourites and days, their place on shared trips and
   their invite. Copies already on their other devices stay until they sign out there.
 - Log an error's name, never its message. Database errors quote the trip being saved.
+
+## Stardust, the AI planner
+
+- Only people signed in see Stardust or can ask it. Each has a limit of answers a day
+  (`ANSWERS_PER_DAY`), and the gateway key carries a monthly budget for everyone together.
+- The model gets the chat and what its tools return, and nothing else. Tools run in the browser over the
+  planner and never return names people typed, labels, ages, heights or trip dates. A booking is "your
+  table", with its time. Keep it that way when adding a tool, and test it in `find-answer.test.ts`.
+- The server accepts only text questions and our own tools' results, and always uses its own instructions.
+  Someone could forge a tool result, but only to mislead themselves.
+- What someone types goes to the model as they typed it. The owner chose, on 1 January
+  2027, not to have a privacy note while nobody else uses it. Add one before inviting other families.
+- No tool can change, share or delete anything. A card is added to the day only when someone taps it.
+- An answer with a number or a ride that the planner didn't give is replaced by the planner's own.
+- The chat is kept in memory only. Reloading or signing out forgets it, and we never store it.
+- Langfuse gets the model, tool names, how the answer ended, time, tokens and cost. `AnswerDetails` has no
+  place for words or for who asked. Don't add one.
 
 ## If a secret leaks
 

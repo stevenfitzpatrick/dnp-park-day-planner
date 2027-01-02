@@ -224,6 +224,7 @@ test("things join the day from any tab", async ({ page }) => {
   ).toBeInViewport();
 
   await page.evaluate(() => window.scrollTo(0, 900));
+  await expect(page.getByRole("button", { name: "Open Stardust" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add to your day", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "What have you just done?" });
   await sheet.getByRole("combobox").fill("musical");
@@ -233,7 +234,7 @@ test("things join the day from any tab", async ({ page }) => {
   await expectAccessible(page);
   await sheet.getByRole("button", { name: "Add it" }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByText("Added to your day for 12:01", { exact: true })).toBeVisible();
+  await expect(page.getByText("Added to your day for 12:01", { exact: true })).toBeInViewport();
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Today" }).click();

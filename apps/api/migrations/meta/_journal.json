@@ -36,6 +36,13 @@
       "when": 1798808286997,
       "tag": "0004_request_count",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798846525018,
+      "tag": "0005_stardust_count",
+      "breakpoints": true
     }
   ]
 }

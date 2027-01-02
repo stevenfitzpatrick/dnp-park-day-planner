@@ -30,6 +30,27 @@ export function describeAdded({ day, at, status }: DayEntry, now: string): strin
 
 type AddOptions = { offersLater?: boolean; isNextStop?: boolean | undefined };
 
+type TripStore = ReturnType<typeof useTrips>["store"];
+
+function saveInTrip(store: TripStore, entry: DayEntry) {
+  const { undoStart } = store.openTripFor(entry.day);
+  myDay.save(entry);
+  return undoStart;
+}
+
+/** For a card that shows for itself what was added, and has its own way back. */
+export function useAddFromStardust() {
+  const { store } = useTrips();
+  return (thing: Addable, when: When): (() => void) => {
+    const entry = newEntry(thing, when, new Date(currentMinute()).toISOString(), "stardust");
+    const undoStart = saveInTrip(store, entry);
+    return () => {
+      myDay.remove(entry.id);
+      undoStart?.();
+    };
+  };
+}
+
 /** Saves something for a day, in the trip that day belongs to. Starts one of just that day if needed. */
 export function useAddToDay() {
   const { store } = useTrips();
@@ -45,8 +66,7 @@ export function useAddToDay() {
         ? untimedPlan(myDay.current().items, thing, parisDate(now))
         : undefined;
     const entry: DayEntry = plan ? { ...plan, at: made.at, status: "done" } : made;
-    const { undoStart } = store.openTripFor(entry.day);
-    myDay.save(entry);
+    const undoStart = saveInTrip(store, entry);
     if (isNextStop && entry.day === parisDate(now)) nextStop.choose(entry.id, entry.day);
     notifyWithUndo({
       title: entry.name,
