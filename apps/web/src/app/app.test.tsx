@@ -497,7 +497,7 @@ describe("Your day", { timeout: 15_000 }, () => {
     localStorage.clear();
     tripOn("2030-07-05", "2030-07-06");
     open("/today");
-    const link = (await card()).getByRole("link", { name: "Add or change bookings" });
+    const link = (await card()).getByRole("link", { name: /^I booked something/ });
     expect(link.getAttribute("href")).toMatch(/^\/trip\?trip=[\da-f-]{36}#bookings$/);
     await user.click(link);
     expect(await screen.findByRole("heading", { name: "Your days" })).toHaveFocus();
@@ -511,7 +511,7 @@ describe("Your day", { timeout: 15_000 }, () => {
 
   it("takes something typed in, and undoes a removal", async () => {
     const user = open("/today");
-    await user.click((await card()).getByRole("button", { name: "Add something" }));
+    await user.click((await card()).getByRole("button", { name: /^I did something/ }));
     const search = await screen.findByRole("combobox", { hidden: true });
     await user.type(search, "Hot chocolate");
     await user.keyboard("{Enter}");

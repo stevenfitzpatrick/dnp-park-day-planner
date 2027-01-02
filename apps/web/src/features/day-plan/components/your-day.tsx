@@ -1,10 +1,10 @@
 import { formatParisTime } from "@planner/planning-engine";
-import { Check, ChevronRight, Plus, Route } from "lucide-react";
+import { Check, ChevronRight, Route, Ticket } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useTrips } from "@/features/trips/state/trip-context.tsx";
 import { tripCovering } from "@/features/trips/state/trip-store.ts";
-import { Button } from "@/shared/components/ui/button.tsx";
+import { Button, RowButton } from "@/shared/components/ui/button.tsx";
 import { Section } from "@/shared/components/ui/layout.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { focusHeadingInside } from "@/shared/utils/focus.ts";
@@ -16,21 +16,54 @@ import { QuickAdd } from "./quick-add.tsx";
 
 const PART_ID = "your-day";
 
-function AddSomething({ primary = false }: { primary?: boolean }) {
+const rowClass = "flex min-h-[64px] items-center gap-4 py-2";
+const roundClass = "grid size-[40px] shrink-0 place-items-center rounded-full";
+
+function AddRows({ tripId, wide }: { tripId: string | undefined; wide: boolean }) {
   const today = useToday();
   const [isOpen, setOpen] = useState(false);
   return (
-    <>
-      <Button variant={primary ? "primary" : "secondary"} onClick={() => setOpen(true)}>
-        <Plus aria-hidden="true" size={20} /> Add something
-      </Button>
+    <div
+      className={`mt-3 grid divide-y divide-line border-line border-y ${wide && tripId ? "desk:grid-cols-2 desk:gap-x-12 desk:divide-y-0" : ""}`}
+    >
+      <div>
+        <RowButton onPress={() => setOpen(true)} className={rowClass}>
+          <span className={`${roundClass} bg-accent text-on-accent`}>
+            <Check aria-hidden="true" size={20} />
+          </span>
+          <RowWords title="I did something" detail="A ride, meal or show" />
+        </RowButton>
+      </div>
+      {tripId && (
+        <div>
+          <Link
+            viewTransition
+            to={`/trip?trip=${tripId}#bookings`}
+            className={`card-row rounded-xl hover:bg-paper ${rowClass}`}
+          >
+            <span className={`${roundClass} bg-paper text-accent`}>
+              <Ticket aria-hidden="true" size={20} />
+            </span>
+            <RowWords title="I booked something" detail="A table or other reservation" />
+          </Link>
+        </div>
+      )}
       <QuickAdd day={today} open={isOpen} onOpenChange={setOpen} />
-    </>
+    </div>
   );
 }
 
-const linkClass =
-  "-mx-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-accent underline underline-offset-4";
+function RowWords({ title, detail }: { title: string; detail: string }) {
+  return (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-accent">{title}</span>{" "}
+        <span className="block text-muted text-sm">{detail}</span>
+      </span>
+      <ChevronRight aria-hidden="true" size={20} className="shrink-0 text-accent" />
+    </>
+  );
+}
 
 const useTripFor = (day: string) => tripCovering(useTrips().state, day);
 
@@ -121,11 +154,6 @@ function WholeDay({ wide }: { wide: boolean }) {
   const hopes = useHopesOn(today);
   const trip = useTripFor(today);
   const isEmpty = done.length + ahead.length + hopes.length === 0;
-  const bookingsLink = trip && (
-    <Link viewTransition to={`/trip?trip=${trip.id}#bookings`} className={linkClass}>
-      Add or change bookings
-    </Link>
-  );
   if (isEmpty)
     return (
       <Section title="Your day" icon={Route}>
@@ -140,9 +168,8 @@ function WholeDay({ wide }: { wide: boolean }) {
               {!trip && " Your first one starts a trip for today."}
             </p>
           </div>
-          <AddSomething primary />
-          {bookingsLink}
         </div>
+        <AddRows tripId={trip?.id} wide={wide} />
       </Section>
     );
   const comingUp = (
@@ -153,7 +180,6 @@ function WholeDay({ wide }: { wide: boolean }) {
       ) : (
         <p className="border-line border-t py-2.5 text-muted">Nothing else planned today.</p>
       )}
-      {bookingsLink}
       {hopes.length > 0 && (
         <HopingToRideToday
           hopes={hopes}
@@ -163,28 +189,14 @@ function WholeDay({ wide }: { wide: boolean }) {
     </div>
   );
   return (
-    <Section
-      title="Your day"
-      icon={Route}
-      action={
-        wide && (
-          <div className="pr-2">
-            <AddSomething />
-          </div>
-        )
-      }
-    >
+    <Section title="Your day" icon={Route}>
       <div
         className={`grid items-start gap-x-12 gap-y-3 ${wide && done.length > 0 ? "pt-2 desk:grid-cols-2" : ""}`}
       >
         <DoneItems items={done} isToday startOpen />
         {comingUp}
       </div>
-      {!wide && (
-        <div className="mt-2 grid">
-          <AddSomething primary />
-        </div>
-      )}
+      <AddRows tripId={trip?.id} wide={wide} />
     </Section>
   );
 }

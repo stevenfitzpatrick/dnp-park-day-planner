@@ -71,7 +71,7 @@ test("a trip for today starts beside a later one, and the day follows the accoun
   const email = await invitePerson(await (await browser.newContext()).newPage());
   await saveFirstTrip(page, email);
   await page.goto("/today");
-  await page.getByRole("button", { name: "Add something" }).click();
+  await page.getByRole("button", { name: /^I did something/ }).click();
   await page.getByRole("combobox").fill("Picnic");
   await page.getByRole("option", { name: /^Add “Picnic”/ }).click();
   await page.getByRole("button", { name: "Today", exact: true }).click();
