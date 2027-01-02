@@ -1630,6 +1630,8 @@ test("a hover fades in and out, but a theme change is never left behind", {
   await link.hover();
   expect(await fades()).toHaveLength(1);
   await transitionsToFinish(page);
+  await page.mouse.move(0, 0);
+  await transitionsToFinish(page);
   await page.getByRole("button", { name: /^Switch to dark/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-turn", "dark");
   expect(await fades()).toEqual([]);

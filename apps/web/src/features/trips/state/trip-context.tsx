@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { type DayEntry, doneRideIds, useMyDay } from "@/features/day-plan/state/my-day.ts";
-import { toPlannerIds } from "@/features/rides/state/favourites.ts";
+import { toPlannerIds, useFavouritesSync } from "@/features/rides/state/favourites.ts";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { onToday, type Trip, type TripAction, toSnapshot } from "../utils/trip.ts";
 import {
@@ -38,6 +38,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(store.subscribe, store.current);
   const open = openTripIn(state);
   const { entries: saved } = useMyDay();
+  useFavouritesSync();
   const entries = useMemo(
     () => saved.filter(({ day }) => tripCovering(state, day)),
     [saved, state],
