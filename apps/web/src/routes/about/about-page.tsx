@@ -129,8 +129,8 @@ export function AboutScreen() {
                   keeps logs for up to 90 days
                 </a>
                 . It gets the queue, park, restaurant, ride closing, parade and show times straight
-                from ThemeParks.wiki, which can see your internet address too. Neither is told
-                anything about your trip.
+                from ThemeParks.wiki, which can see your internet address too. The only thing it
+                learns about your trip is which month's park hours you ask for.
               </p>
             </div>
           </Section>
