@@ -585,7 +585,8 @@ describe("Your day", { timeout: 15_000 }, () => {
     const user = open("/today");
     expect((await card()).getByText("From Thursday")).toBeVisible();
     await user.click((await card()).getByRole("button", { name: /^Dumbo/ }));
-    await user.click(await screen.findByRole("button", { name: "Sat 6 July", hidden: true }));
+    await user.click(await screen.findByRole("button", { name: /^Change the day/, hidden: true }));
+    await user.click(screen.getByRole("button", { name: "Sat 6 July", hidden: true }));
     expect(await screen.findByText("On your wish list for Sat 6 July")).toBeVisible();
     expect((await card()).queryByText("Hoping to ride")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Undo" }));

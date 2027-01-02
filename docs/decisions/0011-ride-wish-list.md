@@ -13,6 +13,8 @@ its day is optional. It shows as "Hoping to ride" inside the day, on Today and u
 - **The star stays as it was.** It means a ride someone always likes, on any trip. A wish is for this trip.
 - **+ on Rides now asks,** because "just been on it" and "want to ride it" are both likely. That is one more
   tap than before, to revisit if it confuses people. + in the footer still adds a ride as done in one tap.
+- **Each choice in + is a row that says what it does,** such as "Add to today's wish list". Day buttons alone
+  didn't say what a tap would do. Other days are one step further in.
 - **Wishes are personal,** like [the rest of the day](0009-a-day-timeline.md). Others on a shared trip don't see
   them, and deleting or leaving the trip deletes them.
 

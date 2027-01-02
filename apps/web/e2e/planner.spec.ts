@@ -263,14 +263,11 @@ test("a ride hoped for from Rides is ticked off in the day", { tag: "@both-sizes
 }) => {
   await page.goto("/rides");
   await page.getByRole("button", { name: "Add Ride 2", exact: true }).click();
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByRole("button", { name: /^Add to today’s wish list/ }).click();
   await expect(page.getByText("On your wish list for today", { exact: true })).toBeInViewport();
   await page.reload();
   await page.getByRole("button", { name: "Change Ride 2 on your wish list" }).click();
-  await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.getByRole("button", { name: /^Take off your wish list/ })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Today" }).click();
