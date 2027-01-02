@@ -36,9 +36,8 @@ export function MessageBox({
         event.preventDefault();
         send();
       }}
-      className="flex items-end gap-1 rounded-[28px] border border-field bg-surface p-[5px] text-ink focus-within:outline-3 focus-within:outline-focus focus-within:-outline-offset-3"
+      className="rounded-[20px] border border-line bg-surface p-2 text-ink shadow-[0_8px_24px_-12px_rgb(20_12_70/0.25)] focus-within:border-accent"
     >
-      {before}
       <Textarea
         autoResize
         rows={1}
@@ -53,27 +52,30 @@ export function MessageBox({
           event.preventDefault();
           send();
         }}
-        className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none bg-transparent px-2 py-[10px] outline-none placeholder:text-muted"
+        className="max-h-32 min-h-[44px] w-full resize-none bg-transparent px-3 py-[10px] outline-none placeholder:text-muted"
       />
-      {isBusy ? (
-        <SdkButton
-          aria-label="Stop"
-          onClick={onStop}
-          className="grid size-[44px] shrink-0 place-items-center rounded-full bg-ink text-surface"
-        >
-          <Square aria-hidden="true" size={16} className="fill-current" />
-        </SdkButton>
-      ) : (
-        <SdkButton
-          type="submit"
-          aria-label="Send"
-          disabled={!canSend}
-          focusableWhenDisabled
-          className="grid size-[44px] shrink-0 place-items-center rounded-full bg-accent text-on-accent ring-on-fill data-disabled:bg-paper data-disabled:text-muted"
-        >
-          <ArrowUp aria-hidden="true" size={22} />
-        </SdkButton>
-      )}
+      <div className="flex items-center justify-between">
+        {before}
+        {isBusy ? (
+          <SdkButton
+            aria-label="Stop"
+            onClick={onStop}
+            className="grid size-[44px] shrink-0 place-items-center rounded-full bg-ink text-surface"
+          >
+            <Square aria-hidden="true" size={16} className="fill-current" />
+          </SdkButton>
+        ) : (
+          <SdkButton
+            type="submit"
+            aria-label="Send"
+            disabled={!canSend}
+            focusableWhenDisabled
+            className="grid size-[44px] shrink-0 place-items-center rounded-full bg-ink text-surface data-disabled:bg-transparent data-disabled:text-muted"
+          >
+            <ArrowUp aria-hidden="true" size={22} />
+          </SdkButton>
+        )}
+      </div>
     </form>
   );
 }

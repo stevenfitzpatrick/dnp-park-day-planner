@@ -15,6 +15,7 @@
   "dependencies": {
     "@ai-sdk/react": "4.0.205",
     "@fontsource-variable/cabin": "6.0.1",
+    "@fontsource-variable/hanken-grotesk": "6.0.1",
     "@fontsource/playfair-display": "6.0.1",
     "@fontsource/source-serif-4": "6.0.1",
     "@planner/planning-engine": "workspace:*",

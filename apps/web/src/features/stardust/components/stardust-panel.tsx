@@ -44,7 +44,7 @@ function Frame({ actions = null, children }: { actions?: ReactNode; children: Re
 }
 
 const Greeting = () => (
-  <h3 className="text-balance font-menu-title font-semibold text-3xl text-title leading-tight">
+  <h3 className="text-balance font-stardust text-[29px] leading-tight tracking-[-0.03em]">
     Where shall the day go?
   </h3>
 );

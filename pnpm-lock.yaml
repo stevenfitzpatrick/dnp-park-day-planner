@@ -261,6 +261,9 @@ importers:
       '@fontsource-variable/cabin':
         specifier: 6.0.1
         version: 6.0.1
+      '@fontsource-variable/hanken-grotesk':
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource/playfair-display':
         specifier: 6.0.1
         version: 6.0.1
@@ -911,6 +914,9 @@ packages:
 
   '@fontsource-variable/cabin@6.0.1':
     resolution: {integrity: sha512-NWnKQ8l0JvpYa18BmkIO8C2v4oba4Q+thGWvUfLJK6B6373Zx+RlvJmbpANrflvFwHQbn2McnO6Nvzppz5/1Ig==}
+
+  '@fontsource-variable/hanken-grotesk@6.0.1':
+    resolution: {integrity: sha512-UEqBEkKoF7NM4wkTRtBJYsZAXkqSqa38mwwrQ0dY69eccSXn4m52SxEp7fPezRdn1u93+sv7DgLQHWBJQClyEg==}
 
   '@fontsource/playfair-display@6.0.1':
     resolution: {integrity: sha512-b9NukeclWtjI3IFRP2PzdzPEcoDRDZ89rGXztc+Pk9CzZ1xiHt0O3rrs2kYUolBdo6Bk5xPMt0inNowTOUeXIQ==}
@@ -2771,6 +2777,8 @@ snapshots:
       '@noble/hashes': 2.5.1
 
   '@fontsource-variable/cabin@6.0.1': {}
+
+  '@fontsource-variable/hanken-grotesk@6.0.1': {}
 
   '@fontsource/playfair-display@6.0.1': {}
 

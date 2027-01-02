@@ -39,7 +39,7 @@ export function SidePanel({
         className="side-panel m-0 flex flex-col bg-surface p-0 text-ink outline-none"
       >
         <div className="flex items-center gap-1 pt-[max(0.5rem,env(safe-area-inset-top))] pr-2 pb-1 pl-card">
-          <DialogTitle className="min-w-0 flex-1 truncate font-menu-title font-semibold text-title text-xl">
+          <DialogTitle className="min-w-0 flex-1 truncate font-medium font-stardust text-[17px] tracking-[-0.01em]">
             {title}
           </DialogTitle>
           {actions}
