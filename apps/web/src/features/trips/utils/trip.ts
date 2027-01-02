@@ -91,6 +91,15 @@ export const sampleTrip: Trip = {
   events: [],
 };
 
+function resize(group: Member[], kind: Member["kind"], count: number): Member[] {
+  const resized = group.slice(0, count);
+  for (let number = 1; resized.length < count; number++) {
+    const added = member(kind, number);
+    if (!group.some(({ id }) => id === added.id)) resized.push(added);
+  }
+  return resized.toSorted((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+}
+
 const member = (kind: Member["kind"], number: number): Member => ({
   id: `${kind}-${number}`,
   kind,
@@ -313,10 +322,7 @@ export function tripReducer(trip: Trip, action: TripAction): Trip {
     case "set-party-size": {
       const group = plan.party.filter((m) => m.kind === action.kind);
       const others = plan.party.filter((m) => m.kind !== action.kind);
-      const resized = Array.from(
-        { length: action.count },
-        (_, i) => group[i] ?? member(action.kind, i + 1),
-      );
+      const resized = resize(group, action.kind, action.count);
       return withPlan({
         party: action.kind === "adult" ? [...resized, ...others] : [...others, ...resized],
       });

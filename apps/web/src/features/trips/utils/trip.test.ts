@@ -182,6 +182,22 @@ describe("a family's own trip", () => {
     ]);
   });
 
+  it("never gives a new person the id of someone already there", () => {
+    const child = (id: string) => ({
+      id,
+      kind: "child" as const,
+      label: id,
+      heightCm: null,
+      ageYears: null,
+    });
+    const withGap = {
+      ...ownTrip,
+      plan: { ...ownTrip.plan, party: [child("child-1"), child("child-3")] },
+    };
+    const grown = tripReducer(withGap, { type: "set-party-size", kind: "child", count: 3 });
+    expect(grown.plan.party.map(({ id }) => id)).toEqual(["child-1", "child-2", "child-3"]);
+  });
+
   it("limits the planner to the park chosen for that day", () => {
     const parks = (trip: Trip) => toSnapshot(trip).ticketedParkIds;
     const onePark = tripReducer(ownTrip, { type: "set-stay", change: { ticket: "one-park" } });
