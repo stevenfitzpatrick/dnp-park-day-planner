@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { stardustCount } from "./db/schema.ts";
 import { ANSWERS_PER_DAY } from "./routes/stardust.ts";
 import type { AnswerRecord } from "./stardust/recording.ts";
@@ -114,9 +114,15 @@ test("says it failed without the provider's own words", async () => {
   expect(recorded).toMatchObject([{ endedBy: "error" }]);
 });
 
-test("is not ready without a model", async () => {
-  const off = await startServer();
-  const send = await off.signIn(OWNER);
-  expect((await send("POST", "/api/stardust", { messages: [asked("Hi")] })).status).toBe(503);
-  await off.close();
+describe("without a model", () => {
+  let off: Awaited<ReturnType<typeof startServer>>;
+  beforeAll(async () => {
+    off = await startServer();
+  });
+  afterAll(() => off.close());
+
+  test("is not ready", async () => {
+    const send = await off.signIn(OWNER);
+    expect((await send("POST", "/api/stardust", { messages: [asked("Hi")] })).status).toBe(503);
+  });
 });
