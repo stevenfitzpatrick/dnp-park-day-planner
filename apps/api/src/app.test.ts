@@ -389,7 +389,7 @@ describe("sharing a trip", () => {
   });
 
   test("shows who has joined", async () => {
-    const { owner, guest } = await tripSharedWith(RELATIVE);
+    const { owner } = await tripSharedWith(RELATIVE);
     const response = await owner("POST", `/api/trips/${TRIP}/people`, { email: FRIEND });
     expect(await response.json()).toMatchObject({
       owner: { email: OWNER },

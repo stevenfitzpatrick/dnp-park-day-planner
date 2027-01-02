@@ -2,6 +2,7 @@ import { type Instant, minutesBetween, parisDate, toMs } from "@planner/planning
 import { z } from "zod";
 import { UNKNOWN } from "@/services/live-store.ts";
 import { parkByFeedId } from "./catalog/ride-feed.ts";
+import { feedInstant } from "./feed.ts";
 import type { ResortLive } from "./resort-live.ts";
 
 export type PerformanceKind = "parade" | "show" | "fireworks";
@@ -26,17 +27,15 @@ const FIREWORKS_NAME = /firework/i;
 const PARADE_NAME = /parade|cavalcade/i;
 export const MEET_OR_VIEWING_AREA_CODE = /^P\d(M|RV)/;
 
-const instant = z.iso
-  .datetime({ offset: true })
-  .transform((value): Instant => new Date(value).toISOString());
-
 const showSchema = z.object({
   name: z.string().min(1),
   parkId: z.string().nullish(),
   externalId: z.string(),
   status: z.string(),
   showtimes: z
-    .array(z.object({ startTime: instant.nullable(), endTime: instant.nullish().catch(null) }))
+    .array(
+      z.object({ startTime: feedInstant.nullable(), endTime: feedInstant.nullish().catch(null) }),
+    )
     .nullish(),
 });
 

@@ -89,7 +89,7 @@ export function daysBetween(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / DAY_MS;
 }
 
-const countOf = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"}`;
+export const countOf = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"}`;
 
 export function formatTripLength(first: string, last: string): string {
   const nights = daysBetween(first, last);

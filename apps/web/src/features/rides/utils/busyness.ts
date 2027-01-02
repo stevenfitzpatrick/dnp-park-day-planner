@@ -1,6 +1,6 @@
 import { rideFacts } from "@/services/themeparks/catalog/ride-facts.ts";
 import type { Queue, QueuesNow } from "@/services/themeparks/queues.ts";
-import { usualQueueMinutes } from "../data/usual-queues.ts";
+import { usualMinutes, usualQueueMinutes } from "../data/usual-queues.ts";
 
 export const busyLevels = ["quiet", "usual", "busy", "very-busy"] as const;
 export type BusyLevel = (typeof busyLevels)[number];
@@ -19,7 +19,7 @@ function levelOf(percentOfUsual: number): BusyLevel {
 }
 
 export const isBigRide = (id: string) =>
-  rideFacts.get(id)?.kind === "thrill" || (usualQueueMinutes.get(id) ?? 0) >= BIG_RIDE_USUAL_QUEUE;
+  rideFacts.get(id)?.kind === "thrill" || usualMinutes(id) >= BIG_RIDE_USUAL_QUEUE;
 
 const ridesIn = (rides: Queue[], parkId: string) => rides.filter((ride) => ride.parkId === parkId);
 

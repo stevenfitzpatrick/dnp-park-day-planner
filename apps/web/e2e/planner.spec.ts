@@ -1262,12 +1262,11 @@ test("keyboard focus is never hidden behind the header or tabs", async ({ page }
   }
 });
 
-test("the desktop menu marks the current page and scrolls without a jump", {
+test("the desktop menu scrolls without a jump", {
   tag: "@desktop-only",
 }, async ({ page }) => {
   await page.goto("/rides");
   const header = page.getByRole("banner");
-  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Rides" });
   const layout = () =>
     page.evaluate(() => ({
       page: document.documentElement.scrollHeight,

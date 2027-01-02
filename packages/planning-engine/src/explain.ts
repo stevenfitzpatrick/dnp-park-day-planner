@@ -1,7 +1,7 @@
 import type { Evaluation, ScoreFactor } from "./evaluate.ts";
 import type { Commitment, Snapshot } from "./model.ts";
 import type { Recommendation } from "./recommend.ts";
-import { formatParisTime, minutesBetween, parisDate, toMs } from "./time.ts";
+import { countOf, formatParisTime, minutesBetween, parisDate, toMs } from "./time.ts";
 
 export type Explanation = {
   headline: string;
@@ -226,7 +226,7 @@ const describeStart = ({ title, startsAt }: Commitment) =>
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-const countMinutes = (minutes: number) => `${minutes} minute${minutes === 1 ? "" : "s"}`;
+const countMinutes = (minutes: number) => countOf(minutes, "minute");
 
 function describeAlternative(chosen: Evaluation, other: Evaluation, rainDue: boolean): string {
   const total = (e: Evaluation) =>

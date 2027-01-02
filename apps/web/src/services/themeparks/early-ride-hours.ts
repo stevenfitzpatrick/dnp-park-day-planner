@@ -2,11 +2,10 @@ import { type Instant, parisDate } from "@planner/planning-engine";
 import { z } from "zod";
 import { createLiveStore, type Live, UNKNOWN, type Unknown } from "@/services/live-store.ts";
 import { MAIN_STREET_VEHICLES_ID, notRideIds, parkByFeedId } from "./catalog/ride-feed.ts";
+import { childrenSchema, ENTITY_URL, RESORT_URL } from "./feed.ts";
 import { rideName } from "./queues.ts";
 import { type OpenPeriod, parseRideHours } from "./ride-hours.ts";
 
-const API = "https://api.themeparks.wiki/v1/entity";
-const RESORT = `${API}/e8d0207f-da8a-4048-bec8-117aa946b2c2`;
 const KEY = "park-day-planner:early-ride-hours";
 
 export type EarlyRide = { id: string; name: string; opensAt: Instant };
@@ -19,16 +18,6 @@ type KnownHours = {
 };
 export type EarlyRideHours = Live<KnownHours>;
 
-const childrenSchema = z.object({
-  children: z.array(
-    z.looseObject({
-      id: z.string(),
-      name: z.string().min(1),
-      entityType: z.string(),
-      parentId: z.string().nullish(),
-    }),
-  ),
-});
 const instant = z.iso.datetime();
 const periodsSchema = z.array(z.object({ opensAt: instant, closesAt: instant }));
 const answersSchema = z.array(
@@ -61,11 +50,13 @@ function save(day: string, periods: Record<string, OpenPeriod[]>): void {
 }
 
 export async function askForEarlyRideHours(ask: (url: string) => Promise<unknown>, now: number) {
-  const { children } = childrenSchema.parse(await ask(`${RESORT}/children`));
+  const { children } = childrenSchema.parse(await ask(`${RESORT_URL}/children`));
   const today = parisDate(new Date(now).toISOString());
   const saved = savedFor(today);
   const askForPeriods = async (id: string) => {
-    const schedule = await ask(`${API}/${encodeURIComponent(id)}/schedule`).catch(() => null);
+    const schedule = await ask(`${ENTITY_URL}/${encodeURIComponent(id)}/schedule`).catch(
+      () => null,
+    );
     const hours = parseRideHours(schedule, now);
     return hours.status === "known"
       ? hours.periods.filter(({ opensAt }) => parisDate(opensAt) === today)

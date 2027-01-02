@@ -1,20 +1,13 @@
 import { Utensils } from "lucide-react";
 import { restaurantNameFor } from "@/services/themeparks/catalog/restaurant-facts.ts";
 import { RoundIcon } from "@/shared/components/ui/round-icon.tsx";
+import { fileNameFor } from "@/shared/utils/file-name.ts";
 
 const files = import.meta.glob<string>("../../../assets/restaurants/*.svg", {
   eager: true,
   import: "default",
   query: "?no-inline",
 });
-
-const fileNameFor = (name: string) =>
-  name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f’']/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 
 export const restaurantBadge = (name: string) =>
   files[`../../../assets/restaurants/${fileNameFor(name)}.svg`];

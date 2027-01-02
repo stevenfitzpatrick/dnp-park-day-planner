@@ -15,20 +15,12 @@ export const UNCHECKED_RIDE: RideFacts = {
   hasParentSwap: false,
 };
 
-const family: RideFacts = {
-  minHeightCm: null,
-  kind: "family",
-  hasPremierAccess: false,
-  hasSingleRider: false,
-  hasParentSwap: false,
-};
+const family: RideFacts = { ...UNCHECKED_RIDE, minHeightCm: null, kind: "family" };
 const familyWithPremierAccess: RideFacts = { ...family, hasPremierAccess: true };
 const thrill = (minHeightCm: number): RideFacts => ({
+  ...UNCHECKED_RIDE,
   minHeightCm,
   kind: "thrill",
-  hasPremierAccess: false,
-  hasSingleRider: false,
-  hasParentSwap: false,
 });
 const thrillWithPremierAccess = (minHeightCm: number): RideFacts => ({
   ...thrill(minHeightCm),

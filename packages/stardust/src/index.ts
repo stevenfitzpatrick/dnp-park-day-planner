@@ -80,14 +80,9 @@ export const stardustTools = {
 };
 
 export type ToolName = keyof typeof stardustTools;
-export const toolNames = z.enum([
-  "whatsNext",
-  "findRides",
-  "checkRide",
-  "findFood",
-  "findShows",
-  "seeDay",
-] satisfies ToolName[]);
+export const toolNames = z.custom<ToolName>(
+  (name) => typeof name === "string" && Object.hasOwn(stardustTools, name),
+);
 
 export const chatMetadataSchema = z.object({ endedBy: z.string().optional() }).optional();
 

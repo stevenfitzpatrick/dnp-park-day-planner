@@ -66,5 +66,3 @@ export async function deleteUnfinishedSignUps(db: Database) {
       ),
     );
 }
-
-export type Auth = ReturnType<typeof createAuth>;
