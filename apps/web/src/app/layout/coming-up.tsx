@@ -1,6 +1,7 @@
 import { formatParisTime, type Instant, minutesBetween } from "@planner/planning-engine";
-import { Drama, Flag, type LucideIcon } from "lucide-react";
+import { Flag, type LucideIcon } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
+import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { ShowName } from "@/features/entertainment/components/show-name.tsx";
 import { FireworkIcon } from "@/features/resort/components/firework-icon.ts";
 import {
@@ -25,7 +26,7 @@ type Kind = { kind: PerformanceKind; label: string; icon: LucideIcon };
 
 const fireworks: Kind = { kind: "fireworks", label: "Fireworks", icon: FireworkIcon };
 const kinds: Kind[] = [
-  { kind: "show", label: "Show", icon: Drama },
+  { kind: "show", label: "Show", icon: ShowIcon },
   { kind: "parade", label: "Parade", icon: Flag },
 ];
 

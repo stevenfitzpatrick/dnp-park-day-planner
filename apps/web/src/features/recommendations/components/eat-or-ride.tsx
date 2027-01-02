@@ -1,11 +1,12 @@
 import { type Appetite, formatParisTime } from "@planner/planning-engine";
-import { ArrowLeftRight, Drama, FerrisWheel, Flag, Sparkles, Utensils } from "lucide-react";
+import { ArrowLeftRight, FerrisWheel, Flag, Sparkles, Utensils } from "lucide-react";
 import { formatPrice } from "@/features/day-plan/utils/meal-cost.ts";
+import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { CardFooterButton } from "@/shared/components/ui/button.tsx";
 import type { Decision } from "../utils/whats-next.ts";
 
 const performanceWords = {
-  show: { icon: Drama, offer: "See a show instead" },
+  show: { icon: ShowIcon, offer: "See a show instead" },
   parade: { icon: Flag, offer: "See the parade instead" },
   fireworks: { icon: Sparkles, offer: "See the fireworks instead" },
 };

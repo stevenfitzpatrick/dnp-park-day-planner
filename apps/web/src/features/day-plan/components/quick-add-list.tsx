@@ -1,8 +1,9 @@
 import { formatParisTime, parisDate, toMs } from "@planner/planning-engine";
-import { Drama, FerrisWheel, MapPin, Plus } from "lucide-react";
+import { FerrisWheel, MapPin, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { RestaurantBadge } from "@/features/dining/components/restaurant-art.tsx";
 import { useRestaurantsOn } from "@/features/dining/hooks/use-restaurants-on.ts";
+import { ShowIcon } from "@/features/entertainment/components/show-icon.ts";
 import { useShowsOn } from "@/features/entertainment/hooks/use-shows-on.ts";
 import { shortName } from "@/features/entertainment/utils/short-name.ts";
 import { parks } from "@/features/resort/components/day-cards.tsx";
@@ -235,7 +236,7 @@ function useShowChoices(day: string, isToday: boolean) {
     id: `${code} ${startsAt}`,
     name: shortName(name),
     detail: `${words} ${formatParisTime(startsAt)}`,
-    picture: <RoundIcon icon={Drama} />,
+    picture: <RoundIcon icon={ShowIcon} />,
     thing: { kind: "show", placeId: code, name: shortName(name) },
     when: { startsAt },
   });
