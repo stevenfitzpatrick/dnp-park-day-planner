@@ -170,6 +170,13 @@ describe("Next parade and show", () => {
     expect(shows).toHaveTextContent("18:30Example Concert");
     expect(shows).toHaveTextContent("19:05Example Musical");
     expect(shows).not.toHaveTextContent("Example Parade");
+    vi.setSystemTime(Date.UTC(2030, 6, 5, 16, 0));
+    cleanup();
+    open("/app");
+    fireEvent.click(await within(header()).findByRole("button", { name: "Show 18:05" }));
+    expect(await screen.findByRole("dialog", { hidden: true })).toHaveTextContent(
+      "No more parades listed today.",
+    );
     vi.useRealTimers();
   });
 
@@ -550,6 +557,15 @@ describe("Your day", { timeout: 15_000 }, () => {
     await user.click(await screen.findByRole("button", { name: "Done it", hidden: true }));
     expect((await card()).getByText("1 done so far")).toBeVisible();
     expect((await card()).getByText("Nothing else planned today.")).toBeVisible();
+  });
+
+  it("can't tick off a ride planned for a day that hasn't come", async () => {
+    tripOn("2030-07-05", "2030-07-06");
+    save(DUMBO, { startsAt: "2030-07-06T10:00:00.000Z" });
+    const user = open("/trip");
+    await user.click(await screen.findByRole("button", { name: /^Dumbo Planned/ }));
+    expect(await screen.findByRole("button", { name: "Remove", hidden: true })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Done it", hidden: true })).toBeNull();
   });
 
   it("says when to leave for the next booking, and keeps it out of the header", async () => {
