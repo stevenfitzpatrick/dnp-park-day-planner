@@ -144,7 +144,6 @@ export const sampleSnapshot: Snapshot = {
       id: PARKS.adventureWorld.id,
       name: PARKS.adventureWorld.name,
       hours: { opensAt: at("09:30"), closesAt: at("21:00") },
-      earlyAccessFrom: at("08:30"),
     },
   ],
   ticketedParkIds: [PARKS.disneyland.id, PARKS.adventureWorld.id],

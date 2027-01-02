@@ -35,7 +35,6 @@ export const defaultConfig = {
   /** Outdoor activities finishing this close to forecast rain count as exposed: forecasts drift. */
   rainMarginMinutes: 15,
   waitsStaleAfterMinutes: 5,
-  weatherStaleAfterMinutes: 30,
   /** With nothing suitable, head to the booking if spare time is at or below this; else rest. */
   headToCommitmentWithinMinutes: 30,
   /** A booking stays "next" this long after its start, so running late does not hide it. */

@@ -14,7 +14,7 @@ Condensed from the original handover, with private trip details removed.
   to every booking.
 - **Find their way:** see their position on a park map with rides, food and shows.
 - **Choose food:** reach each restaurant's menu.
-- **Adapt:** Done, Skip, Show another, Take a break. Completed activities and bookings survive.
+- **Adapt:** Done and Show another. Completed activities and bookings survive.
 - **Personalise:** heights, favourites, things to avoid, longest queue. The party stays together.
 
 The app never buys tickets, changes reservations or signs in to a Disney account.

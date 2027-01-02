@@ -17,7 +17,7 @@ export function TodayScreen() {
           <ParkToday />
         </div>
         {isWide ? <TodayOnDesktop /> : <TodayOnPhone />}
-      </PageBody>{" "}
+      </PageBody>
     </>
   );
 }

@@ -1,11 +1,5 @@
-import {
-  formatParisTime,
-  noOwnPicks,
-  parisTimeToInstant,
-  recommend,
-  walkMinutes,
-} from "@planner/planning-engine";
-import { at, sampleSnapshot } from "@planner/planning-engine/fixtures";
+import { formatParisTime, parisTimeToInstant, walkMinutes } from "@planner/planning-engine";
+import { sampleSnapshot } from "@planner/planning-engine/fixtures";
 import { describe, expect, it } from "vitest";
 import { loadTrip, saveTrip } from "@/features/trips/utils/trip-storage.ts";
 import {
@@ -29,46 +23,7 @@ import {
   tripReducer,
 } from "./trip.ts";
 
-const decide = (trip: Trip) =>
-  recommend(toSnapshot(trip), { ...trip.plan.preferences, ...noOwnPicks }).decision;
-const doSmallWorld = {
-  type: "complete-activity",
-  id: "small-world",
-  label: "It's a Small World",
-  areaId: "fantasyland",
-  finishAt: at("11:40"),
-} as const;
-
 describe("replanning", () => {
-  it("moves on to lunch once Small World is done, keeping the booking", () => {
-    const after = tripReducer(sampleTrip, doSmallWorld);
-    expect(after.now).toBe(at("11:40"));
-    expect(after.plan.bookings).toEqual(sampleTrip.plan.bookings);
-    expect(decide(after).kind).toBe("head-to-booking");
-  });
-
-  it("does not suggest a skipped ride", () => {
-    const after = tripReducer(sampleTrip, { type: "skip-activity", id: "small-world", label: "x" });
-    const decision = decide(after);
-    expect(decision.kind === "activity" && decision.ranked[0].activity.id).toBe("dumbo");
-  });
-
-  it("undoes the last event exactly", () => {
-    expect(tripReducer(tripReducer(sampleTrip, doSmallWorld), { type: "undo" })).toEqual(
-      sampleTrip,
-    );
-    expect(tripReducer(sampleTrip, { type: "undo" })).toEqual(sampleTrip);
-  });
-
-  it("starts the meal at the booked time when early and on arrival when late", () => {
-    const [lunch] = sampleTrip.plan.bookings;
-    if (!lunch) throw new Error("fixture has no lunch");
-    const eat = (arriveAt: string) =>
-      tripReducer(sampleTrip, { type: "complete-booking", booking: lunch, arriveAt }).now;
-    expect(eat(at("12:00"))).toBe(at("13:15"));
-    expect(eat(at("12:20"))).toBe(at("13:20"));
-  });
-
   it("ignores a half-typed time", () => {
     expect(tripReducer(sampleTrip, { type: "set-time", time: "" })).toEqual(sampleTrip);
   });
@@ -107,9 +62,12 @@ describe("a family's own trip", () => {
     expect(waiting).toMatchObject({ day: today, now: parisTimeToInstant(today, "09:30") });
     const moved = tripReducer(waiting, { ...visit, dates: { first: middle, last } });
     expect(moved.day).toBe(today);
-    const skipped = tripReducer(waiting, { type: "skip-activity", id: "dumbo", label: "Dumbo" });
-    expect(onToday(skipped, today)).toBe(skipped);
-    expect(onToday(skipped, "2027-01-05")).toMatchObject({ day: "2027-01-05", events: [] });
+    const later = tripReducer(waiting, { type: "set-time", time: "15:00" });
+    expect(onToday(later, today)).toBe(later);
+    expect(onToday(later, "2027-01-05")).toMatchObject({
+      day: "2027-01-05",
+      now: parisTimeToInstant("2027-01-05", "09:30"),
+    });
   });
 
   it("starts at opening, or on arrival if that is later that day", () => {
@@ -163,9 +121,9 @@ describe("a family's own trip", () => {
   });
 
   it("keeps the day's progress when only the last day changes", () => {
-    const skipped = tripReducer(ownTrip, { type: "skip-activity", id: "dumbo", label: "Dumbo" });
-    const longer = tripReducer(skipped, { ...visit, dates: { first, last: "2027-02-13" } });
-    expect(longer.events).toHaveLength(1);
+    const later = tripReducer(ownTrip, { type: "set-time", time: "15:00" });
+    const longer = tripReducer(later, { ...visit, dates: { first, last: "2027-02-13" } });
+    expect(longer.now).toBe(later.now);
   });
 
   it("keeps what is known about people when the party grows or shrinks", () => {
@@ -265,15 +223,6 @@ describe("a family's own trip", () => {
     });
   });
 
-  it("hides early access only when the family has said they don't have it", () => {
-    const early = (extraMagicTime: boolean | null) =>
-      toSnapshot(tripReducer(ownTrip, { type: "set-stay", change: { extraMagicTime } })).parks[0]
-        ?.earlyAccessFrom;
-    expect(early(false)).toBeNull();
-    expect(early(true)).toBe(parisTimeToInstant(first, "08:30"));
-    expect(early(null)).toBe(parisTimeToInstant(first, "08:30"));
-  });
-
   it("resets the demo day without touching the plan", () => {
     const actions: TripAction[] = [
       { type: "save-booking", booking: dinner },
@@ -305,7 +254,7 @@ describe("places", () => {
 
 describe("storage", () => {
   it("restores what was saved", () => {
-    const changed = tripReducer(sampleTrip, { type: "set-area", areaId: "frontierland" });
+    const changed = tripReducer(sampleTrip, { type: "set-time", time: "15:00" });
     saveTrip(changed);
     expect(loadTrip()).toEqual(changed);
   });

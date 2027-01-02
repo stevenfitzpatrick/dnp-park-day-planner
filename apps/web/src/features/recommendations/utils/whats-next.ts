@@ -121,14 +121,12 @@ function parksToday(hours: ParkHours, trip: Trip | null, now: Instant) {
         ? (hours.parks.find((schedule) => schedule.park.id === park.id)?.days ?? [])
         : [];
     if (days.length === 0)
-      return isCovered(park.id, parisDate(now))
-        ? [{ ...park, hours: null, earlyAccessFrom: null }]
-        : [];
+      return isCovered(park.id, parisDate(now)) ? [{ ...park, hours: null }] : [];
     const current = days.find(
       ({ opensAt, closesAt }) =>
         toMs(closesAt) > toMs(now) && isCovered(park.id, parisDate(opensAt)),
     );
-    return current ? [{ ...park, hours: current, earlyAccessFrom: null }] : [];
+    return current ? [{ ...park, hours: current }] : [];
   });
   const running = parks.filter((park) => isRunning(park, now));
   return { parks: running.length > 0 ? running : parks, isOpen: running.length > 0 };
@@ -254,7 +252,6 @@ function toSnapshot(input: WhatsNextInput, repeats: Repeats): Snapshot {
             rain: wetSkies.has(weather.sky)
               ? { from: now, until: addMinutes(now, RAIN_LASTS_AT_LEAST) }
               : null,
-            observedAt: new Date(Math.min(weather.measuredAt, toMs(now))).toISOString(),
           }
         : { status: "unknown" },
   };
