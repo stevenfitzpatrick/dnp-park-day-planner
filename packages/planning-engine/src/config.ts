@@ -1,5 +1,5 @@
 /** Bump when a rule changes, so a stored recommendation can be traced to the rules behind it. */
-export const RULE_VERSION = "2027-01-02.1";
+export const RULE_VERSION = "2027-01-02.2";
 
 /**
  * The planner's opinions. Scores are in "minute equivalents": a favourite worth 30 is
@@ -8,6 +8,12 @@ export const RULE_VERSION = "2027-01-02.1";
 export const defaultConfig = {
   weights: {
     favourite: 30,
+    /** On the wish list for this trip. Used instead of the favourite points, never on top. */
+    wished: 45,
+    /** On the wish list for today, or left over from an earlier day. */
+    wishedToday: 55,
+    /** Takes points off a wish per minute its queue is longer than usual, so a better time can come. */
+    wishedMinuteOverUsual: -1,
     disliked: -30,
     /** Per minute of queueing. */
     waitMinute: -1,

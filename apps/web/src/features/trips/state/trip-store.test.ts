@@ -2,6 +2,7 @@ import type { Plan } from "@planner/trip";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkAccount, forgetAccount, signOut } from "@/features/auth/state/account.ts";
 import { myDay, newEntry } from "@/features/day-plan/state/my-day.ts";
+import { wishes } from "@/features/day-plan/state/wishes.ts";
 import { loadTrip, saveTrip } from "@/features/trips/utils/trip-storage.ts";
 import { type Booking, newTrip, sampleTrip, type Trip } from "../utils/trip.ts";
 import { type Invitation, loadLibraries, type ServerTrip } from "./trip-library.ts";
@@ -337,8 +338,8 @@ it("takes a trip off the device when its guest leaves", async () => {
 
 const datesOf = () => everyTrip(store.current()).map(({ trip }) => trip.plan.dates?.first);
 const openDates = () => openTripIn(store.current()).plan.dates;
+const ride = { kind: "ride", placeId: "dumbo", name: "Dumbo" } as const;
 const saveOn = (day: string) => {
-  const ride = { kind: "ride", placeId: "dumbo", name: "Dumbo" } as const;
   myDay.save(newEntry(ride, { someTimeOn: day }, `${TODAY}T12:00:00.000Z`));
 };
 const later: Trip = { ...ownTrip, plan };
@@ -423,4 +424,28 @@ it("opens today's trip at the start of a visit, and the next one after that", ()
   vi.setSystemTime(Date.parse("2030-01-06T12:00:00Z"));
   openApp();
   expect(openDates()?.first).toBe("2030-02-01");
+});
+
+it("turns old ride plans with no time into wishes, apart from today's", () => {
+  saveTrip({ ...later, plan: { ...plan, dates: { first: TODAY, last: "2030-02-02" } } });
+  for (const day of [TODAY, "2030-02-01"]) saveOn(day);
+  openApp();
+  expect(myDay.current().items.map(({ day }) => day)).toEqual([TODAY]);
+  expect(wishes.current().items).toEqual([
+    {
+      tripId: tripCovering(store.current(), TODAY)?.id,
+      rideId: ride.placeId,
+      name: ride.name,
+      day: "2030-02-01",
+    },
+  ]);
+});
+
+it("deletes a trip's wishes with it", async () => {
+  saveTrip(later);
+  openApp();
+  const { tripId } = store.openTripFor(later.plan.dates?.first ?? "");
+  wishes.save({ tripId, rideId: "example", name: "Example Ride", day: null });
+  await store.deleteOpen();
+  expect(wishes.current().items).toEqual([]);
 });

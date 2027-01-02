@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { myDay } from "@/features/day-plan/state/my-day.ts";
+import { wishes } from "@/features/day-plan/state/wishes.ts";
 import { showSchedules } from "@/features/entertainment/hooks/show-schedules.ts";
 import { favourites } from "@/features/rides/state/favourites.ts";
 import { resortForecast } from "@/features/weather/state/daily-forecast.ts";
@@ -81,5 +82,6 @@ afterEach(() => {
   sessionStorage.clear();
   favourites.forget();
   myDay.forget();
+  wishes.forget();
   delete document.documentElement.dataset.theme;
 });

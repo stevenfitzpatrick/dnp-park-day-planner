@@ -1,6 +1,6 @@
 import { formatParisTime } from "@planner/planning-engine";
 import { Check, ChevronRight, Plus, Route } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useTrips } from "@/features/trips/state/trip-context.tsx";
 import { tripCovering } from "@/features/trips/state/trip-store.ts";
@@ -8,8 +8,10 @@ import { Button } from "@/shared/components/ui/button.tsx";
 import { Section } from "@/shared/components/ui/layout.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { focusHeadingInside } from "@/shared/utils/focus.ts";
-import { markDone } from "./day-adding.tsx";
+import { useHopesOn } from "../hooks/use-wish-list.ts";
+import { useTickingOff } from "./day-adding.tsx";
 import { ComingUpItems, DoneItems, ItemDetail, ItemPicture, useDayPlan } from "./day-items.tsx";
+import { HopingToRideToday } from "./hoping-to-ride.tsx";
 import { QuickAdd } from "./quick-add.tsx";
 
 const PART_ID = "your-day";
@@ -35,6 +37,7 @@ const useTripFor = (day: string) => tripCovering(useTrips().state, day);
 export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }) {
   const today = useToday();
   const { done, ahead } = useDayPlan(today);
+  const { markDone } = useTickingOff();
   if (!useTripFor(today)) return null;
   const nextStop = ahead.find(({ id }) => id === shownAboveId);
   const others = ahead.filter((item) => item !== nextStop);
@@ -112,8 +115,9 @@ export function YourDay({ wide = false }: { wide?: boolean }) {
 function WholeDay({ wide }: { wide: boolean }) {
   const today = useToday();
   const { done, ahead } = useDayPlan(today);
+  const hopes = useHopesOn(today);
   const trip = useTripFor(today);
-  const isEmpty = done.length + ahead.length === 0;
+  const isEmpty = done.length + ahead.length + hopes.length === 0;
   const bookingsLink = trip && (
     <Link viewTransition to={`/trip?trip=${trip.id}#bookings`} className={linkClass}>
       Add or change bookings
@@ -139,14 +143,21 @@ function WholeDay({ wide }: { wide: boolean }) {
       </Section>
     );
   const comingUp = (
-    <ComingUpPart>
+    <div className="min-w-0">
+      <h3 className="pb-2 font-bold text-title">Coming up</h3>
       {ahead.length > 0 ? (
         <ComingUpItems items={ahead} />
       ) : (
         <p className="border-line border-t py-2.5 text-muted">Nothing else planned today.</p>
       )}
       {bookingsLink}
-    </ComingUpPart>
+      {hopes.length > 0 && (
+        <HopingToRideToday
+          hopes={hopes}
+          onTicked={() => focusHeadingInside(document.getElementById(PART_ID))}
+        />
+      )}
+    </div>
   );
   return (
     <Section
@@ -172,14 +183,5 @@ function WholeDay({ wide }: { wide: boolean }) {
         </div>
       )}
     </Section>
-  );
-}
-
-function ComingUpPart({ children }: { children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <h3 className="pb-2 font-bold text-title">Coming up</h3>
-      {children}
-    </div>
   );
 }

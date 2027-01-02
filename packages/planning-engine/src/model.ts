@@ -72,6 +72,10 @@ export type Commitment = z.infer<typeof commitmentSchema>;
 
 export const preferencesSchema = z.object({
   favouriteIds: z.array(id),
+  /** Hoped for on this trip, on any day. */
+  wishedIds: z.array(id),
+  /** Hoped for today, or missed on an earlier day. */
+  wishedTodayIds: z.array(id),
   dislikedIds: z.array(id),
   /** Never suggest these, whatever the score. */
   excludedIds: z.array(id),
@@ -81,6 +85,13 @@ export const preferencesSchema = z.object({
   avoidOutdoors: z.boolean(),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
+
+/** What each person picks for themselves, for a planner answer that is about nobody in particular. */
+export const noOwnPicks = {
+  favouriteIds: [],
+  wishedIds: [],
+  wishedTodayIds: [],
+} satisfies Partial<Preferences>;
 
 export const weatherSchema = z.discriminatedUnion("status", [
   z.object({

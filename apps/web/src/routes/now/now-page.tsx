@@ -2,8 +2,8 @@ import type { Stage } from "@planner/planning-engine";
 import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Hero, PageBody } from "@/app/layout/hero.tsx";
+import { useTickingOff } from "@/features/day-plan/components/day-adding.tsx";
 import { YourDayInShort } from "@/features/day-plan/components/your-day.tsx";
-import { nextStop } from "@/features/day-plan/utils/next-stop.ts";
 import { ShowTimes } from "@/features/entertainment/components/show-times.tsx";
 import { EatOrRide } from "@/features/recommendations/components/eat-or-ride.tsx";
 import { FirstRide, Suggestion } from "@/features/recommendations/components/suggestion.tsx";
@@ -59,6 +59,7 @@ export function NowScreen() {
   if (!closuresSettled && !closures.isChecking) setClosuresSettled(true);
   const settling = resort.status === "checking" || isFinding ? "settling" : "";
 
+  const { letGo } = useTickingOff();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [focusRequest, setFocusRequest] = useState(0);
   useEffect(() => {
@@ -67,7 +68,7 @@ export function NowScreen() {
   const focusAnswer = () => setFocusRequest((n) => n + 1);
   const skip = () => {
     if (next) passedOver.replace(next.passOverNext, Date.parse(now));
-    if (next?.dayItemId) nextStop.letGo(next.dayItemId);
+    if (next?.dayItemId) letGo(next.dayItemId);
     focusAnswer();
   };
 

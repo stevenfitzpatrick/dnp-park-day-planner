@@ -1,4 +1,10 @@
-import type { Activity, Condition, Preferences, Snapshot } from "../model.ts";
+import {
+  type Activity,
+  type Condition,
+  noOwnPicks,
+  type Preferences,
+  type Snapshot,
+} from "../model.ts";
 import { PARKS } from "../parks.ts";
 import { parisTimeToInstant } from "../time.ts";
 
@@ -101,7 +107,7 @@ export const referenceSnapshot: Snapshot = {
 };
 
 export const referencePreferences: Preferences = {
-  favouriteIds: [],
+  ...noOwnPicks,
   dislikedIds: [],
   excludedIds: [],
   maxWaitMinutes: 30,

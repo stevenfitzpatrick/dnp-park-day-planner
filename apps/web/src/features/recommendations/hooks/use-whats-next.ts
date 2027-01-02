@@ -1,5 +1,6 @@
 import { type Instant, parisDate } from "@planner/planning-engine";
 import { useState, useSyncExternalStore } from "react";
+import { useHopesOn } from "@/features/day-plan/hooks/use-wish-list.ts";
 import { daySoFar } from "@/features/day-plan/utils/day-so-far.ts";
 import { useNextStop } from "@/features/day-plan/utils/next-stop.ts";
 import { useMenus } from "@/features/dining/hooks/use-menus.ts";
@@ -37,6 +38,7 @@ export function useWhatsNextInput(now: Instant): WhatsNextInput | null {
   const today = parisDate(now);
   const restaurants = useRestaurantHours(today, today, now);
   const { menus } = useMenus();
+  const hopes = useHopesOn(today);
   const passedOver = usePassedOver(Date.parse(now));
   const appetite = useAppetite(now);
   const performances = live.status === "known" ? (live.performances ?? []) : [];
@@ -57,6 +59,10 @@ export function useWhatsNextInput(now: Instant): WhatsNextInput | null {
         adultPriceOf: menus?.adultPriceOf ?? (() => null),
         trip: trip.stage === "own" ? trip : null,
         favouriteIds,
+        wishes: hopes.map(({ wish, day: hopedFor }) => ({
+          rideId: wish.rideId,
+          isForToday: hopedFor !== null,
+        })),
         day,
         passedOver,
         showingId: null,

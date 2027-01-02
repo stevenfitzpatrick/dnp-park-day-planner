@@ -6,7 +6,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished,
 import { forgetAccount } from "@/features/auth/state/account.ts";
 import { AddSuggested } from "@/features/day-plan/components/day-adding.tsx";
 import { type Addable, myDay, newEntry, type When } from "@/features/day-plan/state/my-day.ts";
+import { wishes } from "@/features/day-plan/state/wishes.ts";
 import { favourites } from "@/features/rides/state/favourites.ts";
+import { loadDeviceTrips } from "@/features/trips/state/device-trips.ts";
 import { TripProvider } from "@/features/trips/state/trip-context.tsx";
 import { newTrip, sampleTrip } from "@/features/trips/utils/trip.ts";
 import { loadTrip, saveTrip } from "@/features/trips/utils/trip-storage.ts";
@@ -581,6 +583,44 @@ describe("Your day", { timeout: 15_000 }, () => {
     expect((await card()).getByText("Nothing here yet")).toBeVisible();
     await user.click(screen.getByRole("link", { name: "Trip" }));
     expect(await screen.findByRole("button", { name: /^Annette's Diner Planned/ })).toBeVisible();
+  });
+
+  it("hopes for a ride on a day of the trip, then ticks it off, and Undo brings it back", async () => {
+    tripOn("2030-07-04", "2030-07-06");
+    act(() => {
+      const tripId = loadDeviceTrips().localId;
+      wishes.save({ tripId, rideId: DUMBO.placeId, name: "Dumbo", day: "2030-07-04" });
+    });
+    const user = open("/today");
+    expect((await card()).getByText("From Thursday")).toBeVisible();
+    await user.click((await card()).getByRole("button", { name: /^Dumbo/ }));
+    await user.click(await screen.findByRole("button", { name: "Sat 6 July", hidden: true }));
+    expect(await screen.findByText("On your wish list for Sat 6 July")).toBeVisible();
+    expect((await card()).queryByText("Hoping to ride")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await user.click((await card()).getByRole("button", { name: "Been on Dumbo" }));
+    expect((await card()).getByText("1 done so far")).toBeVisible();
+    expect(wishes.current().items).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect((await card()).getByRole("button", { name: "Been on Dumbo" })).toBeVisible();
+  });
+
+  it("shows each trip day's hoped-for rides, and the ones for any day", async () => {
+    tripOn("2030-07-08", "2030-07-09");
+    act(() => {
+      const tripId = loadDeviceTrips().localId;
+      wishes.save({ tripId, rideId: DUMBO.placeId, name: "Dumbo", day: "2030-07-09" });
+      wishes.save({ tripId, rideId: "other", name: "Example Coaster", day: null });
+    });
+    open("/trip");
+    const days = (await screen.findByRole("heading", { name: "Your days" })).closest("section");
+    if (!days) throw new Error("No days");
+    const dayOf = (name: string) =>
+      within(days).getByRole("heading", { name }).closest("li") ?? days;
+    expect(within(dayOf("Tue 9 July")).getByRole("button", { name: /^Dumbo/ })).toBeVisible();
+    expect(
+      within(dayOf("Any day")).getByRole("button", { name: /^Example Coaster/ }),
+    ).toBeVisible();
   });
 
   it("takes a suggestion for today without asking, even when the trip is later", async () => {
