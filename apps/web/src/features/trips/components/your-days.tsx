@@ -150,8 +150,8 @@ function TripDay({ day, isInTrip, hopes }: { day: string; isInTrip: boolean; hop
 
 function PlannedRow({ item }: { item: DayItem }) {
   return (
-    <ItemRow item={item} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
-      <ItemTime at={item.at} className="w-[3.25rem] font-bold" />
+    <ItemRow item={item} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+      <ItemTime at={item.at} className="font-bold" />
       <span className="min-w-0 flex-1 basis-[7rem]">
         <span className="wrap-anywhere block font-semibold leading-snug">{item.name}</span>{" "}
         <ItemFactsLines item={item} />

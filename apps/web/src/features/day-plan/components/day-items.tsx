@@ -127,8 +127,8 @@ export function DoneItems({
       <ul>
         {items.map((item) => (
           <li key={item.id} className="border-line border-t first:border-t-0">
-            <ItemRow item={item} className="flex items-center gap-4 px-4 py-2.5">
-              <ItemTime at={item.at} className="w-[3.25rem] font-semibold" />
+            <ItemRow item={item} className="flex items-center gap-3 py-2.5">
+              <ItemTime at={item.at} className="font-semibold" />
               <span className="min-w-0 flex-1">
                 <span className="wrap-anywhere block leading-snug">{item.name}</span>{" "}
                 <ItemFactsLines item={item} />
@@ -170,11 +170,11 @@ export function ItemRow({
 
 export function ItemTime({ at, className }: { at: Instant | null; className: string }) {
   return at ? (
-    <time dateTime={at} className={`shrink-0 tabular-nums ${className}`}>
+    <time dateTime={at} className={`w-[2.75rem] shrink-0 tabular-nums ${className}`}>
       {formatParisTime(at)}
     </time>
   ) : (
-    <span className={`shrink-0 text-muted ${className}`}>
+    <span className={`w-[2.75rem] shrink-0 text-muted ${className}`}>
       <span aria-hidden="true">–</span>
       <span className="sr-only">Any time</span>
     </span>
@@ -187,7 +187,7 @@ export function ComingUpItems({ items }: { items: DayItem[] }) {
       {items.map((item) => (
         <li key={item.id} className="border-line border-t">
           <ItemRow item={item} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-            <ItemTime at={item.at} className="w-[3.75rem] font-bold text-xl" />
+            <ItemTime at={item.at} className="font-bold" />
             <span className="flex min-w-0 flex-1 basis-[10rem] flex-wrap items-center gap-x-3 gap-y-1">
               <span className="min-w-0 flex-1 basis-[7rem]">
                 <span className="wrap-anywhere block font-semibold leading-snug first-letter:uppercase">
