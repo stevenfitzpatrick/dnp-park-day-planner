@@ -1,3 +1,4 @@
+import { PARKS } from "@planner/planning-engine";
 export type RestaurantType = "table" | "buffet" | "quick" | "lounge" | "snacks" | "other";
 
 export type ListedRestaurant = {
@@ -121,7 +122,7 @@ export const restaurantsByLand: Record<string, ListedRestaurant[]> = {
     { name: "Cool Station", type: "snacks", feedId: "ef54a7f3-8276-4879-a431-0b9f9219ac78" },
     { name: "Rocket Café", type: "snacks", feedId: "69ab4a1d-725e-4bdc-8284-7c076001b523" },
   ],
-  "Disney Adventure World": [
+  [PARKS.adventureWorld.name]: [
     {
       name: "Bistrot Chez Rémy",
       type: "table",

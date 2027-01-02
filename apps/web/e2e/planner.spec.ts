@@ -1681,6 +1681,12 @@ test.describe("Today on a phone", () => {
       (await target.boundingBox())?.y ?? Number.NaN;
     await expect(links).toHaveText([/Shows/, /Restaurants/]);
     expect(await topOf(links.first())).toBe(await topOf(links.last()));
+    const tickets = page.getByRole("group", { name: "Park" }).getByRole("button");
+    await expect(tickets).toHaveCount(3);
+    const tops = await tickets.evaluateAll((all) =>
+      all.map((ticket) => ticket.getBoundingClientRect().top),
+    );
+    expect(new Set(tops).size).toBe(1);
     for (const [link, title] of [
       ["Restaurants", "Restaurants"],
       ["Shows", "Show times"],

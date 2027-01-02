@@ -1,3 +1,4 @@
+import { PARKS } from "@planner/planning-engine";
 export const feedIdByRide: Record<string, string> = {
   "small-world": "ce87a0fe-c644-475e-abb6-9727e05cebff",
   dumbo: "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9",
@@ -29,10 +30,10 @@ export const MAIN_STREET_VEHICLES_ID = "d6c61231-8f9b-40fa-943a-fe1454e185e7";
 
 export const notRideIds: ReadonlySet<string> = new Set(Object.values(placesWithoutARideQueue));
 
-export const parkByFeedId: ReadonlyMap<string, { id: string; name: string }> = new Map([
-  ["dae968d5-630d-4719-8b06-3d107e944401", { id: "disneyland-park", name: "Disneyland Park" }],
-  [
-    "ca888437-ebb4-4d50-aed2-d227f7096968",
-    { id: "adventure-world", name: "Disney Adventure World" },
-  ],
+export const parkByFeedId: ReadonlyMap<string, { id: string; name: string }> = new Map<
+  string,
+  { id: string; name: string }
+>([
+  ["dae968d5-630d-4719-8b06-3d107e944401", PARKS.disneyland],
+  ["ca888437-ebb4-4d50-aed2-d227f7096968", PARKS.adventureWorld],
 ]);
