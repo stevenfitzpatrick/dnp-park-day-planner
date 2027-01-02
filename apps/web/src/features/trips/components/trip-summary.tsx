@@ -54,7 +54,7 @@ export function TripSummary({ datesReceived }: { datesReceived: number | undefin
               </IconButton>
             </div>
           </div>
-          <Part name="Dates">
+          <Part name={isDay ? "Date" : "Dates"}>
             <Dates plan={plan} />
           </Part>
           <Part name="Who's going">
@@ -86,22 +86,12 @@ function hotelTitle(hotel: Hotel | undefined, { hotelId }: Stay): string {
 
 function Dates({ plan: { dates, arrivesAt, leavesAt } }: { plan: Plan }) {
   if (!dates) return <p className="text-muted">Dates not added yet</p>;
-  if (isDayTrip({ dates })) {
-    const times = [
-      arrivesAt && `arrive about ${formatParisTime(arrivesAt)}`,
-      leavesAt && `leave about ${formatParisTime(leavesAt)}`,
-    ]
-      .filter(Boolean)
-      .join(", ");
+  if (isDayTrip({ dates }))
     return (
-      <>
-        <p>
-          <DayWords day={dates.first} />
-        </p>
-        <p className="text-muted text-sm first-letter:uppercase">{times || "Times not added"}</p>
-      </>
+      <p>
+        <DayWords day={dates.first} />
+      </p>
     );
-  }
   return (
     <div className="@container">
       <dl className="grid gap-3 @min-[13rem]:grid-cols-[repeat(2,auto)]">
