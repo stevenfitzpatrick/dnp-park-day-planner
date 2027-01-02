@@ -136,6 +136,20 @@ export const dayEntry = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.id] })],
 );
 
+export const dayMark = pgTable(
+  "day_mark",
+  {
+    userId: userId(),
+    /** The day itself for its one next stop, and the booking for a finished booking. */
+    id: text("id").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    kind: text("kind").notNull(),
+    ref: text("ref").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.id] })],
+);
+
 export const rideWish = pgTable(
   "ride_wish",
   {

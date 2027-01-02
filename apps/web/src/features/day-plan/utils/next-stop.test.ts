@@ -4,9 +4,12 @@ import { nextStop, useNextStop } from "./next-stop.ts";
 
 const today = "2030-01-05";
 const on = (day: string) => renderHook(() => useNextStop(day)).result.current;
-beforeEach(() => nextStop.forget());
+beforeEach(() => {
+  localStorage.clear();
+  nextStop.forget();
+});
 
-it("remembers today's choice and early finishes, and starts afresh the next day", () => {
+it("keeps each day's choice and early finishes apart", () => {
   nextStop.choose("ride", today);
   nextStop.finishBooking("lunch", today);
   expect(on(today)).toMatchObject({ entryId: "ride", finishedBookingIds: ["lunch"] });
@@ -14,7 +17,8 @@ it("remembers today's choice and early finishes, and starts afresh the next day"
   nextStop.resumeBooking("lunch");
   expect(on(today).finishedBookingIds).toEqual([]);
   nextStop.choose("show", "2030-01-06");
-  expect(on(today).entryId).toBeNull();
+  expect(on(today).entryId).toBe("ride");
+  expect(on("2030-01-06").entryId).toBe("show");
 });
 
 it("lets go only of what was chosen", () => {

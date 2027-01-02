@@ -3,6 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { myDay } from "@/features/day-plan/state/my-day.ts";
 import { wishes } from "@/features/day-plan/state/wishes.ts";
+import { nextStop } from "@/features/day-plan/utils/next-stop.ts";
 import { showSchedules } from "@/features/entertainment/hooks/show-schedules.ts";
 import { favourites } from "@/features/rides/state/favourites.ts";
 import { resortForecast } from "@/features/weather/state/daily-forecast.ts";
@@ -83,5 +84,6 @@ afterEach(() => {
   favourites.forget();
   myDay.forget();
   wishes.forget();
+  nextStop.forget();
   delete document.documentElement.dataset.theme;
 });

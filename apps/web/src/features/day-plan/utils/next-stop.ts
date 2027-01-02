@@ -1,59 +1,84 @@
+import { type DayMark, dayMarkSchema } from "@planner/trip";
+import { useSyncExternalStore } from "react";
 import { z } from "zod";
-import { createStore } from "@/shared/utils/store.ts";
+import { createPersonalStore } from "@/features/trips/state/personal-store.ts";
 
-const KEY = "park-day-planner:next-stop";
-
-const nextStopSchema = z.object({
-  day: z.string(),
+export type NextStop = {
+  day: string;
   /** The entry in Your day that someone said "Let's go" to. */
-  entryId: z.string().nullable(),
+  entryId: string | null;
   /** Bookings ticked off before their time was up. */
-  finishedBookingIds: z.array(z.string()),
-});
-export type NextStop = z.infer<typeof nextStopSchema>;
-
-const nothingOn = (day: string): NextStop => ({ day, entryId: null, finishedBookingIds: [] });
-
-function load(): NextStop {
-  try {
-    const saved = nextStopSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
-    return saved.data ?? nothingOn("");
-  } catch {
-    return nothingOn("");
-  }
-}
-
-const store = createStore(load());
-
-function show(next: NextStop) {
-  store.set(next);
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // It still works until the app is closed.
-  }
-}
-
-const on = (day: string) => (store.current().day === day ? store.current() : nothingOn(day));
-
-export const nextStop = {
-  choose: (entryId: string, day: string) => show({ ...on(day), entryId }),
-  letGo: (entryId: string) => {
-    if (store.current().entryId === entryId) show({ ...store.current(), entryId: null });
-  },
-  finishBooking: (id: string, day: string) => {
-    const today = on(day);
-    show({ ...today, finishedBookingIds: [...today.finishedBookingIds, id] });
-  },
-  resumeBooking: (id: string) =>
-    show({
-      ...store.current(),
-      finishedBookingIds: store.current().finishedBookingIds.filter((other) => other !== id),
-    }),
-  forget: () => show(nothingOn("")),
+  finishedBookingIds: string[];
 };
 
+const markSchema = dayMarkSchema.extend({ id: z.string() });
+type Mark = z.infer<typeof markSchema>;
+
+const savedSchema = z.object({
+  owner: z.string().nullable(),
+  items: z.array(markSchema),
+  unsent: z.record(z.string(), markSchema.nullable()),
+});
+const serverSchema = z.object({ marks: z.array(markSchema) });
+
+const store = createPersonalStore<Mark[], Mark | null>({
+  key: "park-day-planner:day-marks",
+  path: "/day-marks",
+  none: [],
+  read: (saved) => savedSchema.safeParse(saved).data ?? null,
+  write: (state) => state,
+  withChange: (marks, id, mark) => {
+    const others = marks.filter((other) => other.id !== id);
+    return mark ? [...others, mark] : others;
+  },
+  allAsChanges: (marks) => Object.fromEntries(marks.map((mark) => [mark.id, mark])),
+  requestFor: (mark) => {
+    if (!mark) return { method: "DELETE" };
+    const { id: _, ...content } = mark;
+    return {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(content),
+    };
+  },
+  readAnswer: (body) => serverSchema.parse(body).marks,
+});
+
+const save = (id: string, mark: DayMark) => store.change(id, { id, ...mark });
+
+export const nextStop = {
+  choose: (entryId: string, day: string) => save(day, { day, kind: "next-stop", ref: entryId }),
+  letGo: (entryId: string) => {
+    for (const { id, kind, ref } of store.current().items)
+      if (kind === "next-stop" && ref === entryId) store.change(id, null);
+  },
+  finishBooking: (bookingId: string, day: string) =>
+    save(bookingId, { day, kind: "finished-booking", ref: bookingId }),
+  resumeBooking: (bookingId: string) => store.change(bookingId, null),
+  forget: store.forget,
+};
+
+function on(marks: Mark[], day: string): NextStop {
+  const today = marks.filter((mark) => mark.day === day);
+  return {
+    day,
+    entryId: today.find(({ kind }) => kind === "next-stop")?.ref ?? null,
+    finishedBookingIds: today.flatMap(({ kind, ref }) =>
+      kind === "finished-booking" ? [ref] : [],
+    ),
+  };
+}
+
+export const useNextStopSync = () => {
+  useSyncExternalStore(store.subscribe, () => null);
+};
+
+export function useHasUnsentMarks(): boolean {
+  const { unsent } = useSyncExternalStore(store.subscribe, store.current);
+  return Object.keys(unsent).length > 0;
+}
+
 export function useNextStop(day: string): NextStop {
-  const saved = store.useValue();
-  return saved.day === day ? saved : nothingOn(day);
+  const { items } = useSyncExternalStore(store.subscribe, store.current);
+  return on(items, day);
 }

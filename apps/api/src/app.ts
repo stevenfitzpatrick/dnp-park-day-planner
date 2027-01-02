@@ -8,6 +8,7 @@ import type { Database } from "./db/database.ts";
 import { type AppEnv, refuse } from "./http.ts";
 import { limitRequests } from "./request-limit.ts";
 import { dayEntryRoutes } from "./routes/day-entries.ts";
+import { dayMarkRoutes } from "./routes/day-marks.ts";
 import { favouriteRoutes } from "./routes/favourites.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
 import { inviteRoutes } from "./routes/invites.ts";
@@ -55,6 +56,7 @@ export function createApp(db: Database, config: Config, stardust: Stardust | nul
     .route("/me", meRoutes())
     .route("/favourites", favouriteRoutes(db))
     .route("/day-entries", dayEntryRoutes(db))
+    .route("/day-marks", dayMarkRoutes(db))
     .route("/wishes", wishRoutes(db))
     .route("/trips", tripRoutes(db))
     .route("/trips", peopleRoutes(db))
