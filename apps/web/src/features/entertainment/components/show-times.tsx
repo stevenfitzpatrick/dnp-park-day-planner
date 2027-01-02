@@ -1,20 +1,17 @@
 import { formatParisTime, type Instant } from "@planner/planning-engine";
-import { Flag, Sparkles, Ticket } from "lucide-react";
+import { Flag } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { parks } from "@/features/resort/components/day-cards.tsx";
-import { parkTickets } from "@/features/resort/components/park-tickets.ts";
+import { BOTH_PARKS, ParkFilter } from "@/features/resort/components/park-filter.tsx";
 import { useDay, useTodaysShows } from "@/features/resort/hooks/use-day.tsx";
 import { type PartOfDay, partsOfDay, showsOnDay } from "@/services/themeparks/day-times.ts";
 import type { Performance } from "@/services/themeparks/performances.ts";
 import { FoldingParts } from "@/shared/components/ui/disclosure.tsx";
 import { Section } from "@/shared/components/ui/layout.tsx";
-import { TicketChoice } from "@/shared/components/ui/toggle.tsx";
 import { showSchedules } from "../hooks/show-schedules.ts";
 import { shortName } from "../utils/short-name.ts";
 import { ShowRow } from "./show-row.tsx";
 import { Countdown } from "./show-time-labels.tsx";
-
-const BOTH_PARKS = "both";
 
 export function ShowTimes({ wide = false }: { wide?: boolean }) {
   const { label } = useDay();
@@ -104,18 +101,7 @@ function Timetable({
   const open = wide || park || !first ? parts : [first];
   return (
     <div className="@container space-y-3">
-      <TicketChoice
-        label="Park"
-        options={[
-          { id: BOTH_PARKS, name: "Both parks", icon: Sparkles },
-          ...parks.map(({ id, name }) => ({
-            id,
-            ...(parkTickets.get(id) ?? { name, icon: Ticket }),
-          })),
-        ]}
-        value={parkId}
-        onChange={setParkId}
-      />
+      <ParkFilter parks={parks} value={parkId} onChange={setParkId} stacks />
       {first ? (
         <FoldingParts
           key={`${parkId} ${first.id}`}
