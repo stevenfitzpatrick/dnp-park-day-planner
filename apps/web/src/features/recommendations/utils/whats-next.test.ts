@@ -99,6 +99,16 @@ it("knows where every ride it can suggest is", () => {
   expect(missing.map((id) => rideNames.get(id) ?? id)).toEqual([]);
 });
 
+const untouched = (change: Partial<NonNullable<WhatsNextInput["day"]>> = {}) => ({
+  doneRideIds: [],
+  plannedIds: [],
+  ateAt: [],
+  plans: [],
+  lastRideId: null,
+  chosen: null,
+  ...change,
+});
+
 describe("what's next from the live feeds", () => {
   it("moves on from a ride once it is done, and repeats one only when nothing else is left", () => {
     const done = (...doneRideIds: string[]) => ({
@@ -157,26 +167,12 @@ describe("what's next from the live feeds", () => {
     expect(
       headline({ queues, trip: { ...small, plan: { ...small.plan, preferences: never } } }),
     ).toBe("Try Dumbo the Flying Elephant");
-    const day = {
-      doneRideIds: [PETER_PAN],
-      plannedIds: [],
-      ateAt: [],
-      plans: [],
-      lastRideId: PETER_PAN,
-      chosen: null,
-    };
+    const day = untouched({ doneRideIds: [PETER_PAN], lastRideId: PETER_PAN });
     expect(headline({ queues, trip: small, day })).toBe("Try Dumbo the Flying Elephant");
   });
 
   it("moves on once a suggestion is accepted, and never brings it back while it is planned", () => {
-    const day = {
-      doneRideIds: [],
-      plannedIds: [PETER_PAN],
-      ateAt: [],
-      plans: [],
-      lastRideId: null,
-      chosen: null,
-    };
+    const day = untouched({ plannedIds: [PETER_PAN] });
     const queues = known(ride(PETER_PAN, 5), ride(BIG_THUNDER, 20));
     expect(pressing(4, { day, queues }).join()).not.toMatch("Peter Pan");
     expect(headline({ day, queues, showingId: PETER_PAN })).toMatch("Big Thunder");
@@ -184,14 +180,7 @@ describe("what's next from the live feeds", () => {
 
   it("stays on what they said yes to, whatever else comes up, until they want other ideas", () => {
     const chosen = { entryId: "entry", id: PETER_PAN };
-    const day = {
-      doneRideIds: [],
-      plannedIds: [PETER_PAN],
-      ateAt: [],
-      plans: [],
-      lastRideId: null,
-      chosen,
-    };
+    const day = untouched({ plannedIds: [PETER_PAN], chosen });
     const performances = [parade("15:10")];
     const next = ask({ day, performances });
     expect(next).toMatchObject({
@@ -205,14 +194,7 @@ describe("what's next from the live feeds", () => {
   });
 
   it("keeps a done ride out of the round, and out of what was passed over", () => {
-    const day = {
-      doneRideIds: [PETER_PAN],
-      plannedIds: [],
-      ateAt: [],
-      plans: [],
-      lastRideId: PETER_PAN,
-      chosen: null,
-    };
+    const day = untouched({ doneRideIds: [PETER_PAN], lastRideId: PETER_PAN });
     const queues = known(ride(PETER_PAN, 5), ride(BIG_THUNDER, 20), ride(DUMBO, 20));
     const seen = pressing(6, { day, queues });
     expect(new Set(seen).size).toBe(2);

@@ -1,21 +1,8 @@
-import { useSyncExternalStore } from "react";
+import { createStore } from "@/shared/utils/store.ts";
 
-let isOpen = false;
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+const open = createStore(false);
 
 /** Kept outside the page, so the chat stays open from one page to the next. */
-export const stardustPanel = {
-  show: (next: boolean) => {
-    isOpen = next;
-    for (const listener of listeners) listener();
-  },
-};
+export const stardustPanel = { show: open.set };
 
-export const useStardustOpen = () => useSyncExternalStore(subscribe, () => isOpen);
+export const useStardustOpen = open.useValue;

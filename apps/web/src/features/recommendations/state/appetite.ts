@@ -1,6 +1,6 @@
 import { type Appetite, type Instant, minutesBetween } from "@planner/planning-engine";
-import { useSyncExternalStore } from "react";
 import { z } from "zod";
+import { createStore } from "@/shared/utils/store.ts";
 
 const KEY = "park-day-planner:appetite";
 const WEARS_OFF_AFTER_MINUTES = 60;
@@ -19,27 +19,21 @@ function load(): Saved | null {
   }
 }
 
-let current = load();
-const listeners = new Set<() => void>();
+const appetiteStore = createStore(load());
 
 /** What someone last said at a mealtime, kept on this device for an hour. */
 export function sayAppetite(appetite: Appetite, saidAt: Instant) {
-  current = { appetite, saidAt };
+  const said = { appetite, saidAt };
+  appetiteStore.set(said);
   try {
-    localStorage.setItem(KEY, JSON.stringify(current));
+    localStorage.setItem(KEY, JSON.stringify(said));
   } catch {
     // It still works until the app is closed.
   }
-  for (const listener of listeners) listener();
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
 export function useAppetite(now: Instant): Appetite | null {
-  const saved = useSyncExternalStore(subscribe, () => current);
+  const saved = appetiteStore.useValue();
   if (!saved) return null;
   const minutesAgo = minutesBetween(saved.saidAt, now);
   return minutesAgo >= 0 && minutesAgo < WEARS_OFF_AFTER_MINUTES ? saved.appetite : null;

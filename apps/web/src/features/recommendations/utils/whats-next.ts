@@ -14,6 +14,7 @@ import {
   toMs,
 } from "@planner/planning-engine";
 import { sampleSnapshot } from "@planner/planning-engine/fixtures";
+import { shortName } from "@/features/entertainment/utils/short-name.ts";
 import { usualQueueMinutes } from "@/features/rides/data/usual-queues.ts";
 import { isLongClosed } from "@/features/rides/hooks/use-closures.ts";
 import { parkIdsOn, type Trip } from "@/features/trips/utils/trip.ts";
@@ -198,7 +199,7 @@ const performancesToday = (all: Performance[], now: Instant): Snapshot["performa
   const today = all.filter(({ startsAt }) => parisDate(startsAt) === parisDate(now));
   return today.map(({ code, kind, name, park, startsAt }) => ({
     id: `${code} ${startsAt}`,
-    name: name.replace(/ presented by .*$/, ""),
+    name: shortName(name),
     kind,
     parkId: parkIdByName.get(park ?? "") ?? null,
     startsAt,

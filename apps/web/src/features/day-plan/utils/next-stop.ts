@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
 import { z } from "zod";
+import { createStore } from "@/shared/utils/store.ts";
 
 const KEY = "park-day-planner:next-stop";
 
@@ -23,25 +23,23 @@ function load(): NextStop {
   }
 }
 
-let current = load();
-const listeners = new Set<() => void>();
+const store = createStore(load());
 
 function show(next: NextStop) {
-  current = next;
+  store.set(next);
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
     // It still works until the app is closed.
   }
-  for (const listener of listeners) listener();
 }
 
-const on = (day: string) => (current.day === day ? current : nothingOn(day));
+const on = (day: string) => (store.current().day === day ? store.current() : nothingOn(day));
 
 export const nextStop = {
   choose: (entryId: string, day: string) => show({ ...on(day), entryId }),
   letGo: (entryId: string) => {
-    if (current.entryId === entryId) show({ ...current, entryId: null });
+    if (store.current().entryId === entryId) show({ ...store.current(), entryId: null });
   },
   finishBooking: (id: string, day: string) => {
     const today = on(day);
@@ -49,18 +47,13 @@ export const nextStop = {
   },
   resumeBooking: (id: string) =>
     show({
-      ...current,
-      finishedBookingIds: current.finishedBookingIds.filter((other) => other !== id),
+      ...store.current(),
+      finishedBookingIds: store.current().finishedBookingIds.filter((other) => other !== id),
     }),
   forget: () => show(nothingOn("")),
 };
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
 export function useNextStop(day: string): NextStop {
-  const saved = useSyncExternalStore(subscribe, () => current);
+  const saved = store.useValue();
   return saved.day === day ? saved : nothingOn(day);
 }
