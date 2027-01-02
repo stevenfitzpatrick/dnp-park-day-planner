@@ -997,6 +997,45 @@ test.describe("first visit", () => {
     expect(await overflow(page)).toBe(0);
   });
 
+  test("at lunchtime one tap swaps food for a ride, and it stays that way", {
+    tag: "@both-sizes",
+  }, async ({ page }) => {
+    const caseys = "d5c26c67-691b-4250-985f-fdda5e5ac233";
+    const headers = { "access-control-allow-origin": "*" };
+    await page.route("https://api.themeparks.wiki/**/children", (route) =>
+      route.fulfill({
+        headers,
+        json: {
+          children: [
+            {
+              id: caseys,
+              name: "Example Corner",
+              entityType: "RESTAURANT",
+              parentId: PARK_IDS.disneyland,
+            },
+          ],
+        },
+      }),
+    );
+    await page.route(`https://api.themeparks.wiki/**/${caseys}/schedule`, (route) =>
+      route.fulfill({ headers, json: { schedule: parkSchedule(OPEN).parks[0]?.schedule } }),
+    );
+    await page.goto("/app");
+    await expect(answer(page, "Lunch at Example Corner")).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    expect(await focusOutlinesOutsideTheirControl(page)).toEqual([]);
+    await page.getByRole("button", { name: /^Not hungry\? Ride instead Big Thunder/ }).click();
+    await expect(answer(page, "Try Big Thunder Mountain")).toBeFocused();
+    await page.reload();
+    await expect(answer(page, "Try Big Thunder Mountain")).toBeVisible();
+    await page.getByRole("button", { name: /^Hungry\? Eat instead Example Corner/ }).click();
+    await expect(answer(page, "Lunch at Example Corner")).toBeFocused();
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+    const card = page.getByRole("region", { name: "Lunch at Example Corner" });
+    expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  });
+
   const addTrip = async (page: Page) => {
     await page.goto("/trip");
     await button(page, "Add a trip").click();

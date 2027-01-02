@@ -65,5 +65,6 @@ export const input: WhatsNextInput = {
   day: { doneRideIds: [], plannedIds: [], ateAt: [], plans: [], lastRideId: null, chosen: null },
   passedOver: [],
   showingId: null,
+  appetite: null,
 };
 export const view: PlannerView = { input, day: { done: [], ahead: [] } };
