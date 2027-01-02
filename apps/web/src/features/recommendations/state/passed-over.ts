@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react";
 
 const FORGET_AFTER = 60 * 60_000;
 
+const isRemembered = (at: number, now: number) => now - at < FORGET_AFTER;
+
 let passed: ReadonlyMap<string, number> = new Map();
 const listeners = new Set<() => void>();
 
@@ -13,8 +15,14 @@ const show = (next: ReadonlyMap<string, number>) => {
 /** What someone asked not to see for now. Forgotten after an hour, or when the app is closed. */
 export const passedOver = {
   replace: (ids: string[], now: number) =>
-    show(new Map(ids.map((id) => [id, passed.get(id) ?? now]))),
-  forget: () => show(new Map()),
+    show(
+      new Map(
+        ids.map((id) => {
+          const at = passed.get(id);
+          return [id, at !== undefined && isRemembered(at, now) ? at : now];
+        }),
+      ),
+    ),
 };
 
 export function usePassedOver(now: number): string[] {
@@ -25,5 +33,5 @@ export function usePassedOver(now: number): string[] {
     },
     () => passed,
   );
-  return [...current].flatMap(([id, at]) => (now - at < FORGET_AFTER ? [id] : []));
+  return [...current].flatMap(([id, at]) => (isRemembered(at, now) ? [id] : []));
 }
