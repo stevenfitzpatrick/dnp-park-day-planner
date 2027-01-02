@@ -151,7 +151,12 @@ function WholeDay({ wide }: { wide: boolean }) {
         <p className="border-line border-t py-2.5 text-muted">Nothing else planned today.</p>
       )}
       {bookingsLink}
-      {hopes.length > 0 && <HopingToRideToday hopes={hopes} />}
+      {hopes.length > 0 && (
+        <HopingToRideToday
+          hopes={hopes}
+          onTicked={() => focusHeadingInside(document.getElementById(PART_ID))}
+        />
+      )}
     </div>
   );
   return (

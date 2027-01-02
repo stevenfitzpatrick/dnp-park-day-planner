@@ -5,6 +5,7 @@ import {
   type Preferences,
   type Snapshot,
 } from "../model.ts";
+import { PARKS } from "../parks.ts";
 import { parisTimeToInstant } from "../time.ts";
 
 /** SYNTHETIC. The worked example from docs/product-brief.md. Not real waits, times or bookings. */
@@ -54,16 +55,16 @@ export const referenceSnapshot: Snapshot = {
   lastAreaId: null,
   parks: [
     {
-      id: "disneyland-park",
-      name: "Disneyland Park",
+      id: PARKS.disneyland.id,
+      name: PARKS.disneyland.name,
       hours: { opensAt: at("09:30"), closesAt: at("22:00") },
       earlyAccessFrom: at("08:30"),
     },
   ],
-  ticketedParkIds: ["disneyland-park"],
+  ticketedParkIds: [PARKS.disneyland.id],
   areas: [
-    { id: "main-street", name: "Main Street, U.S.A.", parkId: "disneyland-park" },
-    { id: "fantasyland", name: "Fantasyland", parkId: "disneyland-park" },
+    { id: "main-street", name: "Main Street, U.S.A.", parkId: PARKS.disneyland.id },
+    { id: "fantasyland", name: "Fantasyland", parkId: PARKS.disneyland.id },
   ],
   activities: [smallWorld, dumbo, peterPan],
   waitsObservedAt: at("11:14"),

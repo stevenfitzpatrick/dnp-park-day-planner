@@ -30,6 +30,8 @@ Each milestone ends in something usable. Features freeze two weeks before travel
       tomorrow's first ride, from the live feeds
 - [x] "Your day" on Now, Today and Trip: rides, shows and food added with one tap, beside bookings
       ([decision 9](decisions/0009-a-day-timeline.md))
+- [x] A ride wish list for the trip, where missed rides move to the next day
+      ([decision 11](decisions/0011-ride-wish-list.md))
 - [x] "Add a trip" questions and trip editor for real dates, people, hotel, tickets and bookings, saved in
       the browser
 - [x] A picture and small badge for each Disney hotel, in the hotel list and on the Trip screen

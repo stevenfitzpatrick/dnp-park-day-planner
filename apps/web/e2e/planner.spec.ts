@@ -249,6 +249,7 @@ test("a ride in the day can be moved, removed and brought back", async ({ page }
   await page.goto("/rides");
   await page.getByRole("button", { name: "Add Ride 2", exact: true }).click();
   await page.getByRole("button", { name: "Just been on it" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Today" }).click();
@@ -281,12 +282,14 @@ test("a ride hoped for from Rides is ticked off in the day", { tag: "@both-sizes
     "true",
   );
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Today" }).click();
   const day = page.locator("#your-day");
   await expect(day.getByText("Hoping to ride")).toBeVisible();
   await expectAccessible(page);
   expect(await overflow(page)).toBe(0);
   await day.getByRole("button", { name: "Been on Ride 2" }).click();
+  await expect(day.getByRole("heading", { level: 2, name: "Your day" })).toBeFocused();
   await expect(day.getByRole("button", { name: /^12:00 ?Ride 2/ })).toBeVisible();
   await expect(day.getByText("Hoping to ride")).toHaveCount(0);
 });
@@ -1024,6 +1027,45 @@ test.describe("first visit", () => {
     expect(await overflow(page)).toBe(0);
   });
 
+  test("at lunchtime one tap swaps food for a ride, and it stays that way", {
+    tag: "@both-sizes",
+  }, async ({ page }) => {
+    const caseys = "d5c26c67-691b-4250-985f-fdda5e5ac233";
+    const headers = { "access-control-allow-origin": "*" };
+    await page.route("https://api.themeparks.wiki/**/children", (route) =>
+      route.fulfill({
+        headers,
+        json: {
+          children: [
+            {
+              id: caseys,
+              name: "Example Corner",
+              entityType: "RESTAURANT",
+              parentId: PARK_IDS.disneyland,
+            },
+          ],
+        },
+      }),
+    );
+    await page.route(`https://api.themeparks.wiki/**/${caseys}/schedule`, (route) =>
+      route.fulfill({ headers, json: { schedule: parkSchedule(OPEN).parks[0]?.schedule } }),
+    );
+    await page.goto("/app");
+    await expect(answer(page, "Lunch at Example Corner")).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    expect(await focusOutlinesOutsideTheirControl(page)).toEqual([]);
+    await page.getByRole("button", { name: /^Not hungry\? Ride instead Big Thunder/ }).click();
+    await expect(answer(page, "Try Big Thunder Mountain")).toBeFocused();
+    await page.reload();
+    await expect(answer(page, "Try Big Thunder Mountain")).toBeVisible();
+    await page.getByRole("button", { name: /^Hungry\? Eat instead Example Corner/ }).click();
+    await expect(answer(page, "Lunch at Example Corner")).toBeFocused();
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+    const card = page.getByRole("region", { name: "Lunch at Example Corner" });
+    expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  });
+
   const addTrip = async (page: Page) => {
     await page.goto("/trip");
     await button(page, "Add a trip").click();
@@ -1708,6 +1750,12 @@ test.describe("Today on a phone", () => {
       (await target.boundingBox())?.y ?? Number.NaN;
     await expect(links).toHaveText([/Shows/, /Restaurants/]);
     expect(await topOf(links.first())).toBe(await topOf(links.last()));
+    const tickets = page.getByRole("group", { name: "Park" }).getByRole("button");
+    await expect(tickets).toHaveCount(3);
+    const tops = await tickets.evaluateAll((all) =>
+      all.map((ticket) => ticket.getBoundingClientRect().top),
+    );
+    expect(new Set(tops).size).toBe(1);
     for (const [link, title] of [
       ["Restaurants", "Restaurants"],
       ["Shows", "Show times"],

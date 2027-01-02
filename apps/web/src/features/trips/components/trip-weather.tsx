@@ -27,7 +27,10 @@ export function TripWeather({ dates }: { dates: TripDates }) {
       </ul>
       <div className="mt-2 grid text-muted text-sm *:[grid-area:1/1]">
         <p className={isMissingForecast ? "invisible" : ""}>
-          Forecasts reach about two weeks ahead. Later days show what is usual for the month.
+          Forecasts reach about two weeks ahead.{" "}
+          {dates.first === dates.last
+            ? "Until then, this shows what is usual for the month."
+            : "Later days show what is usual for the month."}
         </p>
         <p role="status" className={isMissingForecast ? "" : "invisible"}>
           {isMissingForecast &&

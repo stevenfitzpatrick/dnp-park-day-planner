@@ -5,8 +5,10 @@ import { Hero, PageBody } from "@/app/layout/hero.tsx";
 import { useTickingOff } from "@/features/day-plan/components/day-adding.tsx";
 import { YourDayInShort } from "@/features/day-plan/components/your-day.tsx";
 import { ShowTimes } from "@/features/entertainment/components/show-times.tsx";
+import { EatOrRide } from "@/features/recommendations/components/eat-or-ride.tsx";
 import { FirstRide, Suggestion } from "@/features/recommendations/components/suggestion.tsx";
 import { useWhatsNext } from "@/features/recommendations/hooks/use-whats-next.ts";
+import { sayAppetite } from "@/features/recommendations/state/appetite.ts";
 import { passedOver } from "@/features/recommendations/state/passed-over.ts";
 import { ParkTimes } from "@/features/resort/components/day-cards.tsx";
 import { useClosures } from "@/features/rides/hooks/use-closures.ts";
@@ -122,7 +124,20 @@ export function NowScreen() {
                     Checking the queues, shows and restaurants.
                   </p>
                 ) : next ? (
-                  <Suggestion next={next} onSkip={skip} onMoved={focusAnswer} />
+                  <>
+                    <Suggestion next={next} onSkip={skip} onMoved={focusAnswer} />
+                    {next.instead && (
+                      <div className="min-w-0 desk:lg:col-span-2">
+                        <EatOrRide
+                          instead={next.instead}
+                          onSay={(appetite) => {
+                            sayAppetite(appetite, now);
+                            focusAnswer();
+                          }}
+                        />
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <p>
                     We can’t reach the live park times right now, so there is no suggestion. It will

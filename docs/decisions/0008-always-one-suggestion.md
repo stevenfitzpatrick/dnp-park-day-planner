@@ -16,7 +16,14 @@ The order is:
 5. If every queue is over the family's limit, the shortest, saying so.
 
 **It holds still.** What someone is reading stays until it closes, stops fitting, or something from steps
-2 or 3 is due. "Other ideas" passes it over for an hour, then starts again when nothing is left.
+2 or 3 is due. "Other ideas" passes it over for an hour, then starts again when nothing is left. Skipping a
+restaurant brings the next one, not a ride.
+
+**One of each at mealtimes.** During the lunch and dinner times above, and only until they have eaten or
+booked, the card also shows the best pick from the other side: a ride, show, parade or fireworks beside a
+place to eat, or the other way round. Tapping it says "hungry" or "not hungry" and makes it the main
+pick. The planner leads with that side for an hour, while plans, bookings and the next stop still come first. The
+answer stays on the device with its time. It is not saved to the account or the trip.
 
 **A yes holds too.** After "Let's go" the card says "Your next stop", with an "In your day" tag, until
 "Done" or "Other ideas". A chosen ride that stops running stays and says so. Once a plan or booking

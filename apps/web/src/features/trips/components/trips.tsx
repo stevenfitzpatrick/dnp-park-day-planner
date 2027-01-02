@@ -17,7 +17,7 @@ import {
   openTripId,
 } from "../state/trip-store.ts";
 import type { Clash } from "../utils/combine.ts";
-import { type Booking, bookingPartySize, type Plan } from "../utils/trip.ts";
+import { type Booking, bookingPartySize, isDayTrip, type Plan } from "../utils/trip.ts";
 
 const shortDay = (day: string) => formatDay(day).replace(/^\w+ /, "");
 
@@ -256,7 +256,11 @@ const describeVisit = ({
 
 function describeClash(clash: Clash, plan: Plan) {
   if (clash.about === "dates")
-    return { subject: "Trip dates", mine: describeVisit(clash.mine), theirs: describeVisit(plan) };
+    return {
+      subject: isDayTrip(plan) ? "Trip date" : "Trip dates",
+      mine: describeVisit(clash.mine),
+      theirs: describeVisit(plan),
+    };
   const theirs = plan.bookings.find(({ id }) => id === clash.id);
   return {
     subject: (theirs ?? clash.mine)?.title ?? "Booking",

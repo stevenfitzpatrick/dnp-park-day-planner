@@ -1,8 +1,8 @@
-import { CircleQuestionMark, CircleSlash, Sparkles, Ticket, Wrench } from "lucide-react";
+import { CircleQuestionMark, CircleSlash, Wrench } from "lucide-react";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { PageBody, PageTitle } from "@/app/layout/hero.tsx";
-import { parkTickets } from "@/features/resort/components/park-tickets.ts";
+import { BOTH_PARKS, ParkFilter } from "@/features/resort/components/park-filter.tsx";
 import { QueueTimes } from "@/features/rides/components/queue-times.tsx";
 import { NotOpen } from "@/features/rides/components/ride-sections.tsx";
 import { useLiveQueues } from "@/features/rides/hooks/use-live-queues.ts";
@@ -20,12 +20,9 @@ import {
 } from "@/services/themeparks/queues.ts";
 import { resortLive } from "@/services/themeparks/resort-live.ts";
 import { Section } from "@/shared/components/ui/layout.tsx";
-import { TicketChoice } from "@/shared/components/ui/toggle.tsx";
 import { returnToStart } from "@/shared/hooks/section-in-view.ts";
 import { glide } from "@/shared/utils/glide.ts";
 import { publishHeight } from "@/shared/utils/publish-height.ts";
-
-const BOTH_PARKS = "both";
 
 const STAR_LANDS_AFTER = 300;
 
@@ -118,15 +115,8 @@ export function RidesScreen() {
               ref={publishBarHeight}
               className="pinned-bar phone:-mt-2 phone:mb-2 slim-when-pinned"
             >
-              <TicketChoice
-                label="Park"
-                options={[
-                  { id: BOTH_PARKS, name: "Both parks", icon: Sparkles },
-                  ...snapshot.parks.map(({ id, name }) => ({
-                    id,
-                    ...(parkTickets.get(id) ?? { name, icon: Ticket }),
-                  })),
-                ]}
+              <ParkFilter
+                parks={snapshot.parks}
                 value={parkId ?? BOTH_PARKS}
                 onChange={choosePark}
               />

@@ -73,6 +73,8 @@ export type Recommendation = {
   };
 };
 
+export type Appetite = "hungry" | "not-hungry";
+
 export type RecommendOptions = {
   config?: PlannerConfig;
   /** The family asked to rest rather than ride. */
@@ -81,6 +83,8 @@ export type RecommendOptions = {
   showingId?: string | null;
   /** The ride, restaurant or commitment they said yes to. It stays until something is due. */
   chosenId?: string | null;
+  /** At mealtimes, whether they asked to eat or to do something else. Null when they haven't said. */
+  appetite?: Appetite | null;
 };
 
 /** The one decision-maker. Pure: same input, same answer. No clock, network or storage. */
@@ -92,6 +96,7 @@ export function recommend(
     wantsBreak = false,
     showingId = null,
     chosenId = null,
+    appetite = null,
   }: RecommendOptions = {},
 ): Recommendation {
   const commitment = findNextCommitment(snapshot, config);
@@ -101,7 +106,11 @@ export function recommend(
   );
   const decision =
     snapshot.currentAreaId === null
-      ? decideAnywhere(snapshot, config, evaluations, nextBooking, showingId, chosenId)
+      ? decideAnywhere(snapshot, config, evaluations, nextBooking, {
+          showingId,
+          chosenId,
+          appetite,
+        })
       : decide(snapshot, config, evaluations, nextBooking, wantsBreak);
   return {
     ruleVersion: RULE_VERSION,
@@ -182,8 +191,11 @@ function decideAnywhere(
   config: PlannerConfig,
   evaluations: Evaluation[],
   nextBooking: DirectRoute | null,
-  showingId: string | null,
-  chosenId: string | null,
+  {
+    showingId,
+    chosenId,
+    appetite,
+  }: Required<Pick<RecommendOptions, "showingId" | "chosenId" | "appetite">>,
 ): Decision {
   const closed = parksClosed(snapshot, config, evaluations);
   if (closed) return closed;
@@ -204,7 +216,8 @@ function decideAnywhere(
     .filter((e) => e.feasible)
     .sort((a, b) => Number(isShowing(b)) - Number(isShowing(a)) || compareEvaluations(a, b));
   const performance = bestPerformance(snapshot, config, commitment, showingId);
-  const meal = bestMeal(snapshot, config, commitment);
+  const meal = appetite === "not-hungry" ? null : bestMeal(snapshot, config, commitment);
+  if (meal && appetite === "hungry") return meal.decision;
 
   const due = [performance?.isDue ? performance : null, meal]
     .flatMap((option) => option ?? [])

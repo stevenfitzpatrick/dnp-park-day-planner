@@ -1,5 +1,6 @@
 import {
   type Activity,
+  type Appetite,
   addMinutes,
   type Commitment,
   explain,
@@ -54,7 +55,11 @@ export type WhatsNextInput = {
   day: DaySoFar;
   passedOver: string[];
   showingId: string | null;
+  /** What they last said at a mealtime. Null once that wears off. */
+  appetite: Appetite | null;
 };
+
+export type Decision = Recommendation["decision"];
 
 export type WhatsNext = {
   result: Recommendation;
@@ -66,6 +71,8 @@ export type WhatsNext = {
   dayItemId: string | null;
   /** What to pass over to see something else, starting again once everything has been seen. */
   passOverNext: string[];
+  /** At mealtimes, something to do beside a place to eat, or the other way round. */
+  instead: Decision | null;
 };
 
 const RAIN_LASTS_AT_LEAST = 60;
@@ -272,7 +279,7 @@ function idOf({ decision }: Recommendation): string | null {
     case "performance":
       return decision.performance.id;
     case "meal":
-      return decision.meal ?? decision.restaurant.id;
+      return decision.restaurant.id;
     case "head-to-booking":
       return decision.route.commitment.id;
     case "under-way":
@@ -306,14 +313,17 @@ function standingOf({ decision }: Recommendation): Standing {
 
 const isRide = (id: string) => rideNames.has(id);
 
-function answer(input: WhatsNextInput, repeats: Repeats = "no-repeats"): WhatsNext {
-  const { showingId, passedOver, day } = input;
+type Answer = Omit<WhatsNext, "instead">;
+
+function answer(input: WhatsNextInput, repeats: Repeats = "no-repeats"): Answer {
+  const { showingId, passedOver, day, appetite } = input;
   const snapshot = toSnapshot(input, repeats);
   const isShowing =
     showingId !== null && ![...passedOver, ...hiddenIds(day, repeats)].includes(showingId);
   const result = recommend(snapshot, preferencesOf(input), {
     showingId: isShowing ? showingId : null,
     chosenId: day.chosen?.id ?? null,
+    appetite,
   });
   const id = idOf(result);
   return {
@@ -335,11 +345,9 @@ export function considerAll(
   return recommend(toSnapshot(open, repeats), { ...preferencesOf(open), ...wishes });
 }
 
-/** The one place the live feeds become planner input. Null when nothing useful is known. */
-export function whatsNext(input: WhatsNextInput): WhatsNext | null {
+function bestAnswer(input: WhatsNextInput): Answer | null {
   const { passedOver, day } = input;
-  const best = (a: WhatsNext, b: WhatsNext) =>
-    standingOf(b.result) > standingOf(a.result) ? b : a;
+  const best = (a: Answer, b: Answer) => (standingOf(b.result) > standingOf(a.result) ? b : a);
   const first = answer(input);
   if (standingOf(first.result) === 2 || passedOver.length + day.doneRideIds.length === 0)
     return standingOf(first.result) === 0 && input.hours.status !== "known" ? null : first;
@@ -357,4 +365,24 @@ export function whatsNext(input: WhatsNextInput): WhatsNext | null {
     .map(([ids, repeats]) => answer({ ...input, passedOver: ids, showingId: null }, repeats))
     .reduce(best, first);
   return standingOf(again.result) === 0 && input.hours.status !== "known" ? null : again;
+}
+
+const isIdea = ({ kind }: Decision) => kind === "activity" || kind === "performance";
+
+/** The pick from the other side of "are you hungry?". Null outside mealtimes, or once they have eaten. */
+function insteadOf({ result: { decision, stage } }: Answer, input: WhatsNextInput) {
+  const isMeal = decision.kind === "meal";
+  if (stage !== "suggestion" || !(isMeal || isIdea(decision))) return null;
+  const other = bestAnswer({
+    ...input,
+    showingId: null,
+    appetite: isMeal ? "not-hungry" : "hungry",
+  })?.result.decision;
+  return other && (isMeal ? isIdea(other) : other.kind === "meal") ? other : null;
+}
+
+/** The one place the live feeds become planner input. Null when nothing useful is known. */
+export function whatsNext(input: WhatsNextInput): WhatsNext | null {
+  const next = bestAnswer(input);
+  return next && { ...next, instead: insteadOf(next, input) };
 }

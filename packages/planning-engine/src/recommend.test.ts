@@ -589,6 +589,24 @@ describe("what's next in the live parks", () => {
     );
   });
 
+  it("puts food or something to do first at mealtimes, whichever they asked for", () => {
+    const at12 = (change: Partial<Snapshot> = {}) =>
+      live({
+        now: at("12:00"),
+        waitsObservedAt: at("12:00"),
+        restaurants: [restaurant("Diner")],
+        performances: [performance("parade", "12:20")],
+        ...change,
+      });
+    expect(next(at12())).toMatch("See The parade");
+    expect(next(at12(), { appetite: "hungry" })).toMatch("Lunch at Diner");
+    const noParade = at12({ performances: [] });
+    expect(next(noParade, { appetite: "not-hungry" })).toMatch("Try");
+    const afternoon = { ...noParade, now: at("15:00"), waitsObservedAt: at("15:00") };
+    expect(next(afternoon, { appetite: "hungry" })).toMatch("Try");
+    expect(next(at12({ ateAt: [at("11:45")] }), { appetite: "hungry" })).toMatch("See The parade");
+  });
+
   it("lists everywhere to eat and every show still possible, clear of bookings", () => {
     const options = (change: Partial<Snapshot>) => {
       const { restaurants, performances } = recommend(

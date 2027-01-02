@@ -60,7 +60,11 @@ export function TripEditor({
         </h2>
         {done}
       </div>
-      {part("dates", "Dates", <VisitForm key={datesReceived} id={formId} onSubmitted={onDone} />)}
+      {part(
+        "dates",
+        isDay ? "Date" : "Dates",
+        <VisitForm key={datesReceived} id={formId} onSubmitted={onDone} />,
+      )}
       {!isDay && part("hotel", "Where you're staying", <HotelField />)}
       {part("people", "Who's going", <PartyFields />)}
       {part(

@@ -48,7 +48,7 @@ export function WelcomeScreen({ step }: { step: SetupStep["id"] }) {
         <div className="mx-auto max-w-[36rem] space-y-4">
           {step === "visit" && (
             <>
-              <Section title="Your dates">
+              <Section title={isDayTrip(trip.plan) ? "Your date" : "Your dates"}>
                 <VisitForm isSetup onSubmitted={() => goTo("/welcome/people")}>
                   <Actions>
                     <Button type="submit" variant="primary">

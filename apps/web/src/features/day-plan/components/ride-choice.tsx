@@ -45,11 +45,12 @@ function Hoping({ thing: { placeId, name }, onAdded }: Pick<Asked, "thing" | "on
   const { wishFor, dropWish } = useWishing();
   if (!placeId) return null;
   const days = trip ? daysLeft(trip.trip.plan, today) : [today];
+  const onlyDay = days.length === 1 ? days[0] : undefined;
   const options = [
-    ...(days.length === 1 ? [] : [{ id: ANY_DAY, name: "Any day" }]),
+    ...(onlyDay ? [] : [{ id: ANY_DAY, name: "Any day" }]),
     ...days.map((day) => ({ id: day, name: day === today ? "Today" : formatDay(day) })),
   ];
-  const chosen = hope ? (hope.day ?? ANY_DAY) : "";
+  const chosen = hope ? (hope.day ?? onlyDay ?? ANY_DAY) : "";
   return (
     <div className="space-y-3">
       <Heading>{hope ? "On your wish list" : "Want to ride it?"}</Heading>

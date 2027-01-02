@@ -50,7 +50,7 @@ const hours: ParkHours = {
   measuredAt: Date.parse(NOW),
   parks: [
     park("disneyland-park", "Disneyland Park"),
-    park("adventure-world", "Disney Adventure World", "14:00"),
+    park("adventure-world", "Adventure World", "14:00"),
   ],
 };
 const sky = (now: "rain" | "clear"): Weather => ({
@@ -89,6 +89,7 @@ const ask = (change: Partial<WhatsNextInput> = {}) =>
     day: { doneRideIds: [], plannedIds: [], ateAt: [], plans: [], lastRideId: null, chosen: null },
     passedOver: [],
     showingId: null,
+    appetite: null,
     ...change,
   });
 const headline = (change?: Partial<WhatsNextInput>) => ask(change)?.headline;
@@ -323,10 +324,77 @@ describe("what's next from the live feeds", () => {
     const lunch = { now: at("12:30"), adultPriceOf: () => 15 };
     expect(ask({ ...lunch, lands: [land("open")] })).toMatchObject({
       headline: "Lunch at Counter",
-      id: "lunch",
+      id: "q",
       result: { decision: { restaurant: { adultPriceFrom: 15, areaId: "discoveryland" } } },
     });
     expect(headline({ ...lunch, lands: [land("not-open-now")] })).toMatch("Try");
+  });
+
+  describe("at a mealtime", () => {
+    const places = ["a", "b"].map((id) => ({
+      id,
+      name: id.toUpperCase(),
+      state: { kind: "open" as const, closesAt: at("21:00") },
+    }));
+    const lands: LandOnDay[] = [
+      {
+        name: "Discoveryland",
+        hasHours: true,
+        types: [{ type: "quick", restaurants: places, withoutHours: [] }],
+      },
+    ];
+    const noon = { now: at("12:30"), lands };
+    const ride = {
+      kind: "activity",
+      ranked: expect.arrayContaining([
+        expect.objectContaining({ activity: expect.objectContaining({ id: PETER_PAN }) }),
+      ]),
+    };
+    const meal = (id: string) => ({ kind: "meal", restaurant: { id } });
+
+    it("offers a ride beside food, and food beside a ride once they aren't hungry", () => {
+      expect(ask(noon)).toMatchObject({ headline: "Lunch at A", instead: ride });
+      expect(ask({ ...noon, appetite: "not-hungry" })).toMatchObject({
+        result: { decision: ride },
+        instead: meal("a"),
+      });
+    });
+
+    it("offers a show that is about to start as the other choice", () => {
+      expect(ask({ ...noon, appetite: "hungry", performances: [parade("12:45")] })).toMatchObject({
+        headline: "Lunch at A",
+        instead: { kind: "performance" },
+      });
+    });
+
+    it("moves to another restaurant on a skip, and to rides once each has been seen", () => {
+      expect(pressing(3, noon)).toEqual(["Lunch at A", "Lunch at B", "Try Peter Pan's Flight"]);
+    });
+
+    it("still offers a way out of food when every ride has been done", () => {
+      const day = {
+        doneRideIds: [PETER_PAN, DUMBO, TEA_CUPS],
+        plannedIds: [],
+        ateAt: [],
+        plans: [],
+        lastRideId: null,
+        chosen: null,
+      };
+      expect(ask({ ...noon, day })?.instead).toMatchObject({ kind: "activity" });
+    });
+
+    it("offers one thing outside mealtimes, and after they have eaten", () => {
+      expect(ask({ lands })?.instead).toBeNull();
+      const day = {
+        doneRideIds: [],
+        plannedIds: [],
+        ateAt: [at("12:00")],
+        plans: [],
+        lastRideId: null,
+        chosen: null,
+      };
+      expect(ask({ ...noon, day })).toMatchObject({ result: { decision: ride }, instead: null });
+    });
   });
 
   it("names tomorrow's first ride, but not one shut for months", () => {

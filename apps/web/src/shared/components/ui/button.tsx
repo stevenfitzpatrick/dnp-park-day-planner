@@ -154,6 +154,25 @@ export function RowButton({
   );
 }
 
+export function CardFooterButton({
+  onPress,
+  children,
+}: {
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="-mx-card -mb-card overflow-hidden rounded-b-[27px] border-line border-t">
+      <SdkButton
+        onClick={onPress}
+        className="flex min-h-[68px] w-full items-center gap-4 whitespace-normal rounded-b-[27px] bg-paper px-card py-3 text-left hover:bg-accent/10"
+      >
+        {children}
+      </SdkButton>
+    </div>
+  );
+}
+
 export function AccountButton({ onPress, children }: { onPress: () => void; children: ReactNode }) {
   return (
     <SdkButton

@@ -11,6 +11,7 @@ import { useTrip } from "@/features/trips/state/trip-context.tsx";
 import { resortWeather } from "@/features/weather/state/weather.ts";
 import { parkHours } from "@/services/themeparks/park-hours.ts";
 import type { Performance } from "@/services/themeparks/performances.ts";
+import { useAppetite } from "../state/appetite.ts";
 import { usePassedOver } from "../state/passed-over.ts";
 import {
   type DaySoFar,
@@ -39,6 +40,7 @@ export function useWhatsNextInput(now: Instant): WhatsNextInput | null {
   const { menus } = useMenus();
   const hopes = useHopesOn(today);
   const passedOver = usePassedOver(Date.parse(now));
+  const appetite = useAppetite(now);
   const performances = live.status === "known" ? (live.performances ?? []) : [];
   const day = useDaySoFar(now, performances);
 
@@ -64,6 +66,7 @@ export function useWhatsNextInput(now: Instant): WhatsNextInput | null {
         day,
         passedOver,
         showingId: null,
+        appetite,
       };
 }
 
@@ -72,7 +75,8 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
   const { isLoading } = useMenus();
   const [showingId, setShowingId] = useState<string | null>(null);
   const answer = input && whatsNext({ ...input, showingId });
-  const needsPrices = isLoading && answer?.result.decision.kind === "meal";
+  const needsPrices =
+    isLoading && [answer?.result.decision, answer?.instead].some((d) => d?.kind === "meal");
   const next = needsPrices ? null : answer;
   if (next && next.id !== showingId) setShowingId(next.id);
   return { next, isChecking: input === null || needsPrices };

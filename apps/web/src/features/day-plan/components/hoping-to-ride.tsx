@@ -20,7 +20,7 @@ const toRide = ({ wish: { rideId, name } }: Hope): Addable => ({
 });
 
 /** Today's hopes with their live queues, the shortest first. */
-export function HopingToRideToday({ hopes }: { hopes: Hope[] }) {
+export function HopingToRideToday({ hopes, onTicked }: { hopes: Hope[]; onTicked: () => void }) {
   const { queues } = useLiveQueues();
   const addToDay = useAddToDay();
   const reported = new Map(
@@ -36,7 +36,10 @@ export function HopingToRideToday({ hopes }: { hopes: Hope[] }) {
           <IconButton
             variant="onCard"
             label={`Been on ${hope.wish.name}`}
-            onPress={() => addToDay(toRide(hope), "now")}
+            onPress={() => {
+              onTicked();
+              addToDay(toRide(hope), "now");
+            }}
           >
             <span className="grid size-[32px] place-items-center rounded-full border-2 border-field text-muted">
               <Check aria-hidden="true" size={18} strokeWidth={2.6} />
