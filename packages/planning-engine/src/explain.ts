@@ -196,6 +196,7 @@ function describePick(
   const wait = waitMinutes ?? 0;
   const reasons = [
     ...(isRaining && exposure === "indoor" ? ["it's indoors"] : []),
+    ...(helpedBy("wished") ? ["it's on your wish list"] : []),
     ...(helpedBy("favourite") ? ["it's one of your favourites"] : []),
     ...(helpedBy("nearby") ? ["it's near your last stop"] : []),
     ...(usual !== null && usual - wait >= WORTH_SAYING_MINUTES

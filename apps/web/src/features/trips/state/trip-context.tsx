@@ -1,4 +1,5 @@
 import {
+  noOwnPicks,
   type Preferences,
   type Recommendation,
   recommend,
@@ -62,7 +63,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
     const ridden = toPlannerIds(doneRideIds(entries, trip.day));
     const completedActivityIds = [...new Set([...planned.completedActivityIds, ...ridden])];
     const snapshot = { ...planned, completedActivityIds };
-    const preferences = { ...trip.plan.preferences, favouriteIds: toPlannerIds(rideIds) };
+    const preferences = {
+      ...trip.plan.preferences,
+      ...noOwnPicks,
+      favouriteIds: toPlannerIds(rideIds),
+    };
     return {
       trip,
       snapshot,

@@ -12,6 +12,7 @@ import {
   type Condition,
   explain,
   type Performance,
+  type Preferences,
   type Recommendation,
   type RecommendOptions,
   type Restaurant,
@@ -273,6 +274,60 @@ describe("ranking", () => {
   it("lets a favourite outrank an otherwise better option", () => {
     const result = recommend(reference, { ...preferences, favouriteIds: ["dumbo"] });
     expect(ranked(result)[0]).toBe("dumbo");
+  });
+
+  describe("the wish list", () => {
+    const pointsFor = (
+      picks: Partial<Preferences>,
+      { wait, usual }: { wait: number; usual: number | null },
+    ) => {
+      const snapshot = {
+        ...reference,
+        activities: reference.activities.map((activity) => ({
+          ...activity,
+          usualWaitMinutes: usual,
+        })),
+        conditions: {
+          ...reference.conditions,
+          dumbo: { status: "open" as const, waitMinutes: wait },
+        },
+      };
+      const { evaluations } = recommend(snapshot, { ...preferences, ...picks });
+      const dumbo = evaluations.find(({ activity }) => activity.id === "dumbo");
+      return dumbo?.scoreParts.find(({ factor }) => factor === "wished")?.points ?? 0;
+    };
+    const wishedIds = ["dumbo"];
+
+    it("counts for more than a favourite, and replaces it", () => {
+      const result = recommend(reference, {
+        ...preferences,
+        wishedIds,
+        favouriteIds: ["dumbo"],
+      });
+      expect(ranked(result)[0]).toBe("dumbo");
+      const factors = result.evaluations
+        .find(({ activity }) => activity.id === "dumbo")
+        ?.scoreParts.map(({ factor }) => factor);
+      expect(factors).toContain("wished");
+      expect(factors).not.toContain("favourite");
+    });
+
+    it("counts for most on its own day", () => {
+      const usual = { wait: 20, usual: 20 };
+      expect(pointsFor({ wishedIds }, usual)).toBe(45);
+      expect(pointsFor({ wishedIds, wishedTodayIds: wishedIds }, usual)).toBe(55);
+    });
+
+    it("fades as the queue grows past its usual length, and never counts against a ride", () => {
+      expect(pointsFor({ wishedIds }, { wait: 50, usual: 20 })).toBe(15);
+      expect(pointsFor({ wishedIds }, { wait: 90, usual: 20 })).toBe(0);
+      expect(pointsFor({ wishedIds }, { wait: 90, usual: null })).toBe(45);
+    });
+
+    it("does not beat the queue limit", () => {
+      const result = recommend(reference, { ...preferences, wishedIds: ["peter-pan"] });
+      expect(issues(result, "peter-pan")).toContain("queue-over-limit");
+    });
   });
 
   it("breaks exact ties by ID, whatever order the data arrives in", () => {

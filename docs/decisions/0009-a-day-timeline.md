@@ -10,7 +10,8 @@ like [favourites](0007-personal-favourites.md), but always show inside a trip.
   hold several. This replaced asking first, because saves outside a trip were confusing.
 - **Deleting or leaving a trip deletes what was saved on its days,** unless another trip has that day.
   Entries on a day with no trip, such as older ones, stay hidden until the day has one.
-- **Rides take one tap and go in as done now.** Food, shows and anything typed in ask for today's time,
+- **+ in the footer adds a ride as done now.** On Rides, + first asks whether they have just been on it or
+  hope to ride it ([decision 11](0011-ride-wish-list.md)). Food, shows and anything typed in ask for today's time,
   filled in with the show's start, the restaurant's opening if that is later, or now. A time that has
   passed goes in as done. Everything can be undone, and a time can be changed afterwards.
 - **A visit opens on today's trip,** or on the next one once the open one is over.
@@ -28,7 +29,8 @@ like [favourites](0007-personal-favourites.md), but always show inside a trip.
 - **Now lists the next stop twice,** in the top card and first in Your day, so Your day never looks
   empty while something is planned.
 - **"Going again"** ticks the ride off and makes the same ride the next stop.
-- **"Other ideas" keeps the plan.** It only stops being the next stop. Which entry is the next stop, and
+- **"Other ideas" keeps the plan.** It only stops being the next stop, except that a ride with no time goes
+  back on the wish list. Which entry is the next stop, and
   which bookings were ticked off early, are kept for that day on the device, not in the account.
 
 **Saving.** Signed out, entries stay in the browser. Signing in adds them to the account, one row

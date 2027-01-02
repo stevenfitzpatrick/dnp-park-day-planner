@@ -216,8 +216,10 @@ test("the ride list sorts itself when new waits arrive", async ({ page }) => {
 
 test("things join the day from any tab", async ({ page }) => {
   await page.goto("/rides");
-  const ride = page.getByRole("button", { name: "Add Ride 2 to your day" });
+  const ride = page.getByRole("button", { name: "Add Ride 2", exact: true });
   await ride.click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Just been on it" }).click();
   await expect(ride).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByText("Added to your day at 12:00. Started a trip for today.", { exact: true }),
@@ -245,7 +247,9 @@ test("things join the day from any tab", async ({ page }) => {
 
 test("a ride in the day can be moved, removed and brought back", async ({ page }) => {
   await page.goto("/rides");
-  await page.getByRole("button", { name: "Add Ride 2 to your day" }).click();
+  await page.getByRole("button", { name: "Add Ride 2", exact: true }).click();
+  await page.getByRole("button", { name: "Just been on it" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Today" }).click();
@@ -262,6 +266,32 @@ test("a ride in the day can be moved, removed and brought back", async ({ page }
   await expect(day.getByRole("button", { name: /^11:20 ?Ride 2/ })).toBeVisible();
   await expectAccessible(page);
   expect(await overflow(page)).toBe(0);
+});
+
+test("a ride hoped for from Rides is ticked off in the day", { tag: "@both-sizes" }, async ({
+  page,
+}) => {
+  await page.goto("/rides");
+  await page.getByRole("button", { name: "Add Ride 2", exact: true }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(page.getByText("On your wish list for today", { exact: true })).toBeInViewport();
+  await page.reload();
+  await page.getByRole("button", { name: "Change Ride 2 on your wish list" }).click();
+  await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("link", { name: "Today" }).click();
+  const day = page.locator("#your-day");
+  await expect(day.getByText("Hoping to ride")).toBeVisible();
+  await expectAccessible(page);
+  expect(await overflow(page)).toBe(0);
+  await day.getByRole("button", { name: "Been on Ride 2" }).click();
+  await expect(day.getByRole("heading", { level: 2, name: "Your day" })).toBeFocused();
+  await expect(day.getByRole("button", { name: /^12:00 ?Ride 2/ })).toBeVisible();
+  await expect(day.getByText("Hoping to ride")).toHaveCount(0);
 });
 
 test("the castle picture rests while it is scrolled away", async ({ page }) => {

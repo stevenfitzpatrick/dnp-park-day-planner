@@ -62,6 +62,7 @@ export const input: WhatsNextInput = {
   adultPriceOf: () => null,
   trip: null,
   favouriteIds: [],
+  wishes: [],
   day: { doneRideIds: [], plannedIds: [], ateAt: [], plans: [], lastRideId: null, chosen: null },
   passedOver: [],
   showingId: null,

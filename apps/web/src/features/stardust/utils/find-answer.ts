@@ -271,7 +271,15 @@ function wholeDay({ input, day }: PlannerView): Answers["seeDay"] {
   const parks = hours.status === "known" ? hours.parks : [];
   return {
     now: formatParisTime(now),
-    day: [...day.done, ...day.ahead].map(describe),
+    day: [
+      ...[...day.done, ...day.ahead].map(describe),
+      ...input.wishes.flatMap(({ rideId }) => {
+        const name = rideNames.get(rideId);
+        return name
+          ? [{ time: null, what: `${name}, on their wish list`, state: "planned" as const }]
+          : [];
+      }),
+    ],
     parks: parks.flatMap(({ park, days }) => {
       const next = days.find(({ closesAt }) => Date.parse(closesAt) > Date.parse(now));
       if (!next) return [`${park.name}: hours not known`];

@@ -117,6 +117,12 @@ const shortDayFormat = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** "6 Jan" */
+const weekdayFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long" });
+
+export function formatWeekday(date: string): string {
+  return weekdayFormat.format(Date.parse(date));
+}
+
 export function formatShortDay(date: string): string {
   return shortDayFormat.format(Date.parse(date));
 }
