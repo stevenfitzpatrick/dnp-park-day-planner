@@ -2,6 +2,7 @@ import { formatParisTime } from "@planner/planning-engine";
 import { Check, ChevronRight, Plus, Route } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
+import { TripTrail } from "@/features/trips/components/trip-trail.tsx";
 import { useTrips } from "@/features/trips/state/trip-context.tsx";
 import { tripCovering } from "@/features/trips/state/trip-store.ts";
 import { Button } from "@/shared/components/ui/button.tsx";
@@ -38,7 +39,8 @@ export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }
   const today = useToday();
   const { done, ahead } = useDayPlan(today);
   const { markDone } = useTickingOff();
-  if (!useTripFor(today)) return null;
+  const dates = useTripFor(today)?.trip.plan.dates;
+  if (!dates) return null;
   const nextStop = ahead.find(({ id }) => id === shownAboveId);
   const others = ahead.filter((item) => item !== nextStop);
   const chosen = others.findLast(({ at }) => at === null);
@@ -58,6 +60,7 @@ export function YourDayInShort({ shownAboveId }: { shownAboveId: string | null }
         </Link>
       }
     >
+      <TripTrail dates={dates} today={today} />
       <div className="grid items-center gap-x-12 gap-y-3 desk:grid-cols-2">
         {upNext.length > 0 ? (
           <ul>

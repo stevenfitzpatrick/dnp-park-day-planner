@@ -12,3 +12,12 @@ export function tripCheer({ first, last }: TripDates, today: string): string | n
   if (first === last) return "Today's the day. Have a magical time!";
   return `Day ${1 - sleeps} of ${daysBetween(first, last) + 1}. Have a magical day!`;
 }
+
+/** Which day of the trip today is. Null before it starts and after it ends. */
+export function tripProgress(
+  { first, last }: TripDates,
+  today: string,
+): { day: number; days: number } | null {
+  if (today < first || today > last) return null;
+  return { day: daysBetween(first, today) + 1, days: daysBetween(first, last) + 1 };
+}
