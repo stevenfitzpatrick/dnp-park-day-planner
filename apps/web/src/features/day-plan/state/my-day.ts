@@ -105,6 +105,15 @@ export const untimedPlan = (entries: DayEntry[], { kind, placeId }: Addable, tod
       entry.at === null,
   );
 
+/** How many times each ride was ridden from one day to another. */
+export function rideGoes(entries: DayEntry[], { first, last }: { first: string; last: string }) {
+  const goes = new Map<string, number>();
+  for (const { kind, status, day, placeId } of entries)
+    if (kind === "ride" && status === "done" && day >= first && day <= last && placeId)
+      goes.set(placeId, (goes.get(placeId) ?? 0) + 1);
+  return goes;
+}
+
 export const doneRideIds = (entries: DayEntry[], day: string): string[] =>
   entries.flatMap((entry) =>
     entry.kind === "ride" && entry.status === "done" && entry.day === day && entry.placeId
