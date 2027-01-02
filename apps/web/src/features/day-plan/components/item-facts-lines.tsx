@@ -42,18 +42,18 @@ export function ItemFactsLines({ item }: { item: DayItem }) {
     <span className="mt-1 block text-muted text-sm">
       {(type || park) && (
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          {TypeIcon && (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-paper px-1.5 py-0.5 font-semibold text-ink text-xs">
-              <TypeIcon aria-hidden="true" size={13} />
-              {type}
-            </span>
-          )}{" "}
           {park && (
             <span
               className={`inline-flex items-center gap-1 whitespace-nowrap font-bold ${park.colour}`}
             >
               <park.icon aria-hidden="true" size={15} />
               {park.name}
+            </span>
+          )}{" "}
+          {TypeIcon && (
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-paper px-1.5 py-0.5 font-semibold text-ink text-xs">
+              <TypeIcon aria-hidden="true" size={13} />
+              {type}
             </span>
           )}
         </span>

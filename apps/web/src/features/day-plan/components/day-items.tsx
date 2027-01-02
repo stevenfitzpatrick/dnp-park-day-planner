@@ -126,8 +126,8 @@ export function DoneItems({
     >
       <ul>
         {items.map((item) => (
-          <li key={item.id}>
-            <ItemRow item={item} className="flex items-center gap-4 px-4 py-1.5">
+          <li key={item.id} className="border-line border-t first:border-t-0">
+            <ItemRow item={item} className="flex items-center gap-4 px-4 py-2.5">
               <ItemTime at={item.at} className="w-[3.25rem] font-semibold" />
               <span className="min-w-0 flex-1">
                 <span className="wrap-anywhere block leading-snug">{item.name}</span>{" "}
@@ -168,7 +168,7 @@ export function ItemRow({
   );
 }
 
-function ItemTime({ at, className }: { at: Instant | null; className: string }) {
+export function ItemTime({ at, className }: { at: Instant | null; className: string }) {
   return at ? (
     <time dateTime={at} className={`shrink-0 tabular-nums ${className}`}>
       {formatParisTime(at)}
@@ -245,7 +245,7 @@ const stateTags = {
   },
 };
 
-function StateTag({ state }: { state: DayItem["state"] }) {
+export function StateTag({ state }: { state: DayItem["state"] }) {
   const { words, icon: Icon, colours } = stateTags[state];
   return (
     <span
