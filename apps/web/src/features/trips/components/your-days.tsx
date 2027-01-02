@@ -1,5 +1,5 @@
 import { formatDay, formatParisTime, listDays, parisDate } from "@planner/planning-engine";
-import { useRef } from "react";
+import { WandSparkles } from "lucide-react";
 import { useLocation } from "react-router";
 import {
   DoneItems,
@@ -7,16 +7,19 @@ import {
   ItemRow,
   useDayPlan,
 } from "@/features/day-plan/components/day-items.tsx";
+import { HopingToRide } from "@/features/day-plan/components/hoping-to-ride.tsx";
+import { useWishList } from "@/features/day-plan/hooks/use-wish-list.ts";
 import type { DayItem } from "@/features/day-plan/utils/day-plan.ts";
-import { AddButton, TapArea } from "@/shared/components/ui/button.tsx";
+import type { Hope } from "@/features/day-plan/utils/wish-list.ts";
 import { Badge } from "@/shared/components/ui/layout.tsx";
 import { useToday } from "@/shared/hooks/clock.ts";
 import { focusOnMount } from "@/shared/utils/focus.ts";
-import { useTrip } from "../state/trip-context.tsx";
+import { useTrip, useTrips } from "../state/trip-context.tsx";
+import { everyTrip, openTripId } from "../state/trip-store.ts";
 import { isDayTrip, noTimes, outsideTripWords } from "../utils/trip.ts";
-import { useAddToDaySheet } from "./add-to-day.tsx";
+import { AddToDay } from "./add-to-day.tsx";
 import { BookingRow } from "./booking-row.tsx";
-import { DayAddButtons, DayParkHours } from "./day-outlook.tsx";
+import { DayParkHours } from "./day-outlook.tsx";
 
 export function YourDays() {
   const isLinkedTo = useLocation().hash === "#bookings";
@@ -43,29 +46,61 @@ function DayList() {
   const days = [
     ...new Set([...tripDays, ...bookings.map(({ startsAt }) => parisDate(startsAt))]),
   ].toSorted();
+  const { state } = useTrips();
+  const open = everyTrip(state).find(({ id }) => id === openTripId(state));
+  const hopes = useWishList(open);
+  const anyDay = hopes.filter(({ day }) => day === null);
   return (
     <ol className="pt-3">
       {days.map((day) => (
-        <TripDay key={day} day={day} isInTrip={tripDays.includes(day)} />
+        <TripDay
+          key={day}
+          day={day}
+          isInTrip={tripDays.includes(day)}
+          hopes={hopes.filter((hope) => hope.day === day)}
+        />
       ))}
+      {anyDay.length > 0 && <AnyDay hopes={anyDay} />}
     </ol>
   );
 }
 
-function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
+const dayRow =
+  "relative pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden";
+
+function AnyDay({ hopes }: { hopes: Hope[] }) {
+  return (
+    <li className={dayRow}>
+      <div className="relative flex items-center gap-4">
+        <span
+          aria-hidden="true"
+          className="relative grid size-[44px] shrink-0 place-items-center rounded-full bg-accent text-on-accent"
+        >
+          <WandSparkles size={22} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold">Any day</h3>
+          <p className="text-muted text-sm">Whenever the queue is short</p>
+        </div>
+      </div>
+      <div className="pl-[60px]">
+        <HopingToRide hopes={hopes} />
+      </div>
+    </li>
+  );
+}
+
+function TripDay({ day, isInTrip, hopes }: { day: string; isInTrip: boolean; hopes: Hope[] }) {
   const { trip } = useTrip();
   const { dates } = trip.plan;
   const { arrivesAt, leavesAt } = isDayTrip(trip.plan) ? noTimes : trip.plan;
   const { done, ahead, isToday } = useDayPlan(day);
   const today = useToday();
-  const adding = useAddToDaySheet(day);
-  const canAdd = isInTrip && day >= today;
-  const addButton = useRef<HTMLButtonElement>(null);
   const ownDone = done.filter(({ entry }) => entry);
   const listed = [...done.filter(({ booking }) => booking), ...ahead];
   const [, number] = formatDay(day).split(" ");
   return (
-    <li className="relative pb-5 before:absolute before:inset-y-0 before:left-[21px] before:w-[2px] before:bg-accent last:pb-0 last:before:hidden">
+    <li className={dayRow}>
       <div className="relative flex gap-4">
         <span
           aria-hidden="true"
@@ -74,7 +109,14 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
           {number}
         </span>
         <div className="min-w-0 flex-1 pt-2">
-          <h3 className="font-bold">{formatDay(day)}</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-bold">{formatDay(day)}</h3>
+            {isInTrip && day >= today && (
+              <div className="-my-[10px] -mr-2 flex">
+                <AddToDay day={day} />
+              </div>
+            )}
+          </div>
           {isInTrip ? (
             <DayParkHours day={day} />
           ) : (
@@ -86,16 +128,10 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
           {day === dates?.last && leavesAt && (
             <p className="text-muted text-sm">Leave about {formatParisTime(leavesAt)}</p>
           )}
-          {done.length + ahead.length === 0 && <p className="text-muted text-sm">Nothing booked</p>}
+          {done.length + ahead.length + hopes.length === 0 && (
+            <p className="text-muted text-sm">Nothing booked</p>
+          )}
         </div>
-        {canAdd && (
-          <TapArea
-            onPress={() => {
-              addButton.current?.focus({ preventScroll: true });
-              adding.open();
-            }}
-          />
-        )}
       </div>
       <div className="pl-[60px]">
         {ownDone.length > 0 && (
@@ -112,15 +148,8 @@ function TripDay({ day, isInTrip }: { day: string; isInTrip: boolean }) {
             ))}
           </ul>
         )}
-        {canAdd && (
-          <DayAddButtons day={day}>
-            <AddButton ref={addButton} onPress={adding.open}>
-              Add a booking or ride <span className="sr-only">on {formatDay(day)}</span>
-            </AddButton>
-          </DayAddButtons>
-        )}
+        {hopes.length > 0 && <HopingToRide hopes={hopes} />}
       </div>
-      {adding.sheet}
     </li>
   );
 }

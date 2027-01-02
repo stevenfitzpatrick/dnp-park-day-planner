@@ -1,6 +1,5 @@
 import { Button as SdkButton } from "@ui-sdk/react/button";
-import { Plus } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { focusOnMount } from "@/shared/utils/focus.ts";
 
@@ -49,33 +48,6 @@ export function ButtonLink({ to, children }: { to: string; children: ReactNode }
   );
 }
 
-export const addButtonClass =
-  "inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 font-semibold text-accent text-sm hover:bg-paper";
-
-export function AddButton({
-  ref,
-  onPress,
-  children,
-}: {
-  ref?: Ref<HTMLButtonElement>;
-  onPress: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <SdkButton ref={ref} onClick={onPress} className={addButtonClass}>
-      <Plus aria-hidden="true" size={18} className="shrink-0" />
-      <span>{children}</span>
-    </SdkButton>
-  );
-}
-
-/** A bigger place to tap for a button that keyboards and screen readers reach elsewhere. */
-export function TapArea({ onPress }: { onPress: () => void }) {
-  return (
-    <SdkButton tabIndex={-1} aria-hidden="true" onClick={onPress} className="absolute inset-0" />
-  );
-}
-
 const iconButtonStyles = {
   onNight: "text-white press-on-fill hover:bg-white/15 focus-visible:outline-sun",
   onCard: "text-accent hover:bg-paper",
@@ -104,6 +76,26 @@ export function IconButton({
       title={label}
       onClick={(event) => onPress(event.currentTarget)}
       className={iconButtonClass(variant)}
+    >
+      {children}
+    </SdkButton>
+  );
+}
+
+export function WholeRowButton({
+  label,
+  onPress,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <SdkButton
+      aria-label={label}
+      onClick={onPress}
+      className="grid size-[44px] shrink-0 place-items-center rounded-full text-accent after:absolute after:inset-0 hover:bg-paper"
     >
       {children}
     </SdkButton>
@@ -159,6 +151,25 @@ export function RowButton({
     >
       {children}
     </SdkButton>
+  );
+}
+
+export function CardFooterButton({
+  onPress,
+  children,
+}: {
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="-mx-card -mb-card overflow-hidden rounded-b-[27px] border-line border-t">
+      <SdkButton
+        onClick={onPress}
+        className="flex min-h-[68px] w-full items-center gap-4 whitespace-normal rounded-b-[27px] bg-paper px-card py-3 text-left hover:bg-accent/10"
+      >
+        {children}
+      </SdkButton>
+    </div>
   );
 }
 

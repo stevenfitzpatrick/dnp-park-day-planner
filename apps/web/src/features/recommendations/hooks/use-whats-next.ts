@@ -1,5 +1,6 @@
 import { type Instant, parisDate } from "@planner/planning-engine";
 import { useState, useSyncExternalStore } from "react";
+import { useHopesOn } from "@/features/day-plan/hooks/use-wish-list.ts";
 import { daySoFar } from "@/features/day-plan/utils/day-so-far.ts";
 import { useNextStop } from "@/features/day-plan/utils/next-stop.ts";
 import { useMenus } from "@/features/dining/hooks/use-menus.ts";
@@ -10,6 +11,7 @@ import { useTrip } from "@/features/trips/state/trip-context.tsx";
 import { resortWeather } from "@/features/weather/state/weather.ts";
 import { parkHours } from "@/services/themeparks/park-hours.ts";
 import type { Performance } from "@/services/themeparks/performances.ts";
+import { useAppetite } from "../state/appetite.ts";
 import { usePassedOver } from "../state/passed-over.ts";
 import {
   type DaySoFar,
@@ -36,7 +38,9 @@ export function useWhatsNextInput(now: Instant): WhatsNextInput | null {
   const today = parisDate(now);
   const restaurants = useRestaurantHours(today, today, now);
   const { menus } = useMenus();
+  const hopes = useHopesOn(today);
   const passedOver = usePassedOver(Date.parse(now));
+  const appetite = useAppetite(now);
   const performances = live.status === "known" ? (live.performances ?? []) : [];
   const day = useDaySoFar(now, performances);
 
@@ -55,9 +59,14 @@ export function useWhatsNextInput(now: Instant): WhatsNextInput | null {
         adultPriceOf: menus?.adultPriceOf ?? (() => null),
         trip: trip.stage === "own" ? trip : null,
         favouriteIds,
+        wishes: hopes.map(({ wish, day: hopedFor }) => ({
+          rideId: wish.rideId,
+          isForToday: hopedFor !== null,
+        })),
         day,
         passedOver,
         showingId: null,
+        appetite,
       };
 }
 
@@ -66,7 +75,8 @@ export function useWhatsNext(now: Instant): { next: WhatsNext | null; isChecking
   const { isLoading } = useMenus();
   const [showingId, setShowingId] = useState<string | null>(null);
   const answer = input && whatsNext({ ...input, showingId });
-  const needsPrices = isLoading && answer?.result.decision.kind === "meal";
+  const needsPrices =
+    isLoading && [answer?.result.decision, answer?.instead].some((d) => d?.kind === "meal");
   const next = needsPrices ? null : answer;
   if (next && next.id !== showingId) setShowingId(next.id);
   return { next, isChecking: input === null || needsPrices };

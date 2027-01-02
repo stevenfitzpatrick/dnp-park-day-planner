@@ -32,7 +32,15 @@ export type Issue =
   | { type: "unknown"; code: UnknownCode; detail: string };
 
 export type ScoreFactor =
-  "favourite" | "disliked" | "wait" | "usual-wait" | "walk" | "rain" | "repeat" | "nearby";
+  | "favourite"
+  | "wished"
+  | "disliked"
+  | "wait"
+  | "usual-wait"
+  | "walk"
+  | "rain"
+  | "repeat"
+  | "nearby";
 
 export type Timing = {
   walkMinutes: number;
@@ -237,7 +245,10 @@ function scoreActivity(
   const add = (factor: ScoreFactor, points: number) => {
     if (points !== 0) parts.push({ factor, points });
   };
-  if (preferences.favouriteIds.includes(activity.id)) add("favourite", weights.favourite);
+  const wished = wishPoints(preferences, weights, activity, wait);
+  const favourite = preferences.favouriteIds.includes(activity.id) ? weights.favourite : 0;
+  if (wished > favourite) add("wished", wished);
+  else add("favourite", favourite);
   if (preferences.dislikedIds.includes(activity.id)) add("disliked", weights.disliked);
   if (snapshot.completedActivityIds.includes(activity.id)) add("repeat", weights.repeat);
   if (walk !== null)
@@ -259,6 +270,22 @@ function scoreActivity(
     add("rain", weights.rainExposure);
   add("nearby", nearbyPoints(snapshot, weights, activity.areaId));
   return parts;
+}
+
+function wishPoints(
+  { wishedIds, wishedTodayIds }: Preferences,
+  weights: PlannerConfig["weights"],
+  { id, usualWaitMinutes }: Activity,
+  wait: number | null,
+): number {
+  const points = wishedTodayIds.includes(id)
+    ? weights.wishedToday
+    : wishedIds.includes(id)
+      ? weights.wished
+      : 0;
+  if (wait === null || usualWaitMinutes === null) return points;
+  const overUsual = Math.max(0, wait - usualWaitMinutes);
+  return Math.max(0, points + overUsual * weights.wishedMinuteOverUsual);
 }
 
 /** Whether something this long, with a walk each way, still ends before the next booking. */

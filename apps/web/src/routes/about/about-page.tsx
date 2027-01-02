@@ -35,12 +35,13 @@ export function AboutScreen() {
                 Deleting the trip removes it from there too.
               </p>
               <p>
-                Your favourite rides stay in this browser too. While you're signed in, we also keep
-                them with your account, so they follow you to your other devices.
+                Your favourite rides and ride wish lists stay in this browser too. While you're
+                signed in, we also keep them with your account, so they follow you to your other
+                devices.
               </p>
               <p>
                 You can delete your account from the account button at the top. That removes your
-                name, email address, saved trips and favourites from our database.
+                name, email address, saved trips, favourites and wish lists from our database.
               </p>
               <p>
                 We looked up the height limits by hand and mostly from fan guides, because Disney's

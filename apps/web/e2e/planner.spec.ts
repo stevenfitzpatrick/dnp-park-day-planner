@@ -216,8 +216,10 @@ test("the ride list sorts itself when new waits arrive", async ({ page }) => {
 
 test("things join the day from any tab", async ({ page }) => {
   await page.goto("/rides");
-  const ride = page.getByRole("button", { name: "Add Ride 2 to your day" });
+  const ride = page.getByRole("button", { name: "Add Ride 2", exact: true });
   await ride.click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Just been on it" }).click();
   await expect(ride).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByText("Added to your day at 12:00. Started a trip for today.", { exact: true }),
@@ -245,7 +247,9 @@ test("things join the day from any tab", async ({ page }) => {
 
 test("a ride in the day can be moved, removed and brought back", async ({ page }) => {
   await page.goto("/rides");
-  await page.getByRole("button", { name: "Add Ride 2 to your day" }).click();
+  await page.getByRole("button", { name: "Add Ride 2", exact: true }).click();
+  await page.getByRole("button", { name: "Just been on it" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("link", { name: "Today" }).click();
@@ -262,6 +266,32 @@ test("a ride in the day can be moved, removed and brought back", async ({ page }
   await expect(day.getByRole("button", { name: /^11:20 ?Ride 2/ })).toBeVisible();
   await expectAccessible(page);
   expect(await overflow(page)).toBe(0);
+});
+
+test("a ride hoped for from Rides is ticked off in the day", { tag: "@both-sizes" }, async ({
+  page,
+}) => {
+  await page.goto("/rides");
+  await page.getByRole("button", { name: "Add Ride 2", exact: true }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(page.getByText("On your wish list for today", { exact: true })).toBeInViewport();
+  await page.reload();
+  await page.getByRole("button", { name: "Change Ride 2 on your wish list" }).click();
+  await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("link", { name: "Today" }).click();
+  const day = page.locator("#your-day");
+  await expect(day.getByText("Hoping to ride")).toBeVisible();
+  await expectAccessible(page);
+  expect(await overflow(page)).toBe(0);
+  await day.getByRole("button", { name: "Been on Ride 2" }).click();
+  await expect(day.getByRole("heading", { level: 2, name: "Your day" })).toBeFocused();
+  await expect(day.getByRole("button", { name: /^12:00 ?Ride 2/ })).toBeVisible();
+  await expect(day.getByText("Hoping to ride")).toHaveCount(0);
 });
 
 test("the castle picture rests while it is scrolled away", async ({ page }) => {
@@ -577,9 +607,7 @@ test("each trip day gets its weather without moving the page", async ({ page }) 
   expect(await overflow(page)).toBe(0);
 });
 
-test("each trip day gets its park hours, then its shows and restaurants, without moving the page", async ({
-  page,
-}) => {
+test("each trip day gets its park hours without moving the page", async ({ page }) => {
   const { promise: mayAnswer, resolve: answerFeeds } = Promise.withResolvers<void>();
   await page.addInitScript(
     (trip) => localStorage.setItem("park-day-planner:trip", trip),
@@ -631,18 +659,18 @@ test("each trip day gets its park hours, then its shows and restaurants, without
   const before = await height();
   answerFeeds();
   await expect(days.getByText("Parks open 12:00 to 21:00")).toHaveCount(2);
-  await expect(days.getByRole("button", { name: "Add a show on Sun 6 January" })).toBeVisible();
-  const restaurants = days.getByRole("button", { name: "Add a restaurant on Mon 7 January" });
-  await expect(restaurants).toBeVisible();
+  const add = days.getByRole("button", { name: "Add to Mon 7 January" });
   expect(await height()).toBe(before);
 
-  await restaurants.click();
-  const popUp = page.getByRole("dialog", { name: "Restaurants" });
+  await add.click();
+  const popUp = page.getByRole("dialog", { name: "Add to Mon 7 January" });
+  await popUp.getByRole("button", { name: "Ride, show or restaurant" }).click();
+  await popUp.getByRole("combobox").fill("grill");
   await expect(popUp.getByText("Example Grill")).toBeVisible();
   await expectNoAccessibilityProblems(page);
-  await page.keyboard.press("Escape");
+  await popUp.getByRole("button", { name: "Close" }).click();
   await expect(popUp).toBeHidden();
-  await expect(restaurants).toBeFocused();
+  await expect(add).toBeFocused();
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   expect(await overflow(page)).toBe(0);
 });
@@ -676,9 +704,7 @@ test("tapping a date on the trip adds a booking to that day", async ({ page }) =
   await expect(popUp).toBeHidden();
   await expect(day.getByText("Bistrot Chez Rémy")).toHaveCount(1);
   await expect(day.getByText("18:30")).toBeVisible();
-  await expect(
-    day.getByRole("button", { name: "Add a booking or ride on Mon 7 January" }),
-  ).toBeFocused();
+  await expect(day.getByRole("button", { name: "Add to Mon 7 January" })).toBeFocused();
 });
 
 test("the chosen hotel shows its badge and a picture that follows dark mode", async ({ page }) => {
@@ -997,6 +1023,45 @@ test.describe("first visit", () => {
     await expect.poll(async () => (await wholeDay.boundingBox())?.y).toBeLessThan(320);
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     expect(await overflow(page)).toBe(0);
+  });
+
+  test("at lunchtime one tap swaps food for a ride, and it stays that way", {
+    tag: "@both-sizes",
+  }, async ({ page }) => {
+    const caseys = "d5c26c67-691b-4250-985f-fdda5e5ac233";
+    const headers = { "access-control-allow-origin": "*" };
+    await page.route("https://api.themeparks.wiki/**/children", (route) =>
+      route.fulfill({
+        headers,
+        json: {
+          children: [
+            {
+              id: caseys,
+              name: "Example Corner",
+              entityType: "RESTAURANT",
+              parentId: PARK_IDS.disneyland,
+            },
+          ],
+        },
+      }),
+    );
+    await page.route(`https://api.themeparks.wiki/**/${caseys}/schedule`, (route) =>
+      route.fulfill({ headers, json: { schedule: parkSchedule(OPEN).parks[0]?.schedule } }),
+    );
+    await page.goto("/app");
+    await expect(answer(page, "Lunch at Example Corner")).toBeVisible();
+    await expectNoAccessibilityProblems(page);
+    expect(await focusOutlinesOutsideTheirControl(page)).toEqual([]);
+    await page.getByRole("button", { name: /^Not hungry\? Ride instead Big Thunder/ }).click();
+    await expect(answer(page, "Try Big Thunder Mountain")).toBeFocused();
+    await page.reload();
+    await expect(answer(page, "Try Big Thunder Mountain")).toBeVisible();
+    await page.getByRole("button", { name: /^Hungry\? Eat instead Example Corner/ }).click();
+    await expect(answer(page, "Lunch at Example Corner")).toBeFocused();
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    expect(await overflow(page)).toBe(0);
+    const card = page.getByRole("region", { name: "Lunch at Example Corner" });
+    expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   });
 
   const addTrip = async (page: Page) => {
@@ -1683,6 +1748,12 @@ test.describe("Today on a phone", () => {
       (await target.boundingBox())?.y ?? Number.NaN;
     await expect(links).toHaveText([/Shows/, /Restaurants/]);
     expect(await topOf(links.first())).toBe(await topOf(links.last()));
+    const tickets = page.getByRole("group", { name: "Park" }).getByRole("button");
+    await expect(tickets).toHaveCount(3);
+    const tops = await tickets.evaluateAll((all) =>
+      all.map((ticket) => ticket.getBoundingClientRect().top),
+    );
+    expect(new Set(tops).size).toBe(1);
     for (const [link, title] of [
       ["Restaurants", "Restaurants"],
       ["Shows", "Show times"],

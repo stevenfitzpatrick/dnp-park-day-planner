@@ -2,6 +2,7 @@ import { UserRound } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMyDay } from "@/features/day-plan/state/my-day.ts";
+import { useWishes } from "@/features/day-plan/state/wishes.ts";
 import { useFavourites } from "@/features/rides/state/favourites.ts";
 import { AddTrip, SaveOffer, TripList } from "@/features/trips/components/trips.tsx";
 import { useTrips } from "@/features/trips/state/trip-context.tsx";
@@ -73,7 +74,8 @@ export function SignedIn({ account, onDeleted }: { account: Account; onDeleted: 
   const { state } = useTrips();
   const favourites = useFavourites();
   const day = useMyDay();
-  const isUnsent = favourites.hasUnsent || day.hasUnsent || hasUnsent(state);
+  const wishList = useWishes();
+  const isUnsent = favourites.hasUnsent || day.hasUnsent || wishList.hasUnsent || hasUnsent(state);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const leave = async () => {

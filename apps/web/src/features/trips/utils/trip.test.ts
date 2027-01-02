@@ -1,5 +1,6 @@
 import {
   formatParisTime,
+  noOwnPicks,
   parisTimeToInstant,
   recommend,
   walkMinutes,
@@ -29,7 +30,7 @@ import {
 } from "./trip.ts";
 
 const decide = (trip: Trip) =>
-  recommend(toSnapshot(trip), { ...trip.plan.preferences, favouriteIds: [] }).decision;
+  recommend(toSnapshot(trip), { ...trip.plan.preferences, ...noOwnPicks }).decision;
 const doSmallWorld = {
   type: "complete-activity",
   id: "small-world",

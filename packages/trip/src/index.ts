@@ -33,7 +33,11 @@ export const planSchema = z.object({
   parkByDay: z.record(z.iso.date(), z.string()),
   party: z.array(memberSchema),
   bookings: z.array(bookingSchema),
-  preferences: preferencesSchema.omit({ favouriteIds: true }),
+  preferences: preferencesSchema.omit({
+    favouriteIds: true,
+    wishedIds: true,
+    wishedTodayIds: true,
+  }),
 });
 export type Plan = z.infer<typeof planSchema>;
 
@@ -53,3 +57,14 @@ export const dayEntrySchema = z.object({
   source: z.enum(["suggestion", "manual", "stardust"]).nullable().default(null),
 });
 export type DayEntry = z.infer<typeof dayEntrySchema>;
+
+/** A ride someone hopes to get to on one trip. Like a day entry, it belongs to the person. */
+export const wishSchema = z.object({
+  tripId: z.uuid(),
+  /** The live feed's ride id. */
+  rideId: z.string().min(1).max(120),
+  name: z.string().min(1).max(120),
+  /** Null means any day of the trip. */
+  day: z.iso.date().nullable(),
+});
+export type Wish = z.infer<typeof wishSchema>;
