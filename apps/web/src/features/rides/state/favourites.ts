@@ -49,9 +49,8 @@ const store = createPersonalStore<string[], boolean>({
 
 export const favourites = { ...store, choose: store.change };
 
-/** Favourites reach the account only while something is subscribed, so the app always is. */
 export const useFavouritesSync = () => {
-  useSyncExternalStore(store.subscribe, store.current);
+  useSyncExternalStore(store.subscribe, () => null);
 };
 
 export function useFavourites() {
